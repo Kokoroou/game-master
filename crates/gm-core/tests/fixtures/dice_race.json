@@ -1,0 +1,70 @@
+{
+  "spec_version": "0",
+  "id": "dice-race",
+  "name": "Dice race (test fixture)",
+  "description": "Each turn the player rolls a d6 and adds it to their score; first to reach the target wins. Exercises chance nodes, per-player variables and phases.",
+  "players": { "min": 2, "max": 4 },
+  "parameters": [{ "name": "target", "type": "int", "default": 20, "min": 1, "max": 1000 }],
+  "components": {
+    "board": { "grid": { "rows": 1, "cols": 1, "directions": [] } },
+    "dice": [{ "id": "d6", "faces": [1, 2, 3, 4, 5, 6] }]
+  },
+  "state": {
+    "fields": [
+      { "name": "roll", "scope": "global", "init": 0 },
+      { "name": "score", "scope": "per_player", "init": 0 }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      { "id": "roll", "actions": ["roll"] },
+      { "id": "decide", "actions": ["bank", "double"] }
+    ]
+  },
+  "actions": [
+    { "id": "roll", "effects": [{ "chance": "d6" }, { "set_phase": "decide" }] },
+    {
+      "id": "bank",
+      "effects": [
+        { "add_var": { "var": "score", "player": "current", "value": { "var": "roll" } } },
+        "end_turn"
+      ]
+    },
+    {
+      "id": "double",
+      "description": "Only on an odd roll: add twice the roll.",
+      "precondition": [
+        { "compare": { "left": { "var": "roll" }, "op": "ne", "right": 2 } },
+        { "compare": { "left": { "var": "roll" }, "op": "ne", "right": 4 } },
+        { "compare": { "left": { "var": "roll" }, "op": "ne", "right": 6 } }
+      ],
+      "effects": [
+        { "add_var": { "var": "score", "player": "current", "value": { "mul": [2, { "var": "roll" }] } } },
+        "end_turn"
+      ]
+    }
+  ],
+  "chance": [
+    { "id": "d6", "source": { "die": { "die": "d6", "into": { "var": "roll" } } } },
+    {
+      "id": "coin",
+      "source": { "weighted": [{ "weight": 3, "effects": [] }, { "weight": 1, "effects": [] }] }
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": { "var": "score", "player": "last_mover" },
+            "op": "ge",
+            "right": { "param": "target" }
+          }
+        },
+        "outcome": { "winner": "last_mover" }
+      }
+    ]
+  },
+  "scoring": { "win": 3, "loss": -1, "draw": 0 }
+}

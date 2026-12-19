@@ -1,0 +1,511 @@
+//! Rule Spec v0: the declarative JSON description of a game.
+//!
+//! A spec has seven parts: components (board graph, pieces, dice), state fields, turn order and
+//! phases, actions (precondition + effect), chance events, termination + scoring, and named
+//! variant parameters. There is no scripting: every rule is built from the fixed primitive set
+//! below ([`IntExpr`], [`Cond`], [`Effect`]). See `docs/adr/0002-rule-spec-v0.md`.
+
+use std::collections::BTreeMap;
+
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// The only spec format version understood by this engine.
+pub const SPEC_VERSION: &str = "0";
+
+/// A complete game description.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RuleSpec {
+    /// Rule Spec format version; must be `"0"`.
+    pub spec_version: String,
+    /// Stable machine identifier of the game, e.g. `"mnk"`.
+    pub id: String,
+    /// Human-readable name.
+    pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Allowed number of players.
+    pub players: PlayerCount,
+    /// Named integer parameters; reference them anywhere an [`IntExpr`] is accepted with
+    /// `{"param": "<name>"}`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub parameters: Vec<Parameter>,
+    /// Named parameter bundles (variants), e.g. `tictactoe = {m: 3, n: 3, k: 3}`.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub presets: BTreeMap<String, Preset>,
+    pub components: Components,
+    #[serde(default, skip_serializing_if = "StateSpec::is_empty")]
+    pub state: StateSpec,
+    pub turn: TurnSpec,
+    pub actions: Vec<ActionSpec>,
+    /// Chance events, triggered by the [`Effect::Chance`] effect.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chance: Vec<ChanceEvent>,
+    pub termination: Termination,
+    pub scoring: Scoring,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlayerCount {
+    pub min: u8,
+    pub max: u8,
+}
+
+/// A named integer variant parameter with its allowed range.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Parameter {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    #[serde(rename = "type")]
+    pub kind: ParamType,
+    pub default: i64,
+    pub min: i64,
+    pub max: i64,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ParamType {
+    Int,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Preset {
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    pub params: BTreeMap<String, i64>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Components
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Components {
+    pub board: Board,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<PieceSpec>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dice: Vec<DieSpec>,
+}
+
+/// The board is a graph of cells numbered `0..cell_count` with directed, named links.
+/// v0 only offers the `grid` generator; cell index = `row * cols + col`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Board {
+    Grid(GridBoard),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GridBoard {
+    /// Number of rows (constant expression).
+    pub rows: IntExpr,
+    /// Number of columns (constant expression).
+    pub cols: IntExpr,
+    /// Link directions. Each direction `d` links cell `(r, c)` to `(r + dr, c + dc)`; the
+    /// opposite link is implied. Lines (see [`Cond::Line`]) run along these directions.
+    pub directions: Vec<GridDirection>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GridDirection {
+    pub name: String,
+    pub dr: i64,
+    pub dc: i64,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PieceSpec {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+}
+
+/// A die with explicit integer faces; every face has weight 1.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DieSpec {
+    pub id: String,
+    pub faces: Vec<i64>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// State
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StateSpec {
+    #[serde(default)]
+    pub fields: Vec<StateField>,
+}
+
+impl StateSpec {
+    pub fn is_empty(&self) -> bool {
+        self.fields.is_empty()
+    }
+}
+
+/// An integer state variable, either one global value or one value per player.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct StateField {
+    pub name: String,
+    pub scope: Scope,
+    /// Initial value (constant expression).
+    pub init: IntExpr,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Scope {
+    Global,
+    PerPlayer,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Turn
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TurnSpec {
+    pub order: TurnOrder,
+    /// Phases of a turn. A turn starts in the first phase; `set_phase` moves between phases and
+    /// `end_turn` passes to the next player and resets to the first phase.
+    pub phases: Vec<Phase>,
+    /// What happens when the player to move has no legal action.
+    #[serde(default)]
+    pub no_moves: NoMoves,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TurnOrder {
+    /// Seats 0, 1, ..., players-1, 0, ...
+    RoundRobin,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Phase {
+    pub id: String,
+    /// Ids of actions available in this phase.
+    pub actions: Vec<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NoMoves {
+    /// The game ends in a draw.
+    #[default]
+    Draw,
+    /// The only legal move is `{"action": "pass", "args": {}}`, which ends the turn.
+    Pass,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Actions
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ActionSpec {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub description: String,
+    /// Integer arguments; legal moves are enumerated over the cartesian product of domains.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub args: Vec<ArgSpec>,
+    /// All conditions must hold for the move to be legal.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub precondition: Vec<Cond>,
+    /// Effects applied in order.
+    pub effects: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ArgSpec {
+    pub name: String,
+    pub domain: Domain,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Domain {
+    /// Any board cell index.
+    Cell,
+    /// Integers `min..=max` (evaluated in the current state).
+    Range { min: IntExpr, max: IntExpr },
+}
+
+// ---------------------------------------------------------------------------------------------
+// Chance
+// ---------------------------------------------------------------------------------------------
+
+/// An explicit chance node. While pending, the only legal moves are
+/// `{"action": "chance", "args": {"outcome": i}}`, one per outcome with weight > 0.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ChanceEvent {
+    pub id: String,
+    pub source: ChanceSource,
+    /// Effects applied after the chosen outcome's effects.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub then: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum ChanceSource {
+    /// Roll a die (uniform over its faces) and store the face value into a variable.
+    Die { die: String, into: VarTarget },
+    /// Explicit outcomes with integer weights.
+    Weighted(Vec<WeightedOutcome>),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WeightedOutcome {
+    pub weight: u32,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub effects: Vec<Effect>,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Termination and scoring
+// ---------------------------------------------------------------------------------------------
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Termination {
+    /// Checked in order after every move once no chance event is pending; the first rule whose
+    /// condition holds ends the game.
+    pub rules: Vec<TerminalRule>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TerminalRule {
+    pub when: Cond,
+    pub outcome: OutcomeSpec,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum OutcomeSpec {
+    Winner(PlayerRef),
+    Draw,
+}
+
+/// Integer returns per seat at the end of the game.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Scoring {
+    pub win: i64,
+    pub loss: i64,
+    pub draw: i64,
+}
+
+// ---------------------------------------------------------------------------------------------
+// Primitives
+// ---------------------------------------------------------------------------------------------
+
+/// Integer expression. JSON forms: a number, a keyword string (see [`Special`]),
+/// `{"param": name}`, `{"arg": name}`, `{"var": name, "player"?: PlayerRef}`,
+/// `{"add": [..]}`, `{"sub": [a, b]}`, `{"mul": [..]}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum IntExpr {
+    Lit(i64),
+    Special(Special),
+    Param(ParamRef),
+    Arg(ArgRef),
+    Var(VarTarget),
+    Add(AddExpr),
+    Sub(SubExpr),
+    Mul(MulExpr),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Special {
+    /// Cell of the last `place` effect, or -1.
+    LastCell,
+    /// Number of player actions applied so far.
+    MoveCount,
+    /// Number of players in this game.
+    Players,
+    /// Seat of the player to move.
+    CurrentPlayer,
+    /// Seat that made the last player action, or -1.
+    LastMover,
+    /// Number of board cells.
+    CellCount,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ParamRef {
+    pub param: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ArgRef {
+    pub arg: String,
+}
+
+/// Reference to a state variable. `player` is required for `per_player` fields and forbidden
+/// for `global` ones.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VarTarget {
+    pub var: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerRef>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct AddExpr {
+    pub add: Vec<IntExpr>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SubExpr {
+    pub sub: Box<(IntExpr, IntExpr)>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MulExpr {
+    pub mul: Vec<IntExpr>,
+}
+
+/// A seat: `"current"`, `"last_mover"`, `"next"` or `{"seat": n}`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(untagged)]
+pub enum PlayerRef {
+    Named(NamedPlayer),
+    Seat(SeatRef),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NamedPlayer {
+    Current,
+    LastMover,
+    Next,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SeatRef {
+    pub seat: u8,
+}
+
+/// Boolean condition.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Cond {
+    All(Vec<Cond>),
+    Any(Vec<Cond>),
+    Not(Box<Cond>),
+    Compare(Compare),
+    /// The cell holds no piece (false for an out-of-range index).
+    CellEmpty(IntExpr),
+    /// The cell holds a piece owned by the player.
+    CellOwner {
+        cell: IntExpr,
+        player: PlayerRef,
+    },
+    /// Every cell is occupied.
+    BoardFull,
+    /// A straight run of cells owned by `owner` passes through `cell` along one of the board's
+    /// directions with at least `length` cells (exactly `length` when `exact`).
+    Line(LineCond),
+    /// The current phase has this id.
+    InPhase(String),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Compare {
+    pub left: IntExpr,
+    pub op: CmpOp,
+    pub right: IntExpr,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CmpOp {
+    Eq,
+    Ne,
+    Lt,
+    Le,
+    Gt,
+    Ge,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct LineCond {
+    pub cell: IntExpr,
+    pub length: IntExpr,
+    pub owner: PlayerRef,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub exact: bool,
+}
+
+fn is_false(b: &bool) -> bool {
+    !*b
+}
+
+/// State change.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
+pub enum Effect {
+    /// Put a piece on an empty cell.
+    Place(PlaceEffect),
+    /// Remove the piece from a cell (no-op if empty).
+    ClearCell(IntExpr),
+    SetVar(VarAssign),
+    AddVar(VarAssign),
+    /// Trigger a chance event by id; it is resolved after the current effect list.
+    Chance(String),
+    SetPhase(String),
+    /// Pass the turn to the next seat and reset to the first phase.
+    EndTurn,
+    /// End the game immediately.
+    EndGame(OutcomeSpec),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PlaceEffect {
+    pub cell: IntExpr,
+    pub piece: String,
+    pub owner: PlayerRef,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct VarAssign {
+    pub var: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerRef>,
+    pub value: IntExpr,
+}
