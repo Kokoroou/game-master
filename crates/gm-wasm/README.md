@@ -1,6 +1,6 @@
 # gm-wasm
 
-Binding wasm-bindgen mỏng quanh `gm-core`. Không có logic luật riêng: mọi thứ hỏi engine. Dữ liệu trao đổi là chuỗi
+Binding wasm-bindgen mỏng quanh `gm-core` và `gm-bot`. Không có logic luật riêng: mọi thứ hỏi engine. Dữ liệu trao đổi là chuỗi
 JSON theo [ADR 0002](../../docs/adr/0002-rule-spec-v0.md) (Move, State, GameRecord).
 
 ## API JS
@@ -16,7 +16,10 @@ class WasmGame {
   returns(stateJson: string): string;                                 // JSON mảng số nguyên, vd "[1,-1]"
   isChanceNode(stateJson: string): boolean;
   sampleChance(stateJson: string): string | undefined;                // Move may rủi do seed quyết định
+  botMove(stateJson: string, bot: string, seed: bigint | number | string): string;   // Move JSON
+  botSearch(stateJson: string, bot: string, seed: bigint | number | string): string; // kèm thống kê MCTS
 }
+function botSeed(gameSeed: bigint | number | string, seat: number): string; // u64 thập phân
 function replay(specJson: string, variantJson: string, recordJson: string): string;
 // {"ok":true,"spec_hash":"..","result":{"winner":0,"returns":[1,-1]}}
 // {"ok":false,"code":"spec_hash_mismatch|illegal_move|not_terminal|setup_failed|result_mismatch|bad_record","message":".."}
@@ -32,7 +35,29 @@ lại. Với `GameRecord`, ghi `seed` bằng số JSON (dùng `JSON.rawJSON`/chu
 
 ### Lưu ý
 - Tên action/arg được intern vào bộ nhớ tĩnh của engine (`Name::intern`), nên dùng bộ tên hữu hạn (hợp đồng spec).
-- Chưa có bot. Chỗ chừa: `botMove(stateJson, level, seed): string` sẽ nối khi `gm-bot` xong.
+
+### Bot (`gm-bot`, ADR 0003)
+- `bot`: `random | easy | medium | hard | mcts:N[:C]` hoặc BotSpec JSON `{"kind":"mcts","iterations":N,"exploration":C}`.
+  Mức: `random` (bậc 0), `easy`/`medium`/`hard` = MCTS 100 / 1.000 / 5.000 mô phỏng mỗi nước.
+- Tất định: cùng (bot, seed, state) luôn ra cùng nước, native hay wasm. Ở nút may rủi `botMove` trả đúng
+  `sampleChance` (bot không tự gieo). Ván đã xong thì ném lỗi.
+- `botSeed(gameSeed, seat)` = `derive(gameSeed, 1000 + seat)` như `gm_bot::sim`, để ván trên web khớp mô phỏng hàng loạt.
+- `botSearch` trả `{"move", "player", "iterations", "moves": [{"move", "visits", "value"}]}` (giảm dần theo visits;
+  `value` trong `[0, 1]` cho người đang đi). Bot ngẫu nhiên và nút may rủi: `iterations = 0`, `moves = []`.
+- Thời gian nghĩ một nước, gói `web` trong Node 22 (máy dev, 1 lõi, không `wasm-opt`). Vị trí "có lựa chọn" là vị trí
+  có ≥ 2 nước hợp lệ sau một đoạn chơi ngẫu nhiên; nước bắt buộc (gieo, bỏ lượt, chỉ một ngựa đi được) gần như tức thì.
+
+  | Vị trí | Random | Dễ (100) | Vừa (1.000) | Khó (5.000) |
+  | --- | --- | --- | --- | --- |
+  | Caro 3×3, đầu ván | ~1 ms | ~2 ms | ~8 ms | ~19 ms |
+  | Caro 15×15, đầu ván | < 1 ms | ~70 ms | ~0,68 s | ~5,4 s |
+  | Caro 15×15, giữa ván | < 1 ms | ~47 ms | ~0,52 s | ~2,5 s |
+  | Cá ngựa 2 người (`dan-gian`), có lựa chọn | < 1 ms | ~26 ms | ~0,26 s | ~1,25 s |
+  | Cá ngựa 4 người (`dan-gian`), có lựa chọn | < 1 ms | ~87 ms | ~0,84 s | ~4,2 s |
+
+  Wasm chậm hơn native khoảng 2 lần (native caro 15×15 Vừa ~0,3 s). Web `/play` tắt mức có ước lượng > 2 s/nước
+  (`apps/web/src/engine/bots.ts`): Khó chỉ bật cho caro ≤ 148 ô (tới 12×12) và cá ngựa 2 người.
+  Đo lại: `crates/gm-wasm/build.sh web`, rồi chạy một script Node gọi `initSync` + `botMove` trên các vị trí trên.
 
 ## Build
 
@@ -43,15 +68,19 @@ crates/gm-wasm/build.sh        # -> crates/gm-wasm/pkg/{web,bundler}/ (gitignore
 crates/gm-wasm/build.sh test   # wasm-bindgen-test trong Node
 ```
 
-Profile `wasm` (workspace): `opt-level="z"`, `lto`, `panic="abort"`, `codegen-units=1`. Kích thước đo được:
-khoảng 560 KB thô / 161 KB gzip khi chưa `wasm-opt`; 490 KB / 188 KB gzip sau `wasm-opt -Oz` (gzip lớn hơn một
-chút vì wasm-opt đổi cấu trúc mã; web nên dùng bản nào gzip/brotli nhỏ hơn khi đo lại).
+### Kích thước và tốc độ
 
-## Cách tiêu thụ (nối ở đợt sau, không sửa `apps/` ở PR này)
+Profile `wasm` (workspace): `opt-level=3`, `lto`, `panic="abort"`, `codegen-units=1`, `strip=true`. Có bot thì
+tốc độ quan trọng hơn kích thước: so với `opt-level="z"`, MCTS nhanh gấp ~1,8 lần (caro 15×15 Vừa 1,13 s → 0,67 s;
+cá ngựa 4 người Vừa 1,6 s → 0,88 s), gói lớn hơn ~85 KB gzip. `"s"` nằm giữa (0,97 s; 225 KB gzip). `strip=true`
+bỏ section `name` (~790 KB thô). Đo được (gồm cả `gm-bot`, chưa `wasm-opt`): 902 KB thô / 296 KB gzip.
+`build.sh` chạy thêm `wasm-opt -O3` nếu có trong PATH (job `wasm` cài binaryen; job `web` và `deploy` thì không).
 
-- **Web** (`apps/web`, Vite/Astro): `pkg/web`, đích `--target web`. Trong Web Worker:
-  `import init, { WasmGame } from '.../gm_wasm.js'; await init(new URL('.../gm_wasm_bg.wasm', import.meta.url))`
-  (Vite bundle .wasm thành asset). `EngineClient` bọc `WasmGame`, giữ State là chuỗi.
+## Cách tiêu thụ
+
+- **Web** (`apps/web`): `pkg/web`, đích `--target web`, chạy trong Web Worker (`src/engine/engine.worker.ts`,
+  `init()` để Vite bundle `.wasm` thành asset); `WasmEngine` bọc `WasmGame` sau interface `EngineClient`, giữ State
+  là chuỗi. `npm run check/test/build/dev` tự gọi `scripts/ensure-wasm.mjs` (→ `build.sh web` khi gói thiếu hoặc cũ).
 - **Worker** (`apps/api`, Cloudflare): `pkg/bundler`, đích `--target bundler`. Wrangler hỗ trợ `import wasm from './gm_wasm_bg.wasm'`
   (module `CompiledWasm`); với bản `web` có thể dùng `initSync({ module: wasmModule })`. Đợt nối sẽ chọn một
   trong hai và kiểm bằng vitest pool Workers; `verify.ts` gọi `replay(...)`.

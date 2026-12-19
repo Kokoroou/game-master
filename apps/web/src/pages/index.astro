@@ -71,7 +71,7 @@ const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
               {g.data.status === 'available' ? (
                 <>
                   <a class="btn btn-sm" href={`/guide/${g.id}`} aria-label={`Luật ${g.data.title}`}>Luật</a>
-                  <a class="btn btn-sm btn-primary" href="/play" aria-label={`Chơi ${g.data.title}`}>Chơi</a>
+                  <a class="btn btn-sm btn-primary" href={g.id === 'mnk' ? '/play' : `/play?game=${g.id}`} aria-label={`Chơi ${g.data.title}`}>Chơi</a>
                 </>
               ) : (
                 <>
@@ -106,7 +106,7 @@ const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
         </div>
       </dl>
       <p class="progress-note">
-        Đang ở giai đoạn đầu: bot trên trang hiện đánh ngẫu nhiên; engine Rust (WASM) và bot mạnh hơn sẽ có ở giai đoạn 1.
+        Bot trên trang là engine Rust (WASM) chạy ngay trong trình duyệt của bạn, có bốn mức từ ngẫu nhiên tới tìm kiếm Monte Carlo (MCTS); cờ caro và cờ cá ngựa đều chơi được.
         Đăng nhập bằng Google để lưu ván và xếp hạng sẽ mở ở các giai đoạn sau.
       </p>
     </section>

@@ -1,4 +1,3 @@
-import { readFileSync } from 'node:fs';
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
 import mnkSpec from '../../../../games/mnk/spec.json?raw';
@@ -14,9 +13,11 @@ import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
 
 let engine: WasmEngine;
 
-beforeAll(() => {
+beforeAll(async () => {
+  // node:fs nạp động để không cần @types/node cho cả dự án.
+  const fs = (await import('node:fs' as string)) as { readFileSync(u: URL): Uint8Array };
   const url = new URL('../../../../crates/gm-wasm/pkg/web/gm_wasm_bg.wasm', import.meta.url);
-  wasm.initSync({ module: readFileSync(url) });
+  wasm.initSync({ module: fs.readFileSync(url) });
   engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, { mnk: mnkSpec, ludo: ludoSpec })));
 });
 

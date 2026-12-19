@@ -1,6 +1,6 @@
 // Bảo đảm có gói WASM `crates/gm-wasm/pkg/web` (gitignored) trước khi check/test/build/dev.
 // Build lại khi thiếu hoặc cũ hơn mã Rust. Cần Rust + target wasm32 + wasm-bindgen-cli (xem crates/gm-wasm/README.md).
-// GM_SKIP_WASM_BUILD=1: không build, chỉ kiểm tra gói có tồn tại.
+// GM_WASM_SKIP_BUILD=1: không build, chỉ kiểm tra gói có tồn tại.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -20,7 +20,7 @@ const sources = ['Cargo.toml', 'Cargo.lock', 'crates/gm-core', 'crates/gm-bot', 
 const have = existsSync(wasm);
 const stale = have && Math.max(...sources.map((p) => newest(join(root, p)))) > statSync(wasm).mtimeMs;
 
-if (process.env.GM_SKIP_WASM_BUILD === '1') {
+if (process.env.GM_WASM_SKIP_BUILD === '1') {
   if (!have) {
     console.error('Thiếu crates/gm-wasm/pkg/web; chạy crates/gm-wasm/build.sh web');
     process.exit(1);
