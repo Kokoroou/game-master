@@ -1,6 +1,7 @@
 # apps/api: Worker API (Hono + D1)
 
-Cloudflare Worker phục vụ `game.kokoroou.com/api/*` cùng origin với web (Cloudflare Pages), nên không cần CORS.
+Mã của Worker `game-master`. Worker này phục vụ cả `game.kokoroou.com`: file tĩnh từ `apps/web/dist` (Workers Static Assets)
+và `/api/*` bằng Hono (`run_worker_first`). Cùng origin nên không cần CORS.
 Chức năng GĐ0: đăng nhập Google, phiên, nhận và đọc ván, bảng xếp hạng (chưa có dữ liệu).
 
 | Route | Mô tả |
@@ -27,6 +28,7 @@ cd apps/api
 npm ci
 cp .dev.vars.example .dev.vars            # điền client id/secret thật của app OAuth dev
 npx wrangler d1 migrations apply game-master --local
+(cd ../web && npm ci && npm run build)   # wrangler cần ../web/dist tồn tại
 npm run dev                               # http://localhost:8787
 ```
 
@@ -47,6 +49,7 @@ nhà cung cấp OAuth giả; không bao giờ gọi Google thật.
 
 ```sh
 cd apps/api
+(cd ../web && npm ci && npm run build)   # Worker cần ../web/dist
 npx wrangler d1 create game-master        # chép database_id in ra vào wrangler.toml
 npx wrangler d1 migrations apply game-master --remote
 npx wrangler secret put GOOGLE_CLIENT_ID
@@ -54,9 +57,9 @@ npx wrangler secret put GOOGLE_CLIENT_SECRET
 npm run deploy
 ```
 
-Route `game.kokoroou.com/api/*` thuộc zone `kokoroou.com` nên Worker nhận mọi request `/api/*`; phần còn lại của
-`game.kokoroou.com` do Cloudflare Pages phục vụ. Cần có bản ghi DNS (proxied) cho `game` trên zone và đã gắn domain đó vào
-project Pages. Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
+Thường không cần chạy tay: workflow `deploy` làm đủ các bước trên khi merge vào `main`. `game.kokoroou.com` là custom domain
+của Worker (`custom_domain = true`), wrangler tự tạo bản ghi DNS và chứng chỉ; không được có sẵn bản ghi DNS khác cho `game`.
+Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
 
 ## Còn lại cho GĐ1
 

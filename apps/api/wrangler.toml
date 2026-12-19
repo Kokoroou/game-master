@@ -1,9 +1,17 @@
-name = "game-master-api"
+# Một Worker duy nhất phục vụ toàn bộ game.kokoroou.com (Workers Static Assets, theo khuyến nghị của Cloudflare thay cho Pages):
+# - /api/*  → mã Worker (Hono) trong src/
+# - còn lại → file tĩnh build từ apps/web (../web/dist), không tốn lượt gọi Worker
+name = "game-master"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
-# Worker chiếm /api/* trên zone kokoroou.com; Cloudflare Pages phục vụ phần còn lại của game.kokoroou.com.
-routes = [{ pattern = "game.kokoroou.com/api/*", zone_name = "kokoroou.com" }]
+# Custom domain: wrangler tự tạo bản ghi DNS và chứng chỉ cho game.kokoroou.com trên zone kokoroou.com.
+routes = [{ pattern = "game.kokoroou.com", custom_domain = true }]
+
+[assets]
+directory = "../web/dist"
+not_found_handling = "404-page"
+run_worker_first = ["/api/*"]
 
 [vars]
 APP_ORIGIN = "https://game.kokoroou.com"
@@ -11,7 +19,7 @@ APP_ORIGIN = "https://game.kokoroou.com"
 [[d1_databases]]
 binding = "DB"
 database_name = "game-master"
-# Placeholder. Chạy `wrangler d1 create game-master`, rồi thay database_id bằng id in ra.
+# Workflow deploy tra id thật bằng `wrangler d1 list` và ghi đè dòng này lúc chạy; khi deploy tay, thay bằng id của bạn.
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
