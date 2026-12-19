@@ -3,13 +3,14 @@ import { secureHeaders } from "hono/secure-headers";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
 import type { ProviderRegistry } from "./oauth/types";
+import type { verifyRecord } from "./verify";
 import { authRoutes } from "./routes/auth";
 import { gameRoutes } from "./routes/games";
 import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv } from "./types";
 
-export function createApp(options: { providers?: ProviderRegistry } = {}): Hono<AppEnv> {
+export function createApp(options: { providers?: ProviderRegistry; verify?: typeof verifyRecord } = {}): Hono<AppEnv> {
   const registry = options.providers ?? defaultProviders;
   const app = new Hono<AppEnv>();
 
@@ -22,7 +23,7 @@ export function createApp(options: { providers?: ProviderRegistry } = {}): Hono<
   app.use("/api/*", loadSession);
 
   app.route("/api/auth", authRoutes(registry));
-  app.route("/api/games", gameRoutes);
+  app.route("/api/games", gameRoutes(options.verify));
   app.route("/api/ratings", ratingRoutes);
 
   app.get("/api/me", async (c) => {
