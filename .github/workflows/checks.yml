@@ -1,0 +1,25 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  repo-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: No merge-conflict markers
+        run: |
+          if git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.lock'; then
+            echo "Conflict markers found"; exit 1
+          fi
+      - name: No committed secrets files
+        run: |
+          if git ls-files | grep -E '(^|/)(\.dev\.vars|\.env)$'; then
+            echo "Secret env file committed"; exit 1
+          fi
