@@ -9,14 +9,9 @@ use clap::{Args as ClapArgs, Parser, Subcommand};
 use gm_bot::sim::{BotSpec, SeriesConfig, run_series};
 use gm_bot::stats::{Proportion, elo_estimate, length_summary};
 use gm_bot::{ReportConfig, balance_report};
+use gm_core::builtin::BUILTIN;
 use gm_core::playout::random_playout;
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant, replay};
-
-/// Specs compiled into the binary (used when `games/<id>/spec.json` is not found on disk).
-const BUILTIN: &[(&str, &str)] = &[
-    ("mnk", include_str!("../../../games/mnk/spec.json")),
-    ("ludo", include_str!("../../../games/ludo/spec.json")),
-];
 
 #[derive(Parser)]
 #[command(name = "gm", version, about = "Game Master engine CLI")]
