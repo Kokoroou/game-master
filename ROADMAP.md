@@ -6,7 +6,7 @@ skill cho AI cá nhân (MCP/CLI) và đề tài nghiên cứu.
 
 - Spec gốc: [Spec: Game Master Engine cho board game có biến thể](https://claude.ai/artifact/6JKJX2HHwjQ3r4f5hZB1ep)
 - Đánh giá ý tưởng (2026-12-19): thư mục Google Drive `game-master` của dự án
-- Cập nhật lần cuối: 2026-12-19
+- Cập nhật lần cuối: 2026-12-19 (GĐ0 xong; GĐ R xong một phần)
 
 Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · ⛔ dừng theo cổng
 
@@ -76,8 +76,8 @@ khoảng 20 giờ/tuần.
 
 | GĐ | Tên | Tuần (ước) | Giờ (ước) | Cổng để sang giai đoạn sau |
 | --- | --- | --- | --- | --- |
-| R | Khảo sát tài liệu | 1–2 (song song GĐ0) | 20 | Có ít nhất 1 câu hỏi nghiên cứu chưa có công trình trả lời |
-| 0 | Nền móng | 1–4 | 80 | Phát lại ván đúng kết quả; ≥ 1.000 ván ngẫu nhiên/giây/lõi với caro; khung web + API chạy cục bộ, CI xanh |
+| R 🟡 | Khảo sát tài liệu | 1–2 (song song GĐ0) | 20 | Có ít nhất 1 câu hỏi nghiên cứu chưa có công trình trả lời |
+| 0 ✅ | Nền móng | 1–4 | 80 | Phát lại ván đúng kết quả; ≥ 1.000 ván ngẫu nhiên/giây/lõi với caro; khung web + API chạy cục bộ, CI xanh |
 | 1 | Chơi được trên web, bot và đo lường | 5–8 | 100 | `game.kokoroou.com` chạy thật; chơi trọn ván caro và cá ngựa với bot MCTS; agent chơi hết ván chỉ qua MCP; số liệu có khoảng tin cậy |
 | 2 | Luật chữ thành spec | 9–12 | 100 | ≥ 50% trên 10 biến thể qua bộ test tham chiếu viết tay sau ≤ 3 vòng sửa |
 | 3 | Thích ứng với biến thể | 13–20 | 150 | So sánh zero-shot / tinh chỉnh / học lại có mốc và thống kê; đủ để viết bản thảo |
@@ -90,51 +90,55 @@ khoảng 20 giờ/tuần.
 
 Mục tiêu: chọn câu hỏi nghiên cứu còn trống trước khi đầu tư vào GĐ2–3.
 
-- ⬜ Đọc khoảng 20 bài: Ludii/Digital Ludeme Project, GDL/GGP, OpenSpiel, GAVEL, Boardwalk, RuleSmith, Soemers và cộng sự, Tanaka và cộng sự, benchmark LLM chơi game
-- ⬜ Bảng: câu hỏi ứng viên × công trình gần nhất × khoảng trống còn lại
-- ⬜ Ghi `docs/research/literature-survey.md` (tóm tắt, không chép nguyên văn)
+- 🟡 Đọc khoảng 20 bài: Ludii/Digital Ludeme Project, GDL/GGP, OpenSpiel, GAVEL, Boardwalk, RuleSmith, Soemers và cộng sự, Tanaka và cộng sự, benchmark LLM chơi game
+- ✅ Bảng: câu hỏi ứng viên × công trình gần nhất × khoảng trống còn lại
+- ✅ Ghi `docs/research/literature-survey.md` (tóm tắt, không chép nguyên văn)
 - ⬜ Chạy thử Ludii và OpenSpiel với caro và cá ngựa để có mốc so sánh
+
+**Kết quả (2026-12-19):** [docs/research/literature-survey.md](docs/research/literature-survey.md). Đề xuất câu hỏi chính là số 1 (diff trên spec, kiểm bằng mô phỏng, phân loại lỗi), câu 3 làm phép kiểm chứng. Tạm thời 4/4 câu còn khoảng trống, nhưng ~25 bài mới đọc ở mức tóm tắt vì môi trường chặn arxiv.org; cần đọc toàn văn các bài ★ trước GĐ2.
 
 **Cổng:** 0 câu hỏi còn trống → bỏ hướng bài báo, chỉ làm engine cá nhân (tối đa 60 giờ cho phần nghiên cứu).
 
 ### GĐ 0 · Nền móng (tuần 1–4)
 
 **Engine (`crates/gm-core`, `crates/gm-cli`)**
-- ⬜ Cargo workspace, `rustfmt`, `clippy -D warnings`
-- ⬜ Rule Spec v0: thành phần (bàn là đồ thị ô), trạng thái, lượt, hành động (precondition/effect), sự kiện ngẫu nhiên, kết thúc, tham số biến thể; JSON Schema sinh bằng schemars
-- ⬜ Interface engine: `new_game(spec, seed, players)`, `legal_moves`, `apply`, `is_terminal`, `returns`, `clone`, `serialize`/`deserialize`; nút may rủi tường minh
-- ⬜ Spec cờ caro m,n,k trong `games/mnk/` kèm biến thể tham số (kích thước bàn, k)
-- ⬜ Biến thể tham số: áp tham số lên spec, kiểm bằng schema
-- ⬜ Mã băm nội dung spec (chuẩn hoá JSON rồi băm)
-- ⬜ Ghi ván (mã băm spec, seed, danh sách nước đi) và phát lại
-- ⬜ Property test (proptest): trạng thái kết thúc không còn nước đi; apply luôn trả trạng thái hợp lệ; phát lại đúng kết quả; cùng seed cùng ván
-- ⬜ Bộ test tham chiếu viết tay cho caro
-- ⬜ CLI: `gm play`, `gm simulate --games N --seed S`, `gm replay`, `gm bench`
-- ⬜ Benchmark ván ngẫu nhiên/giây/lõi
+- ✅ Cargo workspace, `rustfmt`, `clippy -D warnings`
+- ✅ Rule Spec v0: thành phần (bàn là đồ thị ô), trạng thái, lượt, hành động (precondition/effect), sự kiện ngẫu nhiên, kết thúc, tham số biến thể; JSON Schema sinh bằng schemars
+- ✅ Interface engine: `new_game(spec, seed, players)`, `legal_moves`, `apply`, `is_terminal`, `returns`, `clone`, `serialize`/`deserialize`; nút may rủi tường minh
+- ✅ Spec cờ caro m,n,k trong `games/mnk/` kèm biến thể tham số (kích thước bàn, k)
+- ✅ Biến thể tham số: áp tham số lên spec, kiểm bằng schema
+- ✅ Mã băm nội dung spec (chuẩn hoá JSON rồi băm)
+- ✅ Ghi ván (mã băm spec, seed, danh sách nước đi) và phát lại
+- ✅ Property test (proptest): trạng thái kết thúc không còn nước đi; apply luôn trả trạng thái hợp lệ; phát lại đúng kết quả; cùng seed cùng ván
+- ✅ Bộ test tham chiếu viết tay cho caro
+- ✅ CLI: `gm play`, `gm simulate --games N --seed S`, `gm replay`, `gm bench`
+- ✅ Benchmark ván ngẫu nhiên/giây/lõi
 
 **Web (`apps/web`)**
-- ⬜ Astro + React + TypeScript; route `/`, `/guide`, `/guide/<game>`, `/play`
-- ⬜ Landing page: giới thiệu, game đang host, cách engine hoạt động
-- ⬜ `/guide`: luật chơi caro m,n,k và cá ngựa; mục "chơi tối ưu cho người" (nguyên tắc chung, đánh dấu chưa có số liệu engine)
-- ⬜ `/play`: bàn SVG cho caro, gọi qua interface `EngineClient`; bản mock TypeScript tạm thời cho tới khi có WASM
-- ⬜ Nút đăng nhập Google/GitHub gọi `/api/auth/*`; hiển thị người dùng từ `/api/me`
-- ⬜ Cấu hình Cloudflare Pages (build ra `dist/`)
+- ✅ Astro + React + TypeScript; route `/`, `/guide`, `/guide/<game>`, `/play`
+- ✅ Landing page: giới thiệu, game đang host, cách engine hoạt động
+- ✅ `/guide`: luật chơi caro m,n,k và cá ngựa; mục "chơi tối ưu cho người" (nguyên tắc chung, đánh dấu chưa có số liệu engine)
+- ✅ `/play`: bàn SVG cho caro, gọi qua interface `EngineClient`; bản mock TypeScript tạm thời cho tới khi có WASM
+- ✅ Nút đăng nhập Google/GitHub gọi `/api/auth/*`; hiển thị người dùng từ `/api/me`
+- ✅ Cấu hình Cloudflare Pages (build ra `dist/`)
 
 **API (`apps/api`)**
-- ⬜ Worker TypeScript (Hono), `wrangler.toml` với route `game.kokoroou.com/api/*`, binding D1
-- ⬜ Migration D1: `users`, `oauth_accounts`, `sessions`, `games`, `ratings`
-- ⬜ OAuth Google (OIDC, PKCE) và GitHub; liên kết nhiều nhà cung cấp vào một người dùng; kiểm `state`
-- ⬜ Cookie phiên, `/api/me`, `/api/auth/logout`
-- ⬜ `POST /api/games` khung (kiểm tra đầu vào; phát lại bằng WASM để GĐ1)
-- ⬜ Test bằng vitest + pool Workers (miniflare), không gọi nhà cung cấp OAuth thật
+- ✅ Worker TypeScript (Hono), `wrangler.toml` với route `game.kokoroou.com/api/*`, binding D1
+- ✅ Migration D1: `users`, `oauth_accounts`, `sessions`, `games`, `ratings`
+- ✅ OAuth Google (OIDC, PKCE) và GitHub; liên kết nhiều nhà cung cấp vào một người dùng; kiểm `state`
+- ✅ Cookie phiên, `/api/me`, `/api/auth/logout`
+- ✅ `POST /api/games` khung (kiểm tra đầu vào; phát lại bằng WASM để GĐ1)
+- ✅ Test bằng vitest + pool Workers (miniflare), không gọi nhà cung cấp OAuth thật
 
 **Repo**
 - ✅ ROADMAP, CLAUDE.md, CI nền
-- ⬜ CI cho từng thành phần (Rust, web, API)
+- ✅ CI cho từng thành phần (Rust, web, API)
 
 **Cổng GĐ0:** phát lại ván cho đúng kết quả; ≥ 1.000 ván ngẫu nhiên/giây/lõi với caro (đo trong CI chỉ để tham khảo, đo
 chính trên máy cá nhân); web và API chạy cục bộ; CI xanh. Nếu 80 giờ chưa chạy được 2 game từ spec (tính tới đầu GĐ1)
 thì xem lại hướng (chuyển sang OpenSpiel làm lõi).
+
+**Kết quả GĐ0 (2026-12-19, PR #2–#5):** cổng đạt cho caro. Bench bản release 1 lõi: 15×15 k=5 khoảng 3.000 ván/giây (runner CI ~1.830), 3,3,3 khoảng 419.000 ván/giây; 10.000 ván tic-tac-toe ngẫu nhiên khớp tỉ lệ lý thuyết. Sai khác so với mục 5: `new_game` trả `Result`; khôi phục `State` từ JSON cần `Game` (`State::from_json`); `GameRecord` có thêm `game`, `params` tuỳ chọn. Hình JSON đầy đủ trong [ADR 0002](docs/adr/0002-rule-spec-v0.md). Web `/play` còn dùng mock TypeScript; Worker lưu ván với `verified=0`.
 
 ### GĐ 1 · Chơi được trên web, bot và đo lường (tuần 5–8)
 
