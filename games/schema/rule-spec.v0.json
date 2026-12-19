@@ -1,0 +1,1180 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RuleSpec",
+  "description": "A complete game description.",
+  "type": "object",
+  "properties": {
+    "actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ActionSpec"
+      }
+    },
+    "chance": {
+      "description": "Chance events, triggered by the [`Effect::Chance`] effect.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/ChanceEvent"
+      }
+    },
+    "components": {
+      "$ref": "#/$defs/Components"
+    },
+    "description": {
+      "type": "string"
+    },
+    "id": {
+      "description": "Stable machine identifier of the game, e.g. `\"mnk\"`.",
+      "type": "string"
+    },
+    "name": {
+      "description": "Human-readable name.",
+      "type": "string"
+    },
+    "parameters": {
+      "description": "Named integer parameters; reference them anywhere an [`IntExpr`] is accepted with\n`{\"param\": \"<name>\"}`.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      }
+    },
+    "players": {
+      "description": "Allowed number of players.",
+      "$ref": "#/$defs/PlayerCount"
+    },
+    "presets": {
+      "description": "Named parameter bundles (variants), e.g. `tictactoe = {m: 3, n: 3, k: 3}`.",
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/Preset"
+      }
+    },
+    "scoring": {
+      "$ref": "#/$defs/Scoring"
+    },
+    "spec_version": {
+      "description": "Rule Spec format version; must be `\"0\"`.",
+      "type": "string"
+    },
+    "state": {
+      "$ref": "#/$defs/StateSpec"
+    },
+    "termination": {
+      "$ref": "#/$defs/Termination"
+    },
+    "turn": {
+      "$ref": "#/$defs/TurnSpec"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "spec_version",
+    "id",
+    "name",
+    "players",
+    "components",
+    "turn",
+    "actions",
+    "termination",
+    "scoring"
+  ],
+  "$defs": {
+    "ActionSpec": {
+      "type": "object",
+      "properties": {
+        "args": {
+          "description": "Integer arguments; legal moves are enumerated over the cartesian product of domains.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ArgSpec"
+          }
+        },
+        "description": {
+          "type": "string"
+        },
+        "effects": {
+          "description": "Effects applied in order.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "id": {
+          "type": "string"
+        },
+        "precondition": {
+          "description": "All conditions must hold for the move to be legal.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cond"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "effects"
+      ]
+    },
+    "AddExpr": {
+      "type": "object",
+      "properties": {
+        "add": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntExpr"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "add"
+      ]
+    },
+    "ArgRef": {
+      "type": "object",
+      "properties": {
+        "arg": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "arg"
+      ]
+    },
+    "ArgSpec": {
+      "type": "object",
+      "properties": {
+        "domain": {
+          "$ref": "#/$defs/Domain"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "domain"
+      ]
+    },
+    "Board": {
+      "description": "The board is a graph of cells numbered `0..cell_count` with directed, named links.\nv0 only offers the `grid` generator; cell index = `row * cols + col`.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "grid": {
+              "$ref": "#/$defs/GridBoard"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "grid"
+          ]
+        }
+      ]
+    },
+    "ChanceEvent": {
+      "description": "An explicit chance node. While pending, the only legal moves are\n`{\"action\": \"chance\", \"args\": {\"outcome\": i}}`, one per outcome with weight > 0.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/ChanceSource"
+        },
+        "then": {
+          "description": "Effects applied after the chosen outcome's effects.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "source"
+      ]
+    },
+    "ChanceSource": {
+      "oneOf": [
+        {
+          "description": "Roll a die (uniform over its faces) and store the face value into a variable.",
+          "type": "object",
+          "properties": {
+            "die": {
+              "type": "object",
+              "properties": {
+                "die": {
+                  "type": "string"
+                },
+                "into": {
+                  "$ref": "#/$defs/VarTarget"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "die",
+                "into"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "die"
+          ]
+        },
+        {
+          "description": "Explicit outcomes with integer weights.",
+          "type": "object",
+          "properties": {
+            "weighted": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/WeightedOutcome"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "weighted"
+          ]
+        }
+      ]
+    },
+    "CmpOp": {
+      "type": "string",
+      "enum": [
+        "eq",
+        "ne",
+        "lt",
+        "le",
+        "gt",
+        "ge"
+      ]
+    },
+    "Compare": {
+      "type": "object",
+      "properties": {
+        "left": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "op": {
+          "$ref": "#/$defs/CmpOp"
+        },
+        "right": {
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "left",
+        "op",
+        "right"
+      ]
+    },
+    "Components": {
+      "type": "object",
+      "properties": {
+        "board": {
+          "$ref": "#/$defs/Board"
+        },
+        "dice": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DieSpec"
+          }
+        },
+        "pieces": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PieceSpec"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "board"
+      ]
+    },
+    "Cond": {
+      "description": "Boolean condition.",
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "all": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Cond"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "all"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "any": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Cond"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "any"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "not": {
+              "$ref": "#/$defs/Cond"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "not"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "compare": {
+              "$ref": "#/$defs/Compare"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "compare"
+          ]
+        },
+        {
+          "description": "The cell holds no piece (false for an out-of-range index).",
+          "type": "object",
+          "properties": {
+            "cell_empty": {
+              "$ref": "#/$defs/IntExpr"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cell_empty"
+          ]
+        },
+        {
+          "description": "The cell holds a piece owned by the player.",
+          "type": "object",
+          "properties": {
+            "cell_owner": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "player": {
+                  "$ref": "#/$defs/PlayerRef"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "player"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cell_owner"
+          ]
+        },
+        {
+          "description": "Every cell is occupied.",
+          "type": "string",
+          "const": "board_full"
+        },
+        {
+          "description": "A straight run of cells owned by `owner` passes through `cell` along one of the board's\ndirections with at least `length` cells (exactly `length` when `exact`).",
+          "type": "object",
+          "properties": {
+            "line": {
+              "$ref": "#/$defs/LineCond"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "line"
+          ]
+        },
+        {
+          "description": "The current phase has this id.",
+          "type": "object",
+          "properties": {
+            "in_phase": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "in_phase"
+          ]
+        }
+      ]
+    },
+    "DieSpec": {
+      "description": "A die with explicit integer faces; every face has weight 1.",
+      "type": "object",
+      "properties": {
+        "faces": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "faces"
+      ]
+    },
+    "Domain": {
+      "oneOf": [
+        {
+          "description": "Any board cell index.",
+          "type": "string",
+          "const": "cell"
+        },
+        {
+          "description": "Integers `min..=max` (evaluated in the current state).",
+          "type": "object",
+          "properties": {
+            "range": {
+              "type": "object",
+              "properties": {
+                "max": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "min": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "min",
+                "max"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "range"
+          ]
+        }
+      ]
+    },
+    "Effect": {
+      "description": "State change.",
+      "oneOf": [
+        {
+          "description": "Put a piece on an empty cell.",
+          "type": "object",
+          "properties": {
+            "place": {
+              "$ref": "#/$defs/PlaceEffect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "place"
+          ]
+        },
+        {
+          "description": "Remove the piece from a cell (no-op if empty).",
+          "type": "object",
+          "properties": {
+            "clear_cell": {
+              "$ref": "#/$defs/IntExpr"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "clear_cell"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "set_var": {
+              "$ref": "#/$defs/VarAssign"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "set_var"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "add_var": {
+              "$ref": "#/$defs/VarAssign"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "add_var"
+          ]
+        },
+        {
+          "description": "Trigger a chance event by id; it is resolved after the current effect list.",
+          "type": "object",
+          "properties": {
+            "chance": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "chance"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "set_phase": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "set_phase"
+          ]
+        },
+        {
+          "description": "Pass the turn to the next seat and reset to the first phase.",
+          "type": "string",
+          "const": "end_turn"
+        },
+        {
+          "description": "End the game immediately.",
+          "type": "object",
+          "properties": {
+            "end_game": {
+              "$ref": "#/$defs/OutcomeSpec"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "end_game"
+          ]
+        }
+      ]
+    },
+    "GridBoard": {
+      "type": "object",
+      "properties": {
+        "cols": {
+          "description": "Number of columns (constant expression).",
+          "$ref": "#/$defs/IntExpr"
+        },
+        "directions": {
+          "description": "Link directions. Each direction `d` links cell `(r, c)` to `(r + dr, c + dc)`; the\nopposite link is implied. Lines (see [`Cond::Line`]) run along these directions.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GridDirection"
+          }
+        },
+        "rows": {
+          "description": "Number of rows (constant expression).",
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rows",
+        "cols",
+        "directions"
+      ]
+    },
+    "GridDirection": {
+      "type": "object",
+      "properties": {
+        "dc": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "dr": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "dr",
+        "dc"
+      ]
+    },
+    "IntExpr": {
+      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"add\": [..]}`, `{\"sub\": [a, b]}`, `{\"mul\": [..]}`.",
+      "anyOf": [
+        {
+          "type": "integer",
+          "format": "int64"
+        },
+        {
+          "$ref": "#/$defs/Special"
+        },
+        {
+          "$ref": "#/$defs/ParamRef"
+        },
+        {
+          "$ref": "#/$defs/ArgRef"
+        },
+        {
+          "$ref": "#/$defs/VarTarget"
+        },
+        {
+          "$ref": "#/$defs/AddExpr"
+        },
+        {
+          "$ref": "#/$defs/SubExpr"
+        },
+        {
+          "$ref": "#/$defs/MulExpr"
+        }
+      ]
+    },
+    "LineCond": {
+      "type": "object",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "exact": {
+          "type": "boolean"
+        },
+        "length": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "owner": {
+          "$ref": "#/$defs/PlayerRef"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cell",
+        "length",
+        "owner"
+      ]
+    },
+    "MulExpr": {
+      "type": "object",
+      "properties": {
+        "mul": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntExpr"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mul"
+      ]
+    },
+    "NamedPlayer": {
+      "type": "string",
+      "enum": [
+        "current",
+        "last_mover",
+        "next"
+      ]
+    },
+    "NoMoves": {
+      "oneOf": [
+        {
+          "description": "The game ends in a draw.",
+          "type": "string",
+          "const": "draw"
+        },
+        {
+          "description": "The only legal move is `{\"action\": \"pass\", \"args\": {}}`, which ends the turn.",
+          "type": "string",
+          "const": "pass"
+        }
+      ]
+    },
+    "OutcomeSpec": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "draw"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "winner": {
+              "$ref": "#/$defs/PlayerRef"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "winner"
+          ]
+        }
+      ]
+    },
+    "ParamRef": {
+      "type": "object",
+      "properties": {
+        "param": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "param"
+      ]
+    },
+    "ParamType": {
+      "type": "string",
+      "enum": [
+        "int"
+      ]
+    },
+    "Parameter": {
+      "description": "A named integer variant parameter with its allowed range.",
+      "type": "object",
+      "properties": {
+        "default": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "description": {
+          "type": "string"
+        },
+        "max": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "min": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ParamType"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "type",
+        "default",
+        "min",
+        "max"
+      ]
+    },
+    "Phase": {
+      "type": "object",
+      "properties": {
+        "actions": {
+          "description": "Ids of actions available in this phase.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "actions"
+      ]
+    },
+    "PieceSpec": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ]
+    },
+    "PlaceEffect": {
+      "type": "object",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "owner": {
+          "$ref": "#/$defs/PlayerRef"
+        },
+        "piece": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cell",
+        "piece",
+        "owner"
+      ]
+    },
+    "PlayerCount": {
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "min": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "min",
+        "max"
+      ]
+    },
+    "PlayerRef": {
+      "description": "A seat: `\"current\"`, `\"last_mover\"`, `\"next\"` or `{\"seat\": n}`.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/NamedPlayer"
+        },
+        {
+          "$ref": "#/$defs/SeatRef"
+        }
+      ]
+    },
+    "Preset": {
+      "type": "object",
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "params"
+      ]
+    },
+    "Scope": {
+      "type": "string",
+      "enum": [
+        "global",
+        "per_player"
+      ]
+    },
+    "Scoring": {
+      "description": "Integer returns per seat at the end of the game.",
+      "type": "object",
+      "properties": {
+        "draw": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "loss": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "win": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "win",
+        "loss",
+        "draw"
+      ]
+    },
+    "SeatRef": {
+      "type": "object",
+      "properties": {
+        "seat": {
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "seat"
+      ]
+    },
+    "Special": {
+      "oneOf": [
+        {
+          "description": "Cell of the last `place` effect, or -1.",
+          "type": "string",
+          "const": "last_cell"
+        },
+        {
+          "description": "Number of player actions applied so far.",
+          "type": "string",
+          "const": "move_count"
+        },
+        {
+          "description": "Number of players in this game.",
+          "type": "string",
+          "const": "players"
+        },
+        {
+          "description": "Seat of the player to move.",
+          "type": "string",
+          "const": "current_player"
+        },
+        {
+          "description": "Seat that made the last player action, or -1.",
+          "type": "string",
+          "const": "last_mover"
+        },
+        {
+          "description": "Number of board cells.",
+          "type": "string",
+          "const": "cell_count"
+        }
+      ]
+    },
+    "StateField": {
+      "description": "An integer state variable, either one global value or one value per player.",
+      "type": "object",
+      "properties": {
+        "init": {
+          "description": "Initial value (constant expression).",
+          "$ref": "#/$defs/IntExpr"
+        },
+        "name": {
+          "type": "string"
+        },
+        "scope": {
+          "$ref": "#/$defs/Scope"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "scope",
+        "init"
+      ]
+    },
+    "StateSpec": {
+      "type": "object",
+      "properties": {
+        "fields": {
+          "type": "array",
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/StateField"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "SubExpr": {
+      "type": "object",
+      "properties": {
+        "sub": {
+          "type": "array",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "$ref": "#/$defs/IntExpr"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sub"
+      ]
+    },
+    "TerminalRule": {
+      "type": "object",
+      "properties": {
+        "outcome": {
+          "$ref": "#/$defs/OutcomeSpec"
+        },
+        "when": {
+          "$ref": "#/$defs/Cond"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "when",
+        "outcome"
+      ]
+    },
+    "Termination": {
+      "type": "object",
+      "properties": {
+        "rules": {
+          "description": "Checked in order after every move once no chance event is pending; the first rule whose\ncondition holds ends the game.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TerminalRule"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "rules"
+      ]
+    },
+    "TurnOrder": {
+      "oneOf": [
+        {
+          "description": "Seats 0, 1, ..., players-1, 0, ...",
+          "type": "string",
+          "const": "round_robin"
+        }
+      ]
+    },
+    "TurnSpec": {
+      "type": "object",
+      "properties": {
+        "no_moves": {
+          "description": "What happens when the player to move has no legal action.",
+          "$ref": "#/$defs/NoMoves",
+          "default": "draw"
+        },
+        "order": {
+          "$ref": "#/$defs/TurnOrder"
+        },
+        "phases": {
+          "description": "Phases of a turn. A turn starts in the first phase; `set_phase` moves between phases and\n`end_turn` passes to the next player and resets to the first phase.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Phase"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "order",
+        "phases"
+      ]
+    },
+    "VarAssign": {
+      "type": "object",
+      "properties": {
+        "player": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlayerRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "value": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "var": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "value"
+      ]
+    },
+    "VarTarget": {
+      "description": "Reference to a state variable. `player` is required for `per_player` fields and forbidden\nfor `global` ones.",
+      "type": "object",
+      "properties": {
+        "player": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlayerRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "var": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "var"
+      ]
+    },
+    "WeightedOutcome": {
+      "type": "object",
+      "properties": {
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "weight": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "weight"
+      ]
+    }
+  }
+}

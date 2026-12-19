@@ -1,0 +1,59 @@
+{
+  "spec_version": "0",
+  "id": "mnk",
+  "name": "Cờ caro m,n,k",
+  "description": "Hai người lần lượt đặt quân lên bàn m hàng × n cột. Ai tạo được k quân liền nhau theo hàng, cột hoặc đường chéo trước thì thắng; chuỗi dài hơn k cũng tính thắng (freestyle). Bàn đầy mà chưa ai thắng thì hoà.",
+  "players": { "min": 2, "max": 2 },
+  "parameters": [
+    { "name": "m", "description": "Số hàng", "type": "int", "default": 15, "min": 1, "max": 64 },
+    { "name": "n", "description": "Số cột", "type": "int", "default": 15, "min": 1, "max": 64 },
+    { "name": "k", "description": "Số quân liền nhau để thắng", "type": "int", "default": 5, "min": 1, "max": 64 }
+  ],
+  "presets": {
+    "tictactoe": { "description": "Tic-tac-toe 3×3, 3 quân liền nhau", "params": { "m": 3, "n": 3, "k": 3 } },
+    "gomoku-freestyle": { "description": "Caro tự do 15×15, 5 quân liền nhau trở lên", "params": { "m": 15, "n": 15, "k": 5 } },
+    "caro-19": { "description": "Caro 19×19, 5 quân liền nhau trở lên", "params": { "m": 19, "n": 19, "k": 5 } }
+  },
+  "components": {
+    "board": {
+      "grid": {
+        "rows": { "param": "m" },
+        "cols": { "param": "n" },
+        "directions": [
+          { "name": "e", "dr": 0, "dc": 1 },
+          { "name": "s", "dr": 1, "dc": 0 },
+          { "name": "se", "dr": 1, "dc": 1 },
+          { "name": "sw", "dr": 1, "dc": -1 }
+        ]
+      }
+    },
+    "pieces": [{ "id": "stone", "description": "Quân của người chơi (X cho ghế 0, O cho ghế 1)" }]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [{ "id": "main", "actions": ["place"] }],
+    "no_moves": "draw"
+  },
+  "actions": [
+    {
+      "id": "place",
+      "description": "Đặt một quân vào ô trống",
+      "args": [{ "name": "cell", "domain": "cell" }],
+      "precondition": [{ "cell_empty": { "arg": "cell" } }],
+      "effects": [
+        { "place": { "cell": { "arg": "cell" }, "piece": "stone", "owner": "current" } },
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": { "line": { "cell": "last_cell", "length": { "param": "k" }, "owner": "last_mover" } },
+        "outcome": { "winner": "last_mover" }
+      },
+      { "when": "board_full", "outcome": "draw" }
+    ]
+  },
+  "scoring": { "win": 1, "loss": -1, "draw": 0 }
+}

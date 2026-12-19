@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc c36a477cccbc00d13f00abb754a9b0578ed917e03a5da71cab7ca1bfa72f5343 # shrinks to (game, players) = (Game { id: "dice-race", params: {"target": 1}, hash: "48f53d71b44a22a2e3a9148454dfa00fa417736c3a5a28e008eaaa1ee86289de" }, 2), seed = 0
+cc 613026b5e2aa3723051a9e1ef55073194a0516035ac93074cc6314a31498e5d7 # shrinks to (game, players) = (Game { id: "dice-race", params: {"target": 1}, hash: "48f53d71b44a22a2e3a9148454dfa00fa417736c3a5a28e008eaaa1ee86289de" }, 2), seed = 0
+cc 2d3a98e88b6ebe5c46bcb8504308aaed59b8d6a27ebb1828b8555de2626d4144 # shrinks to (game, players) = (Game { id: "dice-race", params: {"target": 1}, hash: "48f53d71b44a22a2e3a9148454dfa00fa417736c3a5a28e008eaaa1ee86289de" }, 2), seed = 0
