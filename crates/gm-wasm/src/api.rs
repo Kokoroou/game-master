@@ -1,5 +1,6 @@
 //! Lõi Rust thuần (không phụ thuộc wasm-bindgen) của binding.
 
+use gm_bot::{BotSpec, MctsBot, MctsConfig, RandomBot, SearchResult};
 use gm_core::{Game, GameRecord, Move, ReplayError, State, Variant};
 use serde_json::json;
 
@@ -78,6 +79,68 @@ impl GameHandle {
     pub fn sample_chance(&self, state_json: &str) -> Result<Option<String>, ApiError> {
         Ok(self.state(state_json)?.sample_chance().map(|m| m.to_json()))
     }
+
+    /// Nước của bot cho người đang đi (Move JSON). Ở nút may rủi trả kết quả do seed của ván quyết định.
+    pub fn bot_move(&self, state_json: &str, bot: &str, seed: u64) -> Result<String, ApiError> {
+        let state = self.playable(state_json)?;
+        let spec = parse_bot(bot)?;
+        Ok(spec.build(seed).choose(&state).to_json())
+    }
+
+    /// Như [`Self::bot_move`] nhưng trả cả thống kê tìm kiếm:
+    /// `{"move", "player", "iterations", "moves": [{"move", "visits", "value"}]}`.
+    /// Bot ngẫu nhiên và nút may rủi có `iterations = 0`, `moves = []`.
+    pub fn bot_search(&self, state_json: &str, bot: &str, seed: u64) -> Result<String, ApiError> {
+        let state = self.playable(state_json)?;
+        let spec = parse_bot(bot)?;
+        let result = match spec {
+            BotSpec::Mcts {
+                iterations,
+                exploration,
+            } if !state.is_chance_node() => MctsBot::new(MctsConfig {
+                exploration,
+                ..MctsConfig::new(iterations, seed)
+            })
+            .search(&state),
+            _ => {
+                let best = if state.is_chance_node() {
+                    state.sample_chance().expect("chance node has an outcome")
+                } else {
+                    gm_bot::Bot::choose(&mut RandomBot::new(seed), &state)
+                };
+                SearchResult {
+                    best,
+                    player: state.current_player().unwrap_or(0),
+                    iterations: 0,
+                    moves: vec![],
+                }
+            }
+        };
+        serde_json::to_string(&result).map_err(err("search result"))
+    }
+
+    fn playable(&self, state_json: &str) -> Result<State, ApiError> {
+        let state = self.state(state_json)?;
+        if state.is_terminal() {
+            return Err(ApiError("bot: game is over".into()));
+        }
+        Ok(state)
+    }
+}
+
+/// Mô tả bot: `random|easy|medium|hard|mcts:N[:C]` hoặc JSON `{"kind":"mcts","iterations":N,"exploration":C}`.
+pub fn parse_bot(text: &str) -> Result<BotSpec, ApiError> {
+    let t = text.trim();
+    if t.starts_with('{') {
+        return serde_json::from_str(t).map_err(err("bad bot JSON"));
+    }
+    BotSpec::parse(t).map_err(ApiError)
+}
+
+/// Seed riêng cho bot ở ghế `seat` của ván có seed `game_seed`, giống `gm-bot::sim`
+/// (`derive(game_seed, 1000 + seat)`), để ván trên web khớp mô phỏng hàng loạt.
+pub fn bot_seed(game_seed: u64, seat: u8) -> u64 {
+    gm_bot::rng::derive(game_seed, 1000 + u64::from(seat))
 }
 
 /// Mã lỗi ổn định cho kết quả kiểm chứng thất bại.

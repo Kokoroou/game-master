@@ -3,15 +3,8 @@ import Base from '../layouts/Base.astro';
 import PlayApp from '../components/PlayApp';
 ---
 
-<Base title="Chơi với bot · Game Master" description="Chơi cờ caro m,n,k với bot ngay trên trình duyệt, không cần đăng nhập.">
+<Base title="Chơi với bot · Game Master" description="Chơi cờ caro m,n,k và cờ cá ngựa với bot ngay trên trình duyệt, không cần đăng nhập.">
   <div class="wrap play">
-    <div class="play-head">
-      <h1>Cờ caro với bot</h1>
-      <div class="game-picker" role="group" aria-label="Chọn game">
-        <button type="button" class="btn btn-sm" aria-pressed="true">Cờ caro m,n,k</button>
-        <a class="btn btn-sm" href="/guide/ca-ngua">Cờ cá ngựa <span class="tag">sắp có</span></a>
-      </div>
-    </div>
     <noscript><p class="error">Trang chơi cần bật JavaScript.</p></noscript>
     <PlayApp client:load />
   </div>

@@ -1,6 +1,10 @@
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
+import { fileURLToPath } from 'node:url';
+
+// Gốc repo: web nhập spec từ games/ và gói WASM từ crates/gm-wasm/pkg/web lúc build.
+const repoRoot = fileURLToPath(new URL('../..', import.meta.url));
 
 export default defineConfig({
   output: 'static',
@@ -9,7 +13,9 @@ export default defineConfig({
   redirects: { '/guide/ca-ngua': '/guide/ludo' },
   server: { port: 4321 },
   vite: {
+    worker: { format: 'es' },
     server: {
+      fs: { allow: [repoRoot] },
       proxy: {
         '/api': { target: 'http://localhost:8787', changeOrigin: false },
       },

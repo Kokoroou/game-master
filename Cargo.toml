@@ -30,10 +30,10 @@ wasm-bindgen-test = "=0.3.80"
 codegen-units = 1
 lto = "thin"
 
-# Profile riêng cho gói WASM: ưu tiên kích thước (xem crates/gm-wasm/README.md).
+# Profile riêng cho gói WASM: ưu tiên tốc độ bot, bỏ symbol để gói nhỏ (xem crates/gm-wasm/README.md).
 [profile.wasm]
 inherits = "release"
-opt-level = "z"
+opt-level = 3
 lto = true
 panic = "abort"
-strip = "debuginfo"
+strip = true

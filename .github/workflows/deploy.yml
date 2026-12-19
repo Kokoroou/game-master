@@ -41,6 +41,20 @@ jobs:
             apps/web/package-lock.json
             apps/api/package-lock.json
 
+      # Web và API nhúng engine WASM (crates/gm-wasm/pkg, không commit): cài Rust + wasm32 + wasm-bindgen-cli
+      # ghim như wasm.yml một lần cho cả hai.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-bindgen-cli 0.2.130 (pinned, khớp Cargo.toml)
+        run: |
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          fi
+      - name: Build WASM for web
+        run: crates/gm-wasm/build.sh web
+
       - name: Build web (static assets)
         working-directory: apps/web
         run: |
@@ -49,18 +63,7 @@ jobs:
           npm test
           npm run build
 
-      # API: Worker phát lại ván bằng engine Rust (crates/gm-wasm/pkg/bundler, không commit .wasm).
-      # Các bước cài dưới đây idempotent: nếu bước web đã cài Rust/wasm-bindgen-cli thì chỉ là no-op.
-      - name: Rust toolchain + wasm32 (API)
-        uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - name: Install wasm-bindgen-cli 0.2.130 (API, pinned như wasm.yml)
-        run: |
-          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
-            cargo install wasm-bindgen-cli --version 0.2.130 --locked
-          fi
-
+      # API: Worker phát lại ván bằng engine Rust (crates/gm-wasm/pkg/bundler, không commit .wasm); dùng toolchain cài ở trên.
       - name: Check and test API
         working-directory: apps/api
         run: |

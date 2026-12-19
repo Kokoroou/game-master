@@ -4,7 +4,7 @@
 //! Lõi (`api`) là Rust thuần, kiểm thử được trên máy native; lớp `wasm_bindgen` chỉ đổi lỗi
 //! sang `JsError` và `seed` sang `u64`.
 //!
-//! Chỗ chừa cho bot (chưa làm, chờ `gm-bot`): `botMove(stateJson, level, seed) -> moveJson`.
+//! Bot (`gm-bot`): `botMove`, `botSearch`, `botSeed`.
 
 pub mod api;
 
@@ -99,6 +99,32 @@ impl WasmGame {
     pub fn sample_chance(&self, state_json: &str) -> Result<Option<String>, JsError> {
         js(self.inner.sample_chance(state_json))
     }
+
+    /// Nước của bot (Move JSON) cho người đang đi. `bot`: `random|easy|medium|hard|mcts:N[:C]`
+    /// hoặc JSON BotSpec. Tất định theo (bot, seed, state). Ở nút may rủi trả kết quả theo seed ván.
+    #[wasm_bindgen(js_name = botMove)]
+    pub fn bot_move(&self, state_json: &str, bot: &str, seed: JsValue) -> Result<String, JsError> {
+        let seed = seed_from_js(&seed)?;
+        js(self.inner.bot_move(state_json, bot, seed))
+    }
+
+    /// Như `botMove` nhưng trả JSON `{"move","player","iterations","moves":[{"move","visits","value"}]}`.
+    #[wasm_bindgen(js_name = botSearch)]
+    pub fn bot_search(
+        &self,
+        state_json: &str,
+        bot: &str,
+        seed: JsValue,
+    ) -> Result<String, JsError> {
+        let seed = seed_from_js(&seed)?;
+        js(self.inner.bot_search(state_json, bot, seed))
+    }
+}
+
+/// Seed của bot ở ghế `seat` (chuỗi thập phân u64), giống mô phỏng hàng loạt của `gm-bot`.
+#[wasm_bindgen(js_name = botSeed)]
+pub fn bot_seed(game_seed: JsValue, seat: u8) -> Result<String, JsError> {
+    Ok(api::bot_seed(seed_from_js(&game_seed)?, seat).to_string())
 }
 
 /// Phát lại một ván. Trả `{"ok":true,"spec_hash":"..","result":{..}}` hoặc

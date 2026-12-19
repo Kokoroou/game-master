@@ -487,6 +487,7 @@ dependencies = [
 name = "gm-wasm"
 version = "0.1.0"
 dependencies = [
+ "gm-bot",
  "gm-core",
  "js-sys",
  "serde",
