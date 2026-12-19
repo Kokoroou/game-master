@@ -7,18 +7,24 @@ const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.dat
 
 <Base title="Hướng dẫn · Game Master" description="Luật chơi và cách chơi tối ưu cho người, theo từng game đang host.">
   <div class="wrap">
-    <div class="prose">
+    <div class="page-head">
       <h1>Hướng dẫn</h1>
-      <p>Mỗi game có luật chơi, các biến thể phổ biến và phần “chơi tối ưu cho người”. Các nguyên tắc hiện là kinh nghiệm chung; số liệu đo bằng engine sẽ được thêm ở giai đoạn 1.</p>
+      <p>Luật chơi, các biến thể hay gặp và mẹo chơi cho từng game. Số liệu đo bằng engine sẽ được thêm ở giai đoạn 1.</p>
     </div>
-    <div class="grid">
+    <ul class="game-list">
       {games.map((g) => (
-        <article class="card">
-          <span class={`badge ${g.data.status === 'soon' ? 'soon' : ''}`}>{g.data.status === 'soon' ? 'Chưa chơi được' : 'Chơi được'}</span>
-          <h2 class="card-title"><a href={`/guide/${g.id}`}>{g.data.title}</a></h2>
-          <p>{g.data.summary}</p>
-        </article>
+        <li class="game-row">
+          <span class="dots" aria-hidden="true">
+            <span class="dot dot-1" /><span class="dot dot-2" />
+            {g.id !== 'mnk' && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
+          </span>
+          <div>
+            <h2><a href={`/guide/${g.id}`}>{g.data.title}</a></h2>
+            <p>{g.data.summary}</p>
+          </div>
+          <span class="tag">{g.data.status === 'soon' ? 'Chưa chơi được' : 'Chơi được'}</span>
+        </li>
       ))}
-    </div>
+    </ul>
   </div>
 </Base>

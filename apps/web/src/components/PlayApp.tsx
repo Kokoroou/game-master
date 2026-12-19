@@ -29,7 +29,6 @@ function cellName(cell: number, cols: number): string {
 
 export default function PlayApp() {
   const engine = useMemo(() => createEngine(), []);
-  const [gameId, setGameId] = useState<'mnk' | 'ca-ngua'>('mnk');
   const [preset, setPreset] = useState<Preset>('3x3');
   const [custom, setCustom] = useState({ rows: 10, cols: 10, k: 5 });
   const [humanFirst, setHumanFirst] = useState(true);
@@ -92,6 +91,14 @@ export default function PlayApp() {
     [engine],
   );
 
+  // Vào trang là có bàn ngay: tự bày ván đầu tiên với thiết lập mặc định.
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (autoStarted.current) return;
+    autoStarted.current = true;
+    void startGame();
+  }, [startGame]);
+
   // Bot đi khi tới lượt.
   useEffect(() => {
     if (!session || session.terminal) return;
@@ -152,116 +159,143 @@ export default function PlayApp() {
     banner = { text: `Đang xem lại: sau nước thứ ${view}/${latest}`, cls: '' };
   }
 
+
   const setNum = (key: 'rows' | 'cols' | 'k') => (e: React.ChangeEvent<HTMLInputElement>) =>
     setCustom((c) => ({ ...c, [key]: Number(e.target.value) }));
 
+  const activePlayer = session && !session.terminal && isLatest ? viewing!.currentPlayer : null;
+  const seatName = (p: number) => (session ? (p === session.humanPlayer ? 'Bạn' : 'Bot') : humanFirst === (p === 0) ? 'Bạn' : 'Bot');
+
   return (
-    <div>
-      <div className="game-picker" role="group" aria-label="Chọn game">
-        <button type="button" className="btn" aria-pressed={gameId === 'mnk'} onClick={() => setGameId('mnk')}>
-          Cờ caro m,n,k
-        </button>
-        <button type="button" className="btn" aria-pressed={false} disabled title="Chưa có">
-          Cờ cá ngựa <span className="badge soon">sắp có</span>
-        </button>
+    <div className="play-layout">
+      <div className="stage">
+        <div className="turn" aria-hidden="true">
+          {[0, 1].map((p) => (
+            <span key={p} className={`seat p${p + 1}${activePlayer === p ? ' is-active' : ''}`}>
+              <MarkIcon value={p} />
+              {seatName(p)}
+            </span>
+          ))}
+        </div>
+        <p className={`turn-text ${banner?.cls ?? ''}`} role="status" aria-live="polite">
+          {session ? banner?.text : 'Đang bày bàn…'}
+        </p>
+        {session && data && viewing && (
+          <Board
+            rows={rows}
+            cols={cols}
+            cells={data.board}
+            winLine={data.winLine}
+            lastCell={lastCell}
+            interactive={humansTurn}
+            onPlace={onPlace}
+            turnMark={humansTurn ? session.humanPlayer : null}
+          />
+        )}
+        {session && viewing && (
+          <p className="board-hint">
+            Nối {String(viewing.params['k'])} quân để thắng. Bàn phím: mũi tên, Home, End để di chuyển; Enter hoặc phím cách để đặt quân.
+          </p>
+        )}
       </div>
 
-      <div className="play-layout">
-        <div className="panel">
-          <h2>Thiết lập ván</h2>
+      <div className="side">
+        <section aria-labelledby="setup-title">
+          <h2 id="setup-title">Thiết lập</h2>
           <fieldset className="seg">
-            <legend className="sr-only">Cỡ bàn</legend>
+            <legend>Cỡ bàn</legend>
             {(['3x3', '15x15', 'custom'] as const).map((p) => (
               <label key={p}>
                 <input type="radio" name="preset" checked={preset === p} onChange={() => setPreset(p)} />
-                {p === '3x3' ? '3×3, k=3' : p === '15x15' ? '15×15, k=5' : 'Tuỳ chọn'}
+                <span>{p === '3x3' ? '3×3' : p === '15x15' ? '15×15' : 'Tuỳ chọn'}</span>
               </label>
             ))}
           </fieldset>
           {preset === 'custom' && (
-            <div className="field-row">
-              <div className="field">
-                <label htmlFor="rows">Hàng (m)</label>
-                <input id="rows" name="rows" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.rows} onChange={setNum('rows')} />
+            <>
+              <div className="field-row">
+                <div className="field">
+                  <label htmlFor="rows">Hàng (m)</label>
+                  <input id="rows" name="rows" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.rows} onChange={setNum('rows')} />
+                </div>
+                <div className="field">
+                  <label htmlFor="cols">Cột (n)</label>
+                  <input id="cols" name="cols" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.cols} onChange={setNum('cols')} />
+                </div>
+                <div className="field">
+                  <label htmlFor="k">Nối (k)</label>
+                  <input id="k" name="k" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minK} value={custom.k} onChange={setNum('k')} />
+                </div>
               </div>
-              <div className="field">
-                <label htmlFor="cols">Cột (n)</label>
-                <input id="cols" name="cols" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.cols} onChange={setNum('cols')} />
-              </div>
-              <div className="field">
-                <label htmlFor="k">Nối (k)</label>
-                <input id="k" name="k" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minK} value={custom.k} onChange={setNum('k')} />
-              </div>
-            </div>
+              <p className="hint">Cạnh bàn từ {MNK_LIMITS.minSize} đến {MNK_LIMITS.maxSize}; k từ {MNK_LIMITS.minK} đến cạnh lớn nhất.</p>
+            </>
           )}
-          {preset === 'custom' && <p className="hint">Cạnh bàn từ {MNK_LIMITS.minSize} đến {MNK_LIMITS.maxSize}; k từ {MNK_LIMITS.minK} đến cạnh lớn nhất.</p>}
           {paramError && <p className="error" role="alert">{paramError}</p>}
 
-          <fieldset className="seg" style={{ marginTop: '.8rem' }}>
-            <legend>Ai đi trước</legend>
-            <label><input type="radio" name="first" checked={humanFirst} onChange={() => setHumanFirst(true)} /> Bạn (X)</label>
-            <label><input type="radio" name="first" checked={!humanFirst} onChange={() => setHumanFirst(false)} /> Bot (X)</label>
+          <fieldset className="seg">
+            <legend>Đi trước (cầm X)</legend>
+            <label><input type="radio" name="first" checked={humanFirst} onChange={() => setHumanFirst(true)} /><span>Bạn</span></label>
+            <label><input type="radio" name="first" checked={!humanFirst} onChange={() => setHumanFirst(false)} /><span>Bot</span></label>
           </fieldset>
 
           <button type="button" className="btn btn-primary" onClick={startGame} disabled={!!paramError}>
             {session ? 'Ván mới' : 'Bắt đầu'}
           </button>
-          <p className="hint" style={{ marginTop: '.8rem' }}>
-            Bot hiện là bot ngẫu nhiên chạy bằng engine tạm bằng TypeScript. Bot mạnh hơn (MCTS) sẽ có ở giai đoạn 1. Chơi với bot không cần đăng nhập.
-          </p>
+          <p className="hint">Bot hiện đánh ngẫu nhiên; bot mạnh hơn sẽ có ở giai đoạn 1. Không cần đăng nhập.</p>
           {error && <p className="error" role="alert">{error}</p>}
-        </div>
+        </section>
 
-        <div>
-          {!session && <p>Chọn cỡ bàn rồi bấm <strong>Bắt đầu</strong>.</p>}
-          {session && data && viewing && (
-            <>
-              <div className={`banner ${banner?.cls ?? ''}`} role="status" aria-live="polite">{banner?.text}</div>
-              <Board
-                rows={rows}
-                cols={cols}
-                cells={data.board}
-                winLine={data.winLine}
-                lastCell={lastCell}
-                interactive={humansTurn}
-                onPlace={onPlace}
-              />
-              <p className="hint" style={{ textAlign: 'center' }}>
-                {rows}×{cols}, nối {String(viewing.params['k'])} quân. Dùng phím mũi tên (Home, End) để di chuyển, Enter hoặc cách để đặt quân.
-              </p>
-
-              <div className="panel" style={{ marginTop: '1rem' }}>
-                <h3>Xem lại ván</h3>
-                <div className="toolbar" role="group" aria-label="Điều khiển xem lại">
-                  <button type="button" className="btn btn-sm" onClick={() => setView(0)} disabled={view === 0}>Về đầu ván</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.max(0, v - 1))} disabled={view === 0}>Lùi một nước</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.min(latest, v + 1))} disabled={isLatest}>Tiến một nước</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView(latest)} disabled={isLatest}>Về hiện tại</button>
-                </div>
-                {session.states.length === 1 ? (
-                  <p className="hint">Chưa có nước đi.</p>
-                ) : (
-                  <ol className="movelist" aria-label="Danh sách nước đi">
-                    {session.states.slice(1).map((s, i) => {
-                      const m = s.moves[s.moves.length - 1]!;
-                      const player = i % 2 === 0 ? 0 : 1;
-                      const who = player === session.humanPlayer ? 'Bạn' : 'Bot';
-                      return (
-                        <li key={i}>
-                          <button type="button" aria-current={view === i + 1 ? 'true' : undefined} onClick={() => setView(i + 1)}>
-                            {i + 1}. {who} ({MARK[player]}) → {cellName(m.args['cell'] as number, cols)}
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ol>
-                )}
-              </div>
-            </>
-          )}
-        </div>
+        {session && (
+          <section aria-labelledby="replay-title">
+            <h2 id="replay-title">Xem lại</h2>
+            <div className="toolbar" role="group" aria-label="Điều khiển xem lại">
+              <button type="button" className="btn btn-sm" aria-label="Về đầu ván" onClick={() => setView(0)} disabled={view === 0}><StepIcon d="M5 4v12M15 4l-7 6 7 6" /></button>
+              <button type="button" className="btn btn-sm" aria-label="Lùi một nước" onClick={() => setView((v) => Math.max(0, v - 1))} disabled={view === 0}><StepIcon d="M13 4l-7 6 7 6" /></button>
+              <button type="button" className="btn btn-sm" aria-label="Tiến một nước" onClick={() => setView((v) => Math.min(latest, v + 1))} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
+              <button type="button" className="btn btn-sm" aria-label="Về hiện tại" onClick={() => setView(latest)} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
+            </div>
+            {session.states.length === 1 ? (
+              <p className="hint">Chưa có nước đi.</p>
+            ) : (
+              <ol className="movelist" aria-label="Danh sách nước đi">
+                {session.states.slice(1).map((s, i) => {
+                  const m = s.moves[s.moves.length - 1]!;
+                  const player = i % 2 === 0 ? 0 : 1;
+                  const who = player === session.humanPlayer ? 'Bạn' : 'Bot';
+                  return (
+                    <li key={i}>
+                      <button type="button" aria-current={view === i + 1 ? 'true' : undefined} onClick={() => setView(i + 1)}>
+                        {i + 1}. {who}<span className="sr-only"> ({MARK[player]})</span> {cellName(m.args['cell'] as number, cols)}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            )}
+          </section>
+        )}
       </div>
       <div className="sr-only" role="status" aria-live="polite">{announce}</div>
     </div>
+  );
+}
+
+function MarkIcon({ value }: { value: number }) {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+      {value === 0 ? (
+        <path d="M4 4l10 10M14 4L4 14" stroke="var(--p1)" strokeWidth="2.5" strokeLinecap="round" fill="none" />
+      ) : (
+        <circle cx="9" cy="9" r="5.5" stroke="var(--p2)" strokeWidth="2.5" fill="none" />
+      )}
+    </svg>
+  );
+}
+
+function StepIcon({ d }: { d: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+      <path d={d} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+    </svg>
   );
 }
