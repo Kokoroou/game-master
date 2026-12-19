@@ -1,6 +1,6 @@
 //! Kiểm thử lõi `api` trên máy native (chạy trong `cargo test --workspace`).
 
-use gm_wasm::api::{GameHandle, replay};
+use gm_wasm::api::{GameHandle, bot_seed, replay};
 
 const SPEC: &str = include_str!("../../../games/mnk/spec.json");
 const TTT: &str = r#"{"preset":"tictactoe"}"#;
@@ -78,4 +78,111 @@ fn bad_inputs_are_errors() {
     assert!(h.apply("{}", "{}").is_err());
     assert_eq!(h.sample_chance(&s).unwrap(), None);
     assert!(!h.is_chance_node(&s).unwrap());
+}
+
+const LUDO: &str = include_str!("../../../games/ludo/spec.json");
+
+/// Chơi trọn một ván bằng bot qua lõi `api`; trả (danh sách nước, state cuối).
+fn play_with_bots(
+    h: &GameHandle,
+    seed: u64,
+    players: u8,
+    bots: &[&str],
+) -> (Vec<serde_json::Value>, String) {
+    let mut state = h.new_game(seed, players).unwrap();
+    let mut moves = vec![];
+    while !h.is_terminal(&state).unwrap() {
+        let snap: serde_json::Value = serde_json::from_str(&state).unwrap();
+        let seat = snap["current_player"].as_u64().unwrap() as u8;
+        let mv = if h.is_chance_node(&state).unwrap() {
+            h.sample_chance(&state).unwrap().unwrap()
+        } else {
+            h.bot_move(&state, bots[seat as usize], bot_seed(seed, seat))
+                .unwrap()
+        };
+        state = h.apply(&state, &mv).unwrap();
+        moves.push(serde_json::from_str(&mv).unwrap());
+        assert!(moves.len() < 20_000, "ván quá dài");
+    }
+    (moves, state)
+}
+
+#[test]
+fn ludo_loads_and_bots_finish_and_replay() {
+    // MCTS ít mô phỏng để test nhanh ở bản debug; mức thật được đo trong README.
+    for (variant, bots) in [
+        (
+            r#"{"preset":"dan-gian"}"#,
+            ["random", "mcts:4", "random", "mcts:2"],
+        ),
+        (r#"{"preset":"nhanh-2-ngua"}"#, ["random"; 4]),
+        ("", ["random"; 4]),
+    ] {
+        let h = GameHandle::from_spec(LUDO, variant).unwrap();
+        let (moves, state) = play_with_bots(&h, 11, 4, &bots);
+        let snap: serde_json::Value = serde_json::from_str(&state).unwrap();
+        let winner = snap["winner"].as_u64().unwrap();
+        let returns: Vec<i64> = serde_json::from_str(&h.returns(&state).unwrap()).unwrap();
+        assert_eq!(returns.iter().sum::<i64>(), 1);
+        assert_eq!(returns[winner as usize], 1);
+        let record = serde_json::json!({
+            "spec_hash": h.spec_hash(), "seed": 11, "players": 4, "moves": moves,
+            "result": {"winner": winner, "returns": returns},
+        });
+        let out: serde_json::Value =
+            serde_json::from_str(&replay(LUDO, variant, &record.to_string()).unwrap()).unwrap();
+        assert_eq!(out["ok"], true, "{out}");
+    }
+}
+
+#[test]
+fn ludo_chance_nodes() {
+    let h = GameHandle::from_spec(LUDO, r#"{"preset":"dan-gian"}"#).unwrap();
+    let s = h.new_game(3, 2).unwrap();
+    assert!(!h.is_chance_node(&s).unwrap());
+    let roll = h.bot_move(&s, "hard", 1).unwrap();
+    assert_eq!(roll, r#"{"action":"roll","args":{}}"#);
+    let s = h.apply(&s, &roll).unwrap();
+    assert!(h.is_chance_node(&s).unwrap());
+    let outcome = h.sample_chance(&s).unwrap().unwrap();
+    // Bot ở nút may rủi trả đúng kết quả theo seed của ván, không tự gieo.
+    assert_eq!(h.bot_move(&s, "medium", 99).unwrap(), outcome);
+    let search: serde_json::Value =
+        serde_json::from_str(&h.bot_search(&s, "hard", 5).unwrap()).unwrap();
+    assert_eq!(search["iterations"], 0);
+    assert_eq!(search["move"].to_string(), outcome);
+}
+
+#[test]
+fn bot_is_deterministic_and_search_has_stats() {
+    let h = GameHandle::from_spec(SPEC, r#"{"preset":"gomoku-freestyle"}"#).unwrap();
+    let mut s = h.new_game(1, 2).unwrap();
+    for cell in [112, 113] {
+        s = h
+            .apply(
+                &s,
+                &format!(r#"{{"action":"place","args":{{"cell":{cell}}}}}"#),
+            )
+            .unwrap();
+    }
+    let a = h.bot_move(&s, "easy", 42).unwrap();
+    assert_eq!(a, h.bot_move(&s, "mcts:100", 42).unwrap());
+    let search: serde_json::Value =
+        serde_json::from_str(&h.bot_search(&s, "easy", 42).unwrap()).unwrap();
+    assert_eq!(search["move"].to_string(), a);
+    assert_eq!(search["iterations"], 100);
+    assert_eq!(search["player"], 0);
+    assert!(!search["moves"].as_array().unwrap().is_empty());
+    let json_spec = r#"{"kind":"mcts","iterations":100,"exploration":1.0}"#;
+    assert_eq!(h.bot_move(&s, json_spec, 42).unwrap(), a);
+    assert!(h.bot_move(&s, "genius", 1).is_err());
+    let ttt = GameHandle::from_spec(SPEC, TTT).unwrap();
+    let (_, end) = play_out(&ttt);
+    assert!(ttt.bot_move(&end, "random", 1).is_err());
+}
+
+#[test]
+fn bot_seed_matches_gm_bot_sim() {
+    assert_eq!(bot_seed(7, 0), gm_bot::rng::derive(7, 1000));
+    assert_ne!(bot_seed(7, 0), bot_seed(7, 1));
 }

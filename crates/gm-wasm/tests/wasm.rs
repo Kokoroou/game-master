@@ -1,7 +1,7 @@
 //! Chạy bằng `wasm-bindgen-test` trong Node (xem build.sh test). Trên native tệp này rỗng.
 #![cfg(target_arch = "wasm32")]
 
-use gm_wasm::{WasmGame, replay};
+use gm_wasm::{WasmGame, bot_seed, replay};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
@@ -56,4 +56,74 @@ fn seed_forms() {
     assert!(g.new_game(JsValue::from_str("42"), 2).is_ok());
     assert!(g.new_game(JsValue::from_f64(1.5), 2).is_err());
     assert!(g.new_game(JsValue::from_f64(-1.0), 2).is_err());
+}
+
+const LUDO: &str = include_str!("../../../games/ludo/spec.json");
+const DAN_GIAN: &str = r#"{"preset":"dan-gian"}"#;
+
+fn seat_of(state: &str) -> u8 {
+    let v: serde_json::Value = serde_json::from_str(state).unwrap();
+    v["current_player"].as_u64().unwrap() as u8
+}
+
+#[wasm_bindgen_test]
+fn ludo_chance_node_and_sample() {
+    let g = WasmGame::from_spec(LUDO, DAN_GIAN).unwrap();
+    let s = g.new_game(JsValue::from(5u32), 4).unwrap();
+    assert!(!g.is_chance_node(&s).unwrap());
+    assert!(g.sample_chance(&s).unwrap().is_none());
+    let s = g.apply(&s, r#"{"action":"roll","args":{}}"#).unwrap();
+    assert!(g.is_chance_node(&s).unwrap());
+    let legal: Vec<serde_json::Value> = serde_json::from_str(&g.legal_moves(&s).unwrap()).unwrap();
+    assert_eq!(legal.len(), 6);
+    let outcome = g.sample_chance(&s).unwrap().unwrap();
+    assert_eq!(g.sample_chance(&s).unwrap().unwrap(), outcome);
+    assert_eq!(
+        g.bot_move(&s, "hard", JsValue::from(1u32)).unwrap(),
+        outcome
+    );
+}
+
+#[wasm_bindgen_test]
+fn ludo_full_game_with_bots_and_replay() {
+    let g = WasmGame::from_spec(LUDO, DAN_GIAN).unwrap();
+    let bots = ["random", "mcts:8", "random", "mcts:4"];
+    let mut state = g.new_game(JsValue::from(21u32), 4).unwrap();
+    let mut moves: Vec<serde_json::Value> = vec![];
+    while !g.is_terminal(&state).unwrap() {
+        let mv = if g.is_chance_node(&state).unwrap() {
+            g.sample_chance(&state).unwrap().unwrap()
+        } else {
+            let seat = seat_of(&state);
+            let seed = bot_seed(JsValue::from(21u32), seat).unwrap();
+            g.bot_move(&state, bots[seat as usize], JsValue::from_str(&seed))
+                .unwrap()
+        };
+        state = g.apply(&state, &mv).unwrap();
+        moves.push(serde_json::from_str(&mv).unwrap());
+    }
+    let snap: serde_json::Value = serde_json::from_str(&state).unwrap();
+    let returns: serde_json::Value = serde_json::from_str(&g.returns(&state).unwrap()).unwrap();
+    let record = serde_json::json!({
+        "spec_hash": g.spec_hash(), "seed": 21, "players": 4, "moves": moves,
+        "result": {"winner": snap["winner"], "returns": returns},
+    });
+    let out: serde_json::Value =
+        serde_json::from_str(&replay(LUDO, DAN_GIAN, &record.to_string()).unwrap()).unwrap();
+    assert_eq!(out["ok"], true);
+    assert_eq!(out["result"]["winner"], snap["winner"]);
+}
+
+#[wasm_bindgen_test]
+fn bot_search_reports_stats() {
+    let g = WasmGame::from_spec(SPEC, TTT).unwrap();
+    let s = g.new_game(JsValue::from(1u32), 2).unwrap();
+    let out: serde_json::Value =
+        serde_json::from_str(&g.bot_search(&s, "easy", JsValue::from(3u32)).unwrap()).unwrap();
+    assert_eq!(out["iterations"], 100);
+    assert_eq!(
+        out["move"].to_string(),
+        g.bot_move(&s, "easy", JsValue::from(3u32)).unwrap()
+    );
+    assert!(g.bot_move(&s, "nope", JsValue::from(3u32)).is_err());
 }

@@ -1,6 +1,6 @@
 [package]
 name = "gm-wasm"
-description = "Game Master WASM bindings (wasm-bindgen) around gm-core, JSON in/out"
+description = "Game Master WASM bindings (wasm-bindgen) around gm-core and gm-bot, JSON in/out"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -12,6 +12,7 @@ crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 gm-core.workspace = true
+gm-bot.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 wasm-bindgen.workspace = true
