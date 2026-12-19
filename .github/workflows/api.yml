@@ -5,6 +5,7 @@ on:
     paths:
       - "apps/api/**"
       - "crates/gm-core/**"
+      - "crates/gm-bot/**"
       - "crates/gm-wasm/**"
       - "games/**"
       - "Cargo.toml"
@@ -16,6 +17,7 @@ on:
     paths:
       - "apps/api/**"
       - "crates/gm-core/**"
+      - "crates/gm-bot/**"
       - "crates/gm-wasm/**"
       - "games/**"
       - "Cargo.toml"
