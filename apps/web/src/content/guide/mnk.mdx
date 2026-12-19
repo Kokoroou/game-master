@@ -4,6 +4,7 @@ summary: "Hai người lần lượt đặt quân trên bàn m hàng n cột; ai
 order: 1
 status: available
 ---
+import BalanceStats from '../../components/guide/BalanceStats.astro';
 
 ## Luật chơi
 
@@ -27,20 +28,38 @@ Quy tắc ngầm: nếu k lớn hơn cả hai cạnh của bàn thì không th�
 
 ### Biến thể thường gặp
 
-- **Tự do (freestyle):** nối từ k quân trở lên đều thắng, kể cả dài hơn k. Đây là cách trang `/play` đang dùng.
+- **Tự do (freestyle):** nối từ k quân trở lên đều thắng, kể cả dài hơn k. Đây là luật engine đang dùng.
 - **Đúng k quân (exact):** chỉ thắng khi dãy dài đúng k quân; dãy dài hơn không tính. Luật này hay đi kèm với 5 quân.
 - **Chặn hai đầu:** nhiều nơi chơi caro Việt Nam không tính thắng khi dãy 5 quân bị chặn cả hai đầu bởi quân đối phương. Luật nhà này khác nhau theo từng nhóm chơi, nên hãy thống nhất trước ván.
-- **Hạn chế người đi trước:** một số bộ luật cấm người đi trước đi một vài thế để bớt lợi thế. Phần dưới nói về lợi thế đi trước.
+- **Hạn chế người đi trước:** một số bộ luật cấm người đi trước đi một vài thế để bớt lợi thế. Phần “Số liệu cân bằng” nói về lợi thế đi trước.
 
 Game Master Engine biểu diễn mỗi biến thể là một tập tham số trên cùng một mô tả luật, nên thêm biến thể không cần viết lại game.
 
-## Chơi tối ưu cho người
+## Số liệu cân bằng
 
-> Các mục dưới đây là **nguyên tắc chung** rút từ kinh nghiệm chơi, chưa phải số liệu đo. <span class="note-tag">Nguyên tắc chung, số liệu từ engine sẽ cập nhật ở GĐ1.</span>
+<p class="method">
+  Số liệu đo bằng engine: cho hai <strong>bot ngẫu nhiên</strong> (mỗi nước chọn bừa trong các ô trống) đấu nhau hàng nghìn ván với seed cố định, rồi tính tỉ lệ thắng kèm <strong>khoảng tin cậy 95%</strong>, tức khoảng mà tỉ lệ thật nhiều khả năng nằm trong. Đây không phải người chơi thật và cũng không phải hai bên chơi hoàn hảo, nên đừng suy ra “đi trước thắng bao nhiêu” cho người chơi giỏi.
+</p>
 
-### 1. Kiểm soát trung tâm
+### Đi trước có lợi không?
 
-Ô giữa bàn nằm trên nhiều đường (một hàng, một cột, hai đường chéo) hơn ô ở mép, nên một quân ở giữa có nhiều khả năng phát triển hơn. Khi chưa có gì để tấn công hay phòng thủ, hãy đặt quân gần trung tâm và gần các quân của mình.
+Với bàn nhỏ 3×3, người đi trước có lợi rõ ngay cả khi cả hai chơi bừa: đặt trước thì có nhiều cơ hội nối 3 quân hơn. Ở bàn lớn (15×15 và 19×19, k = 5), hai bot ngẫu nhiên đặt quân rải rác, hầu như không tạo được thế tấn công có tổ chức nên lợi thế đi trước **không hiện ra** trong số liệu, dù lý thuyết cho thấy người đi trước có thể thắng nếu chơi đúng (xem mục dưới). Nói cách khác, lợi thế đi trước trong caro nằm ở **kỹ năng**, không phải ở may rủi.
+
+<BalanceStats id="tictactoe" level={4} />
+<BalanceStats id="gomoku-freestyle" level={4} />
+<BalanceStats id="caro-19" level={4} />
+
+### Kỹ năng quan trọng đến đâu?
+
+Ở cả ba cỡ bàn, bot MCTS (thử nhiều ván giả định rồi chọn nước tốt nhất) thắng bot ngẫu nhiên áp đảo ở 3×3 và vẫn thắng rõ ở bàn lớn dù chỉ dùng 100 mô phỏng mỗi nước, ít hơn nhiều so với số ô trên bàn. Caro không có xúc xắc hay bốc bài: kết quả do nước đi quyết định, nên nhìn trước vài nước đã hơn hẳn đánh bừa.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là **nguyên tắc chung** rút từ kinh nghiệm chơi và từ lý thuyết đã công bố; **chưa có phép đo riêng cho từng mẹo**. Phần đo được là số liệu ở trên: bot biết nhìn trước vài nước thắng bot đánh bừa rất rõ, nên việc chặn và tạo đe doạ có ích thật.
+
+### 1. Mở đầu ở giữa
+
+Ô giữa bàn nằm trên nhiều đường (một hàng, một cột, hai đường chéo) hơn ô ở mép, nên một quân ở giữa có nhiều khả năng phát triển hơn. Khi chưa có gì để tấn công hay phòng thủ, hãy mở đầu ở giữa bàn, rồi đặt quân gần trung tâm và gần các quân của mình.
 
 ### 2. Hiểu “ba mở” và “bốn mở”
 
@@ -68,13 +87,11 @@ Khi đến lượt, nên tự hỏi theo thứ tự:
 
 ### 5. Lợi thế người đi trước
 
-Đi trước thường có lợi vì có nhịp tấn công sớm hơn. Một vài kết quả đã được công bố, nên hiểu với đúng phạm vi của chúng:
+Đi trước thường có lợi vì có nhịp tấn công sớm hơn. Số liệu ở trên cho thấy ở 3×3 điều này đúng ngay cả với bot ngẫu nhiên, còn ở bàn lớn nó chỉ hiện ra khi chơi có kế hoạch. Một vài kết quả đã được công bố, nên hiểu với đúng phạm vi của chúng:
 
 - **3,3,3:** nếu cả hai chơi hoàn hảo thì ván **hoà**. Vì thế người đi trước muốn thắng 3×3 phải trông chờ đối phương mắc lỗi.
 - **Caro tự do 15×15 với k = 5 (gomoku tự do):** đã được chứng minh người đi trước thắng được với cách chơi hoàn hảo (Allis, 1994). Biến thể có thêm hạn chế cho người đi trước thì cân bằng hơn.
-- Với các cỡ bàn và giá trị k khác, kết quả có thể khác. Chúng tôi chưa khẳng định gì ở đây; số liệu đo bằng engine sẽ được thêm ở GĐ1.
-
-> Đây là nguyên tắc chung; số liệu từ engine sẽ cập nhật ở GĐ1.
+- Với các cỡ bàn và giá trị k khác, kết quả có thể khác. Chúng tôi chưa khẳng định gì ở đây.
 
 ### 6. Mẹo thực hành
 

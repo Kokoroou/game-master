@@ -1,0 +1,163 @@
+{
+  "report_version": 0,
+  "game": {
+    "id": "ludo",
+    "name": "Cờ cá ngựa",
+    "params": {
+      "bonus_roll_on_capture": 0,
+      "bonus_roll_on_six": 1,
+      "enter_on_one": 0,
+      "exact_finish": 1,
+      "no_jump": 1,
+      "pieces": 4,
+      "safe_cells": 0,
+      "six_limit": 3
+    },
+    "spec_hash": "a8742cce3abf88256f2f62c5fa639ac0c1585b02facba1a2710cd5578613de70",
+    "players": 4
+  },
+  "config": {
+    "players": 4,
+    "games": 3000,
+    "skill_games": 100,
+    "seed": 20261219,
+    "max_decisions": 10000,
+    "baseline": {
+      "kind": "random"
+    },
+    "skill_bot": {
+      "kind": "mcts",
+      "iterations": 100,
+      "exploration": 1.0
+    }
+  },
+  "first_player_advantage": {
+    "bot": "random",
+    "games": 3000,
+    "seats": [
+      {
+        "seat": 0,
+        "wins": {
+          "count": 727.0,
+          "n": 3000,
+          "rate": 0.2423,
+          "ci95": [
+            0.2273,
+            0.258
+          ]
+        }
+      },
+      {
+        "seat": 1,
+        "wins": {
+          "count": 764.0,
+          "n": 3000,
+          "rate": 0.2547,
+          "ci95": [
+            0.2394,
+            0.2706
+          ]
+        }
+      },
+      {
+        "seat": 2,
+        "wins": {
+          "count": 747.0,
+          "n": 3000,
+          "rate": 0.249,
+          "ci95": [
+            0.2339,
+            0.2648
+          ]
+        }
+      },
+      {
+        "seat": 3,
+        "wins": {
+          "count": 762.0,
+          "n": 3000,
+          "rate": 0.254,
+          "ci95": [
+            0.2387,
+            0.2699
+          ]
+        }
+      }
+    ],
+    "draws": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "first_seat_edge": -0.0077
+  },
+  "game_length": {
+    "unit": "player_decisions",
+    "bot": "random",
+    "decisions": {
+      "mean": 1034.86,
+      "median": 1022.5,
+      "p95": 1357,
+      "min": 549,
+      "max": 1893
+    },
+    "chance_moves_mean": 518.23
+  },
+  "skill_vs_luck": {
+    "skill_bot": "mcts:100",
+    "baseline": "random",
+    "games": 100,
+    "wins": {
+      "count": 37.0,
+      "n": 100,
+      "rate": 0.37,
+      "ci95": [
+        0.2818,
+        0.4678
+      ]
+    },
+    "draws": {
+      "count": 0.0,
+      "n": 100,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.037
+      ]
+    },
+    "fair_share": 0.25,
+    "elo": null,
+    "decisions": {
+      "mean": 1041.4,
+      "median": 1025.0,
+      "p95": 1428,
+      "min": 613,
+      "max": 1596
+    }
+  },
+  "termination": {
+    "max_decisions": 10000,
+    "truncated": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "truncated_skill": {
+      "count": 0.0,
+      "n": 100,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.037
+      ]
+    }
+  }
+}

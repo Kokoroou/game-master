@@ -1,0 +1,43 @@
+---
+// Khối số liệu cân bằng của một báo cáo. Đọc JSON lúc build.
+import { reports, reportTitles, firstPlayerSentence, skillSentence, pct, ci, num, num1, type ReportId } from '../../lib/balance';
+
+interface Props {
+  id: ReportId;
+  level?: 2 | 3 | 4;
+}
+const { id, level = 3 } = Astro.props;
+const r = reports[id];
+const title = reportTitles[id];
+const H = `h${level}` as 'h2' | 'h3' | 'h4';
+const f = r.first_player_advantage;
+const d = r.game_length.decisions;
+const s = r.skill_vs_luck;
+const two = r.game.players === 2;
+---
+
+<section class="stats" aria-labelledby={`stats-${id}`}>
+  <H id={`stats-${id}`}>{title}</H>
+  <p>{firstPlayerSentence(r)}</p>
+  <table>
+    <caption>Tỉ lệ thắng theo ghế ({num(f.games)} ván, mọi ghế là bot ngẫu nhiên)</caption>
+    <thead>
+      <tr><th scope="col">Ghế</th><th scope="col">Tỉ lệ thắng</th><th scope="col">Khoảng tin cậy 95%</th></tr>
+    </thead>
+    <tbody>
+      {f.seats.map((x) => (
+        <tr><th scope="row">{x.seat === 0 ? 'Đi trước' : `Đi thứ ${x.seat + 1}`}</th><td>{pct(x.wins.rate)}</td><td>{ci(x.wins)}</td></tr>
+      ))}
+      <tr><th scope="row">Hoà</th><td>{pct(f.draws.rate)}</td><td>{ci(f.draws)}</td></tr>
+    </tbody>
+  </table>
+  <p>
+    <strong>Độ dài ván</strong> (bot ngẫu nhiên): trung bình {num1(d.mean)} lượt đi của tất cả người chơi cộng lại, trung vị {num1(d.median)}, 95% số ván không quá {num(d.p95)} (ngắn nhất {num(d.min)}, dài nhất {num(d.max)}).
+    {r.game_length.chance_moves_mean > 0 && <> Mỗi ván có trung bình {num1(r.game_length.chance_moves_mean)} lần gieo xúc xắc.</>}
+  </p>
+  <p>
+    <strong>Kỹ năng so với may rủi.</strong>
+    {skillSentence(r)}
+    {two && s.elo && <> Chênh lệch ước tính khoảng {num(s.elo.elo_diff)} điểm Elo (khoảng tin cậy {num(s.elo.ci95[0])} đến {num(s.elo.ci95[1])}).</>}
+  </p>
+</section>

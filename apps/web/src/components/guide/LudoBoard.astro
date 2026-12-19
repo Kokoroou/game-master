@@ -1,0 +1,63 @@
+---
+// Sơ đồ bàn cờ cá ngựa theo spec: vòng chung 52 ô (0..51), 4 ghế, mỗi ghế một cột về đích 6 ô.
+// Ô xuất quân ở 13·s; ghế s đi hết 51 ô vòng (kết thúc ở ô 13·s − 1) rồi rẽ vào cột về đích.
+const SIZE = 360;
+const C = SIZE / 2;
+const R = 128;
+const seatColor = ['var(--p1)', 'var(--p2)', 'var(--p3)', 'var(--p4)'];
+const safe = new Set([0, 8, 13, 21, 26, 34, 39, 47]);
+const angle = (i: number) => (-90 + (i * 360) / 52) * (Math.PI / 180);
+const ring = Array.from({ length: 52 }, (_, i) => ({
+  i,
+  x: C + R * Math.cos(angle(i)),
+  y: C + R * Math.sin(angle(i)),
+  seat: i % 13 === 0 ? i / 13 : -1,
+  safe: safe.has(i),
+}));
+// Cột về đích của ghế s bắt đầu từ ô (13s − 1) rồi đi vào tâm.
+const columns = [0, 1, 2, 3].map((s) => {
+  const a = angle((13 * s + 51) % 52);
+  return Array.from({ length: 6 }, (_, k) => {
+    const rr = R - 19 * (k + 1);
+    return { x: C + rr * Math.cos(a), y: C + rr * Math.sin(a), last: k === 5 };
+  });
+});
+const labelAt = (s: number) => {
+  const a = angle(13 * s);
+  return { x: C + (R + 32) * Math.cos(a), y: C + (R + 32) * Math.sin(a) };
+};
+---
+
+<figure class="ludo-board">
+  <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-labelledby="ludo-board-t ludo-board-d">
+    <title id="ludo-board-t">Sơ đồ bàn cờ cá ngựa</title>
+    <desc id="ludo-board-d">
+      Vòng chung gồm 52 ô đánh số từ 0, theo chiều kim đồng hồ. Bốn ghế xuất quân ở các ô 0, 13, 26 và 39. Mỗi ghế đi gần trọn một vòng
+      rồi rẽ vào cột về đích riêng gồm 6 ô hướng vào tâm bàn. Ô an toàn nằm ở các ô 0, 8, 13, 21, 26, 34, 39 và 47.
+    </desc>
+    <circle cx={C} cy={C} r={R} fill="none" stroke="var(--line)" stroke-width="1" />
+    {columns.map((col, s) => col.map((c) => (
+      <rect x={c.x - 8} y={c.y - 8} width="16" height="16" rx="3" fill="var(--surface)" stroke={seatColor[s]} stroke-width={c.last ? 3 : 1.5} />
+    )))}
+    {ring.map((c) => (
+      <g>
+        {c.safe && <circle cx={c.x} cy={c.y} r="9.5" fill="none" stroke="var(--grid)" stroke-width="1.5" />}
+        <circle cx={c.x} cy={c.y} r="5.5" fill={c.seat >= 0 ? seatColor[c.seat] : 'var(--surface)'} stroke={c.seat >= 0 ? seatColor[c.seat] : 'var(--grid)'} stroke-width="1.5" />
+      </g>
+    ))}
+    {[0, 1, 2, 3].map((s) => {
+      const p = labelAt(s);
+      return <text x={p.x} y={p.y} text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--ink)">Ghế {s + 1}</text>;
+    })}
+  </svg>
+  <figcaption>
+    Vòng chung 52 ô, đi theo chiều kim đồng hồ. Chấm đặc là ô xuất quân của từng ghế; vòng tròn ngoài là ô an toàn (chỉ có tác dụng khi bật
+    “ô an toàn”); ô vuông là cột về đích 6 ô của từng ghế, ô viền dày là đích.
+  </figcaption>
+</figure>
+
+<style>
+  .ludo-board { margin: var(--s-5) 0; }
+  .ludo-board svg { display: block; width: min(100%, 22rem); height: auto; margin-inline: auto; }
+  .ludo-board figcaption { color: var(--muted); font-size: var(--fs-sm); margin-top: var(--s-2); }
+</style>

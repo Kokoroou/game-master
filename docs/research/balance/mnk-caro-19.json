@@ -1,0 +1,144 @@
+{
+  "report_version": 0,
+  "game": {
+    "id": "mnk",
+    "name": "Cờ caro m,n,k",
+    "params": {
+      "k": 5,
+      "m": 19,
+      "n": 19
+    },
+    "spec_hash": "e48be998192a7c5a40dc93a176cba9303e36ae02786eb23603efbde592e79af3",
+    "players": 2
+  },
+  "config": {
+    "players": 2,
+    "games": 2000,
+    "skill_games": 60,
+    "seed": 20261219,
+    "max_decisions": 10000,
+    "baseline": {
+      "kind": "random"
+    },
+    "skill_bot": {
+      "kind": "mcts",
+      "iterations": 100,
+      "exploration": 1.0
+    }
+  },
+  "first_player_advantage": {
+    "bot": "random",
+    "games": 2000,
+    "seats": [
+      {
+        "seat": 0,
+        "wins": {
+          "count": 987.0,
+          "n": 2000,
+          "rate": 0.4935,
+          "ci95": [
+            0.4716,
+            0.5154
+          ]
+        }
+      },
+      {
+        "seat": 1,
+        "wins": {
+          "count": 1013.0,
+          "n": 2000,
+          "rate": 0.5065,
+          "ci95": [
+            0.4846,
+            0.5284
+          ]
+        }
+      }
+    ],
+    "draws": {
+      "count": 0.0,
+      "n": 2000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0019
+      ]
+    },
+    "first_seat_edge": -0.0065
+  },
+  "game_length": {
+    "unit": "player_decisions",
+    "bot": "random",
+    "decisions": {
+      "mean": 153.73,
+      "median": 155.0,
+      "p95": 211,
+      "min": 37,
+      "max": 252
+    },
+    "chance_moves_mean": 0.0
+  },
+  "skill_vs_luck": {
+    "skill_bot": "mcts:100",
+    "baseline": "random",
+    "games": 60,
+    "wins": {
+      "count": 45.0,
+      "n": 60,
+      "rate": 0.75,
+      "ci95": [
+        0.6277,
+        0.8422
+      ]
+    },
+    "draws": {
+      "count": 0.0,
+      "n": 60,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0602
+      ]
+    },
+    "fair_share": 0.5,
+    "elo": {
+      "wins": 45,
+      "draws": 0,
+      "losses": 15,
+      "score": 0.75,
+      "elo_diff": 190.8,
+      "ci95": [
+        90.7,
+        291.0
+      ]
+    },
+    "decisions": {
+      "mean": 149.12,
+      "median": 149.5,
+      "p95": 203,
+      "min": 79,
+      "max": 218
+    }
+  },
+  "termination": {
+    "max_decisions": 10000,
+    "truncated": {
+      "count": 0.0,
+      "n": 2000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0019
+      ]
+    },
+    "truncated_skill": {
+      "count": 0.0,
+      "n": 60,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0602
+      ]
+    }
+  }
+}
