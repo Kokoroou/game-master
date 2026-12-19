@@ -37,6 +37,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown, wasm32-wasip1
       - uses: Swatinem/rust-cache@v2
       - name: Format
         run: cargo fmt --all --check
@@ -44,6 +45,15 @@ jobs:
         run: cargo clippy --workspace --all-targets -- -D warnings
       - name: Test
         run: cargo test --workspace
+      - name: Build gm-bot for wasm32 (no rayon)
+        run: cargo build --target wasm32-unknown-unknown -p gm-bot
+      - name: Bot determinism native vs wasm32
+        run: |
+          cargo run --release -q -p gm-bot --example determinism > target/native.txt
+          cargo build --release -q -p gm-bot --example determinism --target wasm32-wasip1
+          node --no-warnings crates/gm-bot/scripts/run-wasi.mjs \
+            target/wasm32-wasip1/release/examples/determinism.wasm > target/wasm.txt
+          diff target/native.txt target/wasm.txt
       - name: Bench (reference only)
         run: |
           cargo build --release -p gm-cli
