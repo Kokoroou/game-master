@@ -5,11 +5,11 @@ import { getCollection } from 'astro:content';
 const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.data.order);
 ---
 
-<Base title="Hướng dẫn · Game Master" description="Luật chơi và cách chơi tối ưu cho người, theo từng game đang host.">
+<Base title="Hướng dẫn · Game Master" description="Luật chơi, số liệu cân bằng đo bằng engine và cách chơi sao cho tốt cho từng game đang host.">
   <div class="wrap">
     <div class="page-head">
       <h1>Hướng dẫn</h1>
-      <p>Luật chơi, các biến thể hay gặp và mẹo chơi cho từng game. Số liệu đo bằng engine sẽ được thêm ở giai đoạn 1.</p>
+      <p>Luật chơi, các biến thể hay gặp, số liệu cân bằng đo bằng engine (có khoảng tin cậy) và mẹo chơi cho từng game.</p>
     </div>
     <ul class="game-list">
       {games.map((g) => (
@@ -26,5 +26,14 @@ const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.dat
         </li>
       ))}
     </ul>
+
+    <section class="prose guide-mcp" aria-labelledby="mcp">
+      <h2 id="mcp" class="section-title">Dùng với trợ lý AI (MCP)</h2>
+      <p>
+        Engine có thể chạy như một máy chủ MCP để trợ lý AI của bạn chơi, phân tích ván hoặc hỏi nước đi hợp lệ qua cùng engine mà trang này dùng.
+        Hiện bạn build và chạy cục bộ từ mã nguồn bằng <code>cargo</code>, rồi khai báo máy chủ trong cấu hình MCP của ứng dụng trợ lý.
+        Hướng dẫn chi tiết nằm trong repo, ở <code>crates/gm-mcp/README.md</code> (repo hiện chưa công khai).
+      </p>
+    </section>
   </div>
 </Base>

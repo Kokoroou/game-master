@@ -262,3 +262,12 @@ p { text-wrap: pretty; }
   .seg input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .dot { forced-color-adjust: none; border: 1px solid CanvasText; }
 }
+
+/* ---------- Số liệu trong hướng dẫn ---------- */
+.stats { margin: var(--s-5) 0; }
+.stats h3, .stats h4 { margin-bottom: var(--s-2); }
+.prose caption { text-align: left; color: var(--muted); font-size: var(--fs-sm); padding-bottom: var(--s-2); caption-side: top; }
+.prose tbody th { font-weight: var(--w-regular); }
+.table-scroll { overflow-x: auto; }
+.table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prose .method { color: var(--muted); font-size: var(--fs-sm); }
