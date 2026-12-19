@@ -50,5 +50,5 @@ Nước đi là JSON `{ action, args }`; với m,n,k là `{ action: "place", arg
 ## API dùng
 
 - `GET /api/me` -> `{ user: { id, displayName, avatarUrl, providers } | null }`
-- `GET /api/auth/google/login`, `GET /api/auth/github/login`
+- `GET /api/auth/google/login`
 - `POST /api/auth/logout`

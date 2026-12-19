@@ -45,7 +45,6 @@ export default function AuthStatus() {
   return (
     <div className="auth">
       <SignInLink href="/api/auth/google/login" disabled={disabled}>Đăng nhập với Google</SignInLink>
-      <SignInLink href="/api/auth/github/login" disabled={disabled}>Đăng nhập với GitHub</SignInLink>
       {disabled && <span className="auth-note" role="status">Đăng nhập tạm chưa dùng được. Vẫn chơi với bot bình thường.</span>}
     </div>
   );

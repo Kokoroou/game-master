@@ -23,15 +23,17 @@ Toàn bộ chạy trên Cloudflare, một tên miền duy nhất (cùng origin, 
 | `game.kokoroou.com/play` | Chơi với bot (bot chạy WASM trong Web Worker trên máy người chơi) và với người; xem lại ván | `apps/web` + `crates/gm-wasm` | Cloudflare Pages |
 | `game.kokoroou.com/api/*` | Đăng nhập, ghi ván (Worker phát lại ván để kiểm tra trước khi ghi), xếp hạng | `apps/api` | Cloudflare Worker (route `game.kokoroou.com/api/*`) + D1 |
 
-**Đăng nhập:** Google và GitHub (OAuth 2.0 / OIDC), cùng một tài khoản có thể liên kết cả hai. Phiên lưu bằng cookie
-`HttpOnly; Secure; SameSite=Lax` trên `game.kokoroou.com`, bản ghi phiên trong D1. Spec gốc chỉ ghi GitHub OAuth;
-Google được thêm theo yêu cầu ngày 2026-12-19.
+**Đăng nhập:** chỉ Google (OIDC, PKCE). GitHub đã bỏ ngày 2026-12-19; mã vẫn để ngỏ interface nhà cung cấp nếu sau
+này thêm lại. Phiên lưu bằng cookie
+`HttpOnly; Secure; SameSite=Lax` trên `game.kokoroou.com`, bản ghi phiên trong D1. Spec gốc ghi GitHub OAuth;
+đổi sang Google theo yêu cầu ngày 2026-12-19.
 
 Mặc định đề xuất (cần chốt, xem mục 6): chơi với bot không cần đăng nhập (chế độ khách, ván lưu trong trình duyệt);
 đăng nhập để lưu ván lên máy chủ, chơi với người và có xếp hạng.
 
-Callback OAuth: `https://game.kokoroou.com/api/auth/google/callback`, `https://game.kokoroou.com/api/auth/github/callback`
-(thêm `http://localhost:8787/...` cho môi trường dev). Client ID/secret chỉ nằm trong Cloudflare secrets.
+Callback OAuth: `https://game.kokoroou.com/api/auth/google/callback` (thêm `http://localhost:8787/api/auth/google/callback`
+cho dev). Client ID/secret nằm trong Cloudflare secrets (Worker đọc lúc chạy) và GitHub Actions secrets (workflow deploy đẩy
+sang Cloudflare).
 
 ## 2. Quyết định đã chốt
 
@@ -58,7 +60,7 @@ crates/gm-mcp      (GĐ1) máy chủ MCP qua rmcp
 crates/gm-py       (GĐ3) binding PyO3
 games/             Rule Spec của từng game và biến thể (dữ liệu, không phải code)
 apps/web           Astro: landing, /guide, /play
-apps/api           Cloudflare Worker: auth Google/GitHub, ván, xếp hạng; migration D1
+apps/api           Cloudflare Worker: auth Google, ván, xếp hạng; migration D1
 pipeline/          (GĐ2) Python: luật chữ → spec/diff
 research/          (GĐ3) notebook huấn luyện Kaggle/Colab, script thí nghiệm
 docs/adr/          quyết định kiến trúc
@@ -119,13 +121,13 @@ Mục tiêu: chọn câu hỏi nghiên cứu còn trống trước khi đầu t�
 - ✅ Landing page: giới thiệu, game đang host, cách engine hoạt động
 - ✅ `/guide`: luật chơi caro m,n,k và cá ngựa; mục "chơi tối ưu cho người" (nguyên tắc chung, đánh dấu chưa có số liệu engine)
 - ✅ `/play`: bàn SVG cho caro, gọi qua interface `EngineClient`; bản mock TypeScript tạm thời cho tới khi có WASM
-- ✅ Nút đăng nhập Google/GitHub gọi `/api/auth/*`; hiển thị người dùng từ `/api/me`
+- ✅ Nút đăng nhập Google gọi `/api/auth/*`; hiển thị người dùng từ `/api/me`
 - ✅ Cấu hình Cloudflare Pages (build ra `dist/`)
 
 **API (`apps/api`)**
 - ✅ Worker TypeScript (Hono), `wrangler.toml` với route `game.kokoroou.com/api/*`, binding D1
 - ✅ Migration D1: `users`, `oauth_accounts`, `sessions`, `games`, `ratings`
-- ✅ OAuth Google (OIDC, PKCE) và GitHub; liên kết nhiều nhà cung cấp vào một người dùng; kiểm `state`
+- ✅ OAuth Google (OIDC, PKCE), kiểm `state` (GitHub đã làm rồi bỏ ngày 2026-12-19)
 - ✅ Cookie phiên, `/api/me`, `/api/auth/logout`
 - ✅ `POST /api/games` khung (kiểm tra đầu vào; phát lại bằng WASM để GĐ1)
 - ✅ Test bằng vitest + pool Workers (miniflare), không gọi nhà cung cấp OAuth thật
@@ -159,7 +161,7 @@ thì xem lại hướng (chuyển sang OpenSpiel làm lõi).
 - ⬜ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
 - ⬜ Chơi người với người không đồng bộ (mỗi nước là một request; chưa cần thời gian thực)
 - ⬜ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker
-- ⬜ Tạo OAuth app Google và GitHub, đặt secrets trên Cloudflare (người dùng làm)
+- 🟡 Tạo OAuth client Google (đã có secrets trong GitHub Actions); tạo `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (người dùng làm)
 - ⬜ DNS `game.kokoroou.com` → Pages; route `/api/*` → Worker; deploy từ GitHub Actions khi merge vào `main`
 
 **Skill cho AI cá nhân**
@@ -237,8 +239,8 @@ GameRecord { spec_hash, seed, players, moves: Vec<Move>, result }
 (vì chạy trong Web Worker). GĐ0 dùng mock TS; GĐ1 thay bằng WASM mà không đổi interface.
 
 **Web ↔ API (HTTP JSON, cùng origin)**
-- `GET /api/auth/{google|github}/login` → chuyển hướng tới nhà cung cấp
-- `GET /api/auth/{google|github}/callback` → tạo phiên, chuyển về `/play`
+- `GET /api/auth/google/login` → chuyển hướng tới nhà cung cấp
+- `GET /api/auth/google/callback` → tạo phiên, chuyển về `/play`
 - `POST /api/auth/logout`
 - `GET /api/me` → `{ user: { id, displayName, avatarUrl, providers: [...] } | null }`
 - `POST /api/games` → nhận `GameRecord`; GĐ1 phát lại rồi ghi

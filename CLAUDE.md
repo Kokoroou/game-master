@@ -8,7 +8,7 @@ thành phần và các quyết định đã chốt.
 - `crates/` — Rust: `gm-core` (engine), `gm-cli`, sau này `gm-wasm`, `gm-mcp`, `gm-py`
 - `games/` — Rule Spec (JSON) của từng game và biến thể; là dữ liệu, không phải code
 - `apps/web` — Astro + React + TypeScript: landing `/`, `/guide`, `/play`
-- `apps/api` — Cloudflare Worker (Hono) + D1: auth Google/GitHub, ván, xếp hạng
+- `apps/api` — Cloudflare Worker (Hono) + D1: auth Google, ván, xếp hạng
 - `docs/adr/` — quyết định kiến trúc; `docs/research/` — khảo sát, kết quả đã chốt
 
 Mỗi app trong `apps/` có `package.json` và lockfile riêng; không có `package.json` ở gốc.

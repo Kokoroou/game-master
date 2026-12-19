@@ -1,7 +1,8 @@
 import type { Bindings } from "../types";
 
-export type ProviderName = "google" | "github";
-export const PROVIDER_NAMES: readonly ProviderName[] = ["google", "github"];
+// GĐ0 chỉ dùng Google (quyết định 2026-12-19). Thêm nhà cung cấp mới: mở rộng union này và registry.
+export type ProviderName = "google";
+export const PROVIDER_NAMES: readonly ProviderName[] = ["google"];
 
 export interface ProviderProfile {
   providerUserId: string;
@@ -11,7 +12,7 @@ export interface ProviderProfile {
   emailVerified: boolean;
 }
 
-/** Giao diện nhà cung cấp OAuth; test thay bằng bản giả để không gọi Google/GitHub thật. */
+/** Giao diện nhà cung cấp OAuth; test thay bằng bản giả để không gọi Google thật. */
 export interface OAuthProvider {
   authorizationUrl(p: { state: string; codeChallenge: string; redirectUri: string }): URL;
   /** Đổi `code` lấy token rồi lấy hồ sơ người dùng. Ném lỗi nếu nhà cung cấp từ chối. */

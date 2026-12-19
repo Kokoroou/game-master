@@ -7,7 +7,7 @@ beforeEach(clearDb);
 
 type Ctx = ReturnType<typeof makeApp>;
 
-async function signIn(ctx: Ctx, jar: ReturnType<typeof cookieJar>, provider: "google" | "github", code: string) {
+async function signIn(ctx: Ctx, jar: ReturnType<typeof cookieJar>, provider: "google", code: string) {
   const login = await ctx.fetchApp(`/api/auth/${provider}/login`, { headers: { Cookie: jar.header() } });
   jar.absorb(login);
   const state = new URL(login.headers.get("Location")!).searchParams.get("state")!;
@@ -47,6 +47,7 @@ describe("login", () => {
   it("nhà cung cấp lạ trả 404, chưa cấu hình trả 503", async () => {
     const ctx = makeApp();
     expect((await ctx.fetchApp("/api/auth/facebook/login")).status).toBe(404);
+    expect((await ctx.fetchApp("/api/auth/github/login")).status).toBe(404);
     const { createApp } = await import("../src");
     const bare = createApp({ providers: () => ({}) });
     const res = await bare.fetch(new Request(`${ORIGIN}/api/auth/google/login`), env);
@@ -94,7 +95,7 @@ describe("callback", () => {
   it("code sai bị từ chối, không tạo phiên", async () => {
     const ctx = makeApp();
     const jar = cookieJar();
-    const res = await signIn(ctx, jar, "github", "unknown");
+    const res = await signIn(ctx, jar, "google", "unknown");
     expect(res.status).toBe(400);
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>();
     expect(n?.n).toBe(0);
@@ -110,49 +111,6 @@ describe("callback", () => {
     expect((await me(ctx, j1)).user?.id).toBe((await me(ctx, j2)).user?.id);
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
     expect(n?.n).toBe(1);
-  });
-
-  it("đang đăng nhập + nhà cung cấp thứ hai thì liên kết vào cùng user", async () => {
-    const ctx = makeApp();
-    ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
-    ctx.github.profiles.set("c2", profile("h1", "other@x.com"));
-    const jar = cookieJar();
-    await signIn(ctx, jar, "google", "c1");
-    const before = (await me(ctx, jar)).user!;
-    await signIn(ctx, jar, "github", "c2");
-    const after = (await me(ctx, jar)).user!;
-    expect(after.id).toBe(before.id);
-    expect(after.providers).toEqual(["github", "google"]);
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
-    expect(n?.n).toBe(1);
-  });
-
-  it("chưa đăng nhập + cùng email ở nhà cung cấp khác thì tách thành user riêng", async () => {
-    const ctx = makeApp();
-    ctx.google.profiles.set("c1", profile("g1", "same@x.com"));
-    ctx.github.profiles.set("c2", profile("h1", "same@x.com"));
-    const j1 = cookieJar();
-    const j2 = cookieJar();
-    await signIn(ctx, j1, "google", "c1");
-    await signIn(ctx, j2, "github", "c2");
-    const a = (await me(ctx, j1)).user!;
-    const b = (await me(ctx, j2)).user!;
-    expect(a.id).not.toBe(b.id);
-    expect(a.providers).toEqual(["google"]);
-    expect(b.providers).toEqual(["github"]);
-  });
-
-  it("tài khoản đã thuộc user khác thì không liên kết chồng", async () => {
-    const ctx = makeApp();
-    ctx.google.profiles.set("c1", profile("g1", null));
-    ctx.github.profiles.set("c2", profile("h1", null));
-    const j1 = cookieJar();
-    const j2 = cookieJar();
-    await signIn(ctx, j1, "google", "c1");
-    await signIn(ctx, j2, "github", "c2");
-    const res = await signIn(ctx, j2, "google", "c1");
-    expect(res.headers.get("Location")).toContain("auth_error=account_already_linked");
-    expect((await me(ctx, j2)).user?.providers).toEqual(["github"]);
   });
 });
 
