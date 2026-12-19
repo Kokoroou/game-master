@@ -3,10 +3,10 @@ import { z } from "zod";
 import { ApiError } from "../errors";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
-import { applyRatingsForGame } from "../ratings/apply";
 import { verifyRecord } from "../verify";
 
-const MAX_MOVES = 2000;
+// Cá ngựa 4 người chơi ngẫu nhiên có thể gần 2.000 nước (kể cả nước may rủi); giữ dư.
+const MAX_MOVES = 5000;
 const MAX_BODY_BYTES = 256 * 1024;
 const U64_MAX = 18446744073709551615n;
 
@@ -19,6 +19,11 @@ export const SeatSchema = z
   .refine((s) => s.userId === null || s.botLevel === null, "ghế không thể vừa là người dùng vừa là bot");
 export type Seat = z.infer<typeof SeatSchema>;
 
+export const PresetSchema = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "preset không hợp lệ");
+export const ParamsSchema = z
+  .record(z.string().regex(/^[a-z0-9_]{1,64}$/, "tên tham số không hợp lệ"), z.number().int().min(-1_000_000).max(1_000_000))
+  .refine((p) => Object.keys(p).length <= 32, "quá nhiều tham số");
+
 export const GameRecordSchema = z.object({
   gameId: z.string().regex(/^[a-z0-9][a-z0-9_-]{0,63}$/, "gameId không hợp lệ"),
   specHash: z.string().regex(/^[0-9a-f]{64}$/, "specHash phải là 64 ký tự hex thường"),
@@ -30,6 +35,9 @@ export const GameRecordSchema = z.object({
     .array(z.object({ action: z.string().min(1).max(64), args: z.record(z.string(), z.json()) }))
     .max(MAX_MOVES),
   result: z.json(),
+  /** Biến thể: preset (tuỳ chọn) rồi ghi đè tham số; phải khớp `specHash`. Thiếu cả hai = mặc định của spec. */
+  preset: PresetSchema.optional(),
+  params: ParamsSchema.optional(),
   /** Tuỳ chọn, tương thích ngược. Thiếu = không tính hạng. */
   seats: z.array(SeatSchema).max(4).optional(),
 }).superRefine((rec, ctx) => {
@@ -57,6 +65,13 @@ interface GameRow {
   created_by: string;
   created_at: number;
   seats: string | null;
+  variant: string | null;
+}
+
+function variantDto(raw: string | null): { preset: string | null; params: Record<string, number> } {
+  if (!raw) return { preset: null, params: {} };
+  const v = JSON.parse(raw) as { preset?: string | null; params?: Record<string, number> };
+  return { preset: v.preset ?? null, params: v.params ?? {} };
 }
 
 export function gameRoutes(verify: typeof verifyRecord = verifyRecord): Hono<AppEnv> {
@@ -82,11 +97,15 @@ routes.post("/", async (c) => {
   if (seatUserIds.length > 0 && !seatUserIds.includes(user.id)) {
     throw new ApiError(403, "forbidden_seat", "Người gửi ván phải chiếm một trong các ghế.");
   }
+  // Phát lại bằng engine; ván sai bị từ chối (422) trước khi ghi.
   const { verified } = await verify(record);
   const id = crypto.randomUUID();
+  const variant = record.preset !== undefined || record.params !== undefined
+    ? JSON.stringify({ preset: record.preset ?? null, params: record.params ?? {} })
+    : null;
   await c.env.DB.prepare(
-    `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
-     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?)`,
+    `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -100,22 +119,13 @@ routes.post("/", async (c) => {
       user.id,
       Date.now(),
       record.seats ? JSON.stringify(record.seats) : null,
+      variant,
     )
     .run();
-  // Chỉ chạy khi verified (hiện luôn false vì Worker chưa phát lại ván bằng WASM).
-  let ranked = false;
-  if (verified) {
-    const applied = await applyRatingsForGame(c.env.DB, {
-      id,
-      game_id: record.gameId,
-      players: record.players,
-      result: JSON.stringify(record.result),
-      verified: 1,
-      created_by: user.id,
-      seats: record.seats ? JSON.stringify(record.seats) : null,
-    });
-    ranked = applied.status === "applied";
-  }
+  // Ván tự khai qua POST /api/games KHÔNG tính hạng, kể cả khi mọi ghế là người dùng thật: engine chỉ chứng minh
+  // ván đúng luật, không chứng minh người ở các ghế khác đã thực sự chơi (người gửi có thể tự đi thay họ để hạ hạng
+  // bất kỳ ai). Ván người-người tính hạng chỉ qua /api/matches, nơi máy chủ chứng kiến từng nước.
+  const ranked = false;
   return c.json({ id, verified, ranked }, 201);
 });
 
@@ -135,6 +145,7 @@ routes.get("/:id", async (c) => {
     createdBy: row.created_by,
     createdAt: row.created_at,
     seats: row.seats ? (JSON.parse(row.seats) as unknown) : null,
+    ...variantDto(row.variant),
   });
 });
 

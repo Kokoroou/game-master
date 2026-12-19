@@ -108,11 +108,18 @@ function parseReturns(raw: string, players: number): number[] | null {
   }
 }
 
+/** Số lần thử lại khi một ván khác của cùng người chơi cập nhật hạng xen giữa lúc đọc và lúc ghi. */
+const MAX_ATTEMPTS = 5;
+
 /**
  * Cập nhật xếp hạng cho một ván đã ghi. Chỉ tính khi `verified = 1` và mọi ghế là người dùng thật (khác nhau).
  * Idempotent: UNIQUE (game_pk, user_id) trên `rating_events` làm batch (một giao dịch) thất bại ở lần gọi thứ hai,
- * nên không có gì thay đổi. Hạn chế: đọc hạng hiện tại rồi ghi không có khoá; hai ván của cùng người chơi
- * ghi đồng thời có thể ghi đè nhau. Chấp nhận được khi ván được ghi tuần tự; cần xem lại khi chơi đồng thời.
+ * nên không có gì thay đổi.
+ *
+ * Đồng thời: đọc hạng rồi ghi trong một batch có điều kiện phiên bản, dùng `games_played` làm phiên bản (mỗi ván
+ * được tính tăng đúng 1). Dòng đã có: `games_before` của sự kiện lấy bằng truy vấn con chỉ khớp khi `games_played`
+ * chưa đổi; nếu đổi, giá trị NULL vi phạm NOT NULL và cả batch bị huỷ. Dòng mới: INSERT không ON CONFLICT, nên nếu
+ * ván khác vừa tạo dòng đó thì batch cũng bị huỷ. Bị huỷ → đọc lại và tính lại (tối đa MAX_ATTEMPTS lần).
  */
 export async function applyRatingsForGame(db: D1Database, row: RatedGameRow, now = Date.now()): Promise<ApplyResult> {
   if (row.verified !== 1) return skip("not_verified");
@@ -132,50 +139,60 @@ export async function applyRatingsForGame(db: D1Database, row: RatedGameRow, now
   const marks = userIds.map(() => "?").join(",");
   const { results: users } = await db.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...userIds).all<{ id: string }>();
   if (users.length !== userIds.length) return skip("unknown_user");
-
-  const existingRows = await db
-    .prepare(`SELECT user_id, mu, sigma, games_played, algorithm FROM ratings WHERE game_id = ? AND user_id IN (${marks})`)
-    .bind(row.game_id, ...userIds)
-    .all<{ user_id: string; mu: number; sigma: number; games_played: number; algorithm: Algorithm }>();
-  const existing = new Map(existingRows.results.map((r) => [r.user_id, r]));
-  // Một game_id chỉ nên có một số người chơi cố định; trộn Elo và Weng-Lin trên cùng một dòng là vô nghĩa.
-  for (const r of existing.values()) if (r.algorithm !== algorithm) return skip("algorithm_mismatch");
-
-  const before: RatingState[] = userIds.map((u) => {
-    const r = existing.get(u);
-    return r ? { mu: r.mu, sigma: r.sigma, gamesPlayed: r.games_played } : initialRating(algorithm);
-  });
   const places = placesFromReturns(returns);
-  const after = computeUpdate(algorithm, before, places);
 
-  const stmts: D1PreparedStatement[] = [];
-  userIds.forEach((userId, i) => {
-    const b = before[i]!;
-    const a = after[i]!;
-    stmts.push(
-      db
-        .prepare(
-          `INSERT INTO rating_events (game_pk, game_id, user_id, algorithm, seat, place, mu_before, sigma_before, mu_after, sigma_after, games_before, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        )
-        .bind(row.id, row.game_id, userId, algorithm, i, places[i]!, b.mu, b.sigma, a.mu, a.sigma, b.gamesPlayed, now),
-      db
-        .prepare(
-          `INSERT INTO ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, ?, ?, ?, ?, ?, ?)
-           ON CONFLICT (user_id, game_id) DO UPDATE SET mu = excluded.mu, sigma = excluded.sigma,
-             games_played = excluded.games_played, updated_at = excluded.updated_at, algorithm = excluded.algorithm`,
-        )
-        .bind(userId, row.game_id, a.mu, a.sigma, a.gamesPlayed, now, algorithm),
-    );
-  });
-  stmts.push(db.prepare("UPDATE games SET ranked = 1 WHERE id = ?").bind(row.id));
+  for (let attempt = 1; ; attempt++) {
+    const existingRows = await db
+      .prepare(`SELECT user_id, mu, sigma, games_played, algorithm FROM ratings WHERE game_id = ? AND user_id IN (${marks})`)
+      .bind(row.game_id, ...userIds)
+      .all<{ user_id: string; mu: number; sigma: number; games_played: number; algorithm: Algorithm }>();
+    const existing = new Map(existingRows.results.map((r) => [r.user_id, r]));
+    // Một game_id chỉ nên có một số người chơi cố định; trộn Elo và Weng-Lin trên cùng một dòng là vô nghĩa.
+    for (const r of existing.values()) if (r.algorithm !== algorithm) return skip("algorithm_mismatch");
 
-  try {
-    await db.batch(stmts);
-  } catch (err) {
-    const dup = await db.prepare("SELECT 1 AS x FROM rating_events WHERE game_pk = ? LIMIT 1").bind(row.id).first();
-    if (dup) return skip("already_applied");
-    throw err;
+    const before: RatingState[] = userIds.map((u) => {
+      const r = existing.get(u);
+      return r ? { mu: r.mu, sigma: r.sigma, gamesPlayed: r.games_played } : initialRating(algorithm);
+    });
+    const after = computeUpdate(algorithm, before, places);
+
+    const stmts: D1PreparedStatement[] = [];
+    userIds.forEach((userId, i) => {
+      const b = before[i]!;
+      const a = after[i]!;
+      const had = existing.has(userId);
+      const eventSql = `INSERT INTO rating_events (game_pk, game_id, user_id, algorithm, seat, place, mu_before, sigma_before, mu_after, sigma_after, games_before, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${
+             had ? "(SELECT games_played FROM ratings WHERE user_id = ? AND game_id = ? AND games_played = ?)" : "?"
+           }, ?)`;
+      const eventBinds: unknown[] = [row.id, row.game_id, userId, algorithm, i, places[i]!, b.mu, b.sigma, a.mu, a.sigma];
+      if (had) eventBinds.push(userId, row.game_id, b.gamesPlayed);
+      else eventBinds.push(b.gamesPlayed);
+      eventBinds.push(now);
+      stmts.push(db.prepare(eventSql).bind(...eventBinds));
+      stmts.push(
+        had
+          ? db
+              .prepare(
+                `UPDATE ratings SET mu = ?, sigma = ?, games_played = ?, updated_at = ?
+                 WHERE user_id = ? AND game_id = ? AND games_played = ?`,
+              )
+              .bind(a.mu, a.sigma, a.gamesPlayed, now, userId, row.game_id, b.gamesPlayed)
+          : db
+              .prepare("INSERT INTO ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, ?, ?, ?, ?, ?, ?)")
+              .bind(userId, row.game_id, a.mu, a.sigma, a.gamesPlayed, now, algorithm),
+      );
+    });
+    stmts.push(db.prepare("UPDATE games SET ranked = 1 WHERE id = ?").bind(row.id));
+
+    try {
+      await db.batch(stmts);
+      return { status: "applied" };
+    } catch (err) {
+      const dup = await db.prepare("SELECT 1 AS x FROM rating_events WHERE game_pk = ? LIMIT 1").bind(row.id).first();
+      if (dup) return skip("already_applied");
+      if (attempt >= MAX_ATTEMPTS) throw err;
+      // Xung đột phiên bản với một ván khác: đọc lại và tính lại.
+    }
   }
-  return { status: "applied" };
 }

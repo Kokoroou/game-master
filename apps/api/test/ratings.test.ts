@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { applyRatingsForGame, type RatedGameRow } from "../src/ratings/apply";
 import { clearDb, insertSession, insertUser, makeApp, ORIGIN } from "./helpers";
+import { tictactoeRecord } from "./records";
 
 beforeEach(clearDb);
 
@@ -117,15 +118,7 @@ describe("applyRatingsForGame", () => {
 });
 
 describe("POST /api/games nối xếp hạng", () => {
-  const body = (seats?: unknown) => ({
-    gameId: "mnk",
-    specHash: "a".repeat(64),
-    seed: "1",
-    players: 2,
-    moves: [],
-    result: { returns: [1, -1] },
-    ...(seats ? { seats } : {}),
-  });
+  const body = (seats?: unknown) => ({ ...tictactoeRecord(), ...(seats ? { seats } : {}) });
   async function post(ctx: ReturnType<typeof makeApp>, b: unknown) {
     await insertUser("u1");
     await insertUser("u2");
@@ -137,24 +130,31 @@ describe("POST /api/games nối xếp hạng", () => {
     });
   }
 
-  it("verified=0 (mặc định): lưu seats nhưng không tính hạng", async () => {
+  it("ván tự khai toàn người dùng thật: verified=1 nhưng không tính hạng (chỉ /api/matches mới tính)", async () => {
     const ctx = makeApp();
     const res = await post(ctx, body([user("u1"), user("u2")]));
     expect(res.status).toBe(201);
-    expect(await res.json()).toMatchObject({ verified: false, ranked: false });
+    expect(await res.json()).toMatchObject({ verified: true, ranked: false });
     expect((await db().prepare("SELECT COUNT(*) AS n FROM ratings").first<{ n: number }>())?.n).toBe(0);
     const { id } = (await db().prepare("SELECT id FROM games").first<{ id: string }>())!;
     const got = (await (await ctx.fetchApp(`/api/games/${id}`)).json()) as { seats: unknown };
     expect(got.seats).toEqual([user("u1"), user("u2")]);
   });
 
-  it("verified=1 (verify giả): tính hạng ngay trong POST", async () => {
+  it("ván có ghế bot: verified=1, ranked=0", async () => {
+    const res = await post(makeApp(), body([user("u1"), { userId: null, botLevel: 2 }]));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ verified: true, ranked: false });
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM rating_events").first<{ n: number }>())?.n).toBe(0);
+  });
+
+  it("verify được tiêm (giả) vẫn không tính hạng ván tự khai", async () => {
     const { createApp } = await import("../src");
     const app = createApp({ verify: async () => ({ verified: true }) });
     const ctx = { fetchApp: (p: string, i: RequestInit) => app.fetch(new Request(`${ORIGIN}${p}`, i), env) } as ReturnType<typeof makeApp>;
     const res = await post(ctx, body([user("u1"), user("u2")]));
-    expect(await res.json()).toMatchObject({ verified: true, ranked: true });
-    expect(await rating("u1")).toMatchObject({ mu: 1516 });
+    expect(await res.json()).toMatchObject({ verified: true, ranked: false });
+    expect(await rating("u1")).toBeNull();
   });
 
   it.each([

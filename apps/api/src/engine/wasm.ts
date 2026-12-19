@@ -1,0 +1,35 @@
+/**
+ * Nạp engine Rust (crates/gm-wasm, gói `pkg/bundler`) trong Worker.
+ *
+ * Gói bundler dùng `import * as wasm from "./gm_wasm_bg.wasm"` (ESM integration) mà Workers không có; thay vào đó
+ * Wrangler/vitest nạp `.wasm` thành `WebAssembly.Module` (rule CompiledWasm), ta tự tạo instance với bảng import là
+ * chính glue `gm_wasm_bg.js` rồi gắn vào glue bằng `__wbg_set_wasm`. Instance tạo một lần cho mỗi isolate.
+ *
+ * Gói phải được build trước: `npm run build:wasm` (gọi `crates/gm-wasm/build.sh`).
+ */
+import * as glue from "../../../../crates/gm-wasm/pkg/bundler/gm_wasm_bg.js";
+import wasmModule from "../../../../crates/gm-wasm/pkg/bundler/gm_wasm_bg.wasm";
+
+let ready = false;
+
+function ensureInit(): void {
+  if (ready) return;
+  const instance = new WebAssembly.Instance(wasmModule, {
+    "./gm_wasm_bg.js": glue as unknown as WebAssembly.ModuleImports,
+  });
+  glue.__wbg_set_wasm(instance.exports);
+  (instance.exports.__wbindgen_start as () => void)();
+  ready = true;
+}
+
+export type WasmGame = glue.WasmGame;
+
+export function wasmFromSpec(specJson: string, variantJson: string): WasmGame {
+  ensureInit();
+  return glue.WasmGame.fromSpec(specJson, variantJson);
+}
+
+export function wasmReplay(specJson: string, variantJson: string, recordJson: string): string {
+  ensureInit();
+  return glue.replay(specJson, variantJson, recordJson);
+}
