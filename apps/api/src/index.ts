@@ -1,0 +1,58 @@
+import { Hono } from "hono";
+import { secureHeaders } from "hono/secure-headers";
+import { ApiError } from "./errors";
+import { defaultProviders } from "./oauth/registry";
+import type { ProviderRegistry } from "./oauth/types";
+import { authRoutes } from "./routes/auth";
+import { gameRoutes } from "./routes/games";
+import { ratingRoutes } from "./routes/ratings";
+import { loadSession, requireSameOrigin } from "./session";
+import type { AppEnv } from "./types";
+
+export function createApp(options: { providers?: ProviderRegistry } = {}): Hono<AppEnv> {
+  const registry = options.providers ?? defaultProviders;
+  const app = new Hono<AppEnv>();
+
+  app.use("*", secureHeaders());
+  app.use("/api/*", async (c, next) => {
+    await next();
+    c.header("Cache-Control", "no-store");
+  });
+  app.use("/api/*", requireSameOrigin);
+  app.use("/api/*", loadSession);
+
+  app.route("/api/auth", authRoutes(registry));
+  app.route("/api/games", gameRoutes);
+  app.route("/api/ratings", ratingRoutes);
+
+  app.get("/api/me", async (c) => {
+    const auth = c.get("auth");
+    if (!auth) return c.json({ user: null });
+    const { results } = await c.env.DB.prepare(
+      "SELECT provider FROM oauth_accounts WHERE user_id = ? ORDER BY provider",
+    )
+      .bind(auth.id)
+      .all<{ provider: string }>();
+    return c.json({
+      user: {
+        id: auth.id,
+        displayName: auth.displayName,
+        avatarUrl: auth.avatarUrl,
+        providers: results.map((r) => r.provider),
+      },
+    });
+  });
+
+  app.notFound((c) => c.json({ error: { code: "not_found", message: "Không tìm thấy." } }, 404));
+  app.onError((err, c) => {
+    if (err instanceof ApiError) {
+      return c.json({ error: { code: err.code, message: err.message } }, err.status);
+    }
+    console.error(err);
+    return c.json({ error: { code: "internal_error", message: "Lỗi máy chủ." } }, 500);
+  });
+
+  return app;
+}
+
+export default createApp();

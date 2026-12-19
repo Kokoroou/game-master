@@ -1,0 +1,19 @@
+name = "game-master-api"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+
+# Worker chiếm /api/* trên zone kokoroou.com; Cloudflare Pages phục vụ phần còn lại của game.kokoroou.com.
+routes = [{ pattern = "game.kokoroou.com/api/*", zone_name = "kokoroou.com" }]
+
+[vars]
+APP_ORIGIN = "https://game.kokoroou.com"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "game-master"
+# Placeholder. Chạy `wrangler d1 create game-master`, rồi thay database_id bằng id in ra.
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+
+# Secrets (KHÔNG commit; đặt bằng `wrangler secret put <TÊN>`; khi dev cục bộ đặt trong .dev.vars):
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET
