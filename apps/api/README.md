@@ -10,9 +10,10 @@ Chức năng GĐ0: đăng nhập Google, phiên, nhận và đọc ván, bảng 
 | `GET /api/auth/google/callback` | Kiểm `state`, đổi code, tạo hoặc tìm tài khoản, tạo phiên, chuyển về `${APP_ORIGIN}/play` |
 | `POST /api/auth/logout` | Xoá phiên và cookie `gm_session` |
 | `GET /api/me` | `{ user: { id, displayName, avatarUrl, providers } \| null }` |
-| `POST /api/games` | Cần đăng nhập; nhận `GameRecord`, lưu với `verified=0, ranked=0` |
+| `POST /api/games` | Cần đăng nhập; nhận `GameRecord` (tuỳ chọn `seats: [{ userId, botLevel }]`, người gửi phải ngồi một ghế). Lưu với `verified=0, ranked=0`; khi `verified=1` thì gọi `applyRatingsForGame` |
 | `GET /api/games/:id` | Đọc một ván |
-| `GET /api/ratings/:gameId` | Top N xếp hạng (hiện rỗng) |
+| `GET /api/ratings/:gameId` | Bảng xếp hạng, `?limit=` (≤100) `&offset=`; xếp theo `mu - 3·sigma` |
+| `GET /api/ratings/:gameId/me` | Hạng của người đăng nhập (`rating: null` nếu chưa có) |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
 
@@ -60,6 +61,14 @@ npm run deploy
 Thường không cần chạy tay: workflow `deploy` làm đủ các bước trên khi merge vào `main`. `game.kokoroou.com` là custom domain
 của Worker (`custom_domain = true`), wrangler tự tạo bản ghi DNS và chứng chỉ; không được có sẵn bản ghi DNS khác cho `game`.
 Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
+
+## Xếp hạng
+
+- 2 người: Elo, khởi điểm 1500, K = 32 cho 30 ván đầu rồi 16, hoà = 0,5 (`src/ratings/elo.ts`).
+- Từ 3 người: Weng-Lin Plackett-Luce (Weng & Lin 2011, Alg. 4), mu = 25, sigma = 25/3, beta = sigma/2, kappa = 1e-4;
+  hạng theo `result.returns`, hoà chung hạng; điểm hiển thị `mu - 3·sigma` (`src/ratings/weng-lin.ts`).
+- Chỉ ván `verified = 1`, mọi ghế là người dùng thật khác nhau mới tính hạng; idempotent nhờ `UNIQUE (game_pk, user_id)` trên
+  `rating_events` (lịch sử đủ để tính lại). Một `game_id` không trộn Elo và Weng-Lin (ván lệch số người bị bỏ qua).
 
 ## Còn lại cho GĐ1
 
