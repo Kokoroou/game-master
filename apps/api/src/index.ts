@@ -6,6 +6,7 @@ import type { ProviderRegistry } from "./oauth/types";
 import type { verifyRecord } from "./verify";
 import { authRoutes } from "./routes/auth";
 import { gameRoutes } from "./routes/games";
+import { matchRoutes } from "./routes/matches";
 import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv } from "./types";
@@ -25,6 +26,7 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
   app.route("/api/auth", authRoutes(registry));
   app.route("/api/games", gameRoutes(options.verify));
   app.route("/api/ratings", ratingRoutes);
+  app.route("/api/matches", matchRoutes);
 
   app.get("/api/me", async (c) => {
     const auth = c.get("auth");

@@ -16,6 +16,7 @@
 //! assert_eq!(gm_core::returns(&s), vec![1, -1]);
 //! ```
 
+pub mod builtin;
 pub mod error;
 pub mod game;
 pub mod moves;

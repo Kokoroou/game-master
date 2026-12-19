@@ -7,6 +7,12 @@ on:
     branches: [main]
     paths:
       - "apps/**"
+      # Worker nhúng engine (gm-wasm) và spec của game lúc build.
+      - "crates/gm-core/**"
+      - "crates/gm-wasm/**"
+      - "games/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -53,10 +59,23 @@ jobs:
           npm test
           npm run build
 
+      # API: Worker phát lại ván bằng engine Rust (crates/gm-wasm/pkg/bundler, không commit .wasm).
+      # Các bước cài dưới đây idempotent: nếu bước web đã cài Rust/wasm-bindgen-cli thì chỉ là no-op.
+      - name: Rust toolchain + wasm32 (API)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Install wasm-bindgen-cli 0.2.130 (API, pinned như wasm.yml)
+        run: |
+          if [ "$(wasm-bindgen --version 2>/dev/null)" != "wasm-bindgen 0.2.130" ]; then
+            cargo install wasm-bindgen-cli --version 0.2.130 --locked
+          fi
+
       - name: Check and test API
         working-directory: apps/api
         run: |
           npm ci
+          npm run build:wasm
           npm run check
           npm test
 
@@ -86,7 +105,9 @@ jobs:
 
       - name: Deploy Worker (assets + API + custom domain)
         working-directory: apps/api
-        run: npx wrangler deploy
+        run: |
+          npm run build:wasm
+          npx wrangler deploy
 
       - name: Upload Worker secrets
         working-directory: apps/api

@@ -1,0 +1,124 @@
+---
+title: Cờ cá ngựa
+summary: "Đua ngựa bằng xúc xắc cho 2 đến 4 người: đưa cả đàn đi hết một vòng rồi vào đích trước đối thủ. Có ra quân bằng số 6, đá quân và tung thêm."
+order: 2
+status: soon
+---
+import LudoBoard from '../../components/guide/LudoBoard.astro';
+import BalanceStats from '../../components/guide/BalanceStats.astro';
+import BalanceCompare from '../../components/guide/BalanceCompare.astro';
+
+> Trang này mô tả luật cờ cá ngựa **như engine của Game Master đang chạy**, diễn đạt lại theo luật dân gian phổ biến ở Việt Nam. Luật nhà mỗi nơi một khác; những chỗ hay khác nhau được đưa thành tham số biến thể ở mục “Biến thể”.
+
+## Luật chơi
+
+### Chuẩn bị
+
+- 2 đến 4 người, mỗi người một màu và **4 ngựa** (mặc định), ban đầu nằm trong “chuồng”.
+- Một xúc xắc sáu mặt.
+- Bàn có một **vòng chung 52 ô**. Mỗi người có một ô xuất quân trên vòng và một **cột về đích 6 ô** riêng, chỉ ngựa của người đó được vào.
+
+<LudoBoard />
+
+### Một lượt
+
+1. **Tung xúc xắc.**
+2. **Đi một nước** theo số vừa tung: hoặc đưa một ngựa đã ra trên đường đi đúng bằng số chấm, hoặc (khi tung được 6) ra một ngựa từ chuồng. Mỗi lần tung chỉ đi một ngựa.
+3. Không có nước nào hợp lệ thì **mất lượt**.
+
+### Ra quân
+
+Ngựa chỉ rời chuồng khi tung được **6**; ngựa ra đứng ở ô xuất quân của bạn. Nếu ô đó đang có ngựa của chính bạn thì chưa ra thêm được. Nếu ô đó đang có ngựa đối phương thì ngựa đó bị đá về chuồng (trừ khi ô đó được bảo vệ, xem “ô an toàn”).
+
+### Di chuyển
+
+Ngựa đi theo chiều kim đồng hồ, đúng số chấm vừa tung. Sau gần trọn một vòng (51 ô), ngựa rẽ vào cột về đích của màu mình. Theo luật gốc:
+
+- **Không được đi qua ô có ngựa** (của bất kỳ màu nào): đường bị chặn thì ngựa đó không đi được.
+- Không được dừng trên ô có ngựa của chính mình.
+
+### Đá quân
+
+Ngựa của bạn dừng đúng ô có ngựa đối phương thì ngựa đó **bị đá về chuồng** và chủ nó phải tung được 6 mới ra lại. Ngựa trong cột về đích không bị đá, vì đó là đường riêng.
+
+### Tung thêm khi ra 6
+
+Tung được 6 và đi xong thì bạn **được tung thêm**. Nếu tung 6 **lần thứ ba liên tiếp** trong cùng lượt thì mất lượt ngay, không đi nước thứ ba.
+
+### Vào đích và thắng
+
+Ngựa tới ô cuối của cột về đích là về đích. Luật gốc yêu cầu tung **đúng số** còn thiếu: dư thì ngựa đó không đi được. Ai đưa **đủ số ngựa** về đích trước thì thắng, ván kết thúc ngay.
+
+## Biến thể
+
+Các chỗ hay thoả thuận lại giữa các nhà là tham số của engine. Engine nhận từng tham số riêng, nên cùng một bot đo được trên nhiều bộ luật nhà.
+
+| Tham số | Giá trị | Ý nghĩa |
+| --- | --- | --- |
+| Số ngựa mỗi người | 1 đến 4 (mặc định 4) | Ít ngựa thì ván ngắn hơn nhiều |
+| Ra quân bằng 1 | tắt (mặc định) / bật | Bật thì tung 1 hoặc 6 đều ra được quân |
+| Tung thêm khi ra 6 | bật (mặc định) / tắt | |
+| Giới hạn 6 liên tiếp | 2 đến 10 (mặc định 3) | Tung 6 đến lần thứ này trong một lượt thì mất lượt; 10 coi như không giới hạn |
+| Phải tung đúng số vào đích | bật (mặc định) / tắt | Tắt thì dư bước vẫn vào đích |
+| Không đi qua ngựa | bật (mặc định) / tắt | Tắt thì được nhảy qua ngựa khác |
+| Ô an toàn | tắt (mặc định) / bật | Ngựa đứng trên ô xuất quân hoặc ô sao thì không bị đá |
+| Đá được thì tung thêm | tắt (mặc định) / bật | |
+
+Các bộ luật dựng sẵn: **Dân gian** (luật gốc ở trên), **Về đích tự do** (dư bước vẫn vào đích), **Ra quân 1 hoặc 6**, **Nhảy qua, ô an toàn** (được đi qua ngựa, có ô an toàn, đá được thì tung thêm) và **Nhanh 2 ngựa**.
+
+## Số liệu cân bằng
+
+<p class="method">
+  Số liệu dưới đây đo bằng cách cho bot chơi hàng nghìn ván với cùng một bộ seed cố định, rồi tính tỉ lệ kèm <strong>khoảng tin cậy 95%</strong>: khoảng mà tỉ lệ thật của loại ván đó nhiều khả năng nằm trong. Khoảng càng hẹp thì số liệu càng chắc. Đây là <strong>bot ngẫu nhiên</strong> (mỗi nước chọn bừa trong các nước hợp lệ) và <strong>bot MCTS</strong> (thử nhiều ván giả định rồi chọn nước tốt nhất), không phải người chơi thật; người thật thường chọn nước thông minh hơn bot ngẫu nhiên.
+</p>
+
+### Đi trước có lợi không?
+
+Trong luật gốc, khi hai bên chơi ngẫu nhiên, ghế đi trước chỉ nhỉnh hơn một chút ở ván 2 người. Với 3 hoặc 4 người, tỉ lệ thắng của các ghế gần như bằng nhau và đều nằm quanh phần công bằng (1/3 hoặc 1/4); khoảng tin cậy giúp phân biệt chênh lệch thật với dao động ngẫu nhiên. Nói gọn: việc đi trước hay sau hầu như không quyết định ván cờ cá ngựa, khác với caro.
+
+<BalanceStats id="ludo-2" level={4} />
+<BalanceStats id="ludo-3" level={4} />
+<BalanceStats id="ludo-4" level={4} />
+
+### So sánh vài bộ luật
+
+<BalanceCompare
+  caption="So sánh các bộ luật cờ cá ngựa (bot ngẫu nhiên tự đấu; bot MCTS đấu bot ngẫu nhiên)"
+  ids={['ludo-2', 'ludo-short-2', 'ludo-4', 'ludo-safe-4']}
+/>
+
+Ý nghĩa: bộ luật “nhảy qua, ô an toàn, đá được thì tung thêm” (bật cả ba thay đổi cùng lúc, nên số liệu không tách được từng thay đổi) làm ván ngắn đi rõ rệt; chơi với 2 ngựa mỗi người thì ván chỉ bằng chừng một nửa. Số lượt đi ở đây tính cho tất cả người chơi cộng lại và là của bot ngẫu nhiên, nên một ván giữa người thật thường ngắn hơn.
+
+### May rủi hay kỹ năng?
+
+Bot MCTS mạnh hơn bot ngẫu nhiên thấy rõ ở ván 2 người, nhưng ở ván 4 người lợi thế co lại, tức may rủi lấn át hơn nhiều. Bot MCTS ở đây chỉ chạy 100 mô phỏng mỗi nước, khá yếu; bot mạnh hơn có thể thắng nhiều hơn, nên hãy đọc đây là cận dưới của vai trò kỹ năng chứ không phải mức trần.
+
+## Chơi sao cho tốt
+
+> **Phần này là kinh nghiệm chơi chứ chưa phải số liệu đo.** Engine hiện chỉ có bot ngẫu nhiên và bot MCTS, chưa có chiến lược “chỉ ưu tiên đá” hay “chỉ ưu tiên chạy” để so sánh riêng từng mẹo, nên chúng tôi không khẳng định mẹo nào thắng bao nhiêu phần trăm. Điều đã đo là ở trên: bot biết tính nước đi thắng bot ngẫu nhiên, nên nước đi có ý nghĩa, nhưng xúc xắc vẫn quyết định phần lớn, nhất là khi chơi đông người.
+
+### 1. Ra quân sớm, nhưng đừng ra hết một lúc
+
+Mỗi lần tung 6 là cơ hội hiếm để ra quân, vì không ra được 6 thì ngựa không rời chuồng. Khi trên bàn chưa có ngựa nào, hãy ra quân ngay. Khi đã có một hai ngựa ngoài, tung 6 thì cân nhắc: ra thêm ngựa giúp mỗi lần tung sau đều có vài lựa chọn, nhưng ngựa vừa ra đứng ở ô xuất quân và có thể bị đá nếu đối phương dừng đúng đó.
+
+### 2. Khi nào đá, khi nào đi tiếp
+
+- **Đá** khi ngựa đối phương đã đi được nhiều ô (họ mất nhiều công nhất) hoặc đang đứng trước ngựa gần đích của bạn.
+- **Cân nhắc kỹ** nếu nước đá làm ngựa bạn dừng ngay trước vài ngựa đối phương trong tầm 1 đến 6 ô: họ dễ đá trả.
+- Hai nước ngang nhau thì chọn nước vừa đá vừa đưa ngựa đến chỗ an toàn hơn.
+
+### 3. Ô an toàn
+
+Khi bật ô an toàn, ngựa đứng trên ô xuất quân và ô sao không bị đá. Đó là chỗ dừng tốt để chờ: nếu ngựa đang ở gần đàn đối phương thì tìm ô an toàn gần nhất trước khi đi tiếp.
+
+### 4. Đừng dồn quân thành một cụm
+
+Với luật “không đi qua ngựa”, ngựa của chính bạn cũng chắn đường nhau. Dàn ngựa ở các vị trí khác nhau để mỗi số tung đều có ít nhất một nước đi, thay vì mất lượt vì tất cả bị chặn hoặc không khớp số.
+
+### 5. Gần đích thì cần số khớp
+
+Luật gốc đòi tung đúng số để vào đích. Đừng đưa mọi ngựa vào sát đích cùng lúc: chỉ cần mỗi ngựa thiếu một số khác nhau thì ván vẫn có nước đi, còn cùng thiếu một số thì cả lượt có thể bỏ trống. Giữ một ngựa còn linh hoạt ở xa đích để tận dụng các số tung “lạc”.
+
+### 6. Tính xác suất, đừng tính cảm tính
+
+Mỗi số 1 đến 6 có khả năng như nhau; tung được 6 liên tiếp ba lần là cực hiếm (khoảng 1/216 mỗi lượt tung ba), nên đừng ngại rủi ro 6-6-6 khi cần lấy thêm lượt.

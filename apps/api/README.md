@@ -2,7 +2,8 @@
 
 Mã của Worker `game-master`. Worker này phục vụ cả `game.kokoroou.com`: file tĩnh từ `apps/web/dist` (Workers Static Assets)
 và `/api/*` bằng Hono (`run_worker_first`). Cùng origin nên không cần CORS.
-Chức năng GĐ0: đăng nhập Google, phiên, nhận và đọc ván, bảng xếp hạng (chưa có dữ liệu).
+Chức năng: đăng nhập Google, phiên, nhận ván và phát lại bằng engine Rust (WASM) trước khi ghi, chơi người với người
+không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Weng-Lin.
 
 | Route | Mô tả |
 | --- | --- |
@@ -10,8 +11,13 @@ Chức năng GĐ0: đăng nhập Google, phiên, nhận và đọc ván, bảng 
 | `GET /api/auth/google/callback` | Kiểm `state`, đổi code, tạo hoặc tìm tài khoản, tạo phiên, chuyển về `${APP_ORIGIN}/play` |
 | `POST /api/auth/logout` | Xoá phiên và cookie `gm_session` |
 | `GET /api/me` | `{ user: { id, displayName, avatarUrl, providers } \| null }` |
-| `POST /api/games` | Cần đăng nhập; nhận `GameRecord` (tuỳ chọn `seats: [{ userId, botLevel }]`, người gửi phải ngồi một ghế). Lưu với `verified=0, ranked=0`; khi `verified=1` thì gọi `applyRatingsForGame` |
-| `GET /api/games/:id` | Đọc một ván |
+| `POST /api/games` | Cần đăng nhập; nhận `GameRecord` (tuỳ chọn `preset`, `params`, `seats: [{ userId, botLevel }]`, người gửi phải ngồi một ghế). Phát lại bằng WASM: hợp lệ → lưu `verified=1`; sai → 422. Luôn `ranked=0` (xem "Xếp hạng") |
+| `GET /api/games/:id` | Đọc một ván (kèm `preset`, `params`) |
+| `POST /api/matches` | Cần đăng nhập; tạo ván người với người, người tạo ngồi ghế 0, nhận mã mời |
+| `POST /api/matches/:id/join` | Cần đăng nhập; `{ inviteCode }`, ngồi ghế trống nhỏ nhất; đủ người thì ván bắt đầu |
+| `GET /api/matches/:id` | Trạng thái ván (không có seed); `legalMoves` khi tới lượt người xem |
+| `POST /api/matches/:id/moves` | Cần đăng nhập; `{ move, expectedMoveCount }`; engine kiểm nước, máy chủ gieo xúc xắc |
+| `GET /api/matches?mine=1` | Các ván mình đang ngồi (50 ván cập nhật gần nhất) |
 | `GET /api/ratings/:gameId` | Bảng xếp hạng, `?limit=` (≤100) `&offset=`; xếp theo `mu - 3·sigma` |
 | `GET /api/ratings/:gameId/me` | Hạng của người đăng nhập (`rating: null` nếu chưa có) |
 
@@ -62,6 +68,98 @@ Thường không cần chạy tay: workflow `deploy` làm đủ các bước tr�
 của Worker (`custom_domain = true`), wrangler tự tạo bản ghi DNS và chứng chỉ; không được có sẵn bản ghi DNS khác cho `game`.
 Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
 
+## Phát lại ván bằng WASM
+
+`src/verify.ts` gọi `replay` của `crates/gm-wasm` (gói `pkg/bundler`) với spec `games/<gameId>/spec.json` (import lúc
+build, `src/engine/specs.ts`) và biến thể `preset`/`params` trong record. Engine so `specHash` với mã băm của spec đã
+giải, phát lại từng nước và so `result`. Sai → `422` với `error.code` là mã của engine: `spec_hash_mismatch`,
+`illegal_move`, `not_terminal`, `setup_failed`, `result_mismatch`, `bad_record`; hoặc `unknown_game`, `bad_variant`.
+
+`GameRecord` gửi lên (camelCase; `seed` là chuỗi thập phân u64, ghi sang engine dạng số JSON nên không mất chính xác):
+
+```json
+{
+  "gameId": "mnk", "preset": "tictactoe", "params": {},
+  "specHash": "…64 hex…", "seed": "1", "players": 2,
+  "moves": [{ "action": "place", "args": { "cell": 0 } }],
+  "result": { "winner": 0, "returns": [1, -1] },
+  "seats": [{ "userId": "…", "botLevel": null }, { "userId": null, "botLevel": 3 }]
+}
+```
+
+Nạp `.wasm`: Wrangler/vitest nạp file thành `WebAssembly.Module` (rule CompiledWasm), `src/engine/wasm.ts` tự tạo
+instance với glue `gm_wasm_bg.js` của gói bundler. Game đã biên dịch được cache theo isolate (tối đa 32 biến thể).
+
+### Build gói WASM
+
+`npm run check`, `npm test`, `npm run build`, `npm run dev`, `npm run deploy` đều tự chạy `npm run build:wasm`
+(`scripts/ensure-wasm.mjs`): build lại bằng `crates/gm-wasm/build.sh` khi chưa có gói hoặc mã Rust mới hơn. Cần
+`rustup target add wasm32-unknown-unknown` và `cargo install wasm-bindgen-cli --version 0.2.130 --locked` (khớp bản
+ghim trong `Cargo.toml`). `.wasm` không commit (`crates/gm-wasm/pkg/` bị ignore). `npm run build` là
+`wrangler deploy --dry-run` (với thư mục assets rỗng) ra `.wrangler/dist/`, trong đó phải có `*-gm_wasm_bg.wasm`.
+Kích thước upload đo được: 2,28 MiB, gzip 389 KiB (gói WASM chưa qua `wasm-opt`: 1,41 MB); dưới giới hạn 3 MiB nén
+của gói miễn phí.
+
+### CPU phát lại (đo trong pool Workers, workerd cục bộ)
+
+Test `test/verify.test.ts › đo CPU phát lại` (in dòng `[bench]`, chạy `npx vitest run test/verify.test.ts -t CPU --silent=false`).
+Trung bình 50 lần, mỗi lần gồm cả nạp + biên dịch spec, máy dev (không phải máy Cloudflare):
+
+| Ván | Số nước | ms / lần phát lại |
+| --- | --- | --- |
+| Caro 15×15 k=5, chơi ngẫu nhiên, ván dài nhất trong 20 seed | 160 | 0,44–0,50 |
+| Cá ngựa 4 người luật gốc, chơi ngẫu nhiên (kể cả nước xúc xắc) | 1.901 | 2,8–3,5 |
+| Riêng nạp + biên dịch spec cá ngựa | — | 1,4–1,5 |
+
+Còn cách xa 10 ms. Nếu sau này gần ngưỡng (spec lớn hơn, ván dài hơn): (1) bỏ phần nạp spec khỏi mỗi lần phát lại bằng
+cách thêm `WasmGame.replay(recordJson)` dùng game đã cache (~1,4 ms mỗi lần với cá ngựa); (2) chạy `wasm-opt -O3`
+thay vì `-Oz` cho bản Worker; (3) với PvP không cần phát lại cả ván vì máy chủ đã kiểm từng nước; (4) chuyển kiểm
+chứng ván tự khai sang hàng đợi (Queues) hoặc lô ngoài Cloudflare.
+
+## Chơi người với người (`/api/matches`)
+
+Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. Bảng `matches` + `match_seats` (migration `0003`).
+
+**Tạo** `POST /api/matches` — `{ "gameId": "ludo", "players": 2, "preset": "nhanh-2-ngua", "params": {} }` →
+`201 { "match": Match }`. Lỗi: `unknown_game`, `bad_players`, `bad_variant` (422).
+
+**Tham gia** `POST /api/matches/:id/join` — `{ "inviteCode": "7K2M9QXA" }` (không phân biệt hoa thường) →
+`200 { "match": Match }`. Đã ngồi thì trả lại ván (idempotent). Lỗi: `bad_invite` (403), `match_full` (409).
+
+**Đi** `POST /api/matches/:id/moves` — `{ "move": { "action": "place", "args": { "cell": 112 } }, "expectedMoveCount": 7 }`
+→ `200 { "match": Match }`; nước kết thúc ván kèm `"ranked": true|false`. Lỗi: `not_a_player` (403),
+`not_your_turn` (403), `match_not_active` (409), `version_conflict` (409), `illegal_move` (422).
+
+**Đọc** `GET /api/matches/:id` → `{ "match": Match }`; `GET /api/matches?mine=1` →
+`{ "matches": [{ id, gameId, preset, params, players, seated, status, moveCount, currentSeat, yourSeat, yourTurn, updatedAt }] }`.
+
+```json
+{
+  "id": "…uuid…", "gameId": "ludo", "preset": "nhanh-2-ngua", "params": {}, "specHash": "…",
+  "players": 2, "status": "waiting | active | finished",
+  "inviteCode": "7K2M9QXA",
+  "seats": [{ "seat": 0, "userId": "…", "displayName": "…", "avatarUrl": null }, { "seat": 1, "userId": null, "displayName": null, "avatarUrl": null }],
+  "yourSeat": 0, "moveCount": 3, "currentSeat": 0,
+  "state": { "…": "State JSON của engine (ADR 0002/0004) đã bỏ khoá seed" },
+  "legalMoves": [{ "action": "move", "args": { "piece": 0 } }],
+  "moves": [{ "action": "roll", "args": {} }, { "action": "chance", "args": { "outcome": 5 } }],
+  "result": null, "gameRecordId": null, "seed": null,
+  "createdAt": 0, "updatedAt": 0, "finishedAt": null
+}
+```
+
+- `inviteCode` chỉ hiện cho người đã ngồi, khi ván còn chờ. `legalMoves` chỉ có khi tới lượt người xem, ngược lại `null`.
+- `moveCount` = số phần tử của `moves` (kể cả nước may rủi do máy chủ đi) và là phiên bản cho optimistic concurrency:
+  gửi `expectedMoveCount` bằng `moveCount` vừa đọc; UPDATE có `WHERE move_count = ?`, lệch thì 409 `version_conflict`.
+- **Xúc xắc do máy chủ gieo:** sau nước của người chơi, máy chủ giải mọi nút may rủi bằng `sampleChance` (theo seed
+  của ván) và tự đi `pass` khi đó là nước hợp lệ duy nhất; state trả về không bao giờ dừng ở nút may rủi, client
+  không được gửi nước `chance`.
+- **Seed bí mật:** seed ngẫu nhiên 64 bit (`crypto.getRandomValues`), chỉ nằm trong D1 (`matches.seed`, `matches.state`).
+  Mọi phản hồi bỏ khoá `seed` khỏi State; trường `seed` của Match là `null` cho tới khi ván kết thúc.
+- **Kết thúc:** trong một batch D1, ghi `GameRecord` vào `games` (`verified = 1`, seed công bố, `seats` là người dùng
+  thật) rồi chốt ván, cả hai cùng điều kiện phiên bản nên đúng một request ghi được; sau đó `applyRatingsForGame`.
+  `gameRecordId` trỏ tới `GET /api/games/:id`, phát lại được bằng `replay`.
+
 ## Xếp hạng
 
 - 2 người: Elo, khởi điểm 1500, K = 32 cho 30 ván đầu rồi 16, hoà = 0,5 (`src/ratings/elo.ts`).
@@ -69,8 +167,9 @@ Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
   hạng theo `result.returns`, hoà chung hạng; điểm hiển thị `mu - 3·sigma` (`src/ratings/weng-lin.ts`).
 - Chỉ ván `verified = 1`, mọi ghế là người dùng thật khác nhau mới tính hạng; idempotent nhờ `UNIQUE (game_pk, user_id)` trên
   `rating_events` (lịch sử đủ để tính lại). Một `game_id` không trộn Elo và Weng-Lin (ván lệch số người bị bỏ qua).
-
-## Còn lại cho GĐ1
-
-`verifyRecord()` trong `src/verify.ts` hiện là stub (mọi ván `verified=0`). GĐ1: phát lại ván bằng engine Rust biên dịch sang
-WASM trước khi ghi, rồi mới bật `ranked` và cập nhật `ratings`.
+- **Chỉ ván qua `/api/matches` được tính hạng.** Ván tự khai qua `POST /api/games` được phát lại nhưng luôn `ranked = 0`:
+  engine chứng minh ván đúng luật, không chứng minh người ở ghế khác đã chơi (người gửi có thể tự đi thay để hạ hạng
+  người khác), và kết quả may rủi trong record không bị đối chiếu với seed. Ván có ghế bot hoặc khách không bao giờ tính.
+- Đồng thời: `games_played` làm phiên bản. Batch ghi hạng chỉ thành công khi `games_played` chưa đổi kể từ lúc đọc (truy
+  vấn con trả NULL vào cột NOT NULL làm cả batch huỷ; dòng mới dùng INSERT không ON CONFLICT); huỷ thì đọc lại và tính
+  lại, tối đa 5 lần.

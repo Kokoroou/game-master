@@ -1,0 +1,22 @@
+[package]
+name = "gm-mcp"
+description = "Game Master MCP server (stdio): play any built-in game through tools"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "gm-mcp"
+path = "src/main.rs"
+
+[dependencies]
+gm-core.workspace = true
+gm-bot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+schemars.workspace = true
+rmcp = { version = "=3.16.0", features = ["server", "macros", "schemars", "transport-io"] }
+tokio = { version = "1", features = ["rt", "macros", "io-std"] }
+

@@ -10,6 +10,7 @@ export default defineConfig({
   output: 'static',
   site: 'https://game.kokoroou.com',
   integrations: [react(), mdx()],
+  redirects: { '/guide/ca-ngua': '/guide/ludo' },
   server: { port: 4321 },
   vite: {
     worker: { format: 'es' },
