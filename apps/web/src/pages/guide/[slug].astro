@@ -13,7 +13,7 @@ const { Content } = await render(entry);
 
 <Base title={`${entry.data.title} · Hướng dẫn`} description={entry.data.summary}>
   <div class="wrap">
-    <p class="breadcrumb"><a href="/guide">Hướng dẫn</a> / {entry.data.title}</p>
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="/guide">Hướng dẫn</a> <span aria-hidden="true">/</span> <span aria-current="page">{entry.data.title}</span></nav>
     <article class="prose">
       <h1>{entry.data.title}</h1>
       <p class="lead">{entry.data.summary}</p>

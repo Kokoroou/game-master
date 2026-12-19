@@ -9,13 +9,13 @@ const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.dat
   <div class="wrap">
     <div class="prose">
       <h1>Hướng dẫn</h1>
-      <p>Mỗi game có luật chơi, các biến thể phổ biến và phần "chơi tối ưu cho người". Các nguyên tắc hiện là kinh nghiệm chung; số liệu đo bằng engine sẽ được thêm ở giai đoạn 1.</p>
+      <p>Mỗi game có luật chơi, các biến thể phổ biến và phần “chơi tối ưu cho người”. Các nguyên tắc hiện là kinh nghiệm chung; số liệu đo bằng engine sẽ được thêm ở giai đoạn 1.</p>
     </div>
     <div class="grid">
       {games.map((g) => (
         <article class="card">
           <span class={`badge ${g.data.status === 'soon' ? 'soon' : ''}`}>{g.data.status === 'soon' ? 'Chưa chơi được' : 'Chơi được'}</span>
-          <h2 style="margin:.5rem 0 .25rem;font-size:1.2rem"><a href={`/guide/${g.id}`}>{g.data.title}</a></h2>
+          <h2 class="card-title"><a href={`/guide/${g.id}`}>{g.data.title}</a></h2>
           <p>{g.data.summary}</p>
         </article>
       ))}

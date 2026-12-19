@@ -113,6 +113,18 @@ export default function PlayApp() {
     return () => clearTimeout(timer);
   }, [session, engine, appendMove]);
 
+  const lastMoveNote = (() => {
+    if (!session || session.states.length < 2) return '';
+    const n = session.states.length - 1;
+    const m = session.states[n]!.moves[session.states[n]!.moves.length - 1];
+    const cols0 = session.states[n]!.params['cols'] as number;
+    if (!m) return '';
+    const player = (n - 1) % 2;
+    const who = player === session.humanPlayer ? 'Bạn' : 'Bot';
+    return `${who} (${MARK[player]}) đặt quân ở hàng ${Math.floor((m.args['cell'] as number) / cols0) + 1}, cột ${((m.args['cell'] as number) % cols0) + 1}.`;
+  })();
+  const announce = busy ? 'Bot đang nghĩ…' : lastMoveNote;
+
   const latest = session ? session.states.length - 1 : 0;
   const viewing = session ? session.states[view]! : null;
   const isLatest = view === latest;
@@ -170,15 +182,15 @@ export default function PlayApp() {
             <div className="field-row">
               <div className="field">
                 <label htmlFor="rows">Hàng (m)</label>
-                <input id="rows" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.rows} onChange={setNum('rows')} />
+                <input id="rows" name="rows" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.rows} onChange={setNum('rows')} />
               </div>
               <div className="field">
                 <label htmlFor="cols">Cột (n)</label>
-                <input id="cols" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.cols} onChange={setNum('cols')} />
+                <input id="cols" name="cols" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minSize} max={MNK_LIMITS.maxSize} value={custom.cols} onChange={setNum('cols')} />
               </div>
               <div className="field">
                 <label htmlFor="k">Nối (k)</label>
-                <input id="k" type="number" inputMode="numeric" min={MNK_LIMITS.minK} value={custom.k} onChange={setNum('k')} />
+                <input id="k" name="k" autoComplete="off" type="number" inputMode="numeric" min={MNK_LIMITS.minK} value={custom.k} onChange={setNum('k')} />
               </div>
             </div>
           )}
@@ -204,7 +216,7 @@ export default function PlayApp() {
           {!session && <p>Chọn cỡ bàn rồi bấm <strong>Bắt đầu</strong>.</p>}
           {session && data && viewing && (
             <>
-              {banner && <div className={`banner ${banner.cls}`} role="status" aria-live="polite">{banner.text}</div>}
+              <div className={`banner ${banner?.cls ?? ''}`} role="status" aria-live="polite">{banner?.text}</div>
               <Board
                 rows={rows}
                 cols={cols}
@@ -215,16 +227,16 @@ export default function PlayApp() {
                 onPlace={onPlace}
               />
               <p className="hint" style={{ textAlign: 'center' }}>
-                {rows}×{cols}, nối {String(viewing.params['k'])} quân. Dùng phím mũi tên để di chuyển, Enter để đặt quân.
+                {rows}×{cols}, nối {String(viewing.params['k'])} quân. Dùng phím mũi tên (Home, End) để di chuyển, Enter hoặc cách để đặt quân.
               </p>
 
               <div className="panel" style={{ marginTop: '1rem' }}>
                 <h3>Xem lại ván</h3>
                 <div className="toolbar" role="group" aria-label="Điều khiển xem lại">
-                  <button type="button" className="btn btn-sm" onClick={() => setView(0)} disabled={view === 0}>Đầu</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.max(0, v - 1))} disabled={view === 0}>Lùi</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.min(latest, v + 1))} disabled={isLatest}>Tiến</button>
-                  <button type="button" className="btn btn-sm" onClick={() => setView(latest)} disabled={isLatest}>Hiện tại</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setView(0)} disabled={view === 0}>Về đầu ván</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.max(0, v - 1))} disabled={view === 0}>Lùi một nước</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setView((v) => Math.min(latest, v + 1))} disabled={isLatest}>Tiến một nước</button>
+                  <button type="button" className="btn btn-sm" onClick={() => setView(latest)} disabled={isLatest}>Về hiện tại</button>
                 </div>
                 {session.states.length === 1 ? (
                   <p className="hint">Chưa có nước đi.</p>
@@ -249,7 +261,7 @@ export default function PlayApp() {
           )}
         </div>
       </div>
-      {busy && <span className="sr-only">Bot đang nghĩ</span>}
+      <div className="sr-only" role="status" aria-live="polite">{announce}</div>
     </div>
   );
 }

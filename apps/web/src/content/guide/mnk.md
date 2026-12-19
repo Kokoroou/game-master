@@ -20,7 +20,7 @@ Cờ caro m,n,k là một họ game chung, chỉ khác nhau ở ba con số.
 | Tên gọi | m | n | k | Ghi chú |
 | --- | --- | --- | --- | --- |
 | Tic-tac-toe | 3 | 3 | 3 | Ván nhỏ, dùng để học khái niệm |
-| Caro "5 quân" trên bàn 15×15 | 15 | 15 | 5 | Cỡ bàn phổ biến khi chơi giải trí |
+| Caro “5 quân” trên bàn 15×15 | 15 | 15 | 5 | Cỡ bàn phổ biến khi chơi giải trí |
 | Tuỳ chọn | 1 đến 25 | 1 đến 25 | 2 trở lên | Trang `/play` cho chỉnh trong khoảng này |
 
 Quy tắc ngầm: nếu k lớn hơn cả hai cạnh của bàn thì không thể thắng, nên k không được vượt cạnh lớn nhất.
@@ -42,7 +42,7 @@ Game Master Engine biểu diễn mỗi biến thể là một tập tham số tr
 
 Ô giữa bàn nằm trên nhiều đường (một hàng, một cột, hai đường chéo) hơn ô ở mép, nên một quân ở giữa có nhiều khả năng phát triển hơn. Khi chưa có gì để tấn công hay phòng thủ, hãy đặt quân gần trung tâm và gần các quân của mình.
 
-### 2. Hiểu "ba mở" và "bốn mở"
+### 2. Hiểu “ba mở” và “bốn mở”
 
 Với k = 5 (và áp dụng tương tự cho k khác):
 
@@ -79,5 +79,5 @@ Khi đến lượt, nên tự hỏi theo thứ tự:
 ### 6. Mẹo thực hành
 
 - Khi chơi sau, ưu tiên phòng thủ chắc rồi mới phản công; khi chơi trước, giữ nhịp tấn công và đừng bỏ lỡ chặn bốn.
-- Sau mỗi ván, xem lại bằng nút "xem lại ván" trên trang chơi để tìm nước bị bỏ lỡ.
+- Sau mỗi ván, xem lại bằng nút “xem lại ván” trên trang chơi để tìm nước bị bỏ lỡ.
 - Trên bàn nhỏ như 3×3, ghi nhớ các thế hoà và thế thắng sẽ nhanh hơn tính toán từng nước.
