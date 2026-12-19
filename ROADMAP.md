@@ -147,29 +147,31 @@ thì xem lại hướng (chuyển sang OpenSpiel làm lõi).
 
 ### GĐ 1 · Chơi được trên web, bot và đo lường (tuần 5–8)
 
+**Tiến độ (2026-12-19):** đợt 1 xong (#11–#16: xếp hạng, WASM, rà soát UI/UX, bot, cá ngựa, giao diện tối giản — báo cáo [ux-audit-gd1](docs/research/ux-audit-gd1.md)). Đợt 2 đang làm: `/play` bằng WASM + cá ngựa, Worker phát lại + PvP, `gm-mcp`, `/guide` số liệu.
+
 **Engine và bot**
-- ⬜ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay
-- ⬜ Bot bậc 0 (ngẫu nhiên) và bậc 2 (MCTS/UCT có nút may rủi; chọn cách cho 3–4 người: max^n hoặc mỗi người một giá trị, ghi ADR)
-- ⬜ Độ khó theo số mô phỏng hoặc thời gian nghĩ
-- ⬜ Mô phỏng hàng loạt song song (rayon) + Elo + khoảng tin cậy
-- ⬜ Báo cáo cân bằng một trang v0: lợi thế người đi trước, độ dài ván, kỹ năng so với may rủi, tính kết thúc
-- ⬜ Đo lại: ≥ 1.000 ván ngẫu nhiên/giây/lõi với cá ngựa; phát lại một ván cá ngựa < 10 ms CPU
+- ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (#15; primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
+- ✅ Bot bậc 0 (ngẫu nhiên) và bậc 2 (MCTS/UCT có nút may rủi; chọn max^n, [ADR 0003](docs/adr/0003-mcts-multiplayer.md)) — crate `gm-bot` (#14)
+- ✅ Độ khó theo số mô phỏng: Easy 100, Medium 1.000, Hard 5.000
+- ✅ Mô phỏng hàng loạt song song (rayon) + Elo + khoảng tin cậy (Wilson); kết quả không phụ thuộc số luồng
+- ✅ Báo cáo cân bằng một trang v0 (`gm report`): lợi thế người đi trước, độ dài ván, kỹ năng so với may rủi, tính kết thúc
+- ✅ Đo lại: cá ngựa 4 người ~1.500 ván ngẫu nhiên/giây/lõi; phát lại một ván ~0,26 ms (native)
 
 **WASM và web**
-- ⬜ `crates/gm-wasm` (wasm-bindgen), build trong CI
-- ⬜ `/play` thay mock bằng WASM trong Web Worker; caro và cá ngựa; chọn mức bot; xem lại ván
-- ⬜ `/guide` thêm số liệu từ báo cáo cân bằng (ví dụ lợi thế người đi trước, có khoảng tin cậy)
+- ✅ `crates/gm-wasm` (wasm-bindgen), build trong CI (#12; ~160–190 KB gzip)
+- 🟡 `/play` thay mock bằng WASM trong Web Worker; caro và cá ngựa; chọn mức bot; xem lại ván
+- 🟡 `/guide` thêm số liệu từ báo cáo cân bằng (ví dụ lợi thế người đi trước, có khoảng tin cậy)
 
 **API và triển khai**
-- ⬜ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
-- ⬜ Chơi người với người không đồng bộ (mỗi nước là một request; chưa cần thời gian thực)
-- ⬜ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker
+- 🟡 Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
+- 🟡 Chơi người với người không đồng bộ (mỗi nước là một request; chưa cần thời gian thực)
+- ✅ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker (#11; bảng `rating_events`, idempotent; chỉ chạy với ván `verified`)
 - 🟡 Tạo OAuth client Google (đã có secrets trong GitHub Actions); tạo `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (người dùng làm)
 - ✅ Deploy từ GitHub Actions khi merge vào `main` (`.github/workflows/deploy.yml`): build web, D1 + migration, Worker `game-master` với custom domain `game.kokoroou.com`, secrets
 
 **Skill cho AI cá nhân**
-- ⬜ `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`; đầu ra JSON có schema ổn định
-- ⬜ Hướng dẫn cài MCP cục bộ trong `/guide` hoặc README
+- 🟡 `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`; đầu ra JSON có schema ổn định
+- 🟡 Hướng dẫn cài MCP cục bộ trong `/guide` hoặc README
 
 **Cổng GĐ1:** `game.kokoroou.com` chạy thật với landing, guide và play; chơi trọn một ván với luật gốc và một biến thể,
 không có lỗi luật; một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy lại ra cùng số liệu.
@@ -255,7 +257,7 @@ GameRecord { spec_hash, seed, players, moves: Vec<Move>, result }
 - Ưu tiên sản phẩm dùng được hay đề tài báo? (ảnh hưởng thứ tự GĐ2 và GĐ3)
 - Nhắm vai trọng tài/hướng dẫn hay đối thủ thích ứng trước?
 - LLM nào để dịch luật, ngân sách mỗi lần dịch?
-- MCTS cho 3–4 người có may rủi: max^n, paranoid, hay UCT mỗi người một giá trị?
+- ~~MCTS cho 3–4 người có may rủi~~ → chốt max^n UCT, mỗi ghế một giá trị (ADR 0003)
 - Công thức đo kingmaking
 - Thời điểm chuyển repo sang public (GitHub Actions miễn phí cho repo public; private có khoảng 2.000 phút/tháng)
 
