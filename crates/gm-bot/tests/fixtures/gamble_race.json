@@ -1,0 +1,36 @@
+{
+  "spec_version": "0",
+  "id": "gamble-race",
+  "name": "Gamble race (gm-bot test fixture)",
+  "description": "2–4 players race to a target score. On your turn: `safe` adds 1, `idle` adds nothing, `gamble` flips a 3:1 weighted coin that adds 3 or nothing. Gambling has the best expected gain, so a good bot gambles and beats random players.",
+  "players": { "min": 2, "max": 4 },
+  "parameters": [{ "name": "target", "type": "int", "default": 12, "min": 1, "max": 1000 }],
+  "components": { "board": { "grid": { "rows": 1, "cols": 1, "directions": [] } } },
+  "state": { "fields": [{ "name": "score", "scope": "per_player", "init": 0 }] },
+  "turn": { "order": "round_robin", "phases": [{ "id": "main", "actions": ["safe", "gamble", "idle"] }] },
+  "actions": [
+    { "id": "safe", "effects": [{ "add_var": { "var": "score", "player": "current", "value": 1 } }, "end_turn"] },
+    { "id": "gamble", "effects": [{ "chance": "coin" }] },
+    { "id": "idle", "effects": ["end_turn"] }
+  ],
+  "chance": [
+    {
+      "id": "coin",
+      "source": {
+        "weighted": [
+          { "weight": 3, "effects": [{ "add_var": { "var": "score", "player": "current", "value": 3 } }, "end_turn"] },
+          { "weight": 1, "effects": ["end_turn"] }
+        ]
+      }
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": { "compare": { "left": { "var": "score", "player": "last_mover" }, "op": "ge", "right": { "param": "target" } } },
+        "outcome": { "winner": "last_mover" }
+      }
+    ]
+  },
+  "scoring": { "win": 1, "loss": 0, "draw": 0 }
+}
