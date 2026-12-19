@@ -14,14 +14,17 @@ Trạng thái: ⬜ chưa làm · 🟡 đang làm · ✅ xong · ⛔ dừng theo 
 
 ## 1. Sản phẩm công khai và tên miền
 
-Toàn bộ chạy trên Cloudflare, một tên miền duy nhất (cùng origin, không cần CORS, cookie phiên dùng chung):
+Toàn bộ chạy trên **một Cloudflare Worker `game-master`** với Workers Static Assets (khuyến nghị của Cloudflare thay cho Pages,
+đổi ngày 2026-12-19). File tĩnh của web được phục vụ thẳng, không tốn lượt gọi Worker; chỉ `/api/*` chạy mã Worker.
+Custom domain `game.kokoroou.com` khai báo trong `apps/api/wrangler.toml`, wrangler tự tạo DNS. Một tên miền, cùng origin,
+không cần CORS:
 
 | Đường dẫn | Nội dung | Thành phần | Nơi chạy |
 | --- | --- | --- | --- |
-| `game.kokoroou.com` | Landing page giới thiệu dự án: engine làm gì, game đang host, link repo, bài báo (khi có) | `apps/web` (trang tĩnh) | Cloudflare Pages |
-| `game.kokoroou.com/guide` | Luật chơi và hướng dẫn chơi từng game đang host; hướng dẫn cách chơi tối ưu cho con người (rút từ phân tích của engine, có số ván và khoảng tin cậy) | `apps/web` (nội dung Markdown) | Cloudflare Pages |
-| `game.kokoroou.com/play` | Chơi với bot (bot chạy WASM trong Web Worker trên máy người chơi) và với người; xem lại ván | `apps/web` + `crates/gm-wasm` | Cloudflare Pages |
-| `game.kokoroou.com/api/*` | Đăng nhập, ghi ván (Worker phát lại ván để kiểm tra trước khi ghi), xếp hạng | `apps/api` | Cloudflare Worker (route `game.kokoroou.com/api/*`) + D1 |
+| `game.kokoroou.com` | Landing page giới thiệu dự án: engine làm gì, game đang host, link repo, bài báo (khi có) | `apps/web` (trang tĩnh) | Worker `game-master` (static assets) |
+| `game.kokoroou.com/guide` | Luật chơi và hướng dẫn chơi từng game đang host; hướng dẫn cách chơi tối ưu cho con người (rút từ phân tích của engine, có số ván và khoảng tin cậy) | `apps/web` (nội dung Markdown) | Worker `game-master` (static assets) |
+| `game.kokoroou.com/play` | Chơi với bot (bot chạy WASM trong Web Worker trên máy người chơi) và với người; xem lại ván | `apps/web` + `crates/gm-wasm` | Worker `game-master` (static assets) |
+| `game.kokoroou.com/api/*` | Đăng nhập, ghi ván (Worker phát lại ván để kiểm tra trước khi ghi), xếp hạng | `apps/api` | Worker `game-master` (mã Hono, `run_worker_first` cho `/api/*`) + D1 |
 
 **Đăng nhập:** chỉ Google (OIDC, PKCE). GitHub đã bỏ ngày 2026-12-19; mã vẫn để ngỏ interface nhà cung cấp nếu sau
 này thêm lại. Phiên lưu bằng cookie
@@ -44,7 +47,7 @@ sang Cloudflare).
 | Rule Spec | JSON có schema; kiểu Rust + serde, JSON Schema sinh bằng schemars; mỗi spec có phiên bản và mã băm nội dung. Bản đầu dùng cách **khai báo** (precondition/effect trên tập primitive cố định), không script |
 | Pipeline dịch luật | Python (LLM đề xuất, engine kiểm chứng) |
 | Giao diện | TypeScript. Astro (trang tĩnh cho landing và guide) + React cho `/play`; bàn 2D bằng SVG, PixiJS khi cần hiệu ứng, Three.js về sau cho 3D |
-| Hạ tầng | Cloudflare Pages (web) + Worker (API) + D1 (người dùng, phiên, ván, xếp hạng). Chỉ gói miễn phí ở bản đầu |
+| Hạ tầng | Một Cloudflare Worker `game-master`: static assets cho web + Hono cho `/api/*`; D1 (người dùng, phiên, ván, xếp hạng). Chỉ gói miễn phí ở bản đầu |
 | Bot công khai | Chạy trong trình duyệt người chơi; không host endpoint bot. Ván với bot không tính hạng |
 | Huấn luyện | Kaggle (chính), Colab (debug), máy cá nhân. Không host bot trên Colab |
 | Lưu trữ | Mã trên GitHub (dự định public), checkpoint và log thô trên Hugging Face private, tài liệu làm việc trên Drive, bí mật chỉ trong kho bí mật của từng nền tảng |
@@ -122,7 +125,7 @@ Mục tiêu: chọn câu hỏi nghiên cứu còn trống trước khi đầu t�
 - ✅ `/guide`: luật chơi caro m,n,k và cá ngựa; mục "chơi tối ưu cho người" (nguyên tắc chung, đánh dấu chưa có số liệu engine)
 - ✅ `/play`: bàn SVG cho caro, gọi qua interface `EngineClient`; bản mock TypeScript tạm thời cho tới khi có WASM
 - ✅ Nút đăng nhập Google gọi `/api/auth/*`; hiển thị người dùng từ `/api/me`
-- ✅ Cấu hình Cloudflare Pages (build ra `dist/`)
+- ✅ Build tĩnh ra `dist/`, phục vụ bằng Workers Static Assets
 
 **API (`apps/api`)**
 - ✅ Worker TypeScript (Hono), `wrangler.toml` với route `game.kokoroou.com/api/*`, binding D1
@@ -162,7 +165,7 @@ thì xem lại hướng (chuyển sang OpenSpiel làm lõi).
 - ⬜ Chơi người với người không đồng bộ (mỗi nước là một request; chưa cần thời gian thực)
 - ⬜ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker
 - 🟡 Tạo OAuth client Google (đã có secrets trong GitHub Actions); tạo `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (người dùng làm)
-- ⬜ DNS `game.kokoroou.com` → Pages; route `/api/*` → Worker; deploy từ GitHub Actions khi merge vào `main`
+- ✅ Deploy từ GitHub Actions khi merge vào `main` (`.github/workflows/deploy.yml`): build web, D1 + migration, Worker `game-master` với custom domain `game.kokoroou.com`, secrets
 
 **Skill cho AI cá nhân**
 - ⬜ `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`; đầu ra JSON có schema ổn định

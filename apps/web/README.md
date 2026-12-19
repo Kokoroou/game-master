@@ -26,14 +26,12 @@ Khi chưa chạy API, các nút đăng nhập tự chuyển sang trạng thái v
 Tạo file `.md` trong `src/content/guide/` với frontmatter `title`, `summary`, `order`, `status` (`available` hoặc `soon`).
 Nhớ đặt `summary` trong dấu nháy nếu có dấu hai chấm.
 
-## Cloudflare Pages
+## Triển khai (Workers Static Assets)
 
-- Root directory: `apps/web`
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Biến môi trường: `NODE_VERSION=22`
-- Tên miền: `game.kokoroou.com`. Route `game.kokoroou.com/api/*` trỏ tới Worker (`apps/api`) nên cùng origin, không cần CORS.
-- `public/_headers` đặt CSP và các header bảo mật. CSP đã cho phép `'wasm-unsafe-eval'` và Worker cùng origin cho giai đoạn WASM; nếu thêm nguồn ảnh hay API ngoài thì sửa tại đây.
+Web không chạy trên Pages. `npm run build` ra `dist/`, và Worker `game-master` (cấu hình ở `apps/api/wrangler.toml`,
+`[assets] directory = "../web/dist"`) phục vụ các file đó trên `game.kokoroou.com`; chỉ `/api/*` chạy mã Worker. Workflow
+`.github/workflows/deploy.yml` build web rồi deploy Worker khi merge vào `main`. Cùng origin nên không cần CORS.
+- `public/_headers` (Workers Static Assets hỗ trợ cùng định dạng với Pages) đặt CSP và các header bảo mật. CSP đã cho phép `'wasm-unsafe-eval'` và Worker cùng origin cho giai đoạn WASM; nếu thêm nguồn ảnh hay API ngoài thì sửa tại đây.
 
 ## Engine và cách thay mock bằng WASM
 
