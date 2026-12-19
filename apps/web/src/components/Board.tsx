@@ -11,9 +11,15 @@ export interface BoardProps {
   /** Ô chỉ bấm được khi true. */
   interactive: boolean;
   onPlace: (cell: number) => void;
+  /** Quân của người đang tới lượt, để vẽ bóng mờ khi rê chuột/focus vào ô trống. */
+  turnMark?: number | null;
 }
 
 const MARK = ['X', 'O'] as const;
+/** Cạnh ô tối thiểu (px): lớn hơn đích chạm 24 px của WCAG 2.5.8; bàn rộng hơn khung thì cuộn ngang. */
+export const MIN_CELL = 34;
+const MAX_CELL = 104;
+const PAD = 4;
 
 export function cellLabel(cell: number, cols: number, value: number, extra: { last?: boolean; win?: boolean } = {}): string {
   const row = Math.floor(cell / cols) + 1;
@@ -23,8 +29,23 @@ export function cellLabel(cell: number, cols: number, value: number, extra: { la
   return `Hàng ${row}, cột ${col}, ${state}${notes.length ? ', ' + notes.join(', ') : ''}`;
 }
 
-export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace }: BoardProps) {
-  const size = Math.max(28, Math.min(72, Math.floor(640 / Math.max(rows, cols))));
+/** Cỡ ô tự nhiên theo cỡ bàn: bàn nhỏ ô to, bàn lớn ô nhỏ nhưng không dưới MIN_CELL. */
+export function cellSize(rows: number, cols: number): number {
+  return Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(600 / Math.max(rows, cols))));
+}
+
+function Mark({ value, x, y, size, className }: { value: number; x: number; y: number; size: number; className: string }) {
+  const w = Math.max(2.5, size * 0.075);
+  if (value === 0) {
+    const a = size * 0.27;
+    const b = size - a;
+    return <path className={`${className} mark-x`} strokeWidth={w} d={`M${x + a} ${y + a}L${x + b} ${y + b}M${x + b} ${y + a}L${x + a} ${y + b}`} />;
+  }
+  return <circle className={`${className} mark-o`} strokeWidth={w} cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />;
+}
+
+export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null }: BoardProps) {
+  const size = cellSize(rows, cols);
   const root = useRef<SVGSVGElement>(null);
   const win = useMemo(() => new Set(winLine ?? []), [winLine]);
   const tabCell = lastCell ?? Math.floor((rows * cols) / 2);
@@ -57,18 +78,24 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
     if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) focusCell(nr * cols + nc);
   }
 
-  const pad = 4;
+  const width = cols * size + PAD * 2;
+  const height = rows * size + PAD * 2;
+  const center = (cell: number) => ({ x: (cell % cols) * size + size / 2, y: Math.floor(cell / cols) * size + size / 2 });
+  const winEnds = winLine && winLine.length > 1 ? [Math.min(...winLine), Math.max(...winLine)].map(center) : null;
+
   return (
     <div className="board-wrap">
       <svg
         ref={root}
         className="board"
-        viewBox={`0 0 ${cols * size + pad * 2} ${rows * size + pad * 2}`}
-        width={cols * size + pad * 2}
+        viewBox={`0 0 ${width} ${height}`}
+        width={width}
+        style={{ maxWidth: '100%', minWidth: cols * MIN_CELL + PAD * 2 }}
         role="group"
         aria-label={`Bàn cờ ${rows} hàng, ${cols} cột`}
       >
-        <g transform={`translate(${pad} ${pad})`}>
+        <g transform={`translate(${PAD} ${PAD})`}>
+          <rect className="board-paper" width={cols * size} height={rows * size} />
           {cells.map((v, cell) => {
             const x = (cell % cols) * size;
             const y = Math.floor(cell / cols) * size;
@@ -87,19 +114,21 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
                 onKeyDown={(e) => onKey(e, cell)}
               >
                 <rect className={`board-cell${win.has(cell) ? ' win' : ''}`} x={x} y={y} width={size} height={size} />
-                {v === 0 && (
-                  <path
-                    className="mark-x"
-                    d={`M${x + size * 0.25} ${y + size * 0.25}L${x + size * 0.75} ${y + size * 0.75}M${x + size * 0.75} ${y + size * 0.25}L${x + size * 0.25} ${y + size * 0.75}`}
-                  />
-                )}
-                {v === 1 && <circle className="mark-o" cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />}
-                {cell === lastCell && (
-                  <rect x={x + 2} y={y + 2} width={size - 4} height={size - 4} fill="none" stroke="currentColor" strokeDasharray="3 3" opacity={0.85} pointerEvents="none" />
-                )}
+                {!free && <Mark value={v} x={x} y={y} size={size} className="mark" />}
+                {canPlay && turnMark !== null && <Mark value={turnMark} x={x} y={y} size={size} className="ghost" />}
+                {cell === lastCell && <circle className="last-move" cx={x + size - size * 0.14} cy={y + size * 0.14} r={Math.max(3, size * 0.065)} />}
               </g>
             );
           })}
+          <rect className="board-frame" width={cols * size} height={rows * size} />
+          {winEnds && (
+            <path
+              className="win-line"
+              pathLength={1}
+              strokeWidth={Math.max(4, size * 0.09)}
+              d={`M${winEnds[0]!.x} ${winEnds[0]!.y}L${winEnds[1]!.x} ${winEnds[1]!.y}`}
+            />
+          )}
         </g>
       </svg>
     </div>

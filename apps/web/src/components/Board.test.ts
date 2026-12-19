@@ -1,7 +1,8 @@
 import headers from '../../public/_headers?raw';
 import baseLayout from '../layouts/Base.astro?raw';
 import { describe, expect, it } from 'vitest';
-import { cellLabel } from './Board';
+import globalCss from '../styles/global.css?raw';
+import { cellLabel, cellSize, MIN_CELL } from './Board';
 
 describe('cellLabel', () => {
   it('đọc vị trí và trạng thái ô', () => {
@@ -21,5 +22,17 @@ describe('cấu hình tĩnh', () => {
     const base = baseLayout;
     expect(base).not.toContain('github.com/kokoroou');
     expect(base).toContain('<html lang="vi">');
+  });
+});
+
+describe('giao diện', () => {
+  it('ô bàn cờ không nhỏ hơn đích chạm 24 px (WCAG 2.5.8)', () => {
+    expect(MIN_CELL).toBeGreaterThanOrEqual(24);
+    expect(cellSize(25, 25)).toBeGreaterThanOrEqual(MIN_CELL);
+    expect(cellSize(3, 3)).toBeGreaterThan(cellSize(15, 15));
+  });
+  it('chuyển động chỉ bật khi không yêu cầu giảm chuyển động', () => {
+    const outside = globalCss.replace(/@media \(prefers-reduced-motion: no-preference\) \{[\s\S]*?\n\}/, '');
+    expect(outside).not.toMatch(/animation:|transition:/);
   });
 });

@@ -3,91 +3,112 @@ import Base from '../layouts/Base.astro';
 import { getCollection } from 'astro:content';
 
 const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.data.order);
-const phases = [
-  { id: 'R', name: 'Khảo sát tài liệu', state: 'doing', label: 'Đang làm' },
-  { id: '0', name: 'Nền móng: engine, khung web, API', state: 'done', label: 'Xong' },
-  { id: '1', name: 'Chơi được trên web, bot, đo lường', state: 'todo', label: 'Sắp tới' },
-  { id: '2', name: 'Luật chữ thành spec', state: 'todo', label: 'Sắp tới' },
-  { id: '3', name: 'Thích ứng với biến thể', state: 'todo', label: 'Sắp tới' },
-  { id: '4–5', name: 'Tích hợp, mở rộng, phát hành', state: 'todo', label: 'Sau này' },
+
+// Minh hoạ: ván caro 7×7 vừa kết thúc, X nối 5 quân theo đường chéo. Thứ tự trong mảng là thứ tự đặt quân.
+const N = 7;
+const S = 48;
+const story: [number, number, 'x' | 'o'][] = [
+  [1, 1, 'x'], [1, 4, 'o'], [2, 2, 'x'], [3, 1, 'o'], [3, 3, 'x'], [5, 2, 'o'], [4, 4, 'x'], [0, 5, 'o'], [5, 5, 'x'],
 ];
+const winFrom = { x: 1 * S + S / 2, y: 1 * S + S / 2 };
+const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
 ---
 
-<Base title="Game Master Engine: board game có biến thể, luật là dữ liệu">
+<Base title="Game Master: chơi board game với bot ngay trên trình duyệt">
   <div class="wrap">
     <section class="hero" aria-labelledby="hero-title">
-      <p class="eyebrow">Dự án nghiên cứu và giải trí</p>
-      <h1 id="hero-title">Engine board game đọc luật, hiểu biến thể, tự cân bằng</h1>
-      <p class="lead">
-        Game Master Engine chạy luật chơi dưới dạng dữ liệu. Đổi luật là đổi một file mô tả, không phải viết lại game.
-        Bot thích ứng khi luật đổi, và mỗi biến thể có một báo cáo cân bằng đo bằng số ván thật.
-      </p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/play">Chơi với bot</a>
-        <a class="btn" href="/guide">Đọc hướng dẫn</a>
+      <div>
+        <h1 id="hero-title"><span class="line">Đặt quân.</span> <span class="line">Đổi luật.</span> <span class="line">Bot vẫn theo kịp.</span></h1>
+        <p class="lead">
+          Chơi cờ caro với bot ngay trên trình duyệt, không cần tài khoản. Luật chơi là dữ liệu: đổi cỡ bàn hay số quân
+          cần nối, bot vẫn đánh theo luật mới.
+        </p>
+        <div class="actions">
+          <a class="btn btn-primary btn-lg" href="/play">Chơi ngay</a>
+          <a class="text-link" href="/guide">Xem luật chơi</a>
+        </div>
       </div>
-    </section>
-
-    <section aria-labelledby="what">
-      <h2 id="what">Engine làm được gì</h2>
-      <div class="grid">
-        <article class="card">
-          <h3>Luật là dữ liệu</h3>
-          <p>Mỗi game và mỗi biến thể là một bản mô tả có phiên bản và mã băm nội dung. Lõi engine không có code riêng cho từng game, nên thêm game mới chỉ cần thêm spec.</p>
-        </article>
-        <article class="card">
-          <h3>Bot thích ứng khi luật đổi</h3>
-          <p>Đổi kích thước bàn, đổi số quân cần nối, thêm luật nhà: bot đánh lại theo luật mới thay vì học thuộc một luật cố định.</p>
-        </article>
-        <article class="card">
-          <h3>Báo cáo cân bằng</h3>
-          <p>Cho bot đánh hàng nghìn ván tự động rồi báo lợi thế người đi trước, độ dài ván, mức may rủi so với kỹ năng, kèm khoảng tin cậy.</p>
-        </article>
-        <article class="card">
-          <h3>Skill cho AI cá nhân (MCP)</h3>
-          <p>Cùng engine đó mở ra qua MCP và dòng lệnh để trợ lý AI tra luật, liệt kê nước hợp lệ, chơi và gợi ý nước đi. Engine luôn là nguồn chân lý về luật.</p>
-        </article>
+      <div class="hero-art">
+        <svg viewBox={`0 0 ${N * S + 4} ${N * S + 4}`} aria-hidden="true" focusable="false">
+          <g transform="translate(2 2)">
+            <rect class="board-paper" width={N * S} height={N * S} />
+            {Array.from({ length: N - 1 }, (_, i) => (
+              <path class="board-cell" d={`M${(i + 1) * S} 0V${N * S}M0 ${(i + 1) * S}H${N * S}`} />
+            ))}
+            {story.map(([r, c, m], i) =>
+              m === 'x' ? (
+                <path
+                  class="mark mark-x"
+                  style={`--i:${i}`}
+                  stroke-width="4"
+                  d={`M${c * S + 13} ${r * S + 13}L${c * S + S - 13} ${r * S + S - 13}M${c * S + S - 13} ${r * S + 13}L${c * S + 13} ${r * S + S - 13}`}
+                />
+              ) : (
+                <circle class="mark mark-o" style={`--i:${i}`} stroke-width="4" cx={c * S + S / 2} cy={r * S + S / 2} r={S * 0.28} />
+              ),
+            )}
+            <rect class="board-frame" width={N * S} height={N * S} />
+            <path class="win-line" pathLength="1" stroke-width="5" d={`M${winFrom.x} ${winFrom.y}L${winTo.x} ${winTo.y}`} />
+          </g>
+        </svg>
       </div>
     </section>
 
     <section aria-labelledby="games">
-      <h2 id="games">Game đang host</h2>
-      <div class="grid">
+      <h2 id="games" class="section-title">Game</h2>
+      <ul class="game-list">
         {games.map((g) => (
-          <article class="card">
-            <span class={`badge ${g.data.status === 'soon' ? 'soon' : ''}`}>{g.data.status === 'soon' ? 'Sắp có' : 'Chơi được'}</span>
-            <h3><a href={`/guide/${g.id}`}>{g.data.title}</a></h3>
-            <p>{g.data.summary}</p>
-          </article>
+          <li class="game-row">
+            <span class="dots" aria-hidden="true">
+              <span class="dot dot-1" /><span class="dot dot-2" />
+              {g.id !== 'mnk' && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
+            </span>
+            <div>
+              <h3>{g.data.title}</h3>
+              <p>{g.data.summary}</p>
+            </div>
+            <div class="row-actions">
+              {g.data.status === 'available' ? (
+                <>
+                  <a class="btn btn-sm" href={`/guide/${g.id}`} aria-label={`Luật ${g.data.title}`}>Luật</a>
+                  <a class="btn btn-sm btn-primary" href="/play" aria-label={`Chơi ${g.data.title}`}>Chơi</a>
+                </>
+              ) : (
+                <>
+                  <span class="tag">Sắp có</span>
+                  <a class="btn btn-sm" href={`/guide/${g.id}`} aria-label={`Luật ${g.data.title}`}>Luật</a>
+                </>
+              )}
+            </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
 
-    <section aria-labelledby="status">
-      <h2 id="status">Tiến độ</h2>
-      <table class="status-table">
-        <caption class="sr-only">Các giai đoạn của dự án</caption>
-        <thead><tr><th scope="col">Giai đoạn</th><th scope="col">Nội dung</th><th scope="col">Trạng thái</th></tr></thead>
-        <tbody>
-          {phases.map((p) => (
-            <tr>
-              <th scope="row">{p.id}</th>
-              <td>{p.name}</td>
-              <td><span class={`badge ${p.state === 'doing' ? 'doing' : p.state === 'done' ? 'done' : 'soon'}`}>{p.label}</span></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p class="hint">Hiện bot trên trang là bot ngẫu nhiên chạy bằng bản engine tạm bằng TypeScript; engine Rust (WASM) và bot mạnh hơn sẽ có ở giai đoạn 1.</p>
-    </section>
-
-    <section class="cta" aria-labelledby="cta-title">
-      <h2 id="cta-title">Thử ngay, không cần tài khoản</h2>
-      <p>Chơi với bot không cần đăng nhập. Đăng nhập bằng Google sẽ dùng để lưu ván và xếp hạng ở các giai đoạn sau.</p>
-      <div class="actions">
-        <a class="btn btn-primary" href="/play">Vào chơi</a>
-        <a class="btn" href="/guide">Luật chơi và mẹo</a>
-      </div>
+    <section aria-labelledby="about">
+      <h2 id="about" class="section-title">Về dự án</h2>
+      <dl class="facts">
+        <div>
+          <dt>Luật là dữ liệu</dt>
+          <dd>Mỗi game và biến thể là một file mô tả. Thêm game không cần viết lại engine.</dd>
+        </div>
+        <div>
+          <dt>Bot thích ứng</dt>
+          <dd>Đổi cỡ bàn, số quân cần nối hay luật nhà, bot đánh theo luật mới.</dd>
+        </div>
+        <div>
+          <dt>Báo cáo cân bằng</dt>
+          <dd>Bot tự đánh hàng nghìn ván để đo lợi thế đi trước và mức may rủi, kèm khoảng tin cậy.</dd>
+        </div>
+        <div>
+          <dt>Dùng được với AI</dt>
+          <dd>Cùng engine mở qua MCP và dòng lệnh để trợ lý AI tra luật và chơi.</dd>
+        </div>
+      </dl>
+      <p class="progress-note">
+        Đang ở giai đoạn đầu: bot trên trang hiện đánh ngẫu nhiên; engine Rust (WASM) và bot mạnh hơn sẽ có ở giai đoạn 1.
+        Đăng nhập bằng Google để lưu ván và xếp hạng sẽ mở ở các giai đoạn sau.
+      </p>
     </section>
   </div>
 </Base>

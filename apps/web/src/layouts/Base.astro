@@ -8,30 +8,39 @@ interface Props {
 }
 const { title, description = 'Game Master Engine: engine board game đọc luật dưới dạng dữ liệu, bot thích ứng khi luật đổi.' } = Astro.props;
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
-const nav = [
-  { href: '/', label: 'Trang chủ', current: (path === '/' ? 'page' : undefined) as 'page' | 'true' | undefined },
-  { href: '/guide', label: 'Hướng dẫn', current: (path === '/guide' ? 'page' : path.startsWith('/guide/') ? 'true' : undefined) as 'page' | 'true' | undefined },
-  { href: '/play', label: 'Chơi', current: (path === '/play' ? 'page' : undefined) as 'page' | 'true' | undefined },
+type Current = 'page' | 'true' | undefined;
+const nav: { href: string; label: string; current: Current }[] = [
+  { href: '/guide', label: 'Hướng dẫn', current: path === '/guide' ? 'page' : path.startsWith('/guide/') ? 'true' : undefined },
+  { href: '/play', label: 'Chơi', current: path === '/play' ? 'page' : undefined },
 ];
+const favicon =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235b2bd1'/%3E%3Cpath d='M12.5 6v20M19.5 6v20M6 12.5h20M6 19.5h20' stroke='white' stroke-opacity='.45' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='white'/%3E%3C/svg%3E";
 ---
 
 <!doctype html>
 <html lang="vi">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#1d1f26" media="(prefers-color-scheme: dark)" />
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4fd6'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+    <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href={favicon} />
   </head>
   <body>
     <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/" translate="no">Game <span>Master</span></a>
+        <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
+          <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
+            <path d="M9 1v22M15 1v22M1 9h22M1 15h22" stroke="currentColor" stroke-width="1" opacity=".45" />
+            <circle cx="12" cy="12" r="2.6" fill="var(--accent)" />
+          </svg>
+          <span class="brand-name" translate="no">Game Master</span>
+        </a>
         <nav class="nav" aria-label="Chính">
           {nav.map((n) => <a href={n.href} aria-current={n.current}>{n.label}</a>)}
         </nav>
@@ -41,7 +50,7 @@ const nav = [
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <div class="wrap">
-        <span>Game Master Engine, dự án nghiên cứu và giải trí. Luật chơi trên trang do dự án tự viết.</span>
+        <p><span translate="no">Game Master Engine</span>, dự án nghiên cứu và giải trí. Luật chơi trên trang do dự án tự viết.</p>
       </div>
     </footer>
   </body>
