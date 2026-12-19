@@ -1,0 +1,109 @@
+//! Binding wasm-bindgen mỏng quanh `gm-core`: không có logic luật riêng.
+//!
+//! Mọi dữ liệu trao đổi là chuỗi JSON theo hợp đồng của ADR 0002 (Move, State, GameRecord).
+//! Lõi (`api`) là Rust thuần, kiểm thử được trên máy native; lớp `wasm_bindgen` chỉ đổi lỗi
+//! sang `JsError` và `seed` sang `u64`.
+//!
+//! Chỗ chừa cho bot (chưa làm, chờ `gm-bot`): `botMove(stateJson, level, seed) -> moveJson`.
+
+pub mod api;
+
+use wasm_bindgen::prelude::*;
+
+fn js<T>(r: Result<T, api::ApiError>) -> Result<T, JsError> {
+    r.map_err(|e| JsError::new(&e.to_string()))
+}
+
+/// Đọc seed u64 từ BigInt hoặc số nguyên an toàn của JS (<= 2^53-1) hoặc chuỗi số thập phân.
+fn seed_from_js(v: &JsValue) -> Result<u64, JsError> {
+    let text = if let Some(n) = v.as_f64() {
+        if !(n.is_finite() && n >= 0.0 && n.fract() == 0.0 && n <= 9_007_199_254_740_991.0) {
+            return Err(JsError::new(
+                "seed must be a non-negative safe integer; pass a BigInt or decimal string for larger values",
+            ));
+        }
+        format!("{}", n as u64)
+    } else if let Some(s) = v.as_string() {
+        s
+    } else if let Some(b) = v.dyn_ref::<js_sys::BigInt>() {
+        String::from(
+            b.to_string(10)
+                .map_err(|_| JsError::new("bad BigInt seed"))?,
+        )
+    } else {
+        return Err(JsError::new(
+            "seed must be a BigInt, number or decimal string",
+        ));
+    };
+    text.trim()
+        .parse::<u64>()
+        .map_err(|_| JsError::new("seed does not fit in u64"))
+}
+
+/// Một game đã nạp (spec + biến thể). State luôn là chuỗi JSON do engine sinh ra.
+#[wasm_bindgen]
+pub struct WasmGame {
+    inner: api::GameHandle,
+}
+
+#[wasm_bindgen]
+impl WasmGame {
+    /// `variantJson`: `{"preset":"tictactoe","params":{"k":3}}`; chuỗi rỗng hoặc `{}` = mặc định.
+    #[wasm_bindgen(js_name = fromSpec)]
+    pub fn from_spec(spec_json: &str, variant_json: &str) -> Result<WasmGame, JsError> {
+        Ok(WasmGame {
+            inner: js(api::GameHandle::from_spec(spec_json, variant_json))?,
+        })
+    }
+
+    #[wasm_bindgen(js_name = specHash)]
+    pub fn spec_hash(&self) -> String {
+        self.inner.spec_hash()
+    }
+
+    /// `seed`: BigInt (khuyến nghị), số nguyên an toàn hoặc chuỗi thập phân. Trả State JSON.
+    #[wasm_bindgen(js_name = newGame)]
+    pub fn new_game(&self, seed: JsValue, players: u8) -> Result<String, JsError> {
+        let seed = seed_from_js(&seed)?;
+        js(self.inner.new_game(seed, players))
+    }
+
+    /// Mảng JSON các Move (tại nút may rủi: các kết quả may rủi; ván xong: `[]`).
+    #[wasm_bindgen(js_name = legalMoves)]
+    pub fn legal_moves(&self, state_json: &str) -> Result<String, JsError> {
+        js(self.inner.legal_moves(state_json))
+    }
+
+    /// Trả State JSON mới; ném lỗi JS nếu nước đi hoặc state không hợp lệ.
+    pub fn apply(&self, state_json: &str, move_json: &str) -> Result<String, JsError> {
+        js(self.inner.apply(state_json, move_json))
+    }
+
+    #[wasm_bindgen(js_name = isTerminal)]
+    pub fn is_terminal(&self, state_json: &str) -> Result<bool, JsError> {
+        js(self.inner.is_terminal(state_json))
+    }
+
+    /// Mảng JSON điểm số nguyên từng chỗ ngồi (toàn 0 khi chưa kết thúc).
+    pub fn returns(&self, state_json: &str) -> Result<String, JsError> {
+        js(self.inner.returns(state_json))
+    }
+
+    #[wasm_bindgen(js_name = isChanceNode)]
+    pub fn is_chance_node(&self, state_json: &str) -> Result<bool, JsError> {
+        js(self.inner.is_chance_node(state_json))
+    }
+
+    /// Move may rủi do seed quyết định (JSON), hoặc `undefined` nếu không ở nút may rủi.
+    #[wasm_bindgen(js_name = sampleChance)]
+    pub fn sample_chance(&self, state_json: &str) -> Result<Option<String>, JsError> {
+        js(self.inner.sample_chance(state_json))
+    }
+}
+
+/// Phát lại một ván. Trả `{"ok":true,"spec_hash":"..","result":{..}}` hoặc
+/// `{"ok":false,"code":"..","message":".."}`; chỉ ném lỗi JS khi spec/biến thể không nạp được.
+#[wasm_bindgen]
+pub fn replay(spec_json: &str, variant_json: &str, record_json: &str) -> Result<String, JsError> {
+    js(api::replay(spec_json, variant_json, record_json))
+}
