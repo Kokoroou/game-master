@@ -1,0 +1,47 @@
+---
+import '../styles/global.css';
+import AuthStatus from '../components/AuthStatus';
+
+interface Props {
+  title: string;
+  description?: string;
+}
+const { title, description = 'Game Master Engine: engine board game đọc luật dưới dạng dữ liệu, bot thích ứng khi luật đổi.' } = Astro.props;
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const nav = [
+  { href: '/', label: 'Trang chủ', active: path === '/' },
+  { href: '/guide', label: 'Hướng dẫn', active: path.startsWith('/guide') },
+  { href: '/play', label: 'Chơi', active: path.startsWith('/play') },
+];
+const repoUrl = 'https://github.com/kokoroou/game-master';
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231f4fd6'/%3E%3Cpath d='M9 9l14 14M23 9L9 23' stroke='white' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Bỏ qua điều hướng</a>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="brand" href="/">Game <span>Master</span></a>
+        <nav class="nav" aria-label="Chính">
+          {nav.map((n) => <a href={n.href} aria-current={n.active ? 'page' : undefined}>{n.label}</a>)}
+        </nav>
+        <AuthStatus client:load />
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-footer">
+      <div class="wrap">
+        <span>Game Master Engine, dự án nghiên cứu và giải trí. Luật chơi trên trang do dự án tự viết.</span>
+        <a href={repoUrl} rel="noopener">Mã nguồn trên GitHub</a>
+      </div>
+    </footer>
+  </body>
+</html>
