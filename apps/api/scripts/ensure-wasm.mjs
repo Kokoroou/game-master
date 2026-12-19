@@ -26,7 +26,7 @@ if (process.env.GM_WASM_SKIP_BUILD === "1") {
   process.exit(0);
 }
 
-const sources = ["crates/gm-core/src", "crates/gm-core/Cargo.toml", "crates/gm-wasm/src", "crates/gm-wasm/Cargo.toml", "Cargo.toml", "Cargo.lock"];
+const sources = ["crates/gm-core/src", "crates/gm-core/Cargo.toml", "crates/gm-bot/src", "crates/gm-bot/Cargo.toml", "crates/gm-wasm/src", "crates/gm-wasm/Cargo.toml", "Cargo.toml", "Cargo.lock"];
 const built = existsSync(artifact) ? statSync(artifact).mtimeMs : 0;
 const newest = Math.max(...sources.map((s) => newestMtime(join(root, s))));
 if (built > 0 && built >= newest) process.exit(0);

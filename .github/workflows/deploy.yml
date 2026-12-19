@@ -9,6 +9,7 @@ on:
       - "apps/**"
       # Worker nhúng engine (gm-wasm) và spec của game lúc build.
       - "crates/gm-core/**"
+      - "crates/gm-bot/**"
       - "crates/gm-wasm/**"
       - "games/**"
       - "Cargo.toml"
