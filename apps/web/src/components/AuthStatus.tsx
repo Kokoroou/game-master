@@ -22,7 +22,7 @@ export default function AuthStatus() {
   }
 
   if (state.status === 'loading') {
-    return <div className="auth" aria-busy="true"><span className="auth-note">Đang kiểm tra đăng nhập…</span></div>;
+    return <div className="auth" aria-busy="true"><span className="auth-note" role="status">Đang kiểm tra đăng nhập…</span></div>;
   }
 
   if (state.status === 'signed-in') {
@@ -34,7 +34,7 @@ export default function AuthStatus() {
         ) : (
           <span className="avatar" aria-hidden="true" />
         )}
-        <span>{user.displayName}</span>
+        <span className="auth-name" title={user.displayName}>{user.displayName}</span>
         <button type="button" className="btn btn-sm" onClick={onLogout}>Đăng xuất</button>
         {error && <span className="error" role="alert">{error}</span>}
       </div>
@@ -45,14 +45,18 @@ export default function AuthStatus() {
   return (
     <div className="auth">
       <SignInLink href="/api/auth/google/login" disabled={disabled}>Đăng nhập với Google</SignInLink>
-      {disabled && <span className="auth-note" role="status">Đăng nhập tạm chưa dùng được. Vẫn chơi với bot bình thường.</span>}
+      {disabled && <span id="auth-note" className="auth-note" role="status">Tạm chưa dùng được</span>}
     </div>
   );
 }
 
 function SignInLink({ href, disabled, children }: { href: string; disabled: boolean; children: React.ReactNode }) {
   if (disabled) {
-    return <span className="btn btn-sm" role="link" aria-disabled="true" tabIndex={0}>{children}</span>;
+    return (
+      <button type="button" className="btn btn-sm" aria-disabled="true" aria-describedby="auth-note" onClick={(e) => e.preventDefault()}>
+        {children}
+      </button>
+    );
   }
   return <a className="btn btn-sm" href={href}>{children}</a>;
 }

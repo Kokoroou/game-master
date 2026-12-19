@@ -15,11 +15,12 @@ export interface BoardProps {
 
 const MARK = ['X', 'O'] as const;
 
-export function cellLabel(cell: number, cols: number, value: number): string {
+export function cellLabel(cell: number, cols: number, value: number, extra: { last?: boolean; win?: boolean } = {}): string {
   const row = Math.floor(cell / cols) + 1;
   const col = (cell % cols) + 1;
   const state = value === -1 ? 'trống' : `quân ${MARK[value]}`;
-  return `Hàng ${row}, cột ${col}, ${state}`;
+  const notes = [extra.last ? 'nước vừa đi' : '', extra.win ? 'thuộc đường thắng' : ''].filter(Boolean);
+  return `Hàng ${row}, cột ${col}, ${state}${notes.length ? ', ' + notes.join(', ') : ''}`;
 }
 
 export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace }: BoardProps) {
@@ -42,6 +43,8 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
       case 'ArrowDown': nr = r + 1; break;
       case 'ArrowLeft': nc = c - 1; break;
       case 'ArrowRight': nc = c + 1; break;
+      case 'Home': nc = 0; break;
+      case 'End': nc = cols - 1; break;
       case 'Enter':
       case ' ':
         e.preventDefault();
@@ -78,7 +81,7 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
                 data-cell={cell}
                 role="button"
                 tabIndex={cell === tabCell ? 0 : -1}
-                aria-label={cellLabel(cell, cols, v)}
+                aria-label={cellLabel(cell, cols, v, { last: cell === lastCell, win: win.has(cell) })}
                 aria-disabled={canPlay ? undefined : 'true'}
                 onClick={() => canPlay && onPlace(cell)}
                 onKeyDown={(e) => onKey(e, cell)}
@@ -92,7 +95,7 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
                 )}
                 {v === 1 && <circle className="mark-o" cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />}
                 {cell === lastCell && (
-                  <rect x={x + 2} y={y + 2} width={size - 4} height={size - 4} fill="none" stroke="currentColor" strokeDasharray="3 3" opacity={0.5} pointerEvents="none" />
+                  <rect x={x + 2} y={y + 2} width={size - 4} height={size - 4} fill="none" stroke="currentColor" strokeDasharray="3 3" opacity={0.85} pointerEvents="none" />
                 )}
               </g>
             );
