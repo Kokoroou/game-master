@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import headers from '../../public/_headers?raw';
+import baseLayout from '../layouts/Base.astro?raw';
 import { describe, expect, it } from 'vitest';
 import { cellLabel } from './Board';
 
@@ -13,12 +14,11 @@ describe('cellLabel', () => {
 });
 
 describe('cấu hình tĩnh', () => {
-  const read = (p: string) => readFileSync(new URL(p, import.meta.url), 'utf8');
   it('CSP không còn cho phép avatar GitHub', () => {
-    expect(read('../../public/_headers')).not.toContain('githubusercontent');
+    expect(headers).not.toContain('githubusercontent');
   });
   it('layout không trỏ tới repo riêng tư và có lang="vi"', () => {
-    const base = read('../layouts/Base.astro');
+    const base = baseLayout;
     expect(base).not.toContain('github.com/kokoroou');
     expect(base).toContain('<html lang="vi">');
   });
