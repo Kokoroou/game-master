@@ -1,17 +1,11 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { clearDb, insertSession, insertUser, makeApp, ORIGIN } from "./helpers";
+import { tictactoeRecord } from "./records";
 
 beforeEach(clearDb);
 
-const record = {
-  gameId: "mnk",
-  specHash: "a".repeat(64),
-  seed: "18446744073709551615",
-  players: 2,
-  moves: [{ action: "place", args: { x: 0, y: 0 } }],
-  result: { returns: [1, -1] },
-};
+const record = tictactoeRecord({ seed: "18446744073709551615" });
 
 function post(ctx: ReturnType<typeof makeApp>, body: unknown, headers: Record<string, string> = {}) {
   return ctx.fetchApp("/api/games", {
@@ -47,16 +41,24 @@ describe("POST /api/games", () => {
     expect(none.status).toBe(403);
   });
 
-  it("lưu ván với verified=0, ranked=0 và đọc lại được", async () => {
+  it("phát lại hợp lệ: lưu verified=1, ranked=0 và đọc lại được", async () => {
     const ctx = makeApp();
     const res = await post(ctx, record, await authed());
     expect(res.status).toBe(201);
     const { id } = (await res.json()) as { id: string };
     const row = await env.DB.prepare("SELECT ranked, verified, created_by FROM games WHERE id = ?").bind(id).first();
-    expect(row).toEqual({ ranked: 0, verified: 0, created_by: "u1" });
+    expect(row).toEqual({ ranked: 0, verified: 1, created_by: "u1" });
     const got = await ctx.fetchApp(`/api/games/${id}`);
     expect(got.status).toBe(200);
-    expect(await got.json()).toMatchObject({ id, gameId: "mnk", seed: record.seed, moves: record.moves, verified: false });
+    expect(await got.json()).toMatchObject({
+      id,
+      gameId: "mnk",
+      seed: record.seed,
+      moves: record.moves,
+      verified: true,
+      preset: "tictactoe",
+      params: {},
+    });
   });
 
   it.each([
@@ -65,7 +67,7 @@ describe("POST /api/games", () => {
     ["seed vượt u64", { ...record, seed: "18446744073709551616" }],
     ["players = 5", { ...record, players: 5 }],
     ["players = 0", { ...record, players: 0 }],
-    ["quá nhiều nước đi", { ...record, moves: Array.from({ length: 2001 }, () => ({ action: "a", args: {} })) }],
+    ["quá nhiều nước đi", { ...record, moves: Array.from({ length: 5001 }, () => ({ action: "a", args: {} })) }],
     ["thiếu result", { ...record, result: undefined }],
   ])("từ chối: %s", async (_name, body) => {
     const res = await post(makeApp(), body, await authed());
