@@ -4,6 +4,11 @@ use gm_core::{Game, Move, State, Variant};
 
 pub const MNK: &str = include_str!("../../../../games/mnk/spec.json");
 pub const DICE_RACE: &str = include_str!("../fixtures/dice_race.json");
+pub const LUDO: &str = include_str!("../../../../games/ludo/spec.json");
+
+pub fn ludo(variant: &Variant) -> Game {
+    Game::from_json(LUDO, variant).expect("valid ludo variant")
+}
 
 pub fn mnk(m: i64, n: i64, k: i64) -> Game {
     Game::from_json(

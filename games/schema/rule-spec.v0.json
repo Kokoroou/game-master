@@ -160,7 +160,7 @@
       ]
     },
     "Board": {
-      "description": "The board is a graph of cells numbered `0..cell_count` with directed, named links.\nv0 only offers the `grid` generator; cell index = `row * cols + col`.",
+      "description": "The board is a graph of cells numbered `0..cell_count`.\n\n- `grid`: rows × cols with named directions; cell index = `row * cols + col`.\n- `graph`: an explicit cell count with optional cell tags and per-seat tracks (directed\n  paths that track pieces move along), for race games.",
       "oneOf": [
         {
           "type": "object",
@@ -172,6 +172,18 @@
           "additionalProperties": false,
           "required": [
             "grid"
+          ]
+        },
+        {
+          "type": "object",
+          "properties": {
+            "graph": {
+              "$ref": "#/$defs/GraphBoard"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "graph"
           ]
         }
       ]
@@ -359,7 +371,7 @@
           ]
         },
         {
-          "description": "The cell holds no piece (false for an out-of-range index).",
+          "description": "The cell holds no piece, placed or track piece (false for an out-of-range index).",
           "type": "object",
           "properties": {
             "cell_empty": {
@@ -372,7 +384,7 @@
           ]
         },
         {
-          "description": "The cell holds a piece owned by the player.",
+          "description": "The cell holds a piece (placed or track piece) owned by the player.",
           "type": "object",
           "properties": {
             "cell_owner": {
@@ -395,6 +407,58 @@
           "additionalProperties": false,
           "required": [
             "cell_owner"
+          ]
+        },
+        {
+          "description": "The cell holds a piece (placed or track piece) owned by a seat other than the player.",
+          "type": "object",
+          "properties": {
+            "cell_opponent": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "player": {
+                  "$ref": "#/$defs/PlayerRef"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "player"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cell_opponent"
+          ]
+        },
+        {
+          "description": "The cell carries the tag (see `board.graph.tags`); false for an out-of-range index.",
+          "type": "object",
+          "properties": {
+            "cell_tagged": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "tag": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "tag"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cell_tagged"
           ]
         },
         {
@@ -427,7 +491,82 @@
           "required": [
             "in_phase"
           ]
+        },
+        {
+          "description": "No piece stands on the cells strictly between `piece`'s position and the position\n`steps` further along its path (the path end bounds the destination). A piece in\nreserve starts before index 0.",
+          "type": "object",
+          "properties": {
+            "path_clear": {
+              "type": "object",
+              "properties": {
+                "piece": {
+                  "$ref": "#/$defs/PieceRef"
+                },
+                "steps": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "piece",
+                "steps"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "path_clear"
+          ]
         }
+      ]
+    },
+    "CountPiecesArgs": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "max_progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min_progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "$ref": "#/$defs/PlayerRef"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner"
+      ]
+    },
+    "CountPiecesExpr": {
+      "description": "Number of `owner`'s pieces of `kind` whose progress lies in `min_progress..=max_progress`\n(bounds default to the whole range, reserve included).",
+      "type": "object",
+      "properties": {
+        "count_pieces": {
+          "$ref": "#/$defs/CountPiecesArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count_pieces"
       ]
     },
     "DieSpec": {
@@ -581,7 +720,103 @@
           "required": [
             "end_game"
           ]
+        },
+        {
+          "description": "Set a track piece's progress (`-1` returns it to reserve, else `0..=last`).",
+          "type": "object",
+          "properties": {
+            "move_piece": {
+              "type": "object",
+              "properties": {
+                "piece": {
+                  "$ref": "#/$defs/PieceRef"
+                },
+                "to": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "piece",
+                "to"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "move_piece"
+          ]
+        },
+        {
+          "description": "Send every track piece on `cell` whose owner is not `player` back to reserve.",
+          "type": "object",
+          "properties": {
+            "capture": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "player": {
+                  "$ref": "#/$defs/PlayerRef"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "player"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "capture"
+          ]
+        },
+        {
+          "description": "Run `then` if `cond` holds, else `else`.",
+          "type": "object",
+          "properties": {
+            "if": {
+              "$ref": "#/$defs/IfEffect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "if"
+          ]
         }
+      ]
+    },
+    "GraphBoard": {
+      "description": "A board given by its number of cells, cell tags and tracks.",
+      "type": "object",
+      "properties": {
+        "cells": {
+          "description": "Number of cells (constant expression).",
+          "$ref": "#/$defs/IntExpr"
+        },
+        "tags": {
+          "description": "Named cell sets, e.g. `{\"safe\": [0, 13]}`; test with [`Cond::CellTagged`].",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/IntExpr"
+            }
+          }
+        },
+        "tracks": {
+          "description": "Paths that track pieces (pieces with `per_player`) follow.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/TrackSpec"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cells"
       ]
     },
     "GridBoard": {
@@ -632,8 +867,32 @@
         "dc"
       ]
     },
+    "IfEffect": {
+      "type": "object",
+      "properties": {
+        "cond": {
+          "$ref": "#/$defs/Cond"
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cond"
+      ]
+    },
     "IntExpr": {
-      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"add\": [..]}`, `{\"sub\": [a, b]}`, `{\"mul\": [..]}`.",
+      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"add\": [..]}`, `{\"sub\": [a, b]}`, `{\"mul\": [..]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\nand for track pieces `{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`.",
       "anyOf": [
         {
           "type": "integer",
@@ -659,6 +918,21 @@
         },
         {
           "$ref": "#/$defs/MulExpr"
+        },
+        {
+          "$ref": "#/$defs/MinExpr"
+        },
+        {
+          "$ref": "#/$defs/MaxExpr"
+        },
+        {
+          "$ref": "#/$defs/ProgressExpr"
+        },
+        {
+          "$ref": "#/$defs/TrackCellExpr"
+        },
+        {
+          "$ref": "#/$defs/CountPiecesExpr"
         }
       ]
     },
@@ -683,6 +957,38 @@
         "cell",
         "length",
         "owner"
+      ]
+    },
+    "MaxExpr": {
+      "description": "Largest of a non-empty list.",
+      "type": "object",
+      "properties": {
+        "max": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntExpr"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "max"
+      ]
+    },
+    "MinExpr": {
+      "description": "Smallest of a non-empty list.",
+      "type": "object",
+      "properties": {
+        "min": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntExpr"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "min"
       ]
     },
     "MulExpr": {
@@ -817,6 +1123,27 @@
         "actions"
       ]
     },
+    "PieceRef": {
+      "description": "One track piece: piece kind, owning seat and index among that seat's pieces of the kind.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "kind": {
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "#/$defs/PlayerRef"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "owner",
+        "index"
+      ]
+    },
     "PieceSpec": {
       "type": "object",
       "properties": {
@@ -825,6 +1152,24 @@
         },
         "id": {
           "type": "string"
+        },
+        "per_player": {
+          "description": "Makes this a *track piece* kind: every seat owns this many pieces (constant expression),\nidentified by index `0..per_player`, all starting in reserve. Requires `track`.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "track": {
+          "description": "Id of the board track these pieces move along (graph boards only).",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "additionalProperties": false,
@@ -902,6 +1247,35 @@
       "additionalProperties": false,
       "required": [
         "params"
+      ]
+    },
+    "ProgressExpr": {
+      "description": "Progress of a track piece along its owner's path: `-1` in reserve, else `0..=last`.",
+      "type": "object",
+      "properties": {
+        "progress": {
+          "$ref": "#/$defs/PieceRef"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "progress"
+      ]
+    },
+    "Ring": {
+      "type": "object",
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "size": {
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "base",
+        "size"
       ]
     },
     "Scope": {
@@ -1071,6 +1445,86 @@
       "additionalProperties": false,
       "required": [
         "rules"
+      ]
+    },
+    "TrackCellArgs": {
+      "type": "object",
+      "properties": {
+        "piece": {
+          "$ref": "#/$defs/PieceRef"
+        },
+        "progress": {
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "piece",
+        "progress"
+      ]
+    },
+    "TrackCellExpr": {
+      "description": "Cell at index `progress` of the path of `piece`'s owner, or `-1` outside `0..=last`.",
+      "type": "object",
+      "properties": {
+        "track_cell": {
+          "$ref": "#/$defs/TrackCellArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "track_cell"
+      ]
+    },
+    "TrackSegment": {
+      "description": "A run of cells: `count` cells starting at `from`, stepping by +1. With `wrap`, indices stay\non the ring `base..base + size` (cell `base + (from - base + i) mod size`).",
+      "type": "object",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "from": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "wrap": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ring"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "count"
+      ]
+    },
+    "TrackSpec": {
+      "description": "A track: one path of cells per seat. A track piece's position is its *progress*, an index\ninto its owner's path (`-1` = in reserve, off the board; the last index is the goal).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "per_seat": {
+          "description": "`per_seat[s]` is the path of seat `s`, as a concatenation of segments. There must be a\npath for every seat up to `players.max`.",
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/TrackSegment"
+            }
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "per_seat"
       ]
     },
     "TurnOrder": {

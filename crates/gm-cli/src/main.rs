@@ -13,7 +13,10 @@ use gm_core::playout::random_playout;
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant, replay};
 
 /// Specs compiled into the binary (used when `games/<id>/spec.json` is not found on disk).
-const BUILTIN: &[(&str, &str)] = &[("mnk", include_str!("../../../games/mnk/spec.json"))];
+const BUILTIN: &[(&str, &str)] = &[
+    ("mnk", include_str!("../../../games/mnk/spec.json")),
+    ("ludo", include_str!("../../../games/ludo/spec.json")),
+];
 
 #[derive(Parser)]
 #[command(name = "gm", version, about = "Game Master engine CLI")]
@@ -105,7 +108,7 @@ enum Cmd {
         #[arg(long)]
         game: Option<String>,
     },
-    /// Random games per second on one core.
+    /// Random games per second on one core, then the average time to replay one game.
     Bench {
         #[command(flatten)]
         game: GameOpts,
@@ -271,6 +274,27 @@ fn run(cli: Cli) -> Result<(), AnyErr> {
                 moves as f64 / secs,
                 moves as f64 / n.max(1) as f64
             );
+            // Replay: records of the first games, each replayed and verified.
+            let records: Vec<GameRecord> = (0..n.clamp(1, 200))
+                .map(|i| {
+                    let (s, m) = random_playout(&game, seed.wrapping_add(i), players)?;
+                    Ok(GameRecord::new(&s, m).expect("terminal"))
+                })
+                .collect::<Result<_, AnyErr>>()?;
+            let start = Instant::now();
+            let mut worst = Duration::ZERO;
+            for rec in &records {
+                let t = Instant::now();
+                replay(&game, rec)?;
+                worst = worst.max(t.elapsed());
+            }
+            let total = start.elapsed();
+            println!(
+                "replay: {} games, avg {:.1} us/game, max {:.1} us",
+                records.len(),
+                total.as_secs_f64() * 1e6 / records.len() as f64,
+                worst.as_secs_f64() * 1e6
+            );
         }
         Cmd::Replay { record, game } => {
             let rec: GameRecord = serde_json::from_str(&std::fs::read_to_string(&record)?)?;
@@ -358,6 +382,9 @@ fn pct(x: u64, n: u64) -> f64 {
 }
 
 fn render(state: &State) -> String {
+    if state.game().is_graph_board() {
+        return render_pieces(state);
+    }
     let (rows, cols) = state.game().grid_size();
     let mut s = String::from("    ");
     for c in 0..cols {
@@ -386,26 +413,71 @@ fn render(state: &State) -> String {
     s
 }
 
-/// Parses `row col`, a cell index, or a JSON move.
+/// Text view of a graph board: variables and every track piece's position.
+fn render_pieces(state: &State) -> String {
+    let snap = state.snapshot();
+    let mut s = String::new();
+    for (k, v) in &snap.vars.global {
+        s += &format!("{k}={v} ");
+    }
+    for (k, v) in &snap.vars.per_player {
+        s += &format!("{k}={v:?} ");
+    }
+    s.push('\n');
+    for seat in 0..snap.players {
+        let pieces: Vec<String> = snap
+            .pieces
+            .iter()
+            .filter(|p| p.owner == seat)
+            .map(|p| match p.cell {
+                None => format!("{}#{}: reserve", p.kind, p.index),
+                Some(_) if p.finished => format!("{}#{}: goal", p.kind, p.index),
+                Some(c) => format!("{}#{}: step {} (cell {c})", p.kind, p.index, p.progress),
+            })
+            .collect();
+        s += &format!("seat {seat}: {}\n", pieces.join(", "));
+    }
+    let legal = state.legal_moves();
+    if !state.is_terminal() && legal.len() <= 12 {
+        let list: Vec<String> = legal.iter().map(|m| m.to_string()).collect();
+        s += &format!("legal: {}\n", list.join(" "));
+    }
+    s
+}
+
+/// Parses a JSON move, an empty line (the only legal move), an action name (its unique legal
+/// move), `row col` (grid), or one number (the unique legal move with an argument of that
+/// value: a cell, a piece index...).
 fn parse_move(line: &str, state: &State) -> Option<Move> {
     let line = line.trim();
     if line.starts_with('{') {
         return serde_json::from_str(line).ok();
+    }
+    if line.is_empty() {
+        let legal = state.legal_moves();
+        return (legal.len() == 1).then(|| legal[0]);
+    }
+    if line.chars().all(|c| c.is_ascii_alphabetic() || c == '_') {
+        let legal = state.legal_moves();
+        let named: Vec<&Move> = legal.iter().filter(|m| m.action.as_str() == line).collect();
+        return (named.len() == 1).then(|| *named[0]);
     }
     let nums: Vec<i64> = line
         .split_whitespace()
         .map(|t| t.parse().ok())
         .collect::<Option<_>>()?;
     let (_, cols) = state.game().grid_size();
-    let cell = match nums.as_slice() {
+    let value = match nums.as_slice() {
         [c] => *c,
-        [r, c] if *c >= 0 && *c < cols as i64 => r * cols as i64 + c,
+        [r, c] if !state.game().is_graph_board() && *c >= 0 && *c < cols as i64 => {
+            r * cols as i64 + c
+        }
         _ => return None,
     };
     let legal = state.legal_moves();
     let cell_moves: Vec<&Move> = legal
         .iter()
-        .filter(|m| m.arg("cell") == Some(cell))
+        .filter(|m| m.args.len() == 1 && m.args.iter().next().map(|(_, v)| v) == Some(value))
         .collect();
     match cell_moves.as_slice() {
         [m] => Some(**m),
@@ -541,7 +613,10 @@ fn play(
         return Err(format!("seat must be < {players}").into());
     }
     println!("{}", describe(&game));
-    println!("You are seat {seat}. Enter `row col`, a cell index, or a JSON move; `q` quits.");
+    println!(
+        "You are seat {seat}. Enter `row col`, a number (cell or piece index), an action name, \
+         Enter for the only legal move, or a JSON move; `q` quits."
+    );
     let mut state = State::new(&game, seed, players)?;
     let mut bot = bot.build(seed ^ 0x9e37_79b9_7f4a_7c15);
     let mut moves = Vec::new();
@@ -569,7 +644,7 @@ fn play(
             }
         } else {
             let m = bot.choose(&state);
-            println!("bot plays {m}");
+            println!("seat {} plays {m}", state.current_player().unwrap_or(0));
             m
         };
         match state.apply(&mv) {

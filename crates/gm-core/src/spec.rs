@@ -95,12 +95,59 @@ pub struct Components {
     pub dice: Vec<DieSpec>,
 }
 
-/// The board is a graph of cells numbered `0..cell_count` with directed, named links.
-/// v0 only offers the `grid` generator; cell index = `row * cols + col`.
+/// The board is a graph of cells numbered `0..cell_count`.
+///
+/// - `grid`: rows × cols with named directions; cell index = `row * cols + col`.
+/// - `graph`: an explicit cell count with optional cell tags and per-seat tracks (directed
+///   paths that track pieces move along), for race games.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum Board {
     Grid(GridBoard),
+    Graph(GraphBoard),
+}
+
+/// A board given by its number of cells, cell tags and tracks.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GraphBoard {
+    /// Number of cells (constant expression).
+    pub cells: IntExpr,
+    /// Named cell sets, e.g. `{"safe": [0, 13]}`; test with [`Cond::CellTagged`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tags: BTreeMap<String, Vec<IntExpr>>,
+    /// Paths that track pieces (pieces with `per_player`) follow.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tracks: Vec<TrackSpec>,
+}
+
+/// A track: one path of cells per seat. A track piece's position is its *progress*, an index
+/// into its owner's path (`-1` = in reserve, off the board; the last index is the goal).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TrackSpec {
+    pub id: String,
+    /// `per_seat[s]` is the path of seat `s`, as a concatenation of segments. There must be a
+    /// path for every seat up to `players.max`.
+    pub per_seat: Vec<Vec<TrackSegment>>,
+}
+
+/// A run of cells: `count` cells starting at `from`, stepping by +1. With `wrap`, indices stay
+/// on the ring `base..base + size` (cell `base + (from - base + i) mod size`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TrackSegment {
+    pub from: IntExpr,
+    pub count: IntExpr,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wrap: Option<Ring>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Ring {
+    pub base: IntExpr,
+    pub size: IntExpr,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -129,6 +176,13 @@ pub struct PieceSpec {
     pub id: String,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub description: String,
+    /// Makes this a *track piece* kind: every seat owns this many pieces (constant expression),
+    /// identified by index `0..per_player`, all starting in reserve. Requires `track`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per_player: Option<IntExpr>,
+    /// Id of the board track these pieces move along (graph boards only).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub track: Option<String>,
 }
 
 /// A die with explicit integer faces; every face has weight 1.
@@ -324,7 +378,9 @@ pub struct Scoring {
 
 /// Integer expression. JSON forms: a number, a keyword string (see [`Special`]),
 /// `{"param": name}`, `{"arg": name}`, `{"var": name, "player"?: PlayerRef}`,
-/// `{"add": [..]}`, `{"sub": [a, b]}`, `{"mul": [..]}`.
+/// `{"add": [..]}`, `{"sub": [a, b]}`, `{"mul": [..]}`, `{"min": [..]}`, `{"max": [..]}`,
+/// and for track pieces `{"progress": PieceRef}`, `{"track_cell": {piece, progress}}`,
+/// `{"count_pieces": {kind, owner, min_progress?, max_progress?}}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum IntExpr {
@@ -336,6 +392,74 @@ pub enum IntExpr {
     Add(AddExpr),
     Sub(SubExpr),
     Mul(MulExpr),
+    Min(MinExpr),
+    Max(MaxExpr),
+    Progress(ProgressExpr),
+    TrackCell(TrackCellExpr),
+    CountPieces(CountPiecesExpr),
+}
+
+/// Smallest of a non-empty list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MinExpr {
+    pub min: Vec<IntExpr>,
+}
+
+/// Largest of a non-empty list.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MaxExpr {
+    pub max: Vec<IntExpr>,
+}
+
+/// One track piece: piece kind, owning seat and index among that seat's pieces of the kind.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct PieceRef {
+    pub kind: String,
+    pub owner: PlayerRef,
+    pub index: IntExpr,
+}
+
+/// Progress of a track piece along its owner's path: `-1` in reserve, else `0..=last`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ProgressExpr {
+    pub progress: Box<PieceRef>,
+}
+
+/// Cell at index `progress` of the path of `piece`'s owner, or `-1` outside `0..=last`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TrackCellExpr {
+    pub track_cell: Box<TrackCellArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct TrackCellArgs {
+    pub piece: PieceRef,
+    pub progress: IntExpr,
+}
+
+/// Number of `owner`'s pieces of `kind` whose progress lies in `min_progress..=max_progress`
+/// (bounds default to the whole range, reserve included).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountPiecesExpr {
+    pub count_pieces: Box<CountPiecesArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountPiecesArgs {
+    pub kind: String,
+    pub owner: PlayerRef,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub min_progress: Option<IntExpr>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_progress: Option<IntExpr>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -425,12 +549,22 @@ pub enum Cond {
     Any(Vec<Cond>),
     Not(Box<Cond>),
     Compare(Compare),
-    /// The cell holds no piece (false for an out-of-range index).
+    /// The cell holds no piece, placed or track piece (false for an out-of-range index).
     CellEmpty(IntExpr),
-    /// The cell holds a piece owned by the player.
+    /// The cell holds a piece (placed or track piece) owned by the player.
     CellOwner {
         cell: IntExpr,
         player: PlayerRef,
+    },
+    /// The cell holds a piece (placed or track piece) owned by a seat other than the player.
+    CellOpponent {
+        cell: IntExpr,
+        player: PlayerRef,
+    },
+    /// The cell carries the tag (see `board.graph.tags`); false for an out-of-range index.
+    CellTagged {
+        cell: IntExpr,
+        tag: String,
     },
     /// Every cell is occupied.
     BoardFull,
@@ -439,6 +573,13 @@ pub enum Cond {
     Line(LineCond),
     /// The current phase has this id.
     InPhase(String),
+    /// No piece stands on the cells strictly between `piece`'s position and the position
+    /// `steps` further along its path (the path end bounds the destination). A piece in
+    /// reserve starts before index 0.
+    PathClear {
+        piece: PieceRef,
+        steps: IntExpr,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -491,6 +632,28 @@ pub enum Effect {
     EndTurn,
     /// End the game immediately.
     EndGame(OutcomeSpec),
+    /// Set a track piece's progress (`-1` returns it to reserve, else `0..=last`).
+    MovePiece {
+        piece: PieceRef,
+        to: IntExpr,
+    },
+    /// Send every track piece on `cell` whose owner is not `player` back to reserve.
+    Capture {
+        cell: IntExpr,
+        player: PlayerRef,
+    },
+    /// Run `then` if `cond` holds, else `else`.
+    If(IfEffect),
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct IfEffect {
+    pub cond: Cond,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub then: Vec<Effect>,
+    #[serde(default, rename = "else", skip_serializing_if = "Vec::is_empty")]
+    pub otherwise: Vec<Effect>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

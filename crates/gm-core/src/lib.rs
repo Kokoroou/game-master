@@ -31,7 +31,7 @@ pub use game::Game;
 pub use moves::{Args, Move, Name};
 pub use record::{GameRecord, GameResult, replay};
 pub use spec::RuleSpec;
-pub use state::{Outcome, State, StateSnapshot};
+pub use state::{Outcome, PieceView, State, StateSnapshot};
 pub use variant::{Variant, canonical_json, spec_hash};
 
 /// Starts a game of `game` with `players` seats; `seed` drives all chance events.
