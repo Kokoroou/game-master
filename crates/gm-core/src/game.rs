@@ -12,6 +12,10 @@ use crate::variant::{Variant, resolve, spec_hash};
 pub const MAX_PLAYERS: u8 = 16;
 /// Maximum number of board cells.
 pub const MAX_CELLS: i64 = 1 << 16;
+/// Maximum number of track pieces per seat and kind.
+pub const MAX_PIECES_PER_PLAYER: i64 = 64;
+/// Maximum length of one track path.
+pub const MAX_TRACK_LEN: i64 = 1 << 12;
 
 pub(crate) const NO_CELL: u32 = u32::MAX;
 
@@ -39,6 +43,12 @@ pub(crate) struct GameDef {
     /// Per direction: (forward neighbour, backward neighbour) of each cell, `NO_CELL` if none.
     pub dirs: Vec<(Vec<u32>, Vec<u32>)>,
     pub pieces: Vec<Name>,
+    /// Per tag: membership of each cell.
+    pub tags: Vec<(String, Vec<bool>)>,
+    /// `tracks[t][seat]` = path of cells.
+    pub tracks: Vec<Vec<Vec<u32>>>,
+    /// Track piece kinds.
+    pub tokens: Vec<TokenKind>,
     pub globals: Vec<(Name, i64)>,
     pub per_player: Vec<(Name, i64)>,
     pub phases: Vec<CPhase>,
@@ -52,6 +62,12 @@ pub(crate) struct GameDef {
     pub chance_action: Name,
     pub chance_arg: Name,
     pub pass_action: Name,
+}
+
+pub(crate) struct TokenKind {
+    pub name: Name,
+    pub per_player: u32,
+    pub track: usize,
 }
 
 pub(crate) struct CPhase {
@@ -99,6 +115,23 @@ pub(crate) enum IExpr {
     Add(Vec<IExpr>),
     Sub(Box<(IExpr, IExpr)>),
     Mul(Vec<IExpr>),
+    Min(Vec<IExpr>),
+    Max(Vec<IExpr>),
+    Progress(Box<IPiece>),
+    TrackCell(Box<(IPiece, IExpr)>),
+    CountPieces {
+        kind: usize,
+        owner: IPlayer,
+        min: Option<Box<IExpr>>,
+        max: Option<Box<IExpr>>,
+    },
+}
+
+/// A track piece reference: kind index, owner, index among the owner's pieces of the kind.
+pub(crate) struct IPiece {
+    pub kind: usize,
+    pub owner: IPlayer,
+    pub index: IExpr,
 }
 
 pub(crate) enum ICond {
@@ -116,6 +149,9 @@ pub(crate) enum ICond {
         exact: bool,
     },
     InPhase(u16),
+    CellOpponent(IExpr, IPlayer),
+    CellTagged(IExpr, usize),
+    PathClear(Box<IPiece>, IExpr),
 }
 
 pub(crate) enum IEffect {
@@ -131,6 +167,9 @@ pub(crate) enum IEffect {
     SetPhase(u16),
     EndTurn,
     EndGame(IOutcome),
+    MovePiece(IPiece, IExpr),
+    Capture(IExpr, IPlayer),
+    If(ICond, Vec<IEffect>, Vec<IEffect>),
 }
 
 #[derive(Clone, Copy)]
@@ -178,9 +217,14 @@ impl Game {
         self.0.cells
     }
 
-    /// Grid size `(rows, cols)`.
+    /// Grid size `(rows, cols)`; a graph board reports `(1, cell_count)`.
     pub fn grid_size(&self) -> (u32, u32) {
         (self.0.rows, self.0.cols)
+    }
+
+    /// True for a `graph` board (cells without grid geometry).
+    pub fn is_graph_board(&self) -> bool {
+        matches!(self.0.spec.components.board, Board::Graph(_))
     }
 
     pub fn player_range(&self) -> (u8, u8) {
@@ -201,6 +245,8 @@ struct Ctx<'a> {
     per_player: &'a [(Name, i64)],
     phases: &'a [Name],
     pieces: &'a [Name],
+    tokens: &'a [TokenKind],
+    tags: &'a [(String, Vec<bool>)],
     chance: &'a [Name],
     /// Argument names in scope (an action's args), `None` where args are not allowed.
     args: Option<&'a [(Name, IDomain)]>,
@@ -222,17 +268,95 @@ fn compile(
     }
 
     // Board.
-    let Board::Grid(grid) = &spec.components.board;
-    let rows = const_eval(&grid.rows).map_err(|e| e.context("board.grid.rows"))?;
-    let cols = const_eval(&grid.cols).map_err(|e| e.context("board.grid.cols"))?;
-    if rows < 1 || cols < 1 || rows.saturating_mul(cols) > MAX_CELLS {
-        return err(format!(
-            "grid must be non-empty with at most {MAX_CELLS} cells"
-        ));
-    }
     let mut dirs = Vec::new();
+    let mut tags: Vec<(String, Vec<bool>)> = Vec::new();
+    let mut tracks: Vec<Vec<Vec<u32>>> = Vec::new();
+    let mut track_names: Vec<&str> = Vec::new();
+    let (rows, cols, grid_dirs): (i64, i64, &[GridDirection]) = match &spec.components.board {
+        Board::Grid(grid) => {
+            let rows = const_eval(&grid.rows).map_err(|e| e.context("board.grid.rows"))?;
+            let cols = const_eval(&grid.cols).map_err(|e| e.context("board.grid.cols"))?;
+            if rows < 1 || cols < 1 || rows.saturating_mul(cols) > MAX_CELLS {
+                return err(format!(
+                    "grid must be non-empty with at most {MAX_CELLS} cells"
+                ));
+            }
+            (rows, cols, &grid.directions)
+        }
+        Board::Graph(graph) => {
+            let n = const_eval(&graph.cells).map_err(|e| e.context("board.graph.cells"))?;
+            if !(1..=MAX_CELLS).contains(&n) {
+                return err(format!("graph must have 1..={MAX_CELLS} cells"));
+            }
+            let cell = |e: &IntExpr, what: &str| -> Result<u32, SpecError> {
+                let c = const_eval(e).map_err(|x| x.context(what))?;
+                if (0..n).contains(&c) {
+                    Ok(c as u32)
+                } else {
+                    err(format!("{what}: cell {c} out of range"))
+                }
+            };
+            for (name, list) in &graph.tags {
+                let mut member = vec![false; n as usize];
+                for c in list {
+                    member[cell(c, &format!("tag `{name}`"))? as usize] = true;
+                }
+                tags.push((name.clone(), member));
+            }
+            for t in &graph.tracks {
+                if track_names.contains(&t.id.as_str()) {
+                    return err(format!("duplicate track `{}`", t.id));
+                }
+                track_names.push(&t.id);
+                let what = format!("track `{}`", t.id);
+                if t.per_seat.len() < spec.players.max as usize {
+                    return err(format!(
+                        "{what}: needs a path for each of {} seats",
+                        spec.players.max
+                    ));
+                }
+                let mut paths = Vec::new();
+                for segs in &t.per_seat {
+                    let mut path: Vec<u32> = Vec::new();
+                    for seg in segs {
+                        let from = const_eval(&seg.from).map_err(|e| e.context(&what))?;
+                        let count = const_eval(&seg.count).map_err(|e| e.context(&what))?;
+                        if count < 0 || path.len() as i64 + count > MAX_TRACK_LEN {
+                            return err(format!("{what}: bad segment length"));
+                        }
+                        match &seg.wrap {
+                            None => {
+                                for i in 0..count {
+                                    path.push(cell(&IntExpr::Lit(from + i), &what)?);
+                                }
+                            }
+                            Some(ring) => {
+                                let base = const_eval(&ring.base).map_err(|e| e.context(&what))?;
+                                let size = const_eval(&ring.size).map_err(|e| e.context(&what))?;
+                                if size < 1 || base < 0 || base.saturating_add(size) > n {
+                                    return err(format!("{what}: ring outside the board"));
+                                }
+                                let off = from
+                                    .checked_sub(base)
+                                    .ok_or_else(|| SpecError::new("integer overflow"))?;
+                                for i in 0..count {
+                                    path.push((base + (off + i).rem_euclid(size)) as u32);
+                                }
+                            }
+                        }
+                    }
+                    if path.is_empty() {
+                        return err(format!("{what}: empty path"));
+                    }
+                    paths.push(path);
+                }
+                tracks.push(paths);
+            }
+            (1, n, &[])
+        }
+    };
     let mut dir_names = Vec::new();
-    for d in &grid.directions {
+    for d in grid_dirs {
         if (d.dr == 0 && d.dc == 0) || d.dr.abs() > rows || d.dc.abs() > cols {
             return err(format!("direction `{}` has an invalid offset", d.name));
         }
@@ -263,12 +387,43 @@ fn compile(
 
     // Pieces, dice.
     let mut pieces = Vec::new();
+    let mut tokens = Vec::new();
     for p in &spec.components.pieces {
         let n = intern(&p.id)?;
         if pieces.contains(&n) {
             return err(format!("duplicate piece `{}`", p.id));
         }
         pieces.push(n);
+        match (&p.per_player, &p.track) {
+            (None, None) => {}
+            (Some(count), Some(track)) => {
+                let count =
+                    const_eval(count).map_err(|e| e.context(&format!("piece `{}`", p.id)))?;
+                if !(1..=MAX_PIECES_PER_PLAYER).contains(&count) {
+                    return err(format!(
+                        "piece `{}`: per_player must be 1..={MAX_PIECES_PER_PLAYER}",
+                        p.id
+                    ));
+                }
+                let t = track_names
+                    .iter()
+                    .position(|x| *x == track)
+                    .ok_or_else(|| {
+                        SpecError::new(format!("piece `{}`: unknown track `{track}`", p.id))
+                    })?;
+                tokens.push(TokenKind {
+                    name: n,
+                    per_player: count as u32,
+                    track: t,
+                });
+            }
+            _ => {
+                return err(format!(
+                    "piece `{}`: `per_player` and `track` go together",
+                    p.id
+                ));
+            }
+        }
     }
     if pieces.len() > 254 {
         return err("at most 254 piece kinds");
@@ -325,6 +480,8 @@ fn compile(
         per_player: &per_player,
         phases: &phase_names,
         pieces: &pieces,
+        tokens: &tokens,
+        tags: &tags,
         chance: &chance_names,
         args: None,
         max_players: spec.players.max,
@@ -469,6 +626,9 @@ fn compile(
         cells: (rows * cols) as u32,
         dirs,
         pieces,
+        tags,
+        tracks,
+        tokens,
         globals,
         per_player,
         phases,
@@ -502,9 +662,20 @@ fn const_eval(e: &IntExpr) -> Result<i64, SpecError> {
         IntExpr::Sub(s) => const_eval(&s.sub.0)?
             .checked_sub(const_eval(&s.sub.1)?)
             .ok_or_else(ov),
+        IntExpr::Min(m) => const_fold(&m.min, i64::min),
+        IntExpr::Max(m) => const_fold(&m.max, i64::max),
         IntExpr::Param(p) => err(format!("unresolved parameter `{}`", p.param)),
         _ => err("expected a constant expression"),
     }
+}
+
+fn const_fold(v: &[IntExpr], f: fn(i64, i64) -> i64) -> Result<i64, SpecError> {
+    let mut acc: Option<i64> = None;
+    for x in v {
+        let x = const_eval(x)?;
+        acc = Some(acc.map_or(x, |a| f(a, x)));
+    }
+    acc.ok_or_else(|| SpecError::new("`min`/`max` need at least one value"))
 }
 
 fn player(p: &PlayerRef, ctx: &Ctx) -> Result<IPlayer, SpecError> {
@@ -566,6 +737,47 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
                 .collect::<Result<_, _>>()?,
         ),
         IntExpr::Sub(s) => IExpr::Sub(Box::new((expr(&s.sub.0, ctx)?, expr(&s.sub.1, ctx)?))),
+        IntExpr::Min(m) => IExpr::Min(nonempty(&m.min, "min", ctx)?),
+        IntExpr::Max(m) => IExpr::Max(nonempty(&m.max, "max", ctx)?),
+        IntExpr::Progress(p) => IExpr::Progress(Box::new(piece(&p.progress, ctx)?)),
+        IntExpr::TrackCell(t) => IExpr::TrackCell(Box::new((
+            piece(&t.track_cell.piece, ctx)?,
+            expr(&t.track_cell.progress, ctx)?,
+        ))),
+        IntExpr::CountPieces(c) => {
+            let c = &c.count_pieces;
+            let bound = |b: &Option<IntExpr>| -> Result<Option<Box<IExpr>>, SpecError> {
+                b.as_ref().map(|x| expr(x, ctx).map(Box::new)).transpose()
+            };
+            IExpr::CountPieces {
+                kind: token_kind(&c.kind, ctx)?,
+                owner: player(&c.owner, ctx)?,
+                min: bound(&c.min_progress)?,
+                max: bound(&c.max_progress)?,
+            }
+        }
+    })
+}
+
+fn nonempty(v: &[IntExpr], what: &str, ctx: &Ctx) -> Result<Vec<IExpr>, SpecError> {
+    if v.is_empty() {
+        return err(format!("`{what}` needs at least one value"));
+    }
+    v.iter().map(|x| expr(x, ctx)).collect()
+}
+
+fn token_kind(kind: &str, ctx: &Ctx) -> Result<usize, SpecError> {
+    ctx.tokens
+        .iter()
+        .position(|t| t.name.as_str() == kind)
+        .ok_or_else(|| SpecError::new(format!("`{kind}` is not a track piece kind")))
+}
+
+fn piece(p: &PieceRef, ctx: &Ctx) -> Result<IPiece, SpecError> {
+    Ok(IPiece {
+        kind: token_kind(&p.kind, ctx)?,
+        owner: player(&p.owner, ctx)?,
+        index: expr(&p.index, ctx)?,
     })
 }
 
@@ -590,6 +802,19 @@ fn cond(c: &Cond, ctx: &Ctx) -> Result<ICond, SpecError> {
             exact: l.exact,
         },
         Cond::InPhase(p) => ICond::InPhase(phase_index(p, ctx)?),
+        Cond::CellOpponent { cell, player: p } => {
+            ICond::CellOpponent(expr(cell, ctx)?, player(p, ctx)?)
+        }
+        Cond::CellTagged { cell, tag } => ICond::CellTagged(
+            expr(cell, ctx)?,
+            ctx.tags
+                .iter()
+                .position(|(n, _)| n == tag)
+                .ok_or_else(|| SpecError::new(format!("unknown cell tag `{tag}`")))?,
+        ),
+        Cond::PathClear { piece: p, steps } => {
+            ICond::PathClear(Box::new(piece(p, ctx)?), expr(steps, ctx)?)
+        }
     })
 }
 
@@ -610,16 +835,24 @@ fn outcome(o: &OutcomeSpec, ctx: &Ctx) -> Result<IOutcome, SpecError> {
 
 fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
     Ok(match e {
-        Effect::Place(p) => IEffect::Place {
-            cell: expr(&p.cell, ctx)?,
-            piece: ctx
-                .pieces
-                .iter()
-                .position(|n| n.as_str() == p.piece)
-                .ok_or_else(|| SpecError::new(format!("unknown piece `{}`", p.piece)))?
-                as u8,
-            owner: player(&p.owner, ctx)?,
-        },
+        Effect::Place(p) => {
+            if ctx.tokens.iter().any(|t| t.name.as_str() == p.piece) {
+                return err(format!(
+                    "`{}` is a track piece; use `move_piece`, not `place`",
+                    p.piece
+                ));
+            }
+            IEffect::Place {
+                cell: expr(&p.cell, ctx)?,
+                piece: ctx
+                    .pieces
+                    .iter()
+                    .position(|n| n.as_str() == p.piece)
+                    .ok_or_else(|| SpecError::new(format!("unknown piece `{}`", p.piece)))?
+                    as u8,
+                owner: player(&p.owner, ctx)?,
+            }
+        }
         Effect::ClearCell(c) => IEffect::ClearCell(expr(c, ctx)?),
         Effect::SetVar(a) => {
             IEffect::SetVar(var(&a.var, a.player.as_ref(), ctx)?, expr(&a.value, ctx)?)
@@ -637,5 +870,15 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
         Effect::SetPhase(p) => IEffect::SetPhase(phase_index(p, ctx)?),
         Effect::EndTurn => IEffect::EndTurn,
         Effect::EndGame(o) => IEffect::EndGame(outcome(o, ctx)?),
+        Effect::MovePiece { piece: p, to } => IEffect::MovePiece(piece(p, ctx)?, expr(to, ctx)?),
+        Effect::Capture { cell, player: p } => IEffect::Capture(expr(cell, ctx)?, player(p, ctx)?),
+        Effect::If(i) => {
+            let list = |v: &[Effect]| {
+                v.iter()
+                    .map(|e| effect(e, ctx))
+                    .collect::<Result<Vec<_>, _>>()
+            };
+            IEffect::If(cond(&i.cond, ctx)?, list(&i.then)?, list(&i.otherwise)?)
+        }
     })
 }

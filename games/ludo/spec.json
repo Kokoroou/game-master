@@ -1,0 +1,517 @@
+{
+  "spec_version": "0",
+  "id": "ludo",
+  "name": "Cờ cá ngựa",
+  "description": "Luật dân gian phổ biến ở Việt Nam (diễn đạt lại, rút gọn). 2–4 người, mỗi người 4 ngựa nằm trong chuồng, dùng một xúc xắc sáu mặt. Mỗi lượt tung xúc xắc rồi đi một ngựa. Tung được 6 thì được ra một ngựa lên ô xuất quân của màu mình. Ngựa đi theo chiều kim đồng hồ đúng số chấm trên đường vòng chung 52 ô, đi gần hết một vòng thì rẽ vào đường về đích riêng 6 ô của màu mình; ô cuối là đích. Không được đi qua đầu ngựa khác, không được dừng trên ô có ngựa nhà; dừng đúng ô có ngựa đối phương thì đá ngựa đó về chuồng. Về đích phải đúng số chấm. Tung 6 được tung thêm, nhưng tung 6 ba lần liền thì mất lượt. Không đi được thì bỏ lượt. Ai đưa đủ ngựa về đích trước thì thắng. Các tham số cho phép đổi từng luật để chơi biến thể.",
+  "players": {"min": 2, "max": 4},
+  "parameters": [
+    {
+      "name": "pieces",
+      "description": "Số ngựa của mỗi người",
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 4
+    },
+    {
+      "name": "enter_on_one",
+      "description": "1: tung được 1 cũng được ra quân (ngoài 6)",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "bonus_roll_on_six",
+      "description": "1: tung được 6 thì được tung thêm sau khi đi",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "six_limit",
+      "description": "Khi được tung thêm vì ra 6: tung 6 liên tiếp tới lần thứ này trong một lượt thì mất lượt (10 coi như không giới hạn)",
+      "type": "int",
+      "default": 3,
+      "min": 2,
+      "max": 10
+    },
+    {
+      "name": "exact_finish",
+      "description": "1: phải tung đúng số bước để vào đích; 0: dư bước thì dừng ở đích",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "no_jump",
+      "description": "1: không được đi qua ô có ngựa (bất kể màu)",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "safe_cells",
+      "description": "1: ngựa đứng trên ô an toàn (ô xuất quân và ô sao) không bị đá",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "bonus_roll_on_capture",
+      "description": "1: đá được ngựa đối phương thì được tung thêm",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "presets": {
+    "dan-gian": {
+      "description": "Luật gốc: ra quân bằng 6, không nhảy qua đầu, về đích đúng số",
+      "params": {
+        "pieces": 4,
+        "enter_on_one": 0,
+        "bonus_roll_on_six": 1,
+        "six_limit": 3,
+        "exact_finish": 1,
+        "no_jump": 1,
+        "safe_cells": 0,
+        "bonus_roll_on_capture": 0
+      }
+    },
+    "ve-dich-tu-do": {"description": "Như luật gốc nhưng dư bước vẫn vào đích", "params": {"exact_finish": 0}},
+    "ra-quan-1-6": {"description": "Như luật gốc nhưng tung 1 hoặc 6 đều được ra quân", "params": {"enter_on_one": 1}},
+    "nhay-qua-o-an-toan": {
+      "description": "Được đi qua đầu ngựa khác, có ô an toàn, đá được ngựa thì tung thêm",
+      "params": {"no_jump": 0, "safe_cells": 1, "bonus_roll_on_capture": 1}
+    },
+    "nhanh-2-ngua": {"description": "Mỗi người 2 ngựa, ván ngắn", "params": {"pieces": 2}}
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 76,
+        "tags": {"start": [0, 13, 26, 39], "safe": [0, 8, 13, 21, 26, 34, 39, 47]},
+        "tracks": [
+          {
+            "id": "main",
+            "per_seat": [
+              [{"from": 0, "count": 51, "wrap": {"base": 0, "size": 52}}, {"from": 52, "count": 6}],
+              [{"from": 13, "count": 51, "wrap": {"base": 0, "size": 52}}, {"from": 58, "count": 6}],
+              [{"from": 26, "count": 51, "wrap": {"base": 0, "size": 52}}, {"from": 64, "count": 6}],
+              [{"from": 39, "count": 51, "wrap": {"base": 0, "size": 52}}, {"from": 70, "count": 6}]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "horse",
+        "description": "Ngựa; vị trí là số bước đã đi trên đường của màu mình",
+        "per_player": {"param": "pieces"},
+        "track": "main"
+      }
+    ],
+    "dice": [{"id": "d6", "faces": [1, 2, 3, 4, 5, 6]}]
+  },
+  "state": {
+    "fields": [
+      {"name": "roll", "scope": "global", "init": 0},
+      {"name": "streak", "scope": "global", "init": 0},
+      {"name": "captured", "scope": "global", "init": 0}
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {"id": "start", "actions": ["roll"]},
+      {"id": "move", "actions": ["enter", "move"]},
+      {"id": "again", "actions": ["roll"]}
+    ],
+    "no_moves": "pass"
+  },
+  "actions": [
+    {
+      "id": "roll",
+      "description": "Tung xúc xắc",
+      "effects": [
+        {"if": {"cond": {"in_phase": "start"}, "then": [{"set_var": {"var": "streak", "value": 0}}]}},
+        {"chance": "d6"},
+        {"set_phase": "move"}
+      ]
+    },
+    {
+      "id": "enter",
+      "description": "Ra một ngựa từ chuồng lên ô xuất quân",
+      "args": [{"name": "piece", "domain": {"range": {"min": 0, "max": {"sub": [{"param": "pieces"}, 1]}}}}],
+      "precondition": [
+        {
+          "compare": {
+            "left": {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+            "op": "eq",
+            "right": -1
+          }
+        },
+        {
+          "any": [
+            {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 6}},
+            {
+              "all": [
+                {"compare": {"left": {"param": "enter_on_one"}, "op": "eq", "right": 1}},
+                {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 1}}
+              ]
+            }
+          ]
+        },
+        {
+          "not": {
+            "cell_owner": {
+              "cell": {
+                "track_cell": {"piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}, "progress": 0}
+              },
+              "player": "current"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {"set_var": {"var": "captured", "value": 0}},
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "cell_opponent": {
+                    "cell": {
+                      "track_cell": {
+                        "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                        "progress": 0
+                      }
+                    },
+                    "player": "current"
+                  }
+                },
+                {
+                  "not": {
+                    "all": [
+                      {"compare": {"left": {"param": "safe_cells"}, "op": "eq", "right": 1}},
+                      {
+                        "cell_tagged": {
+                          "cell": {
+                            "track_cell": {
+                              "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                              "progress": 0
+                            }
+                          },
+                          "tag": "safe"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "capture": {
+                  "cell": {
+                    "track_cell": {"piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}, "progress": 0}
+                  },
+                  "player": "current"
+                }
+              },
+              {"set_var": {"var": "captured", "value": 1}}
+            ]
+          }
+        },
+        {"move_piece": {"piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}, "to": 0}},
+        {
+          "if": {
+            "cond": {
+              "any": [
+                {
+                  "all": [
+                    {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 6}},
+                    {"compare": {"left": {"param": "bonus_roll_on_six"}, "op": "eq", "right": 1}}
+                  ]
+                },
+                {
+                  "all": [
+                    {"compare": {"left": {"var": "captured"}, "op": "eq", "right": 1}},
+                    {"compare": {"left": {"param": "bonus_roll_on_capture"}, "op": "eq", "right": 1}}
+                  ]
+                }
+              ]
+            },
+            "then": [{"set_phase": "again"}],
+            "else": ["end_turn"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "description": "Đi một ngựa đang trên đường đúng số chấm vừa tung",
+      "args": [{"name": "piece", "domain": {"range": {"min": 0, "max": {"sub": [{"param": "pieces"}, 1]}}}}],
+      "precondition": [
+        {
+          "compare": {
+            "left": {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+            "op": "ge",
+            "right": 0
+          }
+        },
+        {
+          "compare": {
+            "left": {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+            "op": "lt",
+            "right": 56
+          }
+        },
+        {
+          "any": [
+            {"compare": {"left": {"param": "exact_finish"}, "op": "eq", "right": 0}},
+            {
+              "compare": {
+                "left": {
+                  "add": [
+                    {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                    {"var": "roll"}
+                  ]
+                },
+                "op": "le",
+                "right": 56
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {"compare": {"left": {"param": "no_jump"}, "op": "eq", "right": 0}},
+            {
+              "path_clear": {
+                "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                "steps": {"var": "roll"}
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "compare": {
+                "left": {
+                  "min": [
+                    {
+                      "add": [
+                        {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                        {"var": "roll"}
+                      ]
+                    },
+                    56
+                  ]
+                },
+                "op": "eq",
+                "right": 56
+              }
+            },
+            {
+              "not": {
+                "cell_owner": {
+                  "cell": {
+                    "track_cell": {
+                      "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                      "progress": {
+                        "min": [
+                          {
+                            "add": [
+                              {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                              {"var": "roll"}
+                            ]
+                          },
+                          56
+                        ]
+                      }
+                    }
+                  },
+                  "player": "current"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {"set_var": {"var": "captured", "value": 0}},
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "cell_opponent": {
+                    "cell": {
+                      "track_cell": {
+                        "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                        "progress": {
+                          "min": [
+                            {
+                              "add": [
+                                {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                                {"var": "roll"}
+                              ]
+                            },
+                            56
+                          ]
+                        }
+                      }
+                    },
+                    "player": "current"
+                  }
+                },
+                {
+                  "not": {
+                    "all": [
+                      {"compare": {"left": {"param": "safe_cells"}, "op": "eq", "right": 1}},
+                      {
+                        "cell_tagged": {
+                          "cell": {
+                            "track_cell": {
+                              "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                              "progress": {
+                                "min": [
+                                  {
+                                    "add": [
+                                      {
+                                        "progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}
+                                      },
+                                      {"var": "roll"}
+                                    ]
+                                  },
+                                  56
+                                ]
+                              }
+                            }
+                          },
+                          "tag": "safe"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "capture": {
+                  "cell": {
+                    "track_cell": {
+                      "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+                      "progress": {
+                        "min": [
+                          {
+                            "add": [
+                              {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                              {"var": "roll"}
+                            ]
+                          },
+                          56
+                        ]
+                      }
+                    }
+                  },
+                  "player": "current"
+                }
+              },
+              {"set_var": {"var": "captured", "value": 1}}
+            ]
+          }
+        },
+        {
+          "move_piece": {
+            "piece": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}},
+            "to": {
+              "min": [
+                {
+                  "add": [
+                    {"progress": {"kind": "horse", "owner": "current", "index": {"arg": "piece"}}},
+                    {"var": "roll"}
+                  ]
+                },
+                56
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "any": [
+                {
+                  "all": [
+                    {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 6}},
+                    {"compare": {"left": {"param": "bonus_roll_on_six"}, "op": "eq", "right": 1}}
+                  ]
+                },
+                {
+                  "all": [
+                    {"compare": {"left": {"var": "captured"}, "op": "eq", "right": 1}},
+                    {"compare": {"left": {"param": "bonus_roll_on_capture"}, "op": "eq", "right": 1}}
+                  ]
+                }
+              ]
+            },
+            "then": [{"set_phase": "again"}],
+            "else": ["end_turn"]
+          }
+        }
+      ]
+    }
+  ],
+  "chance": [
+    {
+      "id": "d6",
+      "source": {"die": {"die": "d6", "into": {"var": "roll"}}},
+      "then": [
+        {
+          "if": {
+            "cond": {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 6}},
+            "then": [{"add_var": {"var": "streak", "value": 1}}]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {"compare": {"left": {"var": "roll"}, "op": "eq", "right": 6}},
+                {"compare": {"left": {"param": "bonus_roll_on_six"}, "op": "eq", "right": 1}},
+                {"compare": {"left": {"var": "streak"}, "op": "ge", "right": {"param": "six_limit"}}}
+              ]
+            },
+            "then": ["end_turn"]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {"count_pieces": {"kind": "horse", "owner": "last_mover", "min_progress": 56}},
+            "op": "eq",
+            "right": {"param": "pieces"}
+          }
+        },
+        "outcome": {"winner": "last_mover"}
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": 0, "draw": 0}
+}

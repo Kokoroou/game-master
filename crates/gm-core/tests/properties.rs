@@ -24,6 +24,30 @@ fn any_game() -> impl Strategy<Value = (Game, u8)> {
     prop_oneof![small_mnk().prop_map(|g| (g, 2)), dice_race()]
 }
 
+/// Cờ cá ngựa with any combination of rule parameters and 2–4 players.
+fn ludo_game() -> impl Strategy<Value = (Game, u8)> {
+    (
+        (1i64..=4, 0i64..=1, 0i64..=1, 2i64..=4),
+        (0i64..=1, 0i64..=1, 0i64..=1, 0i64..=1),
+        2u8..=4,
+    )
+        .prop_map(|((pieces, one, six, limit), (exact, jump, safe, cap), p)| {
+            let v = Variant::default()
+                .with_param("pieces", pieces)
+                .with_param("enter_on_one", one)
+                .with_param("bonus_roll_on_six", six)
+                .with_param("six_limit", limit)
+                .with_param("exact_finish", exact)
+                .with_param("no_jump", jump)
+                .with_param("safe_cells", safe)
+                .with_param("bonus_roll_on_capture", cap);
+            (ludo(&v), p)
+        })
+}
+
+/// Upper bound on moves (chance outcomes included) of one random ludo game.
+const LUDO_MAX_MOVES: usize = 50_000;
+
 /// Checks invariants of one state.
 fn check_state(s: &State) {
     let legal = s.legal_moves();
@@ -102,6 +126,53 @@ proptest! {
         }
         prop_assert_eq!(s, before);
         let _ = end;
+    }
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig::with_cases(64))]
+
+    #[test]
+    fn ludo_playouts_terminate_with_valid_states((game, players) in ludo_game(), seed in any::<u64>()) {
+        let mut s = State::new(&game, seed, players).unwrap();
+        let mut rng = bot_rng(seed);
+        let mut steps = 0usize;
+        while !s.is_terminal() {
+            let legal = s.legal_moves();
+            prop_assert!(!legal.is_empty());
+            let mv = if s.is_chance_node() {
+                s.sample_chance().unwrap()
+            } else {
+                legal[uniform_index(&mut rng, legal.len())]
+            };
+            prop_assert!(legal.contains(&mv));
+            s = s.apply(&mv).unwrap();
+            if steps % 97 == 0 {
+                check_state(&s);
+                // Every horse is in reserve or on its own path.
+                for p in s.snapshot().pieces {
+                    prop_assert!(p.progress >= -1 && p.progress <= 56);
+                    prop_assert_eq!(p.cell.is_some(), p.progress >= 0);
+                }
+            }
+            steps += 1;
+            prop_assert!(steps < LUDO_MAX_MOVES, "game does not terminate");
+        }
+        check_state(&s);
+        let r = s.returns();
+        prop_assert_eq!(r.iter().sum::<i64>(), 1, "exactly one winner");
+    }
+
+    #[test]
+    fn ludo_replay_and_same_seed((game, players) in ludo_game(), seed in any::<u64>()) {
+        let (end, moves) = random_playout(&game, seed, players).unwrap();
+        prop_assert!(moves.len() < LUDO_MAX_MOVES);
+        let again = random_playout(&game, seed, players).unwrap();
+        prop_assert_eq!(&again.1, &moves);
+        prop_assert_eq!(&again.0, &end);
+        let record = GameRecord::new(&end, moves).unwrap();
+        let parsed: GameRecord = serde_json::from_str(&serde_json::to_string(&record).unwrap()).unwrap();
+        prop_assert_eq!(replay(&game, &parsed).unwrap(), end);
     }
 }
 

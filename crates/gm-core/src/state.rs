@@ -29,6 +29,10 @@ pub struct State {
     filled: u32,
     /// Global fields, then per-player fields laid out `field * players + seat`.
     vars: Vec<i64>,
+    /// Track piece progress (`-1` = reserve), laid out by kind, then seat, then index.
+    tokens: Vec<i32>,
+    /// Number of track pieces on each cell (empty when the game has no track pieces).
+    occ: Vec<u8>,
     current: u8,
     phase: u16,
     last_mover: Option<u8>,
@@ -58,6 +62,11 @@ impl State {
         for (_, init) in &def.per_player {
             vars.extend(std::iter::repeat_n(*init, players as usize));
         }
+        let n_tokens: usize = def
+            .tokens
+            .iter()
+            .map(|t| t.per_player as usize * players as usize)
+            .sum();
         let mut s = State {
             game: game.clone(),
             seed,
@@ -65,6 +74,12 @@ impl State {
             board: vec![0; def.cells as usize],
             filled: 0,
             vars,
+            tokens: vec![-1; n_tokens],
+            occ: if n_tokens > 0 {
+                vec![0; def.cells as usize]
+            } else {
+                Vec::new()
+            },
             current: 0,
             phase: 0,
             last_mover: None,
@@ -134,6 +149,16 @@ impl State {
             Some(&v) if v != 0 => Some(self.game.0.pieces[((v >> 8) - 1) as usize].as_str()),
             _ => None,
         }
+    }
+
+    /// Progress of a track piece (`-1` = in reserve); `None` if there is no such piece.
+    pub fn piece_progress(&self, kind: &str, owner: u8, index: u32) -> Option<i32> {
+        let def = &self.game.0;
+        let k = def.tokens.iter().position(|t| t.name.as_str() == kind)?;
+        if owner >= self.players || index >= def.tokens[k].per_player {
+            return None;
+        }
+        Some(self.tokens[self.slot(k, owner, index as usize)])
     }
 
     /// Integer return per seat: scoring.win / loss / draw once terminal, zeros before.
@@ -482,6 +507,39 @@ impl State {
                 IEffect::SetPhase(p) => self.phase = *p,
                 IEffect::EndTurn => self.end_turn(),
                 IEffect::EndGame(o) => self.finish(*o)?,
+                IEffect::MovePiece(p, to) => {
+                    let (k, seat, slot) = self.piece(p, args)?;
+                    let to = self.eval(to, args)?;
+                    let last = self.path(k, seat).len() as i64 - 1;
+                    if to < -1 || to > last {
+                        return Err(eval_err("move_piece: progress outside the track"));
+                    }
+                    self.set_progress(k, seat, slot, to as i32);
+                }
+                IEffect::Capture(cell, p) => {
+                    let c = self.cell_index(self.eval(cell, args)?)?;
+                    let keep = self.seat(*p)?;
+                    if self.tokens_at(c) > 0 {
+                        let game = self.game.clone();
+                        let mut slot = 0;
+                        for (k, t) in game.0.tokens.iter().enumerate() {
+                            for seat in 0..self.players {
+                                let path = &game.0.tracks[t.track][seat as usize];
+                                for _ in 0..t.per_player {
+                                    let pr = self.tokens[slot];
+                                    if seat != keep && pr >= 0 && path[pr as usize] as usize == c {
+                                        self.set_progress(k, seat, slot, -1);
+                                    }
+                                    slot += 1;
+                                }
+                            }
+                        }
+                    }
+                }
+                IEffect::If(c, then, otherwise) => {
+                    let branch = if self.cond(c, args)? { then } else { otherwise };
+                    self.run_effects(branch, args)?;
+                }
             }
         }
         Ok(())
@@ -490,6 +548,78 @@ impl State {
     // -----------------------------------------------------------------------------------------
     // Evaluation
     // -----------------------------------------------------------------------------------------
+
+    /// Slot of piece `index` of `seat` in kind `k`.
+    fn slot(&self, k: usize, seat: u8, index: usize) -> usize {
+        let def = &self.game.0;
+        let base: usize = def.tokens[..k]
+            .iter()
+            .map(|t| t.per_player as usize * self.players as usize)
+            .sum();
+        base + seat as usize * def.tokens[k].per_player as usize + index
+    }
+
+    /// Resolves a piece reference to `(kind, seat, slot)`.
+    fn piece(&self, p: &IPiece, args: &[i64]) -> Result<(usize, u8, usize), RuleError> {
+        let seat = self.seat(p.owner)?;
+        let i = self.eval(&p.index, args)?;
+        if i < 0 || i >= self.game.0.tokens[p.kind].per_player as i64 {
+            return Err(eval_err("piece index out of range"));
+        }
+        Ok((p.kind, seat, self.slot(p.kind, seat, i as usize)))
+    }
+
+    fn path(&self, k: usize, seat: u8) -> &[u32] {
+        let def = &self.game.0;
+        &def.tracks[def.tokens[k].track][seat as usize]
+    }
+
+    fn tokens_at(&self, c: usize) -> u8 {
+        self.occ.get(c).copied().unwrap_or(0)
+    }
+
+    fn set_progress(&mut self, k: usize, seat: u8, slot: usize, to: i32) {
+        let old = self.tokens[slot];
+        if old == to {
+            return;
+        }
+        let path = self.path(k, seat);
+        let from_cell = (old >= 0).then(|| path[old as usize] as usize);
+        let to_cell = (to >= 0).then(|| path[to as usize] as usize);
+        if let Some(c) = from_cell {
+            self.occ[c] -= 1;
+        }
+        if let Some(c) = to_cell {
+            self.occ[c] += 1;
+        }
+        self.tokens[slot] = to;
+    }
+
+    /// True if some piece on cell `c` (placed or track piece) has an owner satisfying `f`.
+    fn any_owner_at(&self, c: usize, f: impl Fn(u8) -> bool) -> bool {
+        let v = self.board[c];
+        if v != 0 && f((v & 0xff) as u8) {
+            return true;
+        }
+        if self.tokens_at(c) == 0 {
+            return false;
+        }
+        let def = &self.game.0;
+        let mut slot = 0;
+        for t in &def.tokens {
+            for seat in 0..self.players {
+                let path = &def.tracks[t.track][seat as usize];
+                for _ in 0..t.per_player {
+                    let pr = self.tokens[slot];
+                    if pr >= 0 && path[pr as usize] as usize == c && f(seat) {
+                        return true;
+                    }
+                    slot += 1;
+                }
+            }
+        }
+        false
+    }
 
     fn cell_index(&self, v: i64) -> Result<usize, RuleError> {
         if v >= 0 && v < self.game.0.cells as i64 {
@@ -550,6 +680,53 @@ impl State {
                 .eval(&b.0, args)?
                 .checked_sub(self.eval(&b.1, args)?)
                 .ok_or_else(ov)?,
+            IExpr::Min(v) => {
+                let mut acc = i64::MAX;
+                for x in v {
+                    acc = acc.min(self.eval(x, args)?);
+                }
+                acc
+            }
+            IExpr::Max(v) => {
+                let mut acc = i64::MIN;
+                for x in v {
+                    acc = acc.max(self.eval(x, args)?);
+                }
+                acc
+            }
+            IExpr::Progress(p) => self.tokens[self.piece(p, args)?.2] as i64,
+            IExpr::TrackCell(b) => {
+                let (k, seat, _) = self.piece(&b.0, args)?;
+                let pr = self.eval(&b.1, args)?;
+                let path = self.path(k, seat);
+                if pr >= 0 && (pr as u64) < path.len() as u64 {
+                    path[pr as usize] as i64
+                } else {
+                    -1
+                }
+            }
+            IExpr::CountPieces {
+                kind,
+                owner,
+                min,
+                max,
+            } => {
+                let seat = self.seat(*owner)?;
+                let lo = match min {
+                    Some(e) => self.eval(e, args)?,
+                    None => i64::MIN,
+                };
+                let hi = match max {
+                    Some(e) => self.eval(e, args)?,
+                    None => i64::MAX,
+                };
+                let start = self.slot(*kind, seat, 0);
+                let n = self.game.0.tokens[*kind].per_player as usize;
+                self.tokens[start..start + n]
+                    .iter()
+                    .filter(|&&p| lo <= p as i64 && p as i64 <= hi)
+                    .count() as i64
+            }
         })
     }
 
@@ -590,15 +767,47 @@ impl State {
             }
             ICond::CellEmpty(e) => {
                 let v = self.eval(e, args)?;
-                v >= 0 && v < self.game.0.cells as i64 && self.board[v as usize] == 0
+                v >= 0
+                    && v < self.game.0.cells as i64
+                    && self.board[v as usize] == 0
+                    && self.tokens_at(v as usize) == 0
             }
             ICond::CellOwner(e, p) => {
                 let v = self.eval(e, args)?;
-                v >= 0
-                    && v < self.game.0.cells as i64
-                    && self.owner_at(v as u32) == Some(self.seat(*p)?)
+                let p = self.seat(*p)?;
+                v >= 0 && v < self.game.0.cells as i64 && self.any_owner_at(v as usize, |o| o == p)
             }
-            ICond::BoardFull => self.filled == self.game.0.cells,
+            ICond::CellOpponent(e, p) => {
+                let v = self.eval(e, args)?;
+                let p = self.seat(*p)?;
+                v >= 0 && v < self.game.0.cells as i64 && self.any_owner_at(v as usize, |o| o != p)
+            }
+            ICond::CellTagged(e, t) => {
+                let v = self.eval(e, args)?;
+                v >= 0 && v < self.game.0.cells as i64 && self.game.0.tags[*t].1[v as usize]
+            }
+            ICond::PathClear(p, steps) => {
+                let (k, seat, slot) = self.piece(p, args)?;
+                let steps = self.eval(steps, args)?;
+                let from = self.tokens[slot] as i64;
+                let path = self.path(k, seat);
+                let dest = from.saturating_add(steps).min(path.len() as i64 - 1);
+                let mut q = from + 1;
+                while q < dest {
+                    if self.tokens_at(path[q as usize] as usize) > 0 {
+                        return Ok(false);
+                    }
+                    q += 1;
+                }
+                true
+            }
+            ICond::BoardFull => {
+                if self.occ.is_empty() {
+                    self.filled == self.game.0.cells
+                } else {
+                    (0..self.board.len()).all(|c| self.board[c] != 0 || self.occ[c] > 0)
+                }
+            }
             ICond::Line {
                 cell,
                 length,
@@ -687,6 +896,7 @@ impl State {
                 cells,
             },
             vars: VarsView { global, per_player },
+            pieces: self.piece_views(),
             move_count: self.move_count,
             last_cell: self.last_cell,
             last_mover: self.last_mover,
@@ -698,6 +908,30 @@ impl State {
             },
             returns: self.outcome.map(|_| self.returns()),
         }
+    }
+
+    fn piece_views(&self) -> Vec<PieceView> {
+        let def = &self.game.0;
+        let mut out = Vec::with_capacity(self.tokens.len());
+        let mut slot = 0;
+        for t in &def.tokens {
+            for owner in 0..self.players {
+                let path = &def.tracks[t.track][owner as usize];
+                for index in 0..t.per_player {
+                    let progress = self.tokens[slot];
+                    out.push(PieceView {
+                        kind: t.name.to_string(),
+                        owner,
+                        index,
+                        progress,
+                        cell: (progress >= 0).then(|| path[progress as usize]),
+                        finished: progress as i64 == path.len() as i64 - 1,
+                    });
+                    slot += 1;
+                }
+            }
+        }
+        out
     }
 
     pub fn to_json(&self) -> String {
@@ -728,6 +962,29 @@ impl State {
                 st.board[i] = ((piece as u16 + 1) << 8) | c.owner as u16;
                 st.filled += 1;
             }
+        }
+        if s.pieces.len() != st.tokens.len() {
+            return Err(bad("wrong number of pieces"));
+        }
+        let mut seen = vec![false; st.tokens.len()];
+        for pv in &s.pieces {
+            let k = def
+                .tokens
+                .iter()
+                .position(|t| t.name.as_str() == pv.kind)
+                .ok_or_else(|| bad("unknown piece kind"))?;
+            if pv.owner >= s.players || pv.index >= def.tokens[k].per_player {
+                return Err(bad("piece owner/index out of range"));
+            }
+            let slot = st.slot(k, pv.owner, pv.index as usize);
+            if std::mem::replace(&mut seen[slot], true) {
+                return Err(bad("duplicate piece"));
+            }
+            let len = st.path(k, pv.owner).len() as i32;
+            if pv.progress < -1 || pv.progress >= len {
+                return Err(bad("piece progress outside its track"));
+            }
+            st.set_progress(k, pv.owner, slot, pv.progress);
         }
         for (i, (n, _)) in def.globals.iter().enumerate() {
             st.vars[i] = *s
@@ -809,6 +1066,7 @@ impl PartialEq for State {
             && self.players == o.players
             && self.board == o.board
             && self.vars == o.vars
+            && self.tokens == o.tokens
             && self.current == o.current
             && self.phase == o.phase
             && self.last_mover == o.last_mover
@@ -847,6 +1105,9 @@ pub struct StateSnapshot {
     pub chance: Option<String>,
     pub board: BoardView,
     pub vars: VarsView,
+    /// Track pieces ordered by kind, owner, index; omitted when the game has none.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pieces: Vec<PieceView>,
     pub move_count: u32,
     pub last_cell: Option<u32>,
     pub last_mover: Option<u8>,
@@ -869,6 +1130,19 @@ pub struct BoardView {
 pub struct CellView {
     pub piece: String,
     pub owner: u8,
+}
+
+/// A track piece. `progress` is the index along its owner's path (`-1` = reserve, `cell`
+/// then `null`); `finished` is true on the last index of the path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct PieceView {
+    pub kind: String,
+    pub owner: u8,
+    pub index: u32,
+    pub progress: i32,
+    pub cell: Option<u32>,
+    #[serde(default)]
+    pub finished: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
