@@ -28,11 +28,10 @@ export class FakeProvider implements OAuthProvider {
 
 export function makeApp() {
   const google = new FakeProvider("google");
-  const github = new FakeProvider("github");
-  const providers: ProviderRegistry = () => ({ google, github });
+  const providers: ProviderRegistry = () => ({ google });
   const app = createApp({ providers });
   const fetchApp = (path: string, init: RequestInit = {}) => app.fetch(new Request(`${ORIGIN}${path}`, init), env);
-  return { app, fetchApp, google, github };
+  return { app, fetchApp, google };
 }
 
 export function cookieJar() {
