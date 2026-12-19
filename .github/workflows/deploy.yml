@@ -50,14 +50,6 @@ jobs:
           npm run check
           npm test
 
-      - name: Remove legacy Pages project and API-only Worker
-        # Chạy ở thư mục gốc (không có wrangler.toml) để lệnh xoá chỉ nhắm đúng tên đưa vào.
-        run: |
-          # Trước đây web chạy trên Pages project `game-master` và API trên Worker `game-master-api` (route /api/*).
-          # Cả hai được thay bằng Worker `game-master`; xoá nếu còn để route cũ không chặn trước Worker mới.
-          apps/api/node_modules/.bin/wrangler delete game-master-api --force || echo "Worker game-master-api not found (ok)"
-          apps/api/node_modules/.bin/wrangler pages project delete game-master --yes || echo "Pages project game-master not found (ok)"
-
       - name: Ensure D1 database exists and pin its id
         working-directory: apps/api
         run: |
