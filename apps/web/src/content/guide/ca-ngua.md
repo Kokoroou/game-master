@@ -9,12 +9,12 @@ status: soon
 
 ## Luật chơi
 
-Cờ cá ngựa có nhiều cách chơi tuỳ vùng và tuỳ gia đình. Dưới đây là bộ luật thường gặp; mục "Luật nhà thường khác nhau" liệt kê những chỗ hay thoả thuận lại.
+Cờ cá ngựa có nhiều cách chơi tuỳ vùng và tuỳ gia đình. Dưới đây là bộ luật thường gặp; mục “Luật nhà thường khác nhau” liệt kê những chỗ hay thoả thuận lại.
 
 ### Chuẩn bị
 
-- 2 đến 4 người, mỗi người một màu và **4 quân ngựa**, đặt trong "chuồng" của mình.
-- Bàn có một đường đi vòng tròn chung, mỗi người có một ô xuất phát, một đoạn "đường về" riêng dẫn vào ô đích.
+- 2 đến 4 người, mỗi người một màu và **4 quân ngựa**, đặt trong “chuồng” của mình.
+- Bàn có một đường đi vòng tròn chung, mỗi người có một ô xuất phát, một đoạn “đường về” riêng dẫn vào ô đích.
 - Dùng một xúc xắc sáu mặt.
 
 ### Xuất quân
@@ -45,7 +45,7 @@ Quân vào đích khi tới đúng ô cuối của đường về; thường ph�
 | Số cho phép ra quân | Chỉ 6; 1 hoặc 6; mọi số |
 | Giới hạn gieo 6 liên tiếp | Không giới hạn; tối đa 2 hoặc 3 lần |
 | Có ô an toàn không | Không; chỉ ô xuất phát; có thêm ô đánh dấu |
-| Có chồng quân thành "cặp" cùng màu không | Không; có (cặp không bị đá) |
+| Có chồng quân thành “cặp” cùng màu không | Không; có (cặp không bị đá) |
 | Gieo dư khi vào đích | Mất lượt; được đi lùi |
 
 Trong engine, mỗi lựa chọn như vậy sẽ là một tham số biến thể, nên cùng một bot có thể được đo trên nhiều bộ luật nhà.

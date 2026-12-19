@@ -98,6 +98,6 @@ describe("khác", () => {
 
   it("GET /api/ratings/:gameId rỗng", async () => {
     const res = await makeApp().fetchApp("/api/ratings/mnk");
-    expect(await res.json()).toEqual({ gameId: "mnk", ratings: [] });
+    expect(await res.json()).toEqual({ gameId: "mnk", total: 0, limit: 50, offset: 0, ratings: [] });
   });
 });

@@ -6,7 +6,10 @@ use std::process::ExitCode;
 use std::time::{Duration, Instant};
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
-use gm_core::playout::{bot_rng, random_playout, uniform_index};
+use gm_bot::sim::{BotSpec, SeriesConfig, run_series};
+use gm_bot::stats::{Proportion, elo_estimate, length_summary};
+use gm_bot::{ReportConfig, balance_report};
+use gm_core::playout::random_playout;
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant, replay};
 
 /// Specs compiled into the binary (used when `games/<id>/spec.json` is not found on disk).
@@ -24,13 +27,16 @@ struct Cli {
 
 #[derive(Subcommand)]
 enum Cmd {
-    /// Play against the random bot in the terminal.
+    /// Play against a bot in the terminal.
     Play {
         #[command(flatten)]
         game: GameOpts,
         /// Your seat (0 moves first).
         #[arg(long, default_value_t = 0)]
         seat: u8,
+        /// Opponent bot: random|easy|medium|hard|mcts:N[:C].
+        #[arg(long, default_value = "random", value_parser = BotSpec::parse)]
+        bot: BotSpec,
         #[arg(long, default_value_t = 0)]
         seed: u64,
         /// Write the game record (JSON) to this file at the end.
@@ -48,6 +54,52 @@ enum Cmd {
         /// Write the first game's record (JSON) to this file.
         #[arg(long)]
         record: Option<PathBuf>,
+    },
+    /// Games between bots (parallel, seed per game; results independent of thread count).
+    Sim {
+        #[command(flatten)]
+        game: GameOpts,
+        /// Comma-separated bots, one per seat: random|easy|medium|hard|mcts:N[:C].
+        /// Fewer bots than players: the last one fills the remaining seats.
+        #[arg(long, default_value = "easy,random")]
+        bots: String,
+        #[arg(long, default_value_t = 100)]
+        games: u64,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// Keep seats fixed (default: rotate seats every game).
+        #[arg(long)]
+        no_rotate: bool,
+        /// Stop a game after this many player decisions (counted as truncated).
+        #[arg(long, default_value_t = 10_000)]
+        max_moves: u32,
+        /// Print JSON instead of text.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Balance report v0 (first-player advantage, length, skill vs luck, termination).
+    Report {
+        #[command(flatten)]
+        game: GameOpts,
+        /// Baseline self-play games.
+        #[arg(long, default_value_t = 2000)]
+        games: u64,
+        /// Games of the skill bot against baseline bots (default: min(games, 200)).
+        #[arg(long)]
+        skill_games: Option<u64>,
+        #[arg(long, default_value_t = 0)]
+        seed: u64,
+        /// Skill bot: easy|medium|hard|mcts:N[:C].
+        #[arg(long, default_value = "easy", value_parser = BotSpec::parse)]
+        skill_bot: BotSpec,
+        #[arg(long, default_value_t = 10_000)]
+        max_moves: u32,
+        /// Output: md, json or both (both prints JSON then Markdown).
+        #[arg(long, default_value = "md")]
+        format: String,
+        /// Write `<out>.json` and `<out>.md` instead of printing.
+        #[arg(long)]
+        out: Option<PathBuf>,
     },
     /// Replay a game record and verify its result.
     Replay {
@@ -265,9 +317,58 @@ fn run(cli: Cli) -> Result<(), AnyErr> {
         Cmd::Play {
             game,
             seat,
+            bot,
             seed,
             record,
-        } => play(game, seat, seed, record)?,
+        } => play(game, seat, bot, seed, record)?,
+        Cmd::Sim {
+            game,
+            bots,
+            games,
+            seed,
+            no_rotate,
+            max_moves,
+            json,
+        } => sim(game, &bots, games, seed, !no_rotate, max_moves, json)?,
+        Cmd::Report {
+            game,
+            games,
+            skill_games,
+            seed,
+            skill_bot,
+            max_moves,
+            format,
+            out,
+        } => {
+            let (game, players) = game.load()?;
+            let mut cfg = ReportConfig::new(players, games, seed);
+            cfg.skill_games = skill_games.unwrap_or(cfg.skill_games);
+            cfg.skill_bot = skill_bot;
+            cfg.max_decisions = max_moves;
+            let start = Instant::now();
+            let report = balance_report(&game, &cfg)?;
+            eprintln!(
+                "{} — report in {:.1}s",
+                describe(&game),
+                start.elapsed().as_secs_f64()
+            );
+            let (json, md) = (report.to_json_pretty(), report.to_markdown());
+            match out {
+                Some(base) => {
+                    let j = base.with_extension("json");
+                    let m = base.with_extension("md");
+                    std::fs::write(&j, json)?;
+                    std::fs::write(&m, md)?;
+                    eprintln!("written {} and {}", j.display(), m.display());
+                }
+                None => match format.as_str() {
+                    "json" => print!("{json}"),
+                    "md" => print!("{md}"),
+                    "both" => print!("{json}\n{md}"),
+                    f => return Err(format!("unknown format `{f}` (md|json|both)").into()),
+                },
+            }
+        }
     }
     Ok(())
 }
@@ -384,7 +485,129 @@ fn parse_move(line: &str, state: &State) -> Option<Move> {
     }
 }
 
-fn play(opts: GameOpts, seat: u8, seed: u64, record: Option<PathBuf>) -> Result<(), AnyErr> {
+fn sim(
+    opts: GameOpts,
+    bots: &str,
+    games: u64,
+    seed: u64,
+    rotate: bool,
+    max_moves: u32,
+    json: bool,
+) -> Result<(), AnyErr> {
+    let (game, players) = opts.load()?;
+    let mut lineup = bots
+        .split(',')
+        .map(BotSpec::parse)
+        .collect::<Result<Vec<_>, _>>()?;
+    if lineup.len() > players as usize {
+        return Err(format!("{} bots for {players} players", lineup.len()).into());
+    }
+    while lineup.len() < players as usize {
+        lineup.push(*lineup.last().expect("at least one bot"));
+    }
+    let cfg = SeriesConfig {
+        lineup,
+        games,
+        seed,
+        rotate_seats: rotate,
+        max_decisions: max_moves,
+    };
+    let start = Instant::now();
+    let res = run_series(&game, &cfg)?;
+    let secs = start.elapsed().as_secs_f64();
+    let n = res.len() as u64;
+    let lens: Vec<u32> = res.iter().map(|g| g.decisions).collect();
+    let bots_out: Vec<serde_json::Value> = cfg
+        .lineup
+        .iter()
+        .enumerate()
+        .map(|(b, spec)| {
+            let wins = res
+                .iter()
+                .filter(|g| g.winner == Some(g.seat_of[b]))
+                .count();
+            serde_json::json!({
+                "entry": b,
+                "bot": spec.label(),
+                "wins": Proportion::new(wins as f64, n),
+            })
+        })
+        .collect();
+    let draws = res
+        .iter()
+        .filter(|g| g.winner.is_none() && !g.truncated)
+        .count();
+    let truncated = res.iter().filter(|g| g.truncated).count();
+    let elo = (players == 2).then(|| {
+        let w = res
+            .iter()
+            .filter(|g| g.winner == Some(g.seat_of[0]))
+            .count() as u64;
+        let l = res
+            .iter()
+            .filter(|g| g.winner == Some(g.seat_of[1]))
+            .count() as u64;
+        elo_estimate(w, n - w - l, l)
+    });
+    let out = serde_json::json!({
+        "game": game.id(),
+        "params": game.params(),
+        "spec_hash": game.spec_hash(),
+        "config": cfg,
+        "bots": bots_out,
+        "draws": Proportion::new(draws as f64, n),
+        "truncated": Proportion::new(truncated as f64, n),
+        "elo_first_over_second": elo,
+        "decisions": length_summary(&lens),
+    });
+    if json {
+        println!("{}", serde_json::to_string_pretty(&out)?);
+        return Ok(());
+    }
+    println!("{}", describe(&game));
+    println!(
+        "{n} games, seed {seed}, seats {}, {secs:.2}s",
+        if rotate { "rotated" } else { "fixed" }
+    );
+    for (b, v) in bots_out.iter().enumerate() {
+        let p: Proportion = serde_json::from_value(v["wins"].clone())?;
+        println!(
+            "  [{b}] {:<14} wins {:>6.1}%  (95% CI {:.1}–{:.1}%)",
+            cfg.lineup[b].label(),
+            p.rate * 100.0,
+            p.ci95[0] * 100.0,
+            p.ci95[1] * 100.0
+        );
+    }
+    println!(
+        "  draws {:.1}%, truncated {:.1}%",
+        pct(draws as u64, n),
+        pct(truncated as u64, n)
+    );
+    if let Some(e) = elo {
+        let f = |x: Option<f64>| x.map_or("inf".to_string(), |v| format!("{v:+.0}"));
+        println!(
+            "  Elo [0] over [1]: {} (95% CI {} .. {})",
+            f(e.elo_diff),
+            f(e.ci95[0]),
+            f(e.ci95[1])
+        );
+    }
+    let l = length_summary(&lens);
+    println!(
+        "  length (player moves): mean {}, median {}, p95 {}",
+        l.mean, l.median, l.p95
+    );
+    Ok(())
+}
+
+fn play(
+    opts: GameOpts,
+    seat: u8,
+    bot: BotSpec,
+    seed: u64,
+    record: Option<PathBuf>,
+) -> Result<(), AnyErr> {
     let (game, players) = opts.load()?;
     if seat >= players {
         return Err(format!("seat must be < {players}").into());
@@ -395,7 +618,7 @@ fn play(opts: GameOpts, seat: u8, seed: u64, record: Option<PathBuf>) -> Result<
          Enter for the only legal move, or a JSON move; `q` quits."
     );
     let mut state = State::new(&game, seed, players)?;
-    let mut rng = bot_rng(seed ^ 0x9e37_79b9_7f4a_7c15);
+    let mut bot = bot.build(seed ^ 0x9e37_79b9_7f4a_7c15);
     let mut moves = Vec::new();
     let stdin = std::io::stdin();
     let mut lines = stdin.lock().lines();
@@ -420,8 +643,7 @@ fn play(opts: GameOpts, seat: u8, seed: u64, record: Option<PathBuf>) -> Result<
                 }
             }
         } else {
-            let legal = state.legal_moves();
-            let m = legal[uniform_index(&mut rng, legal.len())];
+            let m = bot.choose(&state);
             println!("seat {} plays {m}", state.current_player().unwrap_or(0));
             m
         };

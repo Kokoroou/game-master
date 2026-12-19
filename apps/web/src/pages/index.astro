@@ -5,7 +5,7 @@ import { getCollection } from 'astro:content';
 const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.data.order);
 const phases = [
   { id: 'R', name: 'Khảo sát tài liệu', state: 'doing', label: 'Đang làm' },
-  { id: '0', name: 'Nền móng: engine, khung web, API', state: 'doing', label: 'Đang làm' },
+  { id: '0', name: 'Nền móng: engine, khung web, API', state: 'done', label: 'Xong' },
   { id: '1', name: 'Chơi được trên web, bot, đo lường', state: 'todo', label: 'Sắp tới' },
   { id: '2', name: 'Luật chữ thành spec', state: 'todo', label: 'Sắp tới' },
   { id: '3', name: 'Thích ứng với biến thể', state: 'todo', label: 'Sắp tới' },
@@ -73,16 +73,16 @@ const phases = [
             <tr>
               <th scope="row">{p.id}</th>
               <td>{p.name}</td>
-              <td><span class={`badge ${p.state === 'doing' ? 'doing' : 'soon'}`}>{p.label}</span></td>
+              <td><span class={`badge ${p.state === 'doing' ? 'doing' : p.state === 'done' ? 'done' : 'soon'}`}>{p.label}</span></td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p class="hint">Lộ trình đầy đủ nằm trong <code>ROADMAP.md</code> của repo. Hiện bot trên trang là bot ngẫu nhiên chạy bằng bản engine tạm bằng TypeScript; engine Rust (WASM) và bot mạnh hơn sẽ có ở giai đoạn 1.</p>
+      <p class="hint">Hiện bot trên trang là bot ngẫu nhiên chạy bằng bản engine tạm bằng TypeScript; engine Rust (WASM) và bot mạnh hơn sẽ có ở giai đoạn 1.</p>
     </section>
 
     <section class="cta" aria-labelledby="cta-title">
-      <h2 id="cta-title" style="margin-top:0">Thử ngay, không cần tài khoản</h2>
+      <h2 id="cta-title">Thử ngay, không cần tài khoản</h2>
       <p>Chơi với bot không cần đăng nhập. Đăng nhập bằng Google sẽ dùng để lưu ván và xếp hạng ở các giai đoạn sau.</p>
       <div class="actions">
         <a class="btn btn-primary" href="/play">Vào chơi</a>

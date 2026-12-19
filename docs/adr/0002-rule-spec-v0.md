@@ -145,6 +145,8 @@ precondition `cell_empty`, hiệu ứng `place` + `end_turn`; kết thúc khi `l
 
 ## Cờ cá ngựa cần thêm gì (GĐ1)
 
+> Đã làm ở GĐ1: xem [ADR 0004](0004-ludo-primitives.md) cho primitive thực tế (khác đôi chỗ so với dự kiến dưới đây).
+
 Interface engine và cơ chế nút may rủi giữ nguyên; chỉ thêm primitive vào spec:
 
 - **Bàn dạng đồ thị tường minh** `board: {"graph": {cells, edges}}` hoặc bộ sinh `tracks`: đường đi vòng chung,

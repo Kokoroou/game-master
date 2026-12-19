@@ -56,7 +56,7 @@ export function cookieJar() {
 }
 
 export async function clearDb() {
-  for (const t of ["ratings", "games", "sessions", "oauth_accounts", "users"]) {
+  for (const t of ["rating_events", "ratings", "games", "sessions", "oauth_accounts", "users"]) {
     await env.DB.prepare(`DELETE FROM ${t}`).run();
   }
 }
