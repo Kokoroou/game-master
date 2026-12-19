@@ -35,6 +35,16 @@ jobs:
             apps/web/package-lock.json
             apps/api/package-lock.json
 
+      # Web nhúng engine WASM (crates/gm-wasm/pkg/web, không commit): cần Rust + wasm32 + wasm-bindgen-cli ghim như wasm.yml.
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Install wasm-bindgen-cli (pinned, khớp Cargo.toml)
+        run: cargo install wasm-bindgen-cli --version 0.2.130 --locked
+      - name: Build WASM for web
+        run: crates/gm-wasm/build.sh web
+
       - name: Build web (static assets)
         working-directory: apps/web
         run: |

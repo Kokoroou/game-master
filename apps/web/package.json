@@ -7,10 +7,15 @@
     "node": ">=22"
   },
   "scripts": {
+    "wasm": "node scripts/ensure-wasm.mjs",
+    "predev": "node scripts/ensure-wasm.mjs",
     "dev": "astro dev",
+    "prebuild": "node scripts/ensure-wasm.mjs",
     "build": "astro build",
     "preview": "astro preview",
+    "precheck": "node scripts/ensure-wasm.mjs",
     "check": "astro check && tsc --noEmit",
+    "pretest": "node scripts/ensure-wasm.mjs",
     "test": "vitest run"
   },
   "dependencies": {

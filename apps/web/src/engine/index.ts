@@ -1,9 +1,9 @@
-import type { EngineClient } from './EngineClient';
-import { MockMnkEngine } from './MockMnkEngine';
+import { WasmEngine, WorkerTransport } from './WasmEngine';
 
 export * from './EngineClient';
+export { WasmEngine, snapshotOf, type Snapshot, type PieceSnapshot } from './WasmEngine';
 
-/** Điểm duy nhất cần đổi khi chuyển từ mock sang WASM (GĐ1). */
-export function createEngine(): EngineClient {
-  return new MockMnkEngine();
+/** Engine Rust (WASM) chạy trong Web Worker. */
+export function createEngine(): WasmEngine {
+  return new WasmEngine(new WorkerTransport(() => new Worker(new URL('./engine.worker.ts', import.meta.url), { type: 'module' })));
 }

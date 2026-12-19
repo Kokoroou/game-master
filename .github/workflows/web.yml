@@ -4,15 +4,32 @@ on:
   pull_request:
     paths:
       - 'apps/web/**'
+      - 'crates/gm-core/**'
+      - 'crates/gm-bot/**'
+      - 'crates/gm-wasm/**'
+      - 'games/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/web.yml'
   push:
     branches: [main]
     paths:
       - 'apps/web/**'
+      - 'crates/gm-core/**'
+      - 'crates/gm-bot/**'
+      - 'crates/gm-wasm/**'
+      - 'games/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
       - '.github/workflows/web.yml'
 
 permissions:
   contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # Phải khớp `wasm-bindgen` trong Cargo.toml (giống wasm.yml).
+  WASM_BINDGEN_VERSION: 0.2.130
 
 jobs:
   web:
@@ -22,11 +39,29 @@ jobs:
         working-directory: apps/web
     steps:
       - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache wasm-bindgen-cli
+        id: cache-wbg
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/bin/wasm-bindgen
+            ~/.cargo/bin/wasm-bindgen-test-runner
+          key: wasm-bindgen-cli-${{ env.WASM_BINDGEN_VERSION }}-${{ runner.os }}
+      - name: Install wasm-bindgen-cli (pinned)
+        if: steps.cache-wbg.outputs.cache-hit != 'true'
+        working-directory: .
+        run: cargo install wasm-bindgen-cli --version "$WASM_BINDGEN_VERSION" --locked
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: apps/web/package-lock.json
+      - name: Build WASM (crates/gm-wasm/pkg/web)
+        run: npm run wasm
       - run: npm ci
       - run: npm run check
       - run: npm test

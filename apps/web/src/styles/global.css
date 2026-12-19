@@ -240,17 +240,75 @@ p { text-wrap: pretty; }
 .toolbar { display: flex; gap: var(--s-1); flex-wrap: wrap; }
 .toolbar .btn { flex: 1 1 auto; padding: 0 var(--s-2); }
 
+
+/* Cờ cá ngựa */
+.seat-done { font-variant-numeric: tabular-nums; font-size: var(--fs-sm); color: var(--muted); font-weight: var(--w-regular); }
+.seat.is-active.p3 { border-bottom-color: var(--p3); }
+.seat.is-active.p4 { border-bottom-color: var(--p4); }
+.seat-icon .piece-body { fill: var(--seat); stroke: none; }
+.dice-row { display: flex; align-items: center; justify-content: center; gap: var(--s-3) var(--s-4); flex-wrap: wrap; }
+.dice-text { margin: 0; min-width: 9rem; font-variant-numeric: tabular-nums; color: var(--muted); font-size: var(--fs-sm); }
+.die { flex: none; }
+.die-body { fill: var(--surface); stroke: var(--seat, var(--ink)); stroke-width: 2.5; }
+.die-pip { fill: var(--ink); }
+.die-empty { stroke: var(--grid); stroke-width: 2.5; stroke-linecap: round; }
+.board.ludo { width: 100%; max-width: 600px; }
+.ludo-wrap { width: 100%; padding: 0; }
+@media (max-width: 40rem) { .ludo-wrap { width: calc(100% + 2 * var(--s-4)); max-width: none; margin-inline: calc(-1 * var(--s-4)); } }
+.yard-box { fill: color-mix(in srgb, var(--seat) 7%, var(--surface)); stroke: var(--seat); stroke-width: 2; }
+.yard-spot { fill: var(--surface); stroke: var(--seat); stroke-width: 1.5; opacity: .6; }
+.yard.is-empty .yard-box, .yard.is-empty .yard-spot { stroke: var(--line); fill: var(--surface); }
+.track-cell { fill: none; stroke: var(--grid); stroke-width: 1; }
+.track-cell.is-start { fill: color-mix(in srgb, var(--seat) 30%, var(--surface)); }
+.home-cell { fill: color-mix(in srgb, var(--seat) 22%, var(--surface)); stroke: var(--grid); stroke-width: 1; }
+.goal { fill: color-mix(in srgb, var(--seat) 32%, var(--surface)); stroke: var(--grid); stroke-width: 1; }
+.goal.is-empty { fill: var(--surface); }
+.safe-mark { fill: var(--muted); opacity: .55; pointer-events: none; }
+.ludo-preview { fill: none; stroke: var(--accent); stroke-width: 3; stroke-dasharray: 5 4; pointer-events: none; }
+.piece { cursor: default; }
+.piece.can-move { cursor: pointer; }
+.piece:focus { outline: none; }
+.piece-hit { fill: transparent; }
+.piece:focus-visible .piece-hit { stroke: var(--accent); stroke-width: 3; }
+.piece-body { fill: var(--seat); stroke: var(--surface); stroke-width: 2; }
+.piece.is-last .piece-body { stroke: var(--ink); }
+.piece-symbol { fill: var(--surface); pointer-events: none; }
+.piece-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; stroke-dasharray: 4 3; }
+.board-skeleton { width: min(100%, 600px); aspect-ratio: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); }
+.stage-actions { display: flex; align-items: center; gap: var(--s-3); min-height: 36px; }
+.stage-actions .hint { margin: 0; }
+
+.seats { border: 0; padding: 0; margin: 0 0 var(--s-4); display: grid; gap: var(--s-2); }
+.seats legend { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-2); padding: 0; }
+.seat-row { display: grid; grid-template-columns: minmax(0, 1fr) 9.5rem; align-items: center; gap: var(--s-2); }
+.seat-row label { display: inline-flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); }
+.seat-row select, .field select {
+  font: inherit; font-size: var(--fs-sm); min-height: 40px; padding: 0 var(--s-2); border-radius: var(--radius-sm);
+  border: 1px solid var(--grid); background: var(--surface); color: var(--ink); width: 100%;
+}
+.field + .field, .seg + .field { margin-bottom: var(--s-4); }
+.seats + .hint { margin: calc(-1 * var(--s-2)) 0 var(--s-4); }
+.movelist.is-long { grid-template-columns: minmax(0, 1fr); max-height: 20rem; }
+.branch-btn { margin-top: var(--s-2); width: 100%; }
+.file-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; margin-top: var(--s-4); }
+.save-box { margin-top: var(--s-3); }
+
 /* ---------- Chuyển động (chỉ khi người dùng không yêu cầu giảm) ---------- */
 @media (prefers-reduced-motion: no-preference) {
   .btn, .nav a, .seg span, .movelist button { transition: background-color var(--dur-fast), color var(--dur-fast), border-color var(--dur-fast); }
   .ghost { transition: opacity var(--dur-fast); }
   .mark { transform-box: fill-box; transform-origin: center; animation: place var(--dur) var(--ease) both; }
   .win-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 480ms var(--ease) 120ms forwards; }
+  .piece-body, .piece-symbol, .piece-hit, .piece-ring { transition: cx var(--dur) var(--ease), cy var(--dur) var(--ease); }
+  .piece-ring { animation: pulse 1.2s ease-in-out infinite alternate; }
+  .die.is-rolling { animation: roll 300ms linear infinite; transform-origin: center; }
   .hero-art .mark { animation-duration: 360ms; animation-delay: calc(var(--i, 0) * 140ms); }
   .hero-art .win-line { animation-delay: 1000ms; }
 }
 @keyframes place { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes pulse { from { opacity: 1; } to { opacity: .35; } }
+@keyframes roll { 0% { transform: rotate(0); } 50% { transform: rotate(12deg); } 100% { transform: rotate(0); } }
 
 /* ---------- Chế độ tương phản cao ---------- */
 @media (forced-colors: active) {
@@ -261,4 +319,7 @@ p { text-wrap: pretty; }
   .board-cell.win { fill: Highlight; }
   .seg input:checked + span { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .dot { forced-color-adjust: none; border: 1px solid CanvasText; }
+  .track-cell, .home-cell, .goal, .yard-box { stroke: CanvasText; }
+  .piece-body { forced-color-adjust: none; stroke: CanvasText; }
+  .piece-ring, .ludo-preview { stroke: Highlight; }
 }
