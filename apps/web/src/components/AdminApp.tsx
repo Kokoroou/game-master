@@ -48,7 +48,7 @@ export default function AdminApp() {
         <p>{gate.message}</p>
         {gate.reason === 'login' && (
           <p>
-            <a className="btn btn-primary" href="/api/auth/google/login">Đăng nhập với Google</a>
+            <a className="btn btn-primary" href="/login?next=%2Fadmin">Đăng nhập</a>
           </p>
         )}
         <p>

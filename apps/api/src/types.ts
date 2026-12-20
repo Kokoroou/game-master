@@ -10,6 +10,7 @@ export interface Bindings {
 export interface SessionUser {
   id: string;
   displayName: string;
+  handle: string | null;
   avatarUrl: string | null;
   sessionId: string;
 }

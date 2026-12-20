@@ -20,7 +20,7 @@ async function signIn(ctx: Ctx, jar: ReturnType<typeof cookieJar>, provider: "go
 
 async function me(ctx: Ctx, jar: ReturnType<typeof cookieJar>) {
   const res = await ctx.fetchApp("/api/me", { headers: { Cookie: jar.header() } });
-  return (await res.json()) as { user: { id: string; displayName: string; providers: string[] } | null };
+  return (await res.json()) as { user: { id: string; displayName: string; handle: string | null; providers: string[] } | null };
 }
 
 function profile(id: string, email: string | null, verified = true, name = "Người Chơi") {
@@ -55,62 +55,251 @@ describe("login", () => {
   });
 });
 
+/** Đăng nhập lần đầu rồi hoàn tất bước tạo tài khoản. */
+async function signUp(ctx: Ctx, jar: ReturnType<typeof cookieJar>, code: string, body: Record<string, unknown> = { displayName: "An" }) {
+  const cb = await signIn(ctx, jar, "google", code);
+  expect(cb.headers.get("Location")).toBe(`${ORIGIN}/login?step=signup`);
+  return ctx.fetchApp("/api/auth/signup", {
+    method: "POST",
+    headers: { Cookie: jar.header(), Origin: ORIGIN, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+async function count(table: string): Promise<number> {
+  return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())!.n;
+}
+
 describe("callback", () => {
-  it("từ chối state sai hoặc thiếu cookie", async () => {
+  it("từ chối state sai hoặc thiếu cookie: chuyển về /login kèm mã lỗi", async () => {
     const ctx = makeApp();
     ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
     const jar = cookieJar();
     jar.absorb(await ctx.fetchApp("/api/auth/google/login"));
     const bad = await ctx.fetchApp("/api/auth/google/callback?code=c1&state=wrong", { headers: { Cookie: jar.header() } });
-    expect(bad.status).toBe(400);
-    expect(((await bad.json()) as { error: { code: string } }).error.code).toBe("invalid_state");
+    expect(bad.status).toBe(302);
+    expect(bad.headers.get("Location")).toBe(`${ORIGIN}/login?auth_error=invalid_state`);
     const noCookie = await ctx.fetchApp("/api/auth/google/callback?code=c1&state=whatever");
-    expect(noCookie.status).toBe(400);
+    expect(noCookie.headers.get("Location")).toContain("auth_error=invalid_state");
+    expect(await count("sessions")).toBe(0);
+    expect(await count("pending_signups")).toBe(0);
   });
 
-  it("tạo user + phiên, chỉ lưu hash token, chuyển về /play", async () => {
+  it("lần đầu đăng nhập không tạo user mà tạo hồ sơ chờ và chuyển sang bước tạo tài khoản", async () => {
     const ctx = makeApp();
-    ctx.google.profiles.set("c1", profile("g1", "a@x.com", true, "An"));
+    ctx.google.profiles.set("c1", profile("g1", "an.nguyen@x.com", true, "Nguyễn Văn An"));
     const jar = cookieJar();
     const res = await signIn(ctx, jar, "google", "c1");
     expect(res.status).toBe(302);
-    expect(res.headers.get("Location")).toBe(`${ORIGIN}/play`);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/login?step=signup`);
+    expect(jar.get("gm_session")).toBeUndefined();
+    const signupCookie = res.headers.getSetCookie().find((c) => c.startsWith("gm_signup="))!;
+    expect(signupCookie).toMatch(/HttpOnly/i);
+    expect(signupCookie).toMatch(/Path=\/api\/auth/i);
+    expect(await count("users")).toBe(0);
+    const row = await env.DB.prepare("SELECT id FROM pending_signups").first<{ id: string }>();
+    expect(row?.id).toBe(await sha256Hex(jar.get("gm_signup")!));
+    // verifier PKCE đã được chuyển cho nhà cung cấp; cookie OAuth tạm đã bị xoá
+    expect(ctx.google.lastVerifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(jar.get("gm_oauth_state")).toBeUndefined();
+
+    const info = await ctx.fetchApp("/api/auth/signup", { headers: { Cookie: jar.header() } });
+    expect(info.status).toBe(200);
+    expect(((await info.json()) as { signup: unknown }).signup).toMatchObject({
+      displayName: "Nguyễn Văn An",
+      email: "an.nguyen@x.com",
+      suggestedHandle: "an_nguyen",
+    });
+  });
+
+  it("tạo tài khoản: user + liên kết + phiên, chỉ lưu hash token, xoá hồ sơ chờ", async () => {
+    const ctx = makeApp();
+    ctx.google.profiles.set("c1", profile("g1", "a@x.com", true, "An"));
+    const jar = cookieJar();
+    const res = await signUp(ctx, jar, "c1", { displayName: "  An   Bình ", handle: "@An_Binh" });
+    expect(res.status).toBe(201);
+    const body = (await res.json()) as { user: { displayName: string; handle: string }; next: string };
+    expect(body.user).toMatchObject({ displayName: "An Bình", handle: "an_binh" });
+    expect(body.next).toBe("/play");
+    jar.absorb(res);
     const sessionCookie = res.headers.getSetCookie().find((c) => c.startsWith("gm_session="))!;
     expect(sessionCookie).toMatch(/HttpOnly/i);
     expect(sessionCookie).toMatch(/Secure/i);
     expect(sessionCookie).toMatch(/SameSite=Lax/i);
     const token = jar.get("gm_session")!;
-    const hash = await sha256Hex(token);
-    const row = await env.DB.prepare("SELECT id, user_id FROM sessions").first<{ id: string; user_id: string }>();
-    expect(row?.id).toBe(hash);
-    expect(row?.id).not.toBe(token);
-    // verifier PKCE đã được chuyển cho nhà cung cấp
-    expect(ctx.google.lastVerifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const row = await env.DB.prepare("SELECT id FROM sessions").first<{ id: string }>();
+    expect(row?.id).toBe(await sha256Hex(token));
+    expect(jar.get("gm_signup")).toBeUndefined();
+    expect(await count("pending_signups")).toBe(0);
     const info = await me(ctx, jar);
-    expect(info.user).toMatchObject({ displayName: "An", providers: ["google"] });
-    // cookie OAuth tạm đã bị xoá
-    expect(jar.get("gm_oauth_state")).toBeUndefined();
+    expect(info.user).toMatchObject({ displayName: "An Bình", handle: "an_binh", providers: ["google"] });
+    // Gửi lại lần hai: hồ sơ chờ đã dùng
+    const again = await ctx.fetchApp("/api/auth/signup", {
+      method: "POST",
+      headers: { Cookie: `gm_signup=${token}`, Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "X" }),
+    });
+    expect(again.status).toBe(404);
+  });
+
+  it("tạo tài khoản kiểm tên, handle trùng và Origin", async () => {
+    const ctx = makeApp();
+    await insertUser("u0");
+    await env.DB.prepare("UPDATE users SET handle = 'taken' WHERE id = 'u0'").run();
+    ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
+    const jar = cookieJar();
+    const empty = await signUp(ctx, jar, "c1", { displayName: "   " });
+    expect(empty.status).toBe(422);
+    const post = (body: unknown, origin = ORIGIN) =>
+      ctx.fetchApp("/api/auth/signup", {
+        method: "POST",
+        headers: { Cookie: jar.header(), Origin: origin, "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    expect((await post({ displayName: "A", handle: "TAKEN" })).status).toBe(409);
+    expect((await post({ displayName: "A", handle: "ab" })).status).toBe(422);
+    expect((await post({ displayName: "A", handle: "admin" })).status).toBe(422);
+    expect((await post({ displayName: "x".repeat(41) })).status).toBe(422);
+    expect((await post({ displayName: "A" }, "https://evil.example")).status).toBe(403);
+    const ok = await post({ displayName: "A", handle: "" });
+    expect(ok.status).toBe(201);
+    expect(((await ok.json()) as { user: { handle: string | null } }).user.handle).toBeNull();
+    expect(await count("users")).toBe(2);
+  });
+
+  it("huỷ bước tạo tài khoản xoá hồ sơ chờ; không có hồ sơ thì 404", async () => {
+    const ctx = makeApp();
+    ctx.google.profiles.set("c1", profile("g1", null));
+    const jar = cookieJar();
+    await signIn(ctx, jar, "google", "c1");
+    const del = await ctx.fetchApp("/api/auth/signup", { method: "DELETE", headers: { Cookie: jar.header(), Origin: ORIGIN } });
+    expect(del.status).toBe(200);
+    jar.absorb(del);
+    expect(await count("pending_signups")).toBe(0);
+    expect((await ctx.fetchApp("/api/auth/signup", { headers: { Cookie: jar.header() } })).status).toBe(404);
+  });
+
+  it("hồ sơ chờ hết hạn thì không tạo được tài khoản", async () => {
+    const ctx = makeApp();
+    ctx.google.profiles.set("c1", profile("g1", null));
+    const jar = cookieJar();
+    await signIn(ctx, jar, "google", "c1");
+    await env.DB.prepare("UPDATE pending_signups SET expires_at = ?").bind(Date.now() - 1).run();
+    const res = await ctx.fetchApp("/api/auth/signup", {
+      method: "POST",
+      headers: { Cookie: jar.header(), Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "A" }),
+    });
+    expect(res.status).toBe(404);
+    expect(await count("users")).toBe(0);
   });
 
   it("code sai bị từ chối, không tạo phiên", async () => {
     const ctx = makeApp();
     const jar = cookieJar();
     const res = await signIn(ctx, jar, "google", "unknown");
-    expect(res.status).toBe(400);
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>();
-    expect(n?.n).toBe(0);
+    expect(res.headers.get("Location")).toBe(`${ORIGIN}/login?auth_error=oauth_failed`);
+    expect(await count("sessions")).toBe(0);
   });
 
-  it("đăng nhập lần hai cùng tài khoản dùng lại cùng user", async () => {
+  it("đăng nhập lần hai cùng tài khoản dùng lại cùng user và về thẳng trang next", async () => {
     const ctx = makeApp();
     ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
     const j1 = cookieJar();
-    await signIn(ctx, j1, "google", "c1");
+    j1.absorb(await signUp(ctx, j1, "c1"));
     const j2 = cookieJar();
-    await signIn(ctx, j2, "google", "c1");
+    const login = await ctx.fetchApp("/api/auth/google/login?next=%2Faccount");
+    j2.absorb(login);
+    const state = new URL(login.headers.get("Location")!).searchParams.get("state")!;
+    const cb = await ctx.fetchApp(`/api/auth/google/callback?code=c1&state=${state}`, { headers: { Cookie: j2.header() } });
+    j2.absorb(cb);
+    expect(cb.headers.get("Location")).toBe(`${ORIGIN}/account`);
     expect((await me(ctx, j1)).user?.id).toBe((await me(ctx, j2)).user?.id);
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM users").first<{ n: number }>();
-    expect(n?.n).toBe(1);
+    expect(await count("users")).toBe(1);
+  });
+
+  it("next được giữ qua bước tạo tài khoản; next ngoài origin bị bỏ", async () => {
+    const ctx = makeApp();
+    ctx.google.profiles.set("c1", profile("g1", null));
+    ctx.google.profiles.set("c2", profile("g2", null));
+    for (const [code, next, expected] of [
+      ["c1", "/play?game=ludo", "/play?game=ludo"],
+      ["c2", "//evil.example/x", "/play"],
+    ] as const) {
+      const jar = cookieJar();
+      const login = await ctx.fetchApp(`/api/auth/google/login?next=${encodeURIComponent(next)}`);
+      jar.absorb(login);
+      const state = new URL(login.headers.get("Location")!).searchParams.get("state")!;
+      jar.absorb(await ctx.fetchApp(`/api/auth/google/callback?code=${code}&state=${state}`, { headers: { Cookie: jar.header() } }));
+      const res = await ctx.fetchApp("/api/auth/signup", {
+        method: "POST",
+        headers: { Cookie: jar.header(), Origin: ORIGIN, "Content-Type": "application/json" },
+        body: JSON.stringify({ displayName: "A" }),
+      });
+      expect(((await res.json()) as { next: string }).next).toBe(expected);
+    }
+  });
+
+  it("/api/auth/methods liệt kê nhà cung cấp đã cấu hình", async () => {
+    const ctx = makeApp();
+    const res = await ctx.fetchApp("/api/auth/methods");
+    expect(await res.json()).toEqual({ methods: [{ id: "google", kind: "oauth", label: "Google" }] });
+  });
+});
+
+describe("tài khoản /api/me", () => {
+  async function signedIn(ctx: Ctx) {
+    const jar = cookieJar();
+    ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
+    jar.absorb(await signUp(ctx, jar, "c1", { displayName: "An", handle: "an_an" }));
+    return jar;
+  }
+  const patch = (ctx: Ctx, jar: ReturnType<typeof cookieJar>, body: unknown) =>
+    ctx.fetchApp("/api/me", {
+      method: "PATCH",
+      headers: { Cookie: jar.header(), Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+  it("sửa tên hiển thị và handle", async () => {
+    const ctx = makeApp();
+    const jar = await signedIn(ctx);
+    const res = await patch(ctx, jar, { displayName: "Bình" });
+    expect(res.status).toBe(200);
+    expect((await me(ctx, jar)).user).toMatchObject({ displayName: "Bình", handle: "an_an" });
+    expect((await patch(ctx, jar, { handle: "binh_2" })).status).toBe(200);
+    expect((await me(ctx, jar)).user).toMatchObject({ handle: "binh_2" });
+    expect((await patch(ctx, jar, { handle: null })).status).toBe(200);
+    expect((await me(ctx, jar)).user).toMatchObject({ handle: null });
+  });
+
+  it("handle trùng 409, chưa đăng nhập 401, origin khác 403", async () => {
+    const ctx = makeApp();
+    await insertUser("u0");
+    await env.DB.prepare("UPDATE users SET handle = 'taken' WHERE id = 'u0'").run();
+    const jar = await signedIn(ctx);
+    expect((await patch(ctx, jar, { handle: "taken" })).status).toBe(409);
+    expect((await patch(ctx, cookieJar(), { displayName: "X" })).status).toBe(401);
+    const evil = await ctx.fetchApp("/api/me", {
+      method: "PATCH",
+      headers: { Cookie: jar.header(), Origin: "https://evil.example", "Content-Type": "application/json" },
+      body: JSON.stringify({ displayName: "X" }),
+    });
+    expect(evil.status).toBe(403);
+  });
+
+  it("kiểm handle còn trống", async () => {
+    const ctx = makeApp();
+    const jar = await signedIn(ctx);
+    const check = async (h: string, cookie = "") =>
+      (await (await ctx.fetchApp(`/api/me/handle-available?handle=${encodeURIComponent(h)}`, { headers: { Cookie: cookie } })).json()) as {
+        available: boolean;
+        reason: string | null;
+      };
+    expect(await check("an_an")).toMatchObject({ available: false, reason: "handle_taken" });
+    expect(await check("AN_AN", jar.header())).toMatchObject({ available: true });
+    expect(await check("free_one")).toMatchObject({ available: true });
+    expect(await check("a")).toMatchObject({ available: false, reason: "bad_handle" });
   });
 });
 
@@ -147,7 +336,7 @@ describe("/api/me và phiên", () => {
     const ctx = makeApp();
     ctx.google.profiles.set("c1", profile("g1", null));
     const jar = cookieJar();
-    await signIn(ctx, jar, "google", "c1");
+    jar.absorb(await signUp(ctx, jar, "c1"));
     const res = await ctx.fetchApp("/api/auth/logout", { method: "POST", headers: { Cookie: jar.header(), Origin: ORIGIN } });
     expect(res.status).toBe(200);
     jar.absorb(res);

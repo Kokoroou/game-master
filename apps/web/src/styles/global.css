@@ -70,7 +70,43 @@ p { text-wrap: pretty; }
 .auth-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
 .auth-name { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .auth-note { color: var(--muted); font-size: .75rem; line-height: 1.2; white-space: nowrap; }
-.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--line); object-fit: cover; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--line); object-fit: cover; flex: none; }
+.avatar-text { display: inline-flex; align-items: center; justify-content: center; font-weight: var(--w-strong); font-size: .8rem; color: var(--ink); }
+.user-menu { position: relative; }
+.user-btn { padding-inline: var(--s-1) var(--s-2); border-color: transparent; }
+.menu-panel {
+  position: absolute; right: 0; top: calc(100% + var(--s-1)); z-index: 20; min-width: 12rem; padding: var(--s-2);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+}
+.menu-panel[hidden] { display: none; }
+.menu-who { margin: 0; padding: var(--s-1) var(--s-2) var(--s-2); display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.menu-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-list { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
+.menu-list a, .menu-list button {
+  display: flex; align-items: center; width: 100%; min-height: 40px; padding: 0 var(--s-2); border-radius: var(--radius-sm);
+  font: inherit; color: var(--ink); text-decoration: none; background: none; border: 0; cursor: pointer; text-align: left;
+}
+.menu-list a:hover, .menu-list button:hover { background: var(--accent-soft); }
+
+/* Trang đăng nhập / tài khoản */
+.auth-page { max-width: 30rem; padding-block: var(--s-6) 0; }
+.auth-card { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-5); background: var(--surface); }
+.auth-card h1 { font-size: var(--fs-lg); }
+.auth-card .field { margin-bottom: var(--s-4); }
+.login-methods { display: flex; flex-direction: column; gap: var(--s-2); margin-top: var(--s-5); }
+.btn-google { width: 100%; gap: var(--s-3); background: var(--bg); }
+.login-divider { display: flex; align-items: center; gap: var(--s-3); color: var(--muted); font-size: var(--fs-sm); margin: var(--s-3) 0 0; }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; border-top: 1px solid var(--line); }
+.login-divider + .hint { margin-top: 0; text-align: center; }
+.signup-who { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
+.signup-who p { margin: 0; }
+.input-prefix { display: flex; align-items: stretch; }
+.input-prefix span {
+  display: inline-flex; align-items: center; padding: 0 var(--s-2); border: 1px solid var(--grid); border-right: 0;
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm); color: var(--muted); background: var(--bg);
+}
+.input-prefix input { border-radius: 0 var(--radius-sm) var(--radius-sm) 0; }
+.form-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; align-items: center; margin-top: var(--s-4); }
 @media (max-width: 40rem) { .wide-only { display: none; } }
 
 /* ---------- Nút ---------- */
@@ -158,8 +194,36 @@ p { text-wrap: pretty; }
 .game-picker .tag { font-weight: var(--w-regular); }
 
 .play-layout { display: grid; gap: var(--s-6); grid-template-columns: minmax(0, 1fr); align-items: start; }
-@media (min-width: 60rem) { .play-layout { grid-template-columns: minmax(0, 1fr) 18rem; gap: var(--s-7); } }
+@media (min-width: 60rem) { .play-layout.has-side { grid-template-columns: minmax(0, 1fr) 19rem; gap: var(--s-7); } }
 .stage { display: flex; flex-direction: column; align-items: center; gap: var(--s-4); min-width: 0; }
+.stage:focus { outline: none; }
+
+/* Hai bước: trước ván (thiết lập) và trong ván (thanh công cụ gọn, bàn cờ ở giữa) */
+.play-gate { max-width: 32rem; margin: var(--s-6) auto; }
+.play-setup { max-width: 34rem; margin: 0 auto; }
+.play-setup h1 { margin-bottom: var(--s-2); }
+.setup-card { margin-top: var(--s-4); }
+.setup .seg, .setup .seats { margin-bottom: var(--s-5); }
+.setup-block { margin: calc(-1 * var(--s-2)) 0 var(--s-5); }
+.setup .seg span svg { margin-right: 2px; }
+.play-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-4); margin-bottom: var(--s-4); }
+.play-title { font-size: var(--fs-md); margin: 0; letter-spacing: 0; }
+.play-variant { font-size: var(--fs-sm); font-weight: var(--w-regular); color: var(--muted); margin-left: var(--s-1); }
+.play-tools { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.play-tools .btn[aria-expanded='true'] { border-color: var(--ink); background: var(--surface); }
+@media (max-width: 30rem) { .tool-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } }
+.result-actions { display: flex; gap: var(--s-2); flex-wrap: wrap; justify-content: center; }
+.panel { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-4); background: var(--surface); }
+.panel > .btn { margin-bottom: var(--s-2); }
+.num { font-variant-numeric: tabular-nums; }
+.setup-dialog {
+  width: min(34rem, calc(100vw - 2 * var(--s-4))); max-height: calc(100dvh - 2 * var(--s-4)); overflow: auto;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-5); background: var(--bg); color: var(--ink);
+}
+.setup-dialog::backdrop { background: rgb(0 0 0 / .45); }
+.dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); margin-bottom: var(--s-4); }
+.dialog-head h2 { margin: 0; }
+.icon-btn { padding: 0; width: 36px; }
 
 /* Dải lượt chơi */
 .turn { display: flex; align-items: center; justify-content: center; gap: var(--s-4); flex-wrap: wrap; width: 100%; min-height: 3rem; }

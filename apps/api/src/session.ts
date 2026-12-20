@@ -44,6 +44,7 @@ interface SessionRow {
   expires_at: number;
   user_id: string;
   display_name: string;
+  handle: string | null;
   avatar_url: string | null;
 }
 
@@ -54,7 +55,7 @@ export const loadSession: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (token) {
     const id = await sha256Hex(token);
     const row = await c.env.DB.prepare(
-      `SELECT s.id AS session_id, s.expires_at, u.id AS user_id, u.display_name, u.avatar_url
+      `SELECT s.id AS session_id, s.expires_at, u.id AS user_id, u.display_name, u.handle, u.avatar_url
        FROM sessions s JOIN users u ON u.id = s.user_id
        WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM user_bans b WHERE b.user_id = u.id)`,
     )
@@ -65,6 +66,7 @@ export const loadSession: MiddlewareHandler<AppEnv> = async (c, next) => {
       const user: SessionUser = {
         id: row.user_id,
         displayName: row.display_name,
+        handle: row.handle,
         avatarUrl: row.avatar_url,
         sessionId: row.session_id,
       };
