@@ -404,3 +404,10 @@ p { text-wrap: pretty; }
 
 .lang-switch { font-size: var(--fs-sm); color: var(--ink-2, inherit); padding: 0 var(--s-2); min-height: var(--control-h); display: inline-flex; align-items: center; text-decoration: none; }
 .lang-switch:hover { color: var(--ink); text-decoration: underline; }
+
+.nav a, .lang-switch, .auth .btn { white-space: nowrap; }
+@media (max-width: 30rem) {
+  .site-header .wrap { gap: var(--s-2); }
+  .lang-switch { padding: 0 var(--s-1); }
+  .nav a { padding: 0 var(--s-1); }
+}
