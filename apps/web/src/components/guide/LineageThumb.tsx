@@ -9,9 +9,11 @@ const PAD = 8;
 interface Props {
   thumb: Thumb;
   size?: number;
+  /** Chữ trên nhãn của biến thể misère ("thua"/"lose"), theo ngôn ngữ trang. */
+  loseText?: string;
 }
 
-export default function LineageThumb({ thumb, size = S }: Props) {
+export default function LineageThumb({ thumb, size = S, loseText = 'thua' }: Props) {
   const family = thumb.kind !== 'none' && thumb.family;
   return (
     <svg
@@ -29,15 +31,15 @@ export default function LineageThumb({ thumb, size = S }: Props) {
         </>
       )}
       <rect className="th-paper" x={family ? 2 : 1} y={family ? 6 : 1} width={family ? 64 : 70} height={family ? 64 : 70} rx="7" />
-      <g transform={family ? 'translate(2 6) scale(0.889)' : undefined}>{body(thumb)}</g>
+      <g transform={family ? 'translate(2 6) scale(0.889)' : undefined}>{body(thumb, loseText)}</g>
     </svg>
   );
 }
 
-function body(t: Thumb): ReactNode {
+function body(t: Thumb, loseText: string): ReactNode {
   switch (t.kind) {
     case 'grid':
-      return <GridThumb rows={t.rows} cols={t.cols} line={t.line} mark={t.mark} />;
+      return <GridThumb rows={t.rows} cols={t.cols} line={t.line} mark={t.mark} loseText={loseText} />;
     case 'race':
       return <RaceThumb seats={t.seats} pieces={t.pieces} mark={t.mark} />;
     case 'dice':
@@ -62,7 +64,19 @@ function Pill({ text, x = S - 4, y = S - 4, accent = false }: { text: string; x?
 
 // ---------- Caro: bàn lưới ----------
 
-function GridThumb({ rows, cols, line, mark }: { rows: number; cols: number; line: number; mark?: ThumbMark | undefined }) {
+function GridThumb({
+  rows,
+  cols,
+  line,
+  mark,
+  loseText,
+}: {
+  rows: number;
+  cols: number;
+  line: number;
+  mark?: ThumbMark | undefined;
+  loseText: string;
+}) {
   // Bàn lớn chỉ vẽ một cửa sổ tối đa 7×7 ô (lưới kéo ra mép để gợi bàn còn tiếp), kèm nhãn cỡ bàn.
   const vr = Math.min(rows, 7);
   const vc = Math.min(cols, 7);
@@ -139,7 +153,7 @@ function GridThumb({ rows, cols, line, mark }: { rows: number; cols: number; lin
       {stones}
       {clipped && <Pill text={`${rows}×${cols}`} />}
       {mark === 'exact' && <Pill text={`=${line}`} accent x={S - 4} y={15} />}
-      {mark === 'misere' && <Pill text="thua" accent x={S - 4} y={15} />}
+      {mark === 'misere' && <Pill text={loseText} accent x={S - 4} y={15} />}
     </g>
   );
 }

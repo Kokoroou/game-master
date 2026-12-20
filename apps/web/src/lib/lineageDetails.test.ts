@@ -8,6 +8,10 @@ import mnkMisere from '../../../../games/mnk/variants/mnk-misere.json';
 import ludoNoCapture from '../../../../games/ludo/variants/ludo-no-capture.json';
 import ludoRetreat from '../../../../games/ludo/variants/ludo-retreat.json';
 import harvestCalm from '../../../../games/harvest/variants/harvest-calm.json';
+import lineageJson from '../../../../games/lineage.json';
+import familiesJson from '../../../../games/families.json';
+import { NODE_NAMES, NODE_NOTES_EN } from '../i18n/lineage';
+import { GAME_IDS } from '../engine/specs';
 import { loadLineage, parseLineage } from './lineage';
 import {
   buildLineageView,
@@ -15,8 +19,14 @@ import {
   describeExpr,
   describePresetChanges,
   edgeKey,
+  loadDetailSources,
   loadLineageView,
+  localizeLineage,
+  nodeName,
   paramLabel,
+  pickGuides,
+  playTargetOf,
+  textCtx,
   pointerSegments,
   resolvePointer,
   thumbFromSpec,
@@ -121,7 +131,11 @@ describe('hình đại diện sinh từ spec', () => {
 
 describe('chi tiết nút và cạnh với dữ liệu thật', () => {
   const { lineage } = loadLineage();
-  const guides = [{ id: 'mnk', title: 'Cờ caro m,n,k', summary: 'Tóm tắt caro' }];
+  // Trang hướng dẫn ánh xạ sang game bằng trường `game` (slug trang có thể khác id engine).
+  const guides = [
+    { id: 'caro', title: 'Cờ caro', summary: 'Tóm tắt caro', game: 'mnk' },
+    { id: 'ludo', title: 'Cờ cá ngựa', summary: 'Tóm tắt cá ngựa' },
+  ];
   const view = loadLineageView(lineage, guides, ['mnk', 'ludo']);
 
   it('mỗi nút và mỗi cạnh đều có chi tiết', () => {
@@ -133,16 +147,26 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
     }
   });
 
-  it('game gốc: tóm tắt từ trang hướng dẫn, liên kết hướng dẫn và chơi', () => {
+  it('game gốc: tên thông dụng, tóm tắt từ trang hướng dẫn, liên kết luật đầy đủ và chơi', () => {
     const d = view.nodes['mnk']!;
+    expect(d.name).toBe('Cờ caro');
     expect(d.summary).toBe('Tóm tắt caro');
-    expect(d.links.map((l) => l.href)).toEqual(['/guide/mnk', '/play?game=mnk']);
+    expect(d.guide).toEqual({ href: '/guide/caro', label: 'Đọc luật đầy đủ', own: true });
+    expect(d.play).toEqual({ href: '/play?game=mnk', label: 'Cờ caro' });
     expect(d.facts.find((f) => f.label === 'Bàn')?.value).toBe('Lưới 15 × 15 ô');
+    expect(view.nodes['ludo']!.guide?.href).toBe('/guide/ludo');
   });
 
-  it('biến thể cấu trúc: không có liên kết chơi, có rule_text và hình của game gốc kèm dấu hiệu', () => {
+  it('preset của game chơi được: link chơi chọn sẵn preset; nút con trỏ về luật của game gốc', () => {
+    const d = view.nodes['mnk/tictactoe']!;
+    expect(d.play?.href).toBe('/play?game=mnk&preset=tictactoe');
+    expect(d.guide).toEqual({ href: '/guide/caro', label: 'Luật Cờ caro', own: false });
+    expect(view.nodes['ludo/nhanh-2-ngua']!.play?.href).toBe('/play?game=ludo&preset=nhanh-2-ngua');
+  });
+
+  it('biến thể cấu trúc: nút chơi xám (không có href), có rule_text và hình của game gốc kèm dấu hiệu', () => {
     const d = view.nodes['mnk-gravity']!;
-    expect(d.links.some((l) => l.href.startsWith('/play'))).toBe(false);
+    expect(d.play).toEqual({ label: 'Caro thả quân (trọng lực)' });
     expect(d.ruleText).toMatch(/trọng lực/);
     expect(d.thumb).toMatchObject({ kind: 'grid', mark: 'gravity' });
   });
@@ -172,5 +196,130 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
     });
     const v = buildLineageView(l, { specs: { mnk: MNK }, diffs: {}, refs: {}, guides: [], playable: [] });
     expect(v.nodes['mnk/tictactoe']!.thumb).toEqual({ kind: 'grid', rows: 3, cols: 3, line: 3 });
+  });
+});
+
+describe('nút Chơi suy từ dữ liệu', () => {
+  const { lineage } = loadLineage();
+  const src = loadDetailSources([], [...GAME_IDS]);
+
+  it('mọi nút: game/preset chơi được có link đúng, biến thể và game chưa có giao diện thì xám, họ game không có nút', () => {
+    for (const n of lineage.nodes) {
+      const t = playTargetOf(n, lineage, src);
+      const game = n.id.split('/')[0]!;
+      if (n.kind === 'family') expect(t, n.id).toBeUndefined();
+      else if (n.kind === 'variant') expect(t, n.id).toBeNull();
+      else if (!(GAME_IDS as readonly string[]).includes(game)) expect(t, n.id).toBeNull();
+      else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
+      else expect(t, n.id).toEqual({ game, preset: n.preset });
+    }
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/chuan')!, lineage, src)).toBeNull();
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
+  });
+
+  it('preset không có trong spec thì xám', () => {
+    const l = parseLineage({
+      nodes: [
+        { id: 'mnk', name: 'Caro', kind: 'game', spec: 'games/mnk/spec.json' },
+        { id: 'mnk/khong-co', name: 'Không có', kind: 'preset', spec: 'games/mnk/spec.json', preset: 'khong-co' },
+      ],
+      edges: [{ from: 'mnk/khong-co', to: 'mnk', kind: 'variant_of' }],
+    });
+    expect(playTargetOf(l.nodes[1]!, l, src)).toBeNull();
+    const v = buildLineageView(l, { ...src, guides: [] });
+    expect(v.nodes['mnk/khong-co']!.play).toEqual({ label: 'Không có' });
+  });
+
+  it('bản tiếng Anh: link chơi có tiền tố /en', () => {
+    const v = buildLineageView(lineage, src, 'en');
+    expect(v.nodes['mnk']!.play?.href).toBe('/en/play?game=mnk');
+    expect(v.nodes['ludo/dan-gian']!.play?.href).toBe('/en/play?game=ludo&preset=dan-gian');
+    expect(v.nodes['ludo-retreat']!.play?.href).toBeUndefined();
+  });
+});
+
+describe('song ngữ', () => {
+  const { lineage } = loadLineage();
+
+  it('mọi nút trong games/lineage.json và families.json có tên tiếng Anh', () => {
+    const ids = [...lineageJson.nodes.map((n) => n.id), ...familiesJson.families.map((f) => f.id)];
+    const missing = ids.filter((id) => !NODE_NAMES[id]?.en);
+    expect(missing).toEqual([]);
+  });
+
+  it('mọi ghi chú trong dữ liệu có bản dịch tiếng Anh', () => {
+    const withNote = [...lineageJson.nodes, ...familiesJson.families].filter((n) => 'note' in n && n.note).map((n) => n.id);
+    expect(withNote.filter((id) => !NODE_NOTES_EN[id])).toEqual([]);
+  });
+
+  it('tên thông dụng thay tên trong dữ liệu; nút chưa có bản dịch rơi về tên gốc tiếng Việt', () => {
+    expect(nodeName('mnk', 'Cờ caro m,n,k', 'vi')).toBe('Cờ caro');
+    expect(nodeName('mnk', 'Cờ caro m,n,k', 'en')).toBe('Caro (Gomoku)');
+    const ctx = textCtx('en');
+    expect(nodeName('chua-co', 'Game mới', 'en', ctx)).toBe('Game mới');
+    expect([...ctx.fallback]).toEqual(['Game mới']);
+    const l = localizeLineage(parseLineage({ nodes: [{ id: 'chua-co', name: 'Game mới', note: 'Ghi chú' }], edges: [] }), 'en', ctx);
+    expect(l.nodes[0]).toMatchObject({ name: 'Game mới', note: 'Ghi chú' });
+    expect(ctx.fallback.has('Ghi chú')).toBe(true);
+  });
+
+  it('bản tiếng Anh dịch đủ mọi chuỗi từ dữ liệu hiện có (không còn chuỗi tiếng Việt rơi về)', () => {
+    const guides = [{ id: 'caro', title: 'Caro', summary: 'Caro summary', game: 'mnk', lang: 'en' as const }];
+    const v = loadLineageView(lineage, guides, [...GAME_IDS], 'en');
+    expect(v.fallback).toEqual([]);
+    const all = JSON.stringify(v);
+    // Không còn chữ cái tiếng Việt có dấu đặc trưng trong toàn bộ view tiếng Anh.
+    expect(all).not.toMatch(/[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđơư]/i);
+  });
+
+  it('bản tiếng Anh: nhãn, câu tự sinh và liên kết luật đầy đủ', () => {
+    const guides = [{ id: 'caro', title: 'Caro', summary: 'Caro summary', game: 'mnk', lang: 'en' as const }];
+    const v = loadLineageView(lineage, guides, [...GAME_IDS], 'en');
+    const mnkNode = v.nodes['mnk']!;
+    expect(mnkNode.name).toBe('Caro (Gomoku)');
+    expect(mnkNode.kind).toBe('Game');
+    expect(mnkNode.guide).toEqual({ href: '/en/guide/caro', label: 'Read the full rules', own: true });
+    expect(mnkNode.facts.find((f) => f.label === 'Board')?.value).toBe('15 × 15 grid');
+    expect(mnkNode.facts.find((f) => f.label === 'Belongs to')?.value).toBe('N-in-a-row games');
+    const ludoNode = v.nodes['ludo']!;
+    expect(ludoNode.facts.map((f) => f.label)).toEqual(['Belongs to', 'Players', 'Board', 'Pieces', 'Dice']);
+    expect(ludoNode.facts.find((f) => f.label === 'Pieces')?.value).toBe('4 horses per player');
+    const exact = v.edges[edgeKey({ from: 'mnk-exact', to: 'mnk', kind: 'variant_of' })]!;
+    expect(exact.relation).toBe('Rule variant of');
+    expect(exact.changes[0]).toBe(
+      'Change end condition #1: “the player who just moved has k in a row” becomes “the player who just moved has exactly k in a row (longer lines do not count)”.',
+    );
+    const ttt = v.edges[edgeKey({ from: 'mnk/tictactoe', to: 'mnk', kind: 'variant_of' })]!;
+    expect(ttt.params[0]).toEqual({ label: 'Rows', parent: '15', child: '3' });
+    const noCap = describeDiff(ludoNoCapture as DiffDoc, LUDO, textCtx('en'));
+    expect(noCap[0]).toBe('Remove the capture effect from the action “Bring a horse out of the yard onto the start square”.');
+  });
+
+  it('trang hướng dẫn chưa có bản tiếng Anh: dùng bản tiếng Việt và đánh dấu để gắn lang="vi"', () => {
+    const v = loadLineageView(lineage, [{ id: 'caro', title: 'Cờ caro', summary: 'Tóm tắt', game: 'mnk', lang: 'vi' }], ['mnk'], 'en');
+    expect(v.nodes['mnk']!.summary).toBe('Tóm tắt');
+    expect(v.fallback).toContain('Tóm tắt');
+  });
+});
+
+describe('chọn trang hướng dẫn theo ngôn ngữ', () => {
+  const e = (id: string, data: Record<string, string> = {}) => ({ id, data: { title: id, summary: '', ...data } });
+
+  it('id có tiền tố ngôn ngữ', () => {
+    const entries = [e('vi/caro', { game: 'mnk' }), e('en/caro', { game: 'mnk' }), e('vi/ludo', { game: 'ludo' })];
+    expect(pickGuides(entries, 'vi').map((g) => [g.id, g.game, g.lang])).toEqual([
+      ['caro', 'mnk', 'vi'],
+      ['ludo', 'ludo', 'vi'],
+    ]);
+    expect(pickGuides(entries, 'en').map((g) => [g.id, g.title, g.lang])).toEqual([
+      ['caro', 'en/caro', 'en'],
+      ['ludo', 'vi/ludo', 'vi'],
+    ]);
+  });
+
+  it('id không có tiền tố, bỏ trang "soon"', () => {
+    const entries = [e('caro', { game: 'mnk' }), e('ludo'), e('sap-co', { status: 'soon' })];
+    expect(pickGuides(entries, 'vi').map((g) => g.id)).toEqual(['caro', 'ludo']);
+    expect(pickGuides(entries, 'en').every((g) => g.lang === 'vi')).toBe(true);
   });
 });
