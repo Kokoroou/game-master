@@ -11,7 +11,7 @@ import {
   repoPath,
   resolveLineage,
   shortPresetName,
-  wrapLabel,
+  LAYOUT,
   type SpecLike,
 } from './lineage';
 
@@ -34,6 +34,18 @@ const sample = {
 };
 
 describe('parseLineage', () => {
+  it('giữ loại nút, preset và ghi chú', () => {
+    const l = parseLineage({
+      nodes: [
+        { id: 'g', name: 'G', kind: 'game', spec: 'games/g/spec.json', note: 'gốc' },
+        { id: 'g/p', name: 'P', kind: 'preset', spec: 'games/g/spec.json', preset: 'p' },
+      ],
+      edges: [{ from: 'g/p', to: 'g', kind: 'variant_of' }],
+    });
+    expect(l.nodes[0]).toMatchObject({ kind: 'game', note: 'gốc' });
+    expect(l.nodes[1]).toMatchObject({ kind: 'preset', preset: 'p' });
+  });
+
   it('nhận dữ liệu đúng và bỏ cạnh trùng', () => {
     const l = parseLineage({ ...sample, edges: [...sample.edges, sample.edges[0]] });
     expect(l.nodes).toHaveLength(6);
@@ -45,6 +57,8 @@ describe('parseLineage', () => {
     ['id trùng', { nodes: [{ id: 'a', name: 'A' }, { id: 'a', name: 'A2' }], edges: [] }],
     ['cạnh trỏ tới nút không có', { nodes: [{ id: 'a', name: 'A' }], edges: [{ from: 'a', to: 'x', kind: 'variant_of' }] }],
     ['kiểu cạnh lạ', { nodes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }], edges: [{ from: 'a', to: 'b', kind: 'child' }] }],
+    ['loại nút lạ', { nodes: [{ id: 'a', name: 'A', kind: 'board' }], edges: [] }],
+    ['preset thiếu khoá', { nodes: [{ id: 'a/x', name: 'X', kind: 'preset', spec: 'games/a/spec.json' }], edges: [] }],
     ['tự trỏ', { nodes: [{ id: 'a', name: 'A' }], edges: [{ from: 'a', to: 'a', kind: 'variant_of' }] }],
     [
       'chu trình',
@@ -69,26 +83,58 @@ describe('tầng và bố cục', () => {
     expect(levels.get('d')).toBe(1);
   });
 
-  it('bố cục tất định, không chồng nhau, nằm trong khung', () => {
+  it('bố cục dọc tất định, không chồng nhau, nằm trong khung', () => {
     const a = layoutLineage(l);
     expect(layoutLineage(l)).toEqual(a);
-    for (const n of a.nodes) {
-      expect(n.x).toBeGreaterThanOrEqual(0);
-      expect(n.x + n.width).toBeLessThanOrEqual(a.width);
-      expect(n.y + n.height).toBeLessThanOrEqual(a.height);
+    // Một họ game: C với A, B; một họ khác: D kết hợp E và F.
+    expect(a.blocks).toHaveLength(2);
+    for (const b of a.blocks) {
+      for (const n of b.nodes) {
+        expect(n.x).toBeGreaterThanOrEqual(0);
+        expect(n.y).toBeGreaterThanOrEqual(0);
+        expect(n.x + n.width).toBeLessThanOrEqual(b.width);
+        expect(n.y + n.height).toBeLessThanOrEqual(b.height);
+      }
+      for (const p of b.nodes) for (const q of b.nodes) {
+        if (p === q) continue;
+        const apart = p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y;
+        expect(apart).toBe(true);
+      }
     }
-    for (const level of [0, 1]) {
-      const col = a.nodes.filter((n) => n.level === level).sort((p, q) => p.y - q.y);
-      for (let i = 1; i < col.length; i++) expect(col[i]!.y).toBeGreaterThanOrEqual(col[i - 1]!.y + col[i - 1]!.height);
+    const all = a.blocks.flatMap((b) => b.nodes);
+    const at = (id: string) => all.find((n) => n.id === id)!;
+    // Gốc ở trên, con ở dưới; gốc C căn giữa giữa A và B.
+    expect(at('a').y).toBeGreaterThanOrEqual(at('c').y + at('c').height);
+    expect(at('b').y).toBe(at('a').y);
+    expect(at('c').x).toBeGreaterThan(at('a').x);
+    expect(at('c').x).toBeLessThan(at('b').x);
+    // Game kết hợp nằm dưới cả hai thành phần.
+    expect(at('d').y).toBeGreaterThanOrEqual(at('e').y + at('e').height);
+    expect(at('d').y).toBeGreaterThanOrEqual(at('f').y + at('f').height);
+    expect(a.blocks.flatMap((b) => b.edges)).toHaveLength(4);
+    expect(at('c').root).toBe(true);
+    expect(at('d').root).toBe(false);
+  });
+
+  it('nhiều con lá thì xếp hai cột quanh một thân dọc, mỗi cạnh có vùng bấm riêng', () => {
+    const kids = ['k1', 'k2', 'k3', 'k4', 'k5'];
+    const lin = parseLineage({
+      nodes: [{ id: 'p', name: 'P' }, ...kids.map((id) => ({ id, name: id }))],
+      edges: kids.map((id) => ({ from: id, to: 'p', kind: 'variant_of' })),
+    });
+    const [b] = layoutLineage(lin).blocks;
+    const at = (id: string) => b!.nodes.find((n) => n.id === id)!;
+    expect(b!.width).toBe(2 * LAYOUT.cardWidth + LAYOUT.gapTrunk + 2 * LAYOUT.margin);
+    expect(at('k1').x).toBeLessThan(at('p').x);
+    expect(at('k2').x).toBeGreaterThan(at('p').x);
+    expect(at('k1').y).toBe(at('k2').y);
+    expect(at('k3').y).toBeGreaterThan(at('k1').y);
+    const hits = new Set(b!.edges.map((e) => e.hit));
+    expect(hits.size).toBe(kids.length);
+    for (const e of b!.edges) {
+      expect(e.path.startsWith('M')).toBe(true);
+      expect(e.handle.y).toBeGreaterThan(at('p').y + at('p').height);
     }
-    // Gốc ở cột trái, biến thể ở cột phải; game gốc C nằm giữa hai biến thể A và B.
-    const at = (id: string) => a.nodes.find((n) => n.id === id)!;
-    expect(at('a').x).toBeGreaterThan(at('c').x + at('c').width);
-    expect(at('c').y).toBeGreaterThan(at('a').y);
-    expect(at('c').y).toBeLessThan(at('b').y);
-    expect(a.edges).toHaveLength(4);
-    expect(a.nodes.find((n) => n.id === 'c')?.root).toBe(true);
-    expect(a.nodes.find((n) => n.id === 'd')?.root).toBe(false);
   });
 });
 
@@ -126,7 +172,8 @@ describe('suy từ spec', () => {
   it('loadLineage chạy được với dữ liệu thật trong repo', () => {
     const { lineage } = loadLineage();
     expect(lineage.nodes.length).toBeGreaterThan(0);
-    expect(() => layoutLineage(lineage)).not.toThrow();
+    const layout = layoutLineage(lineage);
+    expect(layout.blocks.flatMap((b) => b.nodes)).toHaveLength(lineage.nodes.length);
   });
 });
 
@@ -134,13 +181,6 @@ describe('nhãn', () => {
   it('rút gọn tên preset', () => {
     expect(shortPresetName('Luật gốc: ra quân bằng 6')).toBe('Luật gốc');
     expect(shortPresetName('Mỗi người 2 ngựa, ván ngắn')).toBe('Mỗi người 2 ngựa');
-  });
-
-  it('chia tối đa 3 dòng, cắt bằng dấu chấm lửng', () => {
-    const lines = wrapLabel('Như luật gốc nhưng dư bước vẫn vào đích và còn dài hơn nữa, rất rất dài hơn nữa', 200);
-    expect(lines.length).toBe(3);
-    expect(lines.at(-1)?.endsWith('…')).toBe(true);
-    expect(wrapLabel('Ngắn', 200)).toEqual(['Ngắn']);
   });
 
   it('repoPath bỏ phần tương đối', () => {

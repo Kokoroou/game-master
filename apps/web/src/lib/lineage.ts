@@ -5,13 +5,25 @@
 
 export type EdgeKind = 'variant_of' | 'combines';
 
+/**
+ * Loại nút (theo `games/lineage.json`): `game` có spec riêng, `variant` là spec-diff trên một game,
+ * `preset` là cấu hình tham số dựng sẵn của spec, `family` là họ game/game lịch sử chưa có spec.
+ */
+export type NodeKind = 'game' | 'variant' | 'preset' | 'family';
+
 export interface LineageNode {
   id: string;
   name: string;
+  /** Loại nút (tuỳ chọn; dữ liệu cũ không có). */
+  kind?: NodeKind;
   /** Đường dẫn tới spec trong repo (tuỳ chọn), ví dụ `games/mnk/spec.json`. */
   spec?: string;
+  /** Khoá preset trong spec khi `kind` là `preset`. */
+  preset?: string;
   /** Mô tả ngắn (tuỳ chọn). */
   description?: string;
+  /** Ghi chú quan hệ với game cha (`relation_note` của spec/diff, hoặc ghi chú của họ game). */
+  note?: string;
 }
 
 /** `from` là con (biến thể) hoặc game kết hợp; `to` là cha hoặc thành phần. */
@@ -29,6 +41,7 @@ export interface Lineage {
 export type LineageSource = 'lineage.json' | 'specs';
 
 const KINDS: readonly EdgeKind[] = ['variant_of', 'combines'];
+const NODE_KINDS: readonly NodeKind[] = ['game', 'variant', 'preset', 'family'];
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -51,8 +64,15 @@ export function parseLineage(raw: unknown): Lineage {
     if (ids.has(n.id)) throw new Error(`lineage: id nút bị trùng: ${n.id}`);
     ids.add(n.id);
     const node: LineageNode = { id: n.id, name: n.name };
+    if (n.kind !== undefined) {
+      if (!NODE_KINDS.includes(n.kind as NodeKind)) throw new Error(`lineage: loại nút lạ: ${String(n.kind)} (${n.id})`);
+      node.kind = n.kind as NodeKind;
+    }
     if (typeof n.spec === 'string') node.spec = n.spec;
+    if (typeof n.preset === 'string') node.preset = n.preset;
     if (typeof n.description === 'string') node.description = n.description;
+    if (typeof n.note === 'string' && n.note !== '') node.note = n.note;
+    if (node.kind === 'preset' && !node.preset) throw new Error(`lineage: preset ${n.id} thiếu khoá "preset"`);
     nodes.push(node);
   }
   const edges: LineageEdge[] = [];
@@ -93,12 +113,13 @@ export function deriveFromSpecs(specs: SpecLike[], paths: Record<string, string>
   const edges: LineageEdge[] = [];
   const sorted = [...specs].sort((a, b) => a.id.localeCompare(b.id));
   for (const s of sorted) {
-    const root: LineageNode = { id: s.id, name: s.name };
+    const root: LineageNode = { id: s.id, name: s.name, kind: 'game' };
     if (paths[s.id]) root.spec = paths[s.id];
     nodes.push(root);
     for (const [key, preset] of Object.entries(s.presets ?? {})) {
       const id = `${s.id}/${key}`;
-      const node: LineageNode = { id, name: preset.description ? shortPresetName(preset.description) : key };
+      const node: LineageNode = { id, name: preset.description ? shortPresetName(preset.description) : key, kind: 'preset', preset: key };
+      if (paths[s.id]) node.spec = paths[s.id];
       if (preset.description) node.description = preset.description;
       nodes.push(node);
       edges.push({ from: id, to: s.id, kind: 'variant_of' });
@@ -145,84 +166,71 @@ export function computeLevels(lineage: Lineage): Map<string, number> {
   return levels;
 }
 
-// ---------- Bố cục SVG ----------
+// ---------- Bố cục dọc ----------
+//
+// Gốc ở trên, con ở dưới. Mỗi họ game (thành phần liên thông) là một khối có toạ độ riêng; trang xếp các khối
+// cạnh nhau rồi xuống dòng theo bề rộng màn hình, nên không cần cuộn ngang. Trong một khối:
+// - mỗi nút có một "cha chính" (cha đầu tiên theo thứ tự cạnh) để dựng cây khung; cạnh tới các cha khác (game
+//   kết hợp từ nhiều game) vẽ thêm như đường cong riêng;
+// - nút có từ 3 con trở lên mà con nào cũng là lá chỉ có một cha thì xếp con thành hai cột hai bên một "thân"
+//   dọc (gọn như sơ đồ tổ chức), mỗi con nối vào thân bằng một nhánh ngang riêng, nhờ đó bấm được từng cạnh;
+// - còn lại xếp con thành một hàng, cha căn giữa phía trên.
+// Mọi thứ tất định: chỉ phụ thuộc thứ tự nút và cạnh trong dữ liệu.
+
+export const LAYOUT = {
+  /** Kích thước thẻ game (ô hình vuông + tên tối đa 3 dòng). */
+  cardWidth: 112,
+  cardHeight: 140,
+  /** Cạnh ô hình đại diện, nằm ở đầu thẻ. */
+  thumb: 72,
+  cardPadding: 8,
+  /** Khoảng dọc giữa cha và hàng con đầu tiên. */
+  gapLevel: 40,
+  /** Khoảng ngang giữa hai thẻ (hoặc hai cây con) cùng hàng. */
+  gapSibling: 16,
+  /** Khoảng ngang giữa hai cột con ở chế độ "thân" (chứa thân và hai nhánh ngang). */
+  gapTrunk: 48,
+  /** Khoảng dọc giữa hai hàng con ở chế độ "thân". */
+  gapTrunkRow: 16,
+  /** Lề trong của khối. */
+  margin: 8,
+} as const;
 
 export interface LayoutNode extends LineageNode {
   x: number;
   y: number;
   width: number;
   height: number;
+  /** Tầng theo đường dài nhất từ gốc (0 = gốc). */
   level: number;
   /** Nút gốc: không là biến thể hay kết hợp của game nào. */
   root: boolean;
 }
 
 export interface LayoutEdge extends LineageEdge {
-  /** Đường cong SVG từ cạnh phải của nút cha/thành phần tới cạnh trái của nút con. */
+  /** Đường vẽ đầy đủ từ cha/thành phần tới con. */
   path: string;
+  /** Đoạn dùng làm vùng bấm (riêng của cạnh này, không trùng cạnh khác). */
+  hit: string;
+  /** Điểm đặt nút tròn đánh dấu cạnh bấm được. */
+  handle: { x: number; y: number };
 }
 
-export interface Layout {
+export interface LayoutBlock {
+  /** Id nút gốc đầu tiên của khối. */
+  id: string;
   width: number;
   height: number;
   nodes: LayoutNode[];
   edges: LayoutEdge[];
 }
 
-export const LAYOUT = {
-  nodeHeight: 60,
-  lineHeight: 17,
-  minNodeWidth: 112,
-  maxNodeWidth: 200,
-  charWidth: 7.6, // ước lượng bề rộng một ký tự ở cỡ chữ 14px
-  paddingX: 14,
-  /** Khoảng giữa hai cột (tầng). */
-  gapX: 56,
-  /** Khoảng giữa hai nút cùng cột. */
-  gapY: 12,
-  /** Khoảng giữa hai họ game (thành phần liên thông). */
-  gapFamily: 32,
-  margin: 16,
-} as const;
-
-/** Ước lượng bề rộng ô: tên ngắn thì một dòng, tên dài thì xuống dòng trong bề rộng tối đa. */
-export function nodeWidth(name: string): number {
-  const w = Math.ceil([...name].length * LAYOUT.charWidth + LAYOUT.paddingX * 2);
-  return Math.min(LAYOUT.maxNodeWidth, Math.max(LAYOUT.minNodeWidth, w));
-}
-
-/**
- * Chia tên thành tối đa 3 dòng vừa ô (theo từ); dòng cuối cắt bằng "…" nếu vẫn dài. Tên đầy đủ vẫn có
- * trong <title> của nút và trong danh sách văn bản.
- */
-export function wrapLabel(name: string, width: number, maxLines = 3): string[] {
-  const max = Math.max(1, Math.floor((width - LAYOUT.paddingX * 2) / LAYOUT.charWidth));
-  const lines: string[] = [];
-  let current = '';
-  const words = name.split(/\s+/).filter(Boolean);
-  for (let i = 0; i < words.length; i++) {
-    const word = words[i]!;
-    const candidate = current ? `${current} ${word}` : word;
-    if ([...candidate].length <= max || current === '') {
-      current = candidate;
-      continue;
-    }
-    lines.push(current);
-    current = word;
-    if (lines.length === maxLines - 1) {
-      current = words.slice(i).join(' ');
-      break;
-    }
-  }
-  if (current) lines.push(current);
-  return lines.slice(0, maxLines).map((line) => {
-    const chars = [...line];
-    return chars.length <= max ? line : `${chars.slice(0, Math.max(1, max - 1)).join('').trimEnd()}…`;
-  });
+export interface Layout {
+  blocks: LayoutBlock[];
 }
 
 /** Chia nút thành các họ (thành phần liên thông), theo thứ tự xuất hiện của nút đầu tiên. */
-function families(lineage: Lineage): string[][] {
+export function families(lineage: Lineage): string[][] {
   const parent = new Map(lineage.nodes.map((n) => [n.id, n.id]));
   const find = (id: string): string => {
     let r = id;
@@ -244,108 +252,138 @@ function families(lineage: Lineage): string[][] {
   return [...groups.values()];
 }
 
-/**
- * Bố cục theo tầng từ trái sang phải: gốc ở cột đầu, biến thể và game kết hợp ở các cột sau; mỗi họ game
- * một khối xếp chồng theo chiều dọc. Trong một cột, nút xếp theo thứ tự trung bình của cha (tầng 0 theo
- * thứ tự dữ liệu); nút có con được căn giữa theo các con. Tất định.
- */
+type Mode = 'leaf' | 'row' | 'trunk';
+interface Measure {
+  width: number;
+  height: number;
+  mode: Mode;
+  kids: string[];
+}
+
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** Bố cục dọc của toàn bộ phả hệ (xem chú thích đầu mục). Tất định. */
 export function layoutLineage(lineage: Lineage): Layout {
   const levels = computeLevels(lineage);
   const byId = new Map(lineage.nodes.map((n) => [n.id, n]));
-  const levelOf = (id: string) => levels.get(id) ?? 0;
-  const maxLevel = Math.max(0, ...levels.values());
+  const { cardWidth: W, cardHeight: H } = LAYOUT;
 
-  // Cột: bề rộng bằng nút rộng nhất của tầng đó (mọi nút trong cột cùng bề rộng cho gọn).
-  const colWidth: number[] = Array.from({ length: maxLevel + 1 }, () => LAYOUT.minNodeWidth);
-  for (const n of lineage.nodes) colWidth[levelOf(n.id)] = Math.max(colWidth[levelOf(n.id)]!, nodeWidth(n.name));
-  const colX: number[] = [];
-  let cx: number = LAYOUT.margin;
-  for (let l = 0; l <= maxLevel; l++) {
-    colX.push(cx);
-    cx += colWidth[l]! + LAYOUT.gapX;
+  // Cha chính: cha đầu tiên theo thứ tự cạnh (ưu tiên quan hệ biến thể).
+  const primary = new Map<string, string>();
+  for (const kind of ['variant_of', 'combines'] as const) {
+    for (const e of lineage.edges) if (e.kind === kind && !primary.has(e.from)) primary.set(e.from, e.to);
   }
-  const width = cx - LAYOUT.gapX + LAYOUT.margin;
-
-  const h = LAYOUT.nodeHeight;
-  const center = new Map<string, number>();
-  let top: number = LAYOUT.margin;
-  for (const family of families(lineage)) {
-    // Thứ tự trong từng cột.
-    const rank = new Map<string, number>();
-    const cols: string[][] = Array.from({ length: maxLevel + 1 }, () => []);
-    for (const id of family) cols[levelOf(id)]!.push(id);
-    cols.forEach((col, l) => {
-      if (l > 0) {
-        const key = (id: string) => {
-          const ps = parentsOf(lineage, id).map((p) => rank.get(p) ?? 0);
-          return ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : 0;
-        };
-        col.sort((a, b) => key(a) - key(b));
-      }
-      col.forEach((id, i) => rank.set(id, i));
-    });
-
-    // Vị trí dọc: từ cột sâu nhất về cột gốc; nút có con căn giữa theo con, rồi đẩy xuống để không chồng.
-    let bottom: number = top;
-    for (let l = maxLevel; l >= 0; l--) {
-      let prevBottom = -Infinity;
-      for (const id of cols[l]!) {
-        const kids = childrenOf(lineage, id).filter((c) => center.has(c));
-        const wanted = kids.length
-          ? kids.reduce((s, c) => s + center.get(c)!, 0) / kids.length
-          : Math.max(top + h / 2, prevBottom + LAYOUT.gapY + h / 2);
-        const c = Math.max(wanted, top + h / 2, prevBottom + LAYOUT.gapY + h / 2);
-        center.set(id, c);
-        prevBottom = c + h / 2;
-        bottom = Math.max(bottom, prevBottom);
-      }
-    }
-    // Nút không có con nhưng có nhiều cha (thường là game kết hợp): dời về giữa các cha nếu còn chỗ.
-    for (let l = 1; l <= maxLevel; l++) {
-      let prevBottom = -Infinity;
-      for (const id of cols[l]!) {
-        const ps = parentsOf(lineage, id);
-        const movable = ps.length > 1 && childrenOf(lineage, id).length === 0;
-        const wanted = movable ? ps.reduce((s, p) => s + center.get(p)!, 0) / ps.length : center.get(id)!;
-        const c = Math.max(wanted, top + h / 2, prevBottom + LAYOUT.gapY + h / 2);
-        center.set(id, c);
-        prevBottom = c + h / 2;
-        bottom = Math.max(bottom, prevBottom);
-      }
-    }
-    top = bottom + LAYOUT.gapFamily;
-  }
-  const height = Math.max(top - LAYOUT.gapFamily, LAYOUT.margin) + LAYOUT.margin;
-
-  const nodes: LayoutNode[] = [];
-  const pos = new Map<string, LayoutNode>();
+  const treeKids = new Map<string, string[]>();
   for (const n of lineage.nodes) {
-    const l = levelOf(n.id);
-    const ln: LayoutNode = {
-      ...byId.get(n.id)!,
-      x: colX[l]!,
-      y: Math.round(center.get(n.id)! - h / 2),
-      width: colWidth[l]!,
-      height: h,
-      level: l,
-      root: parentsOf(lineage, n.id).length === 0,
-    };
-    nodes.push(ln);
-    pos.set(n.id, ln);
+    const p = primary.get(n.id);
+    if (p === undefined) continue;
+    if (!treeKids.has(p)) treeKids.set(p, []);
+    treeKids.get(p)!.push(n.id);
   }
+  const parentCount = (id: string) => parentsOf(lineage, id).length;
 
-  const edges: LayoutEdge[] = lineage.edges.map((e) => {
-    const parent = pos.get(e.to)!;
-    const child = pos.get(e.from)!;
-    const x1 = parent.x + parent.width;
-    const y1 = parent.y + parent.height / 2;
-    const x2 = child.x;
-    const y2 = child.y + child.height / 2;
-    const mx = (x1 + x2) / 2;
-    return { ...e, path: `M${x1} ${y1} C${mx} ${y1} ${mx} ${y2} ${x2} ${y2}` };
-  });
+  const measures = new Map<string, Measure>();
+  const measure = (id: string): Measure => {
+    const known = measures.get(id);
+    if (known) return known;
+    const kids = treeKids.get(id) ?? [];
+    let m: Measure;
+    if (kids.length === 0) {
+      m = { width: W, height: H, mode: 'leaf', kids };
+    } else if (kids.length >= 3 && kids.every((k) => (treeKids.get(k) ?? []).length === 0 && parentCount(k) === 1)) {
+      const rows = Math.ceil(kids.length / 2);
+      m = {
+        width: Math.max(W, 2 * W + LAYOUT.gapTrunk),
+        height: H + LAYOUT.gapLevel + rows * H + (rows - 1) * LAYOUT.gapTrunkRow,
+        mode: 'trunk',
+        kids,
+      };
+    } else {
+      const ms = kids.map(measure);
+      const sum = ms.reduce((s, k) => s + k.width, 0) + (kids.length - 1) * LAYOUT.gapSibling;
+      m = { width: Math.max(W, sum), height: H + LAYOUT.gapLevel + Math.max(...ms.map((k) => k.height)), mode: 'row', kids };
+    }
+    measures.set(id, m);
+    return m;
+  };
 
-  return { width, height, nodes, edges };
+  const blocks: LayoutBlock[] = [];
+  for (const family of families(lineage)) {
+    const pos = new Map<string, { x: number; y: number }>();
+    const modeOf = new Map<string, Mode>();
+    const place = (id: string, left: number, top: number) => {
+      const m = measure(id);
+      modeOf.set(id, m.mode);
+      pos.set(id, { x: left + (m.width - W) / 2, y: top });
+      const childTop = top + H + LAYOUT.gapLevel;
+      if (m.mode === 'trunk') {
+        const trunkX = left + m.width / 2;
+        m.kids.forEach((k, i) => {
+          const row = Math.floor(i / 2);
+          const x = i % 2 === 0 ? trunkX - LAYOUT.gapTrunk / 2 - W : trunkX + LAYOUT.gapTrunk / 2;
+          pos.set(k, { x, y: childTop + row * (H + LAYOUT.gapTrunkRow) });
+          modeOf.set(k, 'leaf');
+        });
+      } else if (m.mode === 'row') {
+        const sum = m.kids.reduce((s, k) => s + measure(k).width, 0) + (m.kids.length - 1) * LAYOUT.gapSibling;
+        let x = left + (m.width - sum) / 2;
+        for (const k of m.kids) {
+          place(k, x, childTop);
+          x += measure(k).width + LAYOUT.gapSibling;
+        }
+      }
+    };
+    const roots = family.filter((id) => !primary.has(id));
+    let x: number = LAYOUT.margin;
+    let height = 0;
+    for (const r of roots) {
+      place(r, x, LAYOUT.margin);
+      x += measure(r).width + LAYOUT.gapSibling;
+      height = Math.max(height, measure(r).height);
+    }
+    const width = x - LAYOUT.gapSibling + LAYOUT.margin;
+
+    const nodes: LayoutNode[] = family.map((id) => ({
+      ...byId.get(id)!,
+      x: r1(pos.get(id)!.x),
+      y: r1(pos.get(id)!.y),
+      width: W,
+      height: H,
+      level: levels.get(id) ?? 0,
+      root: parentCount(id) === 0,
+    }));
+    const at = new Map(nodes.map((n) => [n.id, n]));
+    const members = new Set(family);
+    const thumbMid = LAYOUT.cardPadding + LAYOUT.thumb / 2;
+
+    const edges: LayoutEdge[] = lineage.edges
+      .filter((e) => members.has(e.from))
+      .map((e) => {
+        const parent = at.get(e.to)!;
+        const child = at.get(e.from)!;
+        const x1 = r1(parent.x + W / 2);
+        const y1 = r1(parent.y + H);
+        if (primary.get(e.from) === e.to && modeOf.get(e.to) === 'trunk') {
+          // Thân dọc từ đáy thẻ cha xuống ngang ô hình của con, rồi rẽ ngang vào cạnh thẻ con.
+          const cy = r1(child.y + thumbMid);
+          const cx = child.x < parent.x ? r1(child.x + W) : r1(child.x);
+          return {
+            ...e,
+            path: `M${x1} ${y1} V${cy} H${cx}`,
+            hit: `M${x1} ${cy} H${cx}`,
+            handle: { x: r1((x1 + cx) / 2), y: cy },
+          };
+        }
+        // Đường cong từ đáy thẻ cha tới đỉnh thẻ con.
+        const x2 = r1(child.x + W / 2);
+        const y2 = r1(child.y);
+        const ym = r1((y1 + y2) / 2);
+        const path = `M${x1} ${y1} C${x1} ${ym} ${x2} ${ym} ${x2} ${y2}`;
+        return { ...e, path, hit: path, handle: { x: r1((x1 + x2) / 2), y: ym } };
+      });
+    blocks.push({ id: roots[0] ?? family[0]!, width: r1(width), height: r1(height + 2 * LAYOUT.margin), nodes, edges });
+  }
+  return { blocks };
 }
 
 // ---------- Danh sách văn bản (trợ năng) ----------
