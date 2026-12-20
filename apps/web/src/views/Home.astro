@@ -3,7 +3,7 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import { fmt, localePath, type Locale } from '../i18n';
 import { home } from '../i18n/home';
-import { entriesForLocale, gameKey, guideSlug, needsFallback, type GuideEntryLike } from '../lib/gameList';
+import { gameKey, guideSlug, type GuideEntryLike } from '../lib/gameList';
 import { playHref } from '../lib/playLink';
 
 interface Props {
@@ -12,16 +12,15 @@ interface Props {
 const { locale } = Astro.props;
 const t = home[locale];
 
-const all = (await getCollection('guide')) as unknown as GuideEntryLike[];
-const games = entriesForLocale(all, locale)
+const all = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')) as unknown as GuideEntryLike[];
+const games = [...all]
   .sort((a, b) => a.data.order - b.data.order)
   .map((e) => {
     const key = gameKey(e);
-    const fb = needsFallback(e, locale) ? t.gameFallback[key] : undefined;
     return {
       key,
-      title: fb?.title ?? e.data.title,
-      summary: fb?.summary ?? e.data.summary,
+      title: e.data.title,
+      summary: e.data.summary,
       status: e.data.status,
       guide: localePath(locale, `/guide/${guideSlug(e)}`),
       play: playHref(locale, { game: key }),

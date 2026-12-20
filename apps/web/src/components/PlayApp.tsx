@@ -116,7 +116,7 @@ export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
       ) : (
         <>
           <p>{L.loginPitch}</p>
-          <a className="btn btn-primary btn-lg" href={loginHref(next)}>{L.login}</a>
+          <a className="btn btn-primary btn-lg" href={loginHref(next, locale)}>{L.login}</a>
         </>
       )}
     </div>

@@ -1,6 +1,6 @@
 import { defineDict } from './index';
 
-/** Chuỗi của landing. `gameFallback` dùng cho bản en khi mục hướng dẫn chưa có bản dịch riêng. */
+/** Chuỗi của landing. */
 export const home = defineDict({
   vi: {
     title: 'Game Master: chơi board game với bot ngay trên trình duyệt',
@@ -22,7 +22,6 @@ export const home = defineDict({
       { t: 'Dùng được với AI', d: 'Cùng engine mở qua MCP và dòng lệnh để trợ lý AI tra luật và chơi.' },
     ],
     note: 'Bot trên trang là engine Rust (WASM) chạy ngay trong trình duyệt của bạn, có bốn mức từ ngẫu nhiên tới tìm kiếm Monte Carlo (MCTS); cờ caro và cờ cá ngựa đều chơi được. Cần tạo tài khoản (đăng nhập bằng Google) để chơi. Ván với bot được giữ trên máy chủ một tuần; ván yêu thích thì tải về máy và nhập lại khi muốn xem.',
-    gameFallback: {} as Record<string, { title: string; summary: string }>,
   },
   en: {
     title: 'Game Master: play board games against bots right in your browser',
@@ -44,15 +43,5 @@ export const home = defineDict({
       { t: 'Works with AI', d: 'The same engine is exposed through MCP and a command line so AI assistants can look up rules and play.' },
     ],
     note: 'The bots on this site run on a Rust engine (compiled to WASM) right in your browser, with four levels from random to Monte Carlo tree search (MCTS). Both Gomoku and Ludo are playable. You need an account (sign in with Google) to play. Games against bots are kept on the server for a week; save the ones you like to your device and import them back to review.',
-    gameFallback: {
-      mnk: {
-        title: 'Gomoku & tic-tac-toe',
-        summary: 'Two players take turns placing a piece on an m-by-n board; whoever first gets k in a row wins. 15×15 Gomoku and 3×3 tic-tac-toe are both special cases.',
-      },
-      ludo: {
-        title: 'Ludo',
-        summary: 'A dice race for 2 to 4 players: bring your whole team once around the board and home before your opponents. Roll a 6 to leave the yard, capture pieces and roll again.',
-      },
-    },
   },
 });
