@@ -1,0 +1,109 @@
+---
+title: "Caro (Gomoku & Tic-Tac-Toe)"
+game: mnk
+summary: "Two players take turns placing pieces on a grid; whoever first lines up enough in a row wins. Gomoku (five in a row on 15×15) and Tic-Tac-Toe (three in a row on 3×3) are both special cases."
+order: 1
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 1, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 1
+  age: 6
+---
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
+
+## Rules
+
+Caro is one family of games: Tic-Tac-Toe, 15×15 caro and Gomoku all share the same rule and differ only in three numbers. Researchers call the family “m,n,k” games: a board with **m rows** and **n columns**, where you must connect **k pieces**.
+
+- The board has **m rows** and **n columns** and starts empty.
+- Two players, conventionally X and O. X goes first.
+- On your turn you place exactly one piece on an empty square. Pieces are never moved or captured.
+- The first player to make **k of their own pieces in a row**, horizontally, vertically or diagonally, wins immediately.
+- If the board fills up and nobody has k in a row, the game is a **draw**.
+
+### Parameters
+
+| Name | m | n | k | Notes |
+| --- | --- | --- | --- | --- |
+| Tic-Tac-Toe | 3 | 3 | 3 | A tiny game, good for learning the idea |
+| “Five in a row” caro on 15×15 | 15 | 15 | 5 | The usual size for casual play |
+| Custom | 1 to 25 | 1 to 25 | 2 or more | The `/play` page lets you adjust within this range |
+
+An implicit rule: if k is larger than both sides of the board, nobody can ever win, so k may not exceed the longer side.
+
+### Common variants
+
+- **Freestyle:** a line of k or more pieces wins, even if it is longer than k. This is the rule the engine uses.
+- **Exactly k (exact):** you only win with a line of exactly k; longer lines do not count. This often goes with five in a row.
+- **Blocked at both ends:** many Vietnamese players do not count a five-in-a-row that is blocked at both ends by the opponent. House rules differ between groups, so agree on this before the game.
+- **Restrictions on the first player:** some rule sets forbid the first player from certain moves to reduce their advantage. The “Balance figures” section below discusses the first-move edge.
+
+Game Master Engine represents each variant as a set of parameters on the same rule description, so adding a variant does not mean rewriting the game.
+
+## Balance figures
+
+<p class="method">
+  Figures measured by the engine: two <strong>random bots</strong> (each move picks any empty square at random) play thousands of games with fixed seeds, and we compute win rates with a <strong>95% confidence interval</strong>, the range in which the true rate most likely lies. These are neither real players nor two perfect players, so do not infer “how often the first player wins” for strong players from them.
+</p>
+
+### Does moving first help?
+
+On the small 3×3 board the first player has a clear edge even when both sides play randomly: placing first gives more chances to complete three in a row. On the large boards (15×15 and 19×19, k = 5), two random bots scatter their pieces and almost never build an organised attack, so the first-move edge **does not show up** in the figures, even though theory says the first player can win with correct play (see below). In other words, the first-move edge in caro lives in **skill**, not in luck.
+
+<BalanceStats id="tictactoe" level={4} locale="en" />
+<BalanceStats id="gomoku-freestyle" level={4} locale="en" />
+<BalanceStats id="caro-19" level={4} locale="en" />
+
+### How much does skill matter?
+
+On all three board sizes the MCTS bot (it tries many imagined games and picks the best move) crushes the random bot on 3×3 and still wins clearly on the big boards, even with only 100 simulations per move, far fewer than the number of squares. Caro has no dice or cards: moves decide the result, so looking a few moves ahead beats playing at random by a wide margin.
+
+## Playing well
+
+> The items below are **general principles** drawn from play experience and published theory; **no individual tip has been measured separately**. What is measured is the figures above: a bot that looks a few moves ahead beats a random bot by a wide margin, so blocking and creating threats really do help.
+
+### 1. Open in the centre
+
+The centre square lies on more lines (one row, one column, two diagonals) than an edge square, so a centre piece has more room to grow. When there is nothing to attack or defend yet, open in the middle, then place pieces near the centre and near your own pieces.
+
+### 2. Understand “open three” and “open four”
+
+With k = 5 (and similarly for other k):
+
+- **Open three:** three in a row with enough empty room at both ends. If it is not blocked, it becomes an open four next turn.
+- **Open four:** four in a row with both ends empty. The opponent can block only one end; next turn you fill the other and win. This is almost a won position.
+- **Closed four:** four pieces with one end blocked. There is only one winning square left, and the opponent must block it right away.
+
+### 3. Double threats
+
+Wins usually come from **two threats at once** that the opponent can only answer one of. For example, a single move that creates an open three in one direction and an open three or closed four in another. Look for squares where two unblocked lines cross, and gradually build your position so you can reach them.
+
+### 4. Priorities when blocking
+
+On your turn, ask yourself in order:
+
+1. Do I have a winning move right now?
+2. Does my opponent have a winning move right now? If so, block it.
+3. Can I make an open four or a double threat?
+4. Is my opponent about to get an open four, an open three or a double threat? Block it, preferably on a square that also helps your own position.
+5. Otherwise, develop near the centre.
+
+Do not block passively. A move that both ruins your opponent’s position and extends one of your own lines is worth a lot.
+
+### 5. The first-move advantage
+
+Moving first usually helps because you get the first attacking tempo. The figures above show this holds on 3×3 even for random bots, while on big boards it only appears with planned play. A few published results, to be read within their exact scope:
+
+- **3,3,3:** with perfect play from both sides the game is a **draw**. So the first player who wants to win at 3×3 has to hope for a mistake.
+- **Freestyle 15×15 with k = 5 (freestyle Gomoku):** it has been proved that the first player can win with perfect play (Allis, 1994). Variants that restrict the first player are more balanced.
+- For other board sizes and values of k the result may differ. We make no claim here.
+
+### 6. Practical tips
+
+- When you play second, defend solidly first and counterattack later; when you play first, keep the initiative and never miss blocking a four.
+- After each game, use the replay button on the play page to find missed moves.
+- On small boards such as 3×3, memorising the drawn and won positions is faster than calculating each move.

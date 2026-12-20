@@ -1,26 +1,12 @@
 ---
-import Base from '../../layouts/Base.astro';
-import { getCollection, render } from 'astro:content';
+import GuideGame from '../../components/guide/GuideGame.astro';
+import { getCollection } from 'astro:content';
 
 export async function getStaticPaths() {
   const entries = await getCollection('guide');
   return entries.map((entry) => ({ params: { slug: entry.id }, props: { entry } }));
 }
-
 const { entry } = Astro.props;
-const { Content } = await render(entry);
 ---
 
-<Base title={`${entry.data.title} · Hướng dẫn`} description={entry.data.summary}>
-  <div class="wrap">
-    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="/guide">Hướng dẫn</a> <span aria-hidden="true">/</span> <span aria-current="page">{entry.data.title}</span></nav>
-    <article class="prose">
-      <h1>{entry.data.title}</h1>
-      <p class="lead">{entry.data.summary}</p>
-      <Content />
-      {entry.data.status === 'available' && (
-        <p class="prose-cta"><a class="btn btn-primary btn-lg" href="/play">Chơi với bot</a></p>
-      )}
-    </article>
-  </div>
-</Base>
+<GuideGame entry={entry} locale="vi" />

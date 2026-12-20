@@ -1,0 +1,42 @@
+---
+// Tóm tắt game bằng biểu tượng: mỗi chip có icon SVG + nhãn + giá trị bằng chữ (không chỉ dựa vào màu hay icon).
+import { summaryChips, type GameMeta } from '../../lib/guideMeta';
+import { guide } from '../../i18n/guide';
+import type { Locale } from '../../i18n';
+
+interface Props {
+  meta: GameMeta;
+  locale: Locale;
+}
+const { meta, locale } = Astro.props;
+const L = guide[locale];
+const chips = summaryChips(meta, locale);
+// Icon 24×24, nét 1.75, vẽ theo currentColor.
+const icons: Record<string, string> = {
+  players: 'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm7 1a2.5 2.5 0 1 0 0-5M3 19c0-3 2.7-5 6-5s6 2 6 5m1.5-4.8c2.6.1 4.5 1.8 4.5 4.3',
+  duration: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm0-12v4l2.5 2M9.5 2.5h5',
+  balance: 'M12 4v16M6 20h12M5 8h14M5 8l-2.5 6a3 3 0 0 0 5 0L5 8Zm14 0-2.5 6a3 3 0 0 0 5 0L19 8Z',
+  luck: 'M5 5h14v14H5V5Zm4 4h.01M15 9h.01M12 12h.01M9 15h.01M15 15h.01',
+  complexity: 'M12 3 3 8l9 5 9-5-9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5',
+  age: 'M12 12a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Zm-7 8c0-3.5 3.1-6 7-6s7 2.5 7 6',
+};
+---
+
+<ul class="game-summary" aria-label={L.summaryLabel}>
+  {chips.map((c) => (
+    <li class="chip" data-chip={c.key}>
+      <svg class="chip-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d={icons[c.key]} />
+      </svg>
+      <span class="chip-text">
+        <span class="chip-label">{c.label}</span>
+        <span class="chip-value">{c.value}{c.note && <small class="chip-note"> ({c.note})</small>}</span>
+        {c.level && (
+          <span class="chip-meter" aria-hidden="true">
+            {[1, 2, 3, 4, 5].map((i) => <span class:list={['pip', { on: i <= c.level! }]} />)}
+          </span>
+        )}
+      </span>
+    </li>
+  ))}
+</ul>

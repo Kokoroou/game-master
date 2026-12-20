@@ -1,6 +1,13 @@
 ---
 // Sơ đồ bàn cờ cá ngựa theo spec: vòng chung 52 ô (0..51), 4 ghế, mỗi ghế một cột về đích 6 ô.
 // Ô xuất quân ở 13·s; ghế s đi hết 51 ô vòng (kết thúc ở ô 13·s − 1) rồi rẽ vào cột về đích.
+import type { Locale } from '../../i18n';
+import { fmt } from '../../i18n';
+import { guide } from '../../i18n/guide';
+
+interface Props { locale?: Locale }
+const { locale = 'vi' } = Astro.props;
+const L = guide[locale];
 const SIZE = 360;
 const C = SIZE / 2;
 const R = 128;
@@ -30,11 +37,8 @@ const labelAt = (s: number) => {
 
 <figure class="ludo-board">
   <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img" aria-labelledby="ludo-board-t ludo-board-d">
-    <title id="ludo-board-t">Sơ đồ bàn cờ cá ngựa</title>
-    <desc id="ludo-board-d">
-      Vòng chung gồm 52 ô đánh số từ 0, theo chiều kim đồng hồ. Bốn ghế xuất quân ở các ô 0, 13, 26 và 39. Mỗi ghế đi gần trọn một vòng
-      rồi rẽ vào cột về đích riêng gồm 6 ô hướng vào tâm bàn. Ô an toàn nằm ở các ô 0, 8, 13, 21, 26, 34, 39 và 47.
-    </desc>
+    <title id="ludo-board-t">{L.ludoTitle}</title>
+    <desc id="ludo-board-d">{L.ludoDesc}</desc>
     <circle cx={C} cy={C} r={R} fill="none" stroke="var(--line)" stroke-width="1" />
     {columns.map((col, s) => col.map((c) => (
       <rect x={c.x - 8} y={c.y - 8} width="16" height="16" rx="3" fill="var(--surface)" stroke={seatColor[s]} stroke-width={c.last ? 3 : 1.5} />
@@ -47,13 +51,10 @@ const labelAt = (s: number) => {
     ))}
     {[0, 1, 2, 3].map((s) => {
       const p = labelAt(s);
-      return <text x={p.x} y={p.y} text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--ink)">Ghế {s + 1}</text>;
+      return <text x={p.x} y={p.y} text-anchor="middle" dominant-baseline="middle" font-size="12" fill="var(--ink)">{fmt(L.ludoSeat, { n: s + 1 })}</text>;
     })}
   </svg>
-  <figcaption>
-    Vòng chung 52 ô, đi theo chiều kim đồng hồ. Chấm đặc là ô xuất quân của từng ghế; vòng tròn ngoài là ô an toàn (chỉ có tác dụng khi bật
-    “ô an toàn”); ô vuông là cột về đích 6 ô của từng ghế, ô viền dày là đích.
-  </figcaption>
+  <figcaption>{L.ludoCaption}</figcaption>
 </figure>
 
 <style>

@@ -1,0 +1,91 @@
+---
+// Mục lục trang. Bản `<details>` cho màn hẹp (đầu bài), bản `<aside>` sticky cho màn rộng; script dưới tô mục đang xem.
+import { buildToc, type Heading } from '../../lib/toc';
+import { guide } from '../../i18n/guide';
+import type { Locale } from '../../i18n';
+
+interface Props {
+  headings: Heading[];
+  locale: Locale;
+  variant: 'inline' | 'side';
+}
+const { headings, locale, variant } = Astro.props;
+const L = guide[locale];
+const items = buildToc(headings);
+---
+
+{items.length > 0 && (
+  variant === 'inline' ? (
+    <details class="toc toc-inline">
+      <summary>{L.tocTitle}</summary>
+      <nav aria-label={L.tocNav}>
+        <ol>
+          {items.map((i) => (
+            <li>
+              <a href={`#${i.slug}`}>{i.text}</a>
+              {i.children.length > 0 && <ol>{i.children.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ol>}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </details>
+  ) : (
+    <aside class="toc toc-side">
+      <nav aria-label={L.tocNav}>
+        <p class="toc-title">{L.tocTitle}</p>
+        <ol>
+          {items.map((i) => (
+            <li>
+              <a href={`#${i.slug}`}>{i.text}</a>
+              {i.children.length > 0 && <ol>{i.children.map((c) => <li><a href={`#${c.slug}`}>{c.text}</a></li>)}</ol>}
+            </li>
+          ))}
+        </ol>
+      </nav>
+    </aside>
+  )
+)}
+
+<script>
+  // Tô mục đang xem bằng IntersectionObserver; Astro đóng gói script này thành module cùng nguồn (tương thích CSP `script-src 'self'`).
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a[href^="#"]'));
+  const targets = new Map<string, HTMLElement>();
+  for (const a of links) {
+    const id = decodeURIComponent(a.getAttribute('href')!.slice(1));
+    const el = document.getElementById(id);
+    if (el) targets.set(id, el);
+  }
+  const setCurrent = (id: string) => {
+    for (const a of links) {
+      if (decodeURIComponent(a.getAttribute('href')!.slice(1)) === id) a.setAttribute('aria-current', 'location');
+      else a.removeAttribute('aria-current');
+    }
+  };
+  if (targets.size > 0 && 'IntersectionObserver' in window) {
+    const visible = new Set<string>();
+    const order = [...targets.keys()];
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (e.isIntersecting) visible.add(e.target.id);
+          else visible.delete(e.target.id);
+        }
+        const first = order.find((id) => visible.has(id));
+        if (first) setCurrent(first);
+      },
+      { rootMargin: '0px 0px -70% 0px' },
+    );
+    for (const el of targets.values()) io.observe(el);
+    // Mục đang nằm phía trên khung nhìn (đã cuộn qua) vẫn là mục hiện tại.
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (visible.size > 0) return;
+        let cur = '';
+        for (const [id, el] of targets) if (el.getBoundingClientRect().top < window.innerHeight * 0.3) cur = id;
+        if (cur) setCurrent(cur);
+      },
+      { passive: true },
+    );
+  }
+</script>

@@ -1,0 +1,134 @@
+---
+title: "Ludo (Cờ cá ngựa)"
+game: ludo
+summary: "A dice race for 2 to 4 players: bring your whole team of pieces once around the board and into home before your opponents. You enter on a 6, capture by landing on opponents, and roll again."
+order: 2
+status: available
+meta:
+  players: { min: 2, max: 4 }
+  duration: { min: 20, max: 45 }
+  balance: fair
+  balanceBasis: measured
+  luck: 4
+  complexity: 2
+  age: 6
+---
+import LudoBoard from '../../../components/guide/LudoBoard.astro';
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
+import BalanceCompare from '../../../components/guide/BalanceCompare.astro';
+
+> This page describes the Ludo rules **as the Game Master engine runs them**, reworded from the traditional rules widely played in Vietnam (“cờ cá ngựa”). House rules differ from place to place; the points where they most often differ are exposed as variant parameters in the “Variants” section.
+
+## Rules
+
+### Setup
+
+- 2 to 4 players, each with their own colour and **4 pieces** (by default) that start in the “stable”.
+- One six-sided die.
+- The board has a **shared track of 52 squares**. Each player has an entry square on the track and their own **6-square home column**, which only that player’s pieces may enter.
+
+<LudoBoard locale="en" />
+
+### A turn
+
+1. **Roll the die.**
+2. **Make one move** by the number rolled: either move a piece already out on the track exactly that many squares, or (on a 6) bring a piece out of the stable. Only one piece moves per roll.
+3. If no move is legal, you **lose the turn**.
+
+### Entering the board
+
+A piece leaves the stable only on a **6** and lands on your entry square. If one of your own pieces is already on that square, you cannot bring out another. If an opponent’s piece is there, it is sent back to the stable (unless the square is protected, see “safe squares”).
+
+### Moving
+
+Pieces travel clockwise, exactly the number rolled. After almost a full lap (51 squares), a piece turns into the home column of its colour. Under the original rules:
+
+- **You may not pass over a square holding a piece** (of any colour): if the path is blocked, that piece cannot move.
+- You may not stop on a square holding one of your own pieces.
+
+### Capturing
+
+If your piece stops exactly on a square with an opponent’s piece, that piece is **sent back to the stable** and its owner needs a 6 to enter again. Pieces in a home column cannot be captured, since that path is private.
+
+### Rolling again on a 6
+
+If you roll a 6 and make your move, you **roll again**. If you roll a 6 for the **third time in a row** in the same turn, you lose the turn immediately and do not make the third move.
+
+### Reaching home and winning
+
+A piece reaches home when it lands on the last square of the home column. Under the original rules you must roll the **exact number** needed: if the roll is too high, that piece cannot move. The first player to bring **all their pieces** home wins, and the game ends immediately.
+
+## Variants
+
+The points house rules most often disagree on are engine parameters. The engine accepts each parameter separately, so one bot can be measured under many house rule sets.
+
+| Parameter | Values | Meaning |
+| --- | --- | --- |
+| Pieces per player | 1 to 4 (default 4) | Fewer pieces make the game much shorter |
+| Enter on a 1 | off (default) / on | When on, rolling a 1 or a 6 brings a piece out |
+| Roll again on a 6 | on (default) / off | |
+| Consecutive-6 limit | 2 to 10 (default 3) | Rolling a 6 this many times in one turn loses the turn; 10 means effectively no limit |
+| Exact roll to finish | on (default) / off | When off, overshooting still lets a piece go home |
+| No passing over pieces | on (default) / off | When off, you may jump over other pieces |
+| Safe squares | off (default) / on | A piece on an entry square or star square cannot be captured |
+| Roll again on capture | off (default) / on | |
+
+The prebuilt rule sets are: **Traditional** (the original rules above), **Free finish** (overshooting still reaches home), **Enter on 1 or 6**, **Jump and safe squares** (you may pass pieces, safe squares are on, a capture earns another roll) and **Quick 2-piece game**.
+
+## Balance figures
+
+<p class="method">
+  The figures below were measured by letting bots play thousands of games with the same fixed seeds, then computing rates with a <strong>95% confidence interval</strong>: the range in which the true rate for that kind of game most likely lies. The narrower the interval, the firmer the figure. The bots are a <strong>random bot</strong> (each move picks any legal move at random) and an <strong>MCTS bot</strong> (it tries many imagined games and picks the best move), not real players; real people usually choose smarter moves than a random bot.
+</p>
+
+### Does moving first help?
+
+Under the original rules, when both sides play randomly, the first seat is only slightly ahead in 2-player games. With 3 or 4 players, the seats’ win rates are nearly equal and all sit around the fair share (1/3 or 1/4); the confidence interval helps tell a real gap from random fluctuation. In short: moving first or later hardly decides a game of Ludo, unlike caro.
+
+<BalanceStats id="ludo-2" level={4} locale="en" />
+<BalanceStats id="ludo-3" level={4} locale="en" />
+<BalanceStats id="ludo-4" level={4} locale="en" />
+
+### Comparing a few rule sets
+
+<BalanceCompare
+  locale="en"
+  caption="Comparing Ludo rule sets (random bots playing each other; MCTS bot against random bots)"
+  ids={['ludo-2', 'ludo-short-2', 'ludo-4', 'ludo-safe-4']}
+/>
+
+What it means: the “jump, safe squares, roll again on capture” rule set (all three changes switched on together, so the figures cannot separate them) shortens the game noticeably; playing with 2 pieces each cuts it to about half. The move counts here are summed over all players and come from random bots, so a game between real people is usually shorter.
+
+### Luck or skill?
+
+The MCTS bot clearly beats the random bot in 2-player games, but in 4-player games its edge shrinks, meaning luck dominates much more. The MCTS bot here runs only 100 simulations per move and is fairly weak; a stronger bot could win more, so read this as a lower bound on the role of skill, not a ceiling.
+
+## Playing well
+
+> **This section is play experience, not measured data.** The engine currently has only a random bot and an MCTS bot, with no “capture-first” or “run-first” strategy to compare tips one by one, so we make no claim about how much any tip wins. What is measured is above: a bot that calculates its moves beats a random bot, so moves matter, but the die still decides most of the game, especially with more players.
+
+### 1. Enter early, but not all at once
+
+Every 6 is a rare chance to enter, because pieces cannot leave the stable without one. When no piece is on the board, enter right away. When one or two are already out and you roll a 6, think it over: another piece gives you a few choices on every later roll, but the piece you just brought out sits on your entry square and can be captured if an opponent lands exactly there.
+
+### 2. When to capture, when to keep running
+
+- **Capture** when the opponent’s piece has travelled far (they lose the most) or sits in front of your piece that is close to home.
+- **Think twice** if the capture leaves your piece right in front of several opposing pieces within 1 to 6 squares: they can easily capture back.
+- When two moves are otherwise equal, pick the one that captures and also leaves your piece somewhere safer.
+
+### 3. Safe squares
+
+With safe squares on, a piece standing on an entry square or star square cannot be captured. That is a good place to wait: if your piece is close to a crowd of opponents, find the nearest safe square before moving on.
+
+### 4. Do not bunch up
+
+With the “no passing over pieces” rule, your own pieces block each other too. Spread your pieces out so that every number rolled has at least one move, instead of losing the turn because everything is blocked or off by the wrong number.
+
+### 5. Near home you need the right number
+
+The original rules require an exact roll to reach home. Do not bring every piece next to home at once: if each piece needs a different number, the game still has moves; if they all need the same one, whole turns can go empty. Keep one piece flexible, far from home, to make use of “stray” rolls.
+
+### 6. Count the odds, do not go by feel
+
+Each number from 1 to 6 is equally likely; rolling three 6s in a row is extremely rare (about 1 in 216 per three rolls), so do not shy away from the 6-6-6 risk when you need an extra turn.

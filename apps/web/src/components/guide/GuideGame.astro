@@ -1,0 +1,49 @@
+---
+// Trang một game trong Hướng dẫn, dùng chung cho hai ngôn ngữ (`/guide/<slug>` và `/en/guide/<slug>`).
+import Base from '../../layouts/Base.astro';
+import GameSummary from './GameSummary.astro';
+import Toc from './Toc.astro';
+import { render, type CollectionEntry } from 'astro:content';
+import { localePath, fmt, type Locale } from '../../i18n';
+import { guide } from '../../i18n/guide';
+import { playHref } from '../../lib/playLink';
+import '../../styles/guide.css';
+
+interface Props {
+  entry: CollectionEntry<'guide'> | CollectionEntry<'guideEn'>;
+  locale: Locale;
+}
+const { entry, locale } = Astro.props;
+const L = guide[locale];
+const { Content, headings } = await render(entry);
+const other: Locale = locale === 'vi' ? 'en' : 'vi';
+const d = entry.data;
+const playable = d.status === 'available' && d.game;
+---
+
+<Base
+  title={`${d.title} · ${L.gameTitleSuffix}`}
+  description={d.summary}
+  altPath={localePath(other, `/guide/${entry.id}`)}
+>
+  <div class="wrap">
+    <nav class="breadcrumb" aria-label={L.breadcrumbLabel}>
+      <a href={localePath(locale, '/guide')}>{L.breadcrumbGuide}</a> <span aria-hidden="true">/</span> <span aria-current="page">{d.title}</span>
+    </nav>
+    <div class="guide-layout">
+      <article class="prose guide-article">
+        <h1>{d.title}</h1>
+        <p class="lead">{d.summary}</p>
+        {playable && (
+          <p class="guide-play">
+            <a class="btn btn-primary btn-lg" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}>{L.play}</a>
+          </p>
+        )}
+        {d.meta && <GameSummary meta={d.meta} locale={locale} />}
+        <Toc headings={headings} locale={locale} variant="inline" />
+        <Content />
+      </article>
+      <Toc headings={headings} locale={locale} variant="side" />
+    </div>
+  </div>
+</Base>
