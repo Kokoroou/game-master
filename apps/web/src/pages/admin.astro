@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import AdminApp from '../components/AdminApp';
+import '../styles/admin.css';
+---
+
+<Base title="Quản trị · Game Master" description="Trang quản trị Game Master: người chơi, bot, nhật ký.">
+  <div class="wrap admin">
+    <header class="page-head">
+      <h1>Quản trị</h1>
+      <p>Quản lý người chơi, cấu hình bot và xem nhật ký. Chỉ tài khoản admin truy cập được; quyền được kiểm ở máy chủ.</p>
+    </header>
+    <noscript><p class="error">Trang quản trị cần bật JavaScript.</p></noscript>
+    <AdminApp client:only="react" />
+  </div>
+</Base>

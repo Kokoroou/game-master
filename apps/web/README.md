@@ -8,6 +8,7 @@ Web của Game Master Engine: Astro (trang tĩnh) + React (đảo `/play`), Type
 | `/guide`, `/guide/mnk`, `/guide/ludo` | Luật chơi và hướng dẫn (MDX trong `src/content/guide/`), số liệu cân bằng từ `docs/research/balance` |
 | `/guide/tree` | Phả hệ game: sơ đồ SVG vẽ lúc build từ `games/lineage.json`, hoặc suy từ `games/*/spec.json` khi chưa có file (`src/lib/lineage.ts`) |
 | `/play` | Chơi caro và cờ cá ngựa với bot (engine WASM trong Web Worker), xem lại ván |
+| `/admin` | Quản trị (chỉ admin theo `ADMIN_EMAILS`, kiểm ở API): người chơi, khoá tài khoản, cấu hình bot, nhật ký |
 
 ## Lệnh
 

@@ -1,5 +1,6 @@
 import type { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
+import { isBanned } from "./admin/bans";
 import { randomToken, sha256Hex } from "./crypto";
 import { ApiError } from "./errors";
 import type { AppEnv, SessionUser } from "./types";
@@ -21,6 +22,7 @@ function cookieOptions(appOrigin: string) {
 }
 
 export async function createSession(c: Context<AppEnv>, userId: string): Promise<void> {
+  if (await isBanned(c.env.DB, userId)) throw new ApiError(403, "account_locked", "Tài khoản đã bị khoá.");
   const token = randomToken(32);
   const now = Date.now();
   await c.env.DB.prepare("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
@@ -53,7 +55,8 @@ export const loadSession: MiddlewareHandler<AppEnv> = async (c, next) => {
     const id = await sha256Hex(token);
     const row = await c.env.DB.prepare(
       `SELECT s.id AS session_id, s.expires_at, u.id AS user_id, u.display_name, u.avatar_url
-       FROM sessions s JOIN users u ON u.id = s.user_id WHERE s.id = ?`,
+       FROM sessions s JOIN users u ON u.id = s.user_id
+       WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM user_bans b WHERE b.user_id = u.id)`,
     )
       .bind(id)
       .first<SessionRow>();

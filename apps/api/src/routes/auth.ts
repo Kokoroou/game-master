@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { pkceChallenge, randomToken } from "../crypto";
+import { isBanned } from "../admin/bans";
 import { ApiError } from "../errors";
 import { PROVIDER_NAMES, type OAuthProvider, type ProviderName, type ProviderProfile, type ProviderRegistry } from "../oauth/types";
 import { createSession, destroySession } from "../session";
@@ -130,6 +131,9 @@ export function authRoutes(registry: ProviderRegistry): Hono<AppEnv> {
     const result = await upsertAccount(c.env.DB, name, profile, current?.id ?? null);
     if ("conflict" in result) {
       return c.redirect(`${c.env.APP_ORIGIN}/play?auth_error=account_already_linked`, 302);
+    }
+    if (await isBanned(c.env.DB, result.userId)) {
+      return c.redirect(`${c.env.APP_ORIGIN}/play?auth_error=account_locked`, 302);
     }
     if (!current) await createSession(c, result.userId);
     return c.redirect(`${c.env.APP_ORIGIN}/play`, 302);

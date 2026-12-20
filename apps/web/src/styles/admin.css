@@ -1,0 +1,29 @@
+/* Trang /admin. Dùng token chung trong tokens.css; chỉ thêm phần riêng của trang quản trị. */
+.admin { padding-bottom: var(--s-7); }
+.admin-tabs { display: flex; gap: var(--s-2); margin: var(--s-4) 0; flex-wrap: wrap; }
+.admin-tabs [aria-selected='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: var(--w-strong); }
+.admin-panel { min-height: 12rem; }
+.admin-filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s-4); }
+.admin-filters .field { margin: 0; min-width: 14rem; }
+.admin-filters select,
+.admin-filters input { min-height: var(--control-h); }
+.admin-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.admin-table th,
+.admin-table td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); vertical-align: middle; }
+.admin-table thead th { color: var(--muted); font-weight: var(--w-strong); white-space: nowrap; }
+.admin-table tbody th { font-weight: var(--w-strong); }
+.admin-table input[type='checkbox'],
+.admin-table input[type='radio'] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
+.admin-num { width: 7rem; min-height: 36px; padding: 0 var(--s-2); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.admin-pager { display: flex; gap: var(--s-3); align-items: center; margin-top: var(--s-4); flex-wrap: wrap; }
+.admin-badge { display: inline-block; padding: 0 var(--s-2); border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: var(--w-strong); }
+.admin-badge-ban { background: var(--p1); color: #fff; }
+.admin-danger { border-color: var(--p1); color: var(--p1); }
+.admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-4); margin: 0 0 var(--s-4); }
+.admin-facts dt { color: var(--muted); }
+.admin-facts dd { margin: 0; overflow-wrap: anywhere; }
+.admin-fieldset { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-3) var(--s-4); margin: 0 0 var(--s-5); }
+.admin-fieldset legend { font-weight: var(--w-strong); padding: 0 var(--s-2); }
+.admin-actions { display: flex; gap: var(--s-3); flex-wrap: wrap; }
+.admin-notice:empty { display: none; }
+.admin-denied { max-width: var(--measure); }

@@ -25,3 +25,4 @@ migrations_dir = "migrations"
 
 # Secrets (KHÔNG commit; đặt bằng `wrangler secret put <TÊN>`; khi dev cục bộ đặt trong .dev.vars):
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET
+#   ADMIN_EMAILS  (email admin phân tách bằng dấu phẩy; chỉ email Google đã xác minh mới được vào /api/admin/*)
