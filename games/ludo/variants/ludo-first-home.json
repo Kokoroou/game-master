@@ -1,0 +1,15 @@
+{
+  "diff_version": "0",
+  "id": "ludo-first-home",
+  "name": "Cá ngựa về một là thắng",
+  "description": "Như cờ cá ngựa nhưng ai đưa được một ngựa bất kỳ về đích trước thì thắng ngay, không cần đưa đủ ngựa.",
+  "base": "ludo",
+  "relation_note": "Đổi điều kiện thắng: một ngựa về đích là đủ",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/termination/rules/0/when/compare/right",
+      "value": 1
+    }
+  ]
+}

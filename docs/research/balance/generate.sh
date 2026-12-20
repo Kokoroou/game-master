@@ -29,3 +29,6 @@ run ludo-dan-gian-3        ludo  dan-gian             3      3000  100     easy
 run ludo-dan-gian-4        ludo  dan-gian             4      3000  100     easy
 run ludo-nhay-qua-o-an-toan-4 ludo nhay-qua-o-an-toan 4      3000  100     easy
 run ludo-nhanh-2-ngua-2    ludo  nhanh-2-ngua         2      3000  100     easy
+run harvest-chuan-2        harvest chuan              2      3000  200     easy
+run harvest-chuan-3        harvest chuan              3      3000  200     easy
+run harvest-chuan-4        harvest chuan              4      3000  200     easy

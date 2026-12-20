@@ -1,0 +1,20 @@
+{
+  "families": [
+    {
+      "id": "n-in-a-row",
+      "name": "Họ game xếp hàng",
+      "note": "Hai người lần lượt đặt quân, ai xếp được một hàng đủ dài trước thì thắng (tic-tac-toe, caro/gomoku, connect-four…)"
+    },
+    {
+      "id": "pachisi",
+      "name": "Pachisi / Chaupar",
+      "note": "Game đua quân cổ ở Ấn Độ, đi quân theo kết quả gieo vỏ ốc hoặc xúc xắc quanh bàn hình chữ thập"
+    },
+    {
+      "id": "ludo-classic",
+      "name": "Ludo",
+      "note": "Bản đơn giản hoá của Pachisi, phổ biến ở châu Âu từ cuối thế kỷ 19; cờ cá ngựa là biến thể của nó",
+      "lineage": { "variant_of": "pachisi" }
+    }
+  ]
+}

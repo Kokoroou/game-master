@@ -1,0 +1,15 @@
+{
+  "diff_version": "0",
+  "id": "mnk-exact",
+  "name": "Caro đúng k quân",
+  "description": "Như cờ caro m,n,k nhưng chỉ chuỗi đúng k quân liền nhau mới thắng; chuỗi dài hơn k (ví dụ 6 quân khi k = 5) không tính.",
+  "base": "mnk",
+  "relation_note": "Đổi điều kiện thắng: chuỗi phải dài đúng k (không freestyle)",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/termination/rules/0/when/line/exact",
+      "value": true
+    }
+  ]
+}

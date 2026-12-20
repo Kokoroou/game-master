@@ -1,0 +1,105 @@
+{
+  "ref_version": "0",
+  "variant": "harvest-calm",
+  "base": "harvest",
+  "rule_text": "Chơi như Mùa vụ nhưng bỏ bão: khi tung được 6 thì cũng như tung 5, là mùa cá — mọi người nhận số cá bằng số ao của mình và người tung được thêm 1 cá. Không ai mất lúa hay gỗ.",
+  "cases": [
+    {
+      "name": "tung 6 là mùa cá",
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                3,
+                2
+              ],
+              "rice": [
+                1,
+                1
+              ],
+              "wood": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "tung 5 vẫn là mùa cá",
+      "players": 3,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                3,
+                2,
+                2
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "mùa lúa không đổi",
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "rice": [
+                3,
+                2
+              ],
+              "fish": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

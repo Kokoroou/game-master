@@ -1,0 +1,24 @@
+{
+  "diff_version": "0",
+  "id": "mnk-misere",
+  "name": "Caro thua (misère)",
+  "description": "Như cờ caro m,n,k nhưng ai tạo được k quân liền nhau trước thì thua. Bàn đầy mà chưa ai tạo được chuỗi thì hoà.",
+  "base": "mnk",
+  "relation_note": "Đảo kết quả: tạo chuỗi k quân là thua",
+  "ops": [
+    {
+      "op": "test",
+      "path": "/termination/rules/0/outcome",
+      "value": {
+        "winner": "last_mover"
+      }
+    },
+    {
+      "op": "replace",
+      "path": "/termination/rules/0/outcome",
+      "value": {
+        "winner": "current"
+      }
+    }
+  ]
+}

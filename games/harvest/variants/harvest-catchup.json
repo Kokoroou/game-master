@@ -1,0 +1,38 @@
+{
+  "diff_version": "0",
+  "id": "harvest-catchup",
+  "name": "Mùa vụ bù lượt",
+  "description": "Như Mùa vụ nhưng bù cho người đi sau: ở lượt đầu tiên của mình, trước khi tung xúc xắc, người ngồi ghế thứ k (đếm từ 0 theo thứ tự đi) nhận k con cá. Người đi đầu không nhận gì, người đi thứ hai nhận 1 cá, thứ ba 2 cá, thứ tư 3 cá.",
+  "base": "harvest",
+  "relation_note": "Thêm hiệu ứng bù tài nguyên cho người đi sau ở vòng đầu",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/actions/@roll/effects/0",
+      "value": {
+        "if": {
+          "cond": {
+            "compare": {
+              "left": {
+                "var": "turns"
+              },
+              "op": "lt",
+              "right": "players"
+            }
+          },
+          "then": [
+            {
+              "add_var": {
+                "var": "fish",
+                "player": "current",
+                "value": {
+                  "var": "turns"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

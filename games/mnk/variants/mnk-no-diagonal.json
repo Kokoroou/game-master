@@ -1,0 +1,18 @@
+{
+  "diff_version": "0",
+  "id": "mnk-no-diagonal",
+  "name": "Caro chỉ hàng và cột",
+  "description": "Như cờ caro m,n,k nhưng chỉ chuỗi k quân liền nhau theo hàng ngang hoặc cột dọc mới thắng; đường chéo không tính.",
+  "base": "mnk",
+  "relation_note": "Bỏ hai hướng chéo khỏi bàn",
+  "ops": [
+    {
+      "op": "remove",
+      "path": "/components/board/grid/directions/@se"
+    },
+    {
+      "op": "remove",
+      "path": "/components/board/grid/directions/@sw"
+    }
+  ]
+}

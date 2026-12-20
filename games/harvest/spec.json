@@ -1,0 +1,1144 @@
+{
+  "spec_version": "0",
+  "id": "harvest",
+  "name": "Mùa vụ",
+  "description": "Game xúc xắc thu thập tài nguyên tự thiết kế cho 2–4 người. Mỗi người có một làng với ruộng (ra lúa), rừng (ra gỗ) và ao (ra cá), mỗi loại một cái, cùng 1 lúa, 1 gỗ, 1 cá. Đầu lượt tung một xúc xắc sáu mặt: 1–2 là mùa lúa, 3–4 là mùa gỗ, 5 là mùa cá — mọi người nhận loại tài nguyên đó, mỗi công trình sản xuất loại ấy cho 1, người tung được thêm 1. Tung 6 là bão: mọi người mất 1 lúa và 1 gỗ (nếu có), người tung được 1 cá. Sau đó người chơi làm tối đa 3 việc: xây ruộng (1 gỗ + 1 cá), rừng (1 lúa + 1 cá) hoặc ao (1 lúa + 1 gỗ), mỗi loại tối đa 4 cái, được 1 điểm; xây nhà (2 lúa + 2 gỗ + 2 cá) được 2 điểm; hoặc đổi 3 tài nguyên cùng loại lấy 1 tài nguyên loại khác. Mỗi người bắt đầu với 3 điểm. Ai đạt 10 điểm trước thắng; sau 30 vòng chưa ai đạt thì hoà.",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "parameters": [
+    {
+      "name": "target",
+      "description": "Số điểm để thắng",
+      "type": "int",
+      "default": 10,
+      "min": 4,
+      "max": 30
+    },
+    {
+      "name": "max_rounds",
+      "description": "Số vòng tối đa; hết vòng mà chưa ai thắng thì hoà",
+      "type": "int",
+      "default": 30,
+      "min": 5,
+      "max": 200
+    },
+    {
+      "name": "actions_per_turn",
+      "description": "Số việc (xây, đổi) tối đa mỗi lượt",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "name": "max_producers",
+      "description": "Số công trình sản xuất tối đa mỗi loại",
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "name": "trade_rate",
+      "description": "Số tài nguyên cùng loại phải đưa để đổi lấy 1 tài nguyên khác",
+      "type": "int",
+      "default": 3,
+      "min": 2,
+      "max": 5
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Luật chuẩn: 10 điểm, 30 vòng, 3 việc mỗi lượt",
+      "params": {
+        "target": 10,
+        "max_rounds": 30,
+        "actions_per_turn": 3
+      }
+    },
+    "nhanh": {
+      "description": "Ván nhanh: 7 điểm, đổi 2 lấy 1",
+      "params": {
+        "target": 7,
+        "trade_rate": 2
+      }
+    },
+    "dai": {
+      "description": "Ván dài: 15 điểm, mỗi loại tối đa 6 công trình",
+      "params": {
+        "target": 15,
+        "max_rounds": 60,
+        "max_producers": 6
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 1
+      }
+    },
+    "dice": [
+      {
+        "id": "d6",
+        "faces": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "roll",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "actions",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "turns",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "rice",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "wood",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "fish",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "paddy",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "forest",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "pond",
+        "scope": "per_player",
+        "init": 1
+      },
+      {
+        "name": "house",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "points",
+        "scope": "per_player",
+        "init": 3
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "roll",
+        "actions": [
+          "roll"
+        ]
+      },
+      {
+        "id": "build",
+        "actions": [
+          "build",
+          "trade",
+          "end"
+        ]
+      }
+    ],
+    "no_moves": "draw"
+  },
+  "actions": [
+    {
+      "id": "roll",
+      "description": "Tung xúc xắc mùa vụ",
+      "effects": [
+        {
+          "set_var": {
+            "var": "actions",
+            "value": 0
+          }
+        },
+        {
+          "chance": "season"
+        },
+        {
+          "set_phase": "build"
+        }
+      ]
+    },
+    {
+      "id": "build",
+      "description": "Xây công trình: 0 ruộng, 1 rừng, 2 ao, 3 nhà",
+      "args": [
+        {
+          "name": "kind",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 3
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "actions"
+            },
+            "op": "lt",
+            "right": {
+              "param": "actions_per_turn"
+            }
+          }
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "kind"
+                    },
+                    "op": "eq",
+                    "right": 0
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "wood",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "fish",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "paddy",
+                      "player": "current"
+                    },
+                    "op": "lt",
+                    "right": {
+                      "param": "max_producers"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "kind"
+                    },
+                    "op": "eq",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "rice",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "fish",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "forest",
+                      "player": "current"
+                    },
+                    "op": "lt",
+                    "right": {
+                      "param": "max_producers"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "kind"
+                    },
+                    "op": "eq",
+                    "right": 2
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "rice",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "wood",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "pond",
+                      "player": "current"
+                    },
+                    "op": "lt",
+                    "right": {
+                      "param": "max_producers"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "kind"
+                    },
+                    "op": "eq",
+                    "right": 3
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "rice",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 2
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "wood",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 2
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "fish",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": 2
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "kind"
+                },
+                "op": "eq",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "paddy",
+                  "player": "current",
+                  "value": 1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "points",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "kind"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "forest",
+                  "player": "current",
+                  "value": 1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "points",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "kind"
+                },
+                "op": "eq",
+                "right": 2
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "pond",
+                  "player": "current",
+                  "value": 1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "points",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "kind"
+                },
+                "op": "eq",
+                "right": 3
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": -2
+                }
+              },
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": -2
+                }
+              },
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": -2
+                }
+              },
+              {
+                "add_var": {
+                  "var": "house",
+                  "player": "current",
+                  "value": 1
+                }
+              },
+              {
+                "add_var": {
+                  "var": "points",
+                  "player": "current",
+                  "value": 2
+                }
+              }
+            ]
+          }
+        },
+        {
+          "add_var": {
+            "var": "actions",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "trade",
+      "description": "Đổi tài nguyên (0 lúa, 1 gỗ, 2 cá): đưa trade_rate cái loại give, nhận 1 cái loại get",
+      "args": [
+        {
+          "name": "give",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 2
+            }
+          }
+        },
+        {
+          "name": "get",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 2
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "actions"
+            },
+            "op": "lt",
+            "right": {
+              "param": "actions_per_turn"
+            }
+          }
+        },
+        {
+          "compare": {
+            "left": {
+              "arg": "give"
+            },
+            "op": "ne",
+            "right": {
+              "arg": "get"
+            }
+          }
+        },
+        {
+          "any": [
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "give"
+                    },
+                    "op": "eq",
+                    "right": 0
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "rice",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": {
+                      "param": "trade_rate"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "give"
+                    },
+                    "op": "eq",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "wood",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": {
+                      "param": "trade_rate"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "arg": "give"
+                    },
+                    "op": "eq",
+                    "right": 2
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "fish",
+                      "player": "current"
+                    },
+                    "op": "ge",
+                    "right": {
+                      "param": "trade_rate"
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "give"
+                },
+                "op": "eq",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": {
+                    "sub": [
+                      0,
+                      {
+                        "param": "trade_rate"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "give"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": {
+                    "sub": [
+                      0,
+                      {
+                        "param": "trade_rate"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "give"
+                },
+                "op": "eq",
+                "right": 2
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": {
+                    "sub": [
+                      0,
+                      {
+                        "param": "trade_rate"
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "get"
+                },
+                "op": "eq",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "get"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "arg": "get"
+                },
+                "op": "eq",
+                "right": 2
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "add_var": {
+            "var": "actions",
+            "value": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": "end",
+      "description": "Kết thúc lượt",
+      "effects": [
+        {
+          "add_var": {
+            "var": "turns",
+            "value": 1
+          }
+        },
+        "end_turn"
+      ]
+    }
+  ],
+  "chance": [
+    {
+      "id": "season",
+      "source": {
+        "die": {
+          "die": "d6",
+          "into": {
+            "var": "roll"
+          }
+        }
+      },
+      "then": [
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "roll"
+                },
+                "op": "le",
+                "right": 2
+              }
+            },
+            "then": [
+              {
+                "for_each_player": [
+                  {
+                    "add_var": {
+                      "var": "rice",
+                      "player": "each",
+                      "value": {
+                        "var": "paddy",
+                        "player": "each"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "add_var": {
+                  "var": "rice",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "var": "roll"
+                    },
+                    "op": "ge",
+                    "right": 3
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "roll"
+                    },
+                    "op": "le",
+                    "right": 4
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "for_each_player": [
+                  {
+                    "add_var": {
+                      "var": "wood",
+                      "player": "each",
+                      "value": {
+                        "var": "forest",
+                        "player": "each"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "add_var": {
+                  "var": "wood",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "roll"
+                },
+                "op": "eq",
+                "right": 5
+              }
+            },
+            "then": [
+              {
+                "for_each_player": [
+                  {
+                    "add_var": {
+                      "var": "fish",
+                      "player": "each",
+                      "value": {
+                        "var": "pond",
+                        "player": "each"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "roll"
+                },
+                "op": "eq",
+                "right": 6
+              }
+            },
+            "then": [
+              {
+                "for_each_player": [
+                  {
+                    "set_var": {
+                      "var": "rice",
+                      "value": {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "var": "rice",
+                                "player": "each"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      "player": "each"
+                    }
+                  },
+                  {
+                    "set_var": {
+                      "var": "wood",
+                      "value": {
+                        "max": [
+                          0,
+                          {
+                            "sub": [
+                              {
+                                "var": "wood",
+                                "player": "each"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      },
+                      "player": "each"
+                    }
+                  }
+                ]
+              },
+              {
+                "add_var": {
+                  "var": "fish",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "points",
+              "player": "last_mover"
+            },
+            "op": "ge",
+            "right": {
+              "param": "target"
+            }
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "turns"
+            },
+            "op": "ge",
+            "right": {
+              "mul": [
+                {
+                  "param": "max_rounds"
+                },
+                "players"
+              ]
+            }
+          }
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": 0,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Tự thiết kế cho dự án: sản xuất tài nguyên theo xúc xắc, xây dựng để đua điểm"
+  }
+}

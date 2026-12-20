@@ -1,0 +1,53 @@
+{
+  "diff_version": "0",
+  "id": "mnk-center-first",
+  "name": "Caro mở đầu ở tâm",
+  "description": "Như cờ caro m,n,k nhưng nước đầu tiên của ván bắt buộc đặt vào ô chính giữa bàn. Chỉ dùng với m và n lẻ (bàn chẵn không có ô chính giữa nên người đi trước không có nước nào và ván hoà ngay).",
+  "base": "mnk",
+  "relation_note": "Thêm điều kiện: nước đầu phải ở ô chính giữa",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/actions/@place/precondition/-",
+      "value": {
+        "any": [
+          {
+            "compare": {
+              "left": "move_count",
+              "op": "gt",
+              "right": 0
+            }
+          },
+          {
+            "compare": {
+              "left": {
+                "add": [
+                  {
+                    "mul": [
+                      2,
+                      {
+                        "arg": "cell"
+                      }
+                    ]
+                  },
+                  1
+                ]
+              },
+              "op": "eq",
+              "right": {
+                "mul": [
+                  {
+                    "param": "m"
+                  },
+                  {
+                    "param": "n"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

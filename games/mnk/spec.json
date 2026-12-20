@@ -55,5 +55,9 @@
       { "when": "board_full", "outcome": "draw" }
     ]
   },
-  "scoring": { "win": 1, "loss": -1, "draw": 0 }
+  "scoring": { "win": 1, "loss": -1, "draw": 0 },
+  "lineage": {
+    "variant_of": "n-in-a-row",
+    "relation_note": "Khái quát hoá tic-tac-toe và caro: bàn m×n, cần k quân liền nhau"
+  }
 }

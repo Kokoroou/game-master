@@ -17,12 +17,15 @@
 //! ```
 
 pub mod builtin;
+pub mod diff;
 pub mod error;
 pub mod game;
+pub mod lineage;
 pub mod moves;
 pub mod notation;
 pub mod playout;
 pub mod record;
+pub mod reftest;
 pub mod schema;
 pub mod spec;
 pub mod state;

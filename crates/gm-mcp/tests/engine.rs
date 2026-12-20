@@ -51,7 +51,11 @@ fn play_out(e: &mut Engine, mut v: GameView, suggest: bool) -> GameView {
                 mv,
             })
             .unwrap();
-        assert!(v.chance.is_empty() || v.chance.iter().all(|c| c.event == "d6"));
+        assert!(
+            v.chance
+                .iter()
+                .all(|c| c.event == "d6" || c.event == "season")
+        );
     }
     v
 }
@@ -60,7 +64,7 @@ fn play_out(e: &mut Engine, mut v: GameView, suggest: bool) -> GameView {
 fn list_games_has_mnk_and_ludo() {
     let g = Engine::new().list_games().unwrap().games;
     let ids: Vec<_> = g.iter().map(|g| g.id.as_str()).collect();
-    assert_eq!(ids, ["mnk", "ludo"]);
+    assert_eq!(ids, ["mnk", "ludo", "harvest"]);
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
     assert_eq!((g[1].min_players, g[1].max_players), (2, 4));
 }
@@ -97,6 +101,16 @@ fn agent_plays_ludo_two_players() {
     assert!(end.winner.is_some());
     let r = e.get_record(&end.game_id).unwrap();
     replay_record(&end.game_id, &r.record, None);
+}
+
+#[test]
+fn agent_plays_harvest_three_players_with_suggestions() {
+    let mut e = Engine::new();
+    let v = new(&mut e, "harvest", Some("nhanh"), 3, 5);
+    assert!(v.description.contains("rice"), "{}", v.description);
+    let end = play_out(&mut e, v, true);
+    let r = e.get_record(&end.game_id).unwrap();
+    replay_record(&end.game_id, &r.record, Some("nhanh"));
 }
 
 #[test]

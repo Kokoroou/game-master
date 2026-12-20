@@ -1,0 +1,137 @@
+{
+  "diff_version": "0",
+  "id": "ludo-retreat",
+  "name": "Cá ngựa lùi một bước",
+  "description": "Như cờ cá ngựa, thêm một lựa chọn: khi tung được 1, thay vì tiến, người chơi có thể cho một ngựa đang ở trên đường vòng (đã rời ô xuất quân, chưa vào đường về đích) lùi lại 1 ô, nếu ô đó trống. Lùi không đá quân và kết thúc lượt.",
+  "base": "ludo",
+  "relation_note": "Thêm hành động mới: lùi một ô khi tung 1",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/turn/phases/@move/actions/-",
+      "value": "retreat"
+    },
+    {
+      "op": "add",
+      "path": "/actions/-",
+      "value": {
+        "id": "retreat",
+        "description": "Lùi một ngựa 1 ô khi tung được 1",
+        "args": [
+          {
+            "name": "piece",
+            "domain": {
+              "range": {
+                "min": 0,
+                "max": {
+                  "sub": [
+                    {
+                      "param": "pieces"
+                    },
+                    1
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "precondition": [
+          {
+            "compare": {
+              "left": {
+                "var": "roll"
+              },
+              "op": "eq",
+              "right": 1
+            }
+          },
+          {
+            "compare": {
+              "left": {
+                "progress": {
+                  "kind": "horse",
+                  "owner": "current",
+                  "index": {
+                    "arg": "piece"
+                  }
+                }
+              },
+              "op": "ge",
+              "right": 1
+            }
+          },
+          {
+            "compare": {
+              "left": {
+                "progress": {
+                  "kind": "horse",
+                  "owner": "current",
+                  "index": {
+                    "arg": "piece"
+                  }
+                }
+              },
+              "op": "le",
+              "right": 50
+            }
+          },
+          {
+            "cell_empty": {
+              "track_cell": {
+                "piece": {
+                  "kind": "horse",
+                  "owner": "current",
+                  "index": {
+                    "arg": "piece"
+                  }
+                },
+                "progress": {
+                  "sub": [
+                    {
+                      "progress": {
+                        "kind": "horse",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      }
+                    },
+                    1
+                  ]
+                }
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "move_piece": {
+              "piece": {
+                "kind": "horse",
+                "owner": "current",
+                "index": {
+                  "arg": "piece"
+                }
+              },
+              "to": {
+                "sub": [
+                  {
+                    "progress": {
+                      "kind": "horse",
+                      "owner": "current",
+                      "index": {
+                        "arg": "piece"
+                      }
+                    }
+                  },
+                  1
+                ]
+              }
+            }
+          },
+          "end_turn"
+        ]
+      }
+    }
+  ]
+}

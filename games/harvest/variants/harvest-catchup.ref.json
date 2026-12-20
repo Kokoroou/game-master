@@ -1,0 +1,183 @@
+{
+  "ref_version": "0",
+  "variant": "harvest-catchup",
+  "base": "harvest",
+  "rule_text": "Chơi như Mùa vụ, thêm luật bù cho người đi sau: ở lượt đầu tiên của mỗi người, ngay trước khi tung xúc xắc, người đi thứ k (người đi đầu là 0) nhận k con cá. Từ vòng thứ hai trở đi không còn bù.",
+  "cases": [
+    {
+      "name": "người đi đầu không được bù",
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                1,
+                1
+              ]
+            }
+          },
+          "chance": "season"
+        }
+      }
+    },
+    {
+      "name": "người đi thứ hai nhận 1 cá trước khi tung",
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                1,
+                2
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "chỉ bù ở vòng đầu",
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                1,
+                2
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "4 người: ghế 3 nhận 3 cá",
+      "players": 4,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "end",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "per_player": {
+              "fish": [
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

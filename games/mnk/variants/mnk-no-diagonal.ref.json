@@ -1,0 +1,165 @@
+{
+  "ref_version": "0",
+  "variant": "mnk-no-diagonal",
+  "base": "mnk",
+  "rule_text": "Chơi như cờ caro m,n,k nhưng chỉ tính chuỗi theo hàng ngang và cột dọc. Ba (hay k) quân liền nhau trên đường chéo không làm ai thắng.",
+  "cases": [
+    {
+      "name": "đường chéo chính không thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "legal_count": 4
+      }
+    },
+    {
+      "name": "đường chéo phụ không thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false
+      }
+    },
+    {
+      "name": "hàng ngang vẫn thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0
+      }
+    },
+    {
+      "name": "cột dọc vẫn thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0
+      }
+    }
+  ]
+}

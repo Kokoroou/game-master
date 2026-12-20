@@ -1,0 +1,67 @@
+{
+  "diff_version": "0",
+  "id": "mnk-gravity",
+  "name": "Caro thả quân (trọng lực)",
+  "description": "Như cờ caro m,n,k nhưng quân rơi theo trọng lực: chỉ được đặt vào ô ở hàng dưới cùng hoặc ngay trên một ô đã có quân. Giống cách chơi của các game thả quân theo cột (kiểu Connect Four với m = 6, n = 7, k = 4).",
+  "base": "mnk",
+  "relation_note": "Thêm điều kiện trọng lực khi đặt quân (kiểu thả quân theo cột)",
+  "ops": [
+    {
+      "op": "add",
+      "path": "/actions/@place/precondition/-",
+      "value": {
+        "any": [
+          {
+            "compare": {
+              "left": {
+                "arg": "cell"
+              },
+              "op": "ge",
+              "right": {
+                "mul": [
+                  {
+                    "sub": [
+                      {
+                        "param": "m"
+                      },
+                      1
+                    ]
+                  },
+                  {
+                    "param": "n"
+                  }
+                ]
+              }
+            }
+          },
+          {
+            "not": {
+              "cell_empty": {
+                "add": [
+                  {
+                    "arg": "cell"
+                  },
+                  {
+                    "param": "n"
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "op": "add",
+      "path": "/presets/connect-4",
+      "value": {
+        "description": "Bàn 6×7, 4 quân liền nhau",
+        "params": {
+          "m": 6,
+          "n": 7,
+          "k": 4
+        }
+      }
+    }
+  ]
+}

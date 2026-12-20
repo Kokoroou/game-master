@@ -513,5 +513,9 @@
       }
     ]
   },
-  "scoring": {"win": 1, "loss": 0, "draw": 0}
+  "scoring": {"win": 1, "loss": 0, "draw": 0},
+  "lineage": {
+    "variant_of": "ludo-classic",
+    "relation_note": "Luật dân gian Việt Nam: ra quân khi tung 6, không nhảy qua đầu ngựa, về đích đúng số chấm"
+  }
 }
