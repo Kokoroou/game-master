@@ -5,6 +5,8 @@ import { capitalize } from '../../engine/ludo';
 import { cellText } from '../../engine/mnk';
 import type { GameId } from '../../engine/specs';
 import { turnSentence, whoName, type Turn } from '../../engine/turns';
+import type { Locale } from '../../i18n';
+import { play } from '../../i18n/play';
 import { StepIcon } from './icons';
 
 interface Props {
@@ -18,6 +20,7 @@ interface Props {
   onView: (v: number) => void;
   onContinue: () => void;
   children?: React.ReactNode;
+  locale?: Locale;
 }
 
 export type StepDir = -1 | 1 | 'first' | 'last';
@@ -32,7 +35,8 @@ export function stepView(turns: readonly Turn[], view: number, latest: number, d
 }
 
 /** Bảng lịch sử nước đi: điều khiển xem lại, danh sách lượt, rẽ nhánh từ vị trí đang xem. */
-export default function MoveHistory({ id, gameId, seats, states, turns, view, cols, onView, onContinue, children }: Props) {
+export default function MoveHistory({ id, gameId, seats, states, turns, view, cols, onView, onContinue, children, locale = 'vi' }: Props) {
+  const L = play[locale];
   const latest = states.length - 1;
   const isLatest = view === latest;
   const viewTurnIndex = turns.findIndex((t) => t.end >= view);
@@ -60,29 +64,29 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
 
   return (
     <section id={id} className="panel" aria-labelledby={`${id}-title`}>
-      <h2 id={`${id}-title`}>Lịch sử nước đi</h2>
-      <div className="toolbar" role="group" aria-label="Điều khiển xem lại">
-        <button type="button" className="btn btn-sm" aria-label="Về đầu ván" onClick={() => step('first')} disabled={view === 0}><StepIcon d="M5 4v12M15 4l-7 6 7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label="Lùi một lượt" onClick={() => step(-1)} disabled={view === 0}><StepIcon d="M13 4l-7 6 7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label="Tiến một lượt" onClick={() => step(1)} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label="Về hiện tại" onClick={() => step('last')} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
+      <h2 id={`${id}-title`}>{L.historyTitle}</h2>
+      <div className="toolbar" role="group" aria-label={L.replayControls}>
+        <button type="button" className="btn btn-sm" aria-label={L.toStart} onClick={() => step('first')} disabled={view === 0}><StepIcon d="M5 4v12M15 4l-7 6 7 6" /></button>
+        <button type="button" className="btn btn-sm" aria-label={L.back} onClick={() => step(-1)} disabled={view === 0}><StepIcon d="M13 4l-7 6 7 6" /></button>
+        <button type="button" className="btn btn-sm" aria-label={L.forward} onClick={() => step(1)} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
+        <button type="button" className="btn btn-sm" aria-label={L.toNow} onClick={() => step('last')} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
       </div>
       {!isLatest && (
         <button type="button" className="btn btn-sm branch-btn" onClick={onContinue}>
-          Chơi tiếp từ đây
+          {L.continueHere}
         </button>
       )}
       {turns.length === 0 ? (
-        <p className="hint">Chưa có nước đi.</p>
+        <p className="hint">{L.noMoves}</p>
       ) : (
-        <ol ref={listRef} className={`movelist${gameId === 'ludo' ? ' is-long' : ''}`} aria-label="Danh sách lượt; mũi tên để đi qua lại" onKeyDown={onListKey}>
+        <ol ref={listRef} className={`movelist${gameId === 'ludo' ? ' is-long' : ''}`} aria-label={L.moveListLabel} onKeyDown={onListKey}>
           {turns.map((t, i) => (
             <li key={i}>
               <button type="button" aria-current={viewTurnIndex === i ? 'true' : undefined} onClick={() => onView(t.end)}>
                 {i + 1}.{' '}
                 {gameId === 'mnk'
-                  ? `${capitalize(whoName(gameId, t.seat, seats))}: ${cellText(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols)}`
-                  : turnSentence(gameId, t, seats)}
+                  ? `${capitalize(whoName(gameId, t.seat, seats, locale))}: ${cellText(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
+                  : turnSentence(gameId, t, seats, locale)}
               </button>
             </li>
           ))}

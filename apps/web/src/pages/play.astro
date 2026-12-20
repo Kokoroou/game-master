@@ -1,11 +1,16 @@
 ---
 import Base from '../layouts/Base.astro';
 import PlayApp from '../components/PlayApp';
+import { play } from '../i18n/play';
+import '../styles/lineage.css';
+import '../components/play/play.css';
+
+const L = play.vi;
 ---
 
-<Base title="Chơi · Game Master" description="Chơi cờ caro m,n,k và cờ cá ngựa với bot ngay trên trình duyệt.">
+<Base title={L.pageTitle} description={L.pageDescription}>
   <div class="wrap play">
-    <noscript><p class="error">Trang chơi cần bật JavaScript.</p></noscript>
-    <PlayApp client:load />
+    <noscript><p class="error">{L.noscript}</p></noscript>
+    <PlayApp client:load locale="vi" />
   </div>
 </Base>

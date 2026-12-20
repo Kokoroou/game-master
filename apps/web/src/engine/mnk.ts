@@ -1,4 +1,5 @@
 /** Hiển thị cờ caro m,n,k từ State của engine. Chỉ để vẽ; thắng thua do engine quyết định. */
+import type { Locale } from '../i18n';
 import type { Snapshot } from './WasmEngine';
 
 export const MNK_LIMITS = { minSize: 3, maxSize: 25, minK: 3 } as const;
@@ -43,16 +44,25 @@ export function winLineOf(snap: Snapshot, k: number): number[] | null {
   return findWinLine(boardOf(snap), snap.board.rows, snap.board.cols, k, snap.last_cell, snap.winner);
 }
 
-export function cellText(cell: number, cols: number): string {
-  return `hàng ${Math.floor(cell / cols) + 1}, cột ${(cell % cols) + 1}`;
+export function cellText(cell: number, cols: number, locale: Locale = 'vi'): string {
+  const r = Math.floor(cell / cols) + 1;
+  const c = (cell % cols) + 1;
+  return locale === 'en' ? `row ${r}, column ${c}` : `hàng ${r}, cột ${c}`;
 }
 
 /** Dữ liệu ô hợp lệ cho thiết lập tuỳ chọn. */
-export function mnkParamError(p: { m: number; n: number; k: number }): string | null {
+export function mnkParamError(p: { m: number; n: number; k: number }, locale: Locale = 'vi'): string | null {
+  const en = locale === 'en';
   const ok = (v: number, min: number, max: number) => Number.isInteger(v) && v >= min && v <= max;
   if (!ok(p.m, MNK_LIMITS.minSize, MNK_LIMITS.maxSize) || !ok(p.n, MNK_LIMITS.minSize, MNK_LIMITS.maxSize)) {
-    return `Kích thước bàn phải từ ${MNK_LIMITS.minSize} đến ${MNK_LIMITS.maxSize}`;
+    return en
+      ? `Board size must be between ${MNK_LIMITS.minSize} and ${MNK_LIMITS.maxSize}`
+      : `Kích thước bàn phải từ ${MNK_LIMITS.minSize} đến ${MNK_LIMITS.maxSize}`;
   }
-  if (!ok(p.k, MNK_LIMITS.minK, Math.max(p.m, p.n))) return `k phải từ ${MNK_LIMITS.minK} và không vượt quá cạnh lớn nhất của bàn`;
+  if (!ok(p.k, MNK_LIMITS.minK, Math.max(p.m, p.n))) {
+    return en
+      ? `k must be at least ${MNK_LIMITS.minK} and no larger than the longest side of the board`
+      : `k phải từ ${MNK_LIMITS.minK} và không vượt quá cạnh lớn nhất của bàn`;
+  }
   return null;
 }

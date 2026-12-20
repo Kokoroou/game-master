@@ -2,6 +2,7 @@
  * Mức bot và giới hạn theo cỡ bàn. Bot chạy trong trình duyệt của người chơi (Web Worker), nên mức quá chậm
  * với một cỡ bàn bị tắt thay vì để người chơi chờ nhiều giây mỗi nước.
  */
+import { INTL_TAG, type Locale } from '../i18n';
 import type { BotLevel, GameParams } from './EngineClient';
 import { effectiveParams, type GameId } from './specs';
 
@@ -9,6 +10,12 @@ export type SeatKind = 'human' | BotLevel;
 
 export const LEVELS: readonly BotLevel[] = ['random', 'easy', 'medium', 'hard'];
 export const LEVEL_LABEL: Record<BotLevel, string> = { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Vừa', hard: 'Khó' };
+export const LEVEL_LABEL_EN: Record<BotLevel, string> = { random: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
+
+/** Tên mức bot theo ngôn ngữ ("Vừa" / "Medium"). */
+export function levelLabel(level: BotLevel, locale: Locale = 'vi'): string {
+  return (locale === 'en' ? LEVEL_LABEL_EN : LEVEL_LABEL)[level];
+}
 /** Số mô phỏng MCTS mỗi nước (khớp `gm_bot::Level::iterations`). */
 export const LEVEL_ITERATIONS: Record<BotLevel, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Mã số mức bot gửi lên API (`seats[].botLevel`). */
@@ -125,12 +132,15 @@ export function clampLevel(level: BotLevel, gameId: GameId, params: GameParams, 
   return LEVELS.find((l) => levelAllowed(l, gameId, params, players)) ?? 'random';
 }
 
-export function seatKindLabel(kind: SeatKind): string {
-  return kind === 'human' ? 'Người' : `Bot ${LEVEL_LABEL[kind]}`;
+export function seatKindLabel(kind: SeatKind, locale: Locale = 'vi'): string {
+  if (kind === 'human') return locale === 'en' ? 'Human' : 'Người';
+  return locale === 'en' ? `${LEVEL_LABEL_EN[kind]} bot` : `Bot ${LEVEL_LABEL[kind]}`;
 }
 
-/** "khoảng 0,7 giây" / "dưới 0,1 giây". */
-export function formatSeconds(ms: number): string {
-  if (ms < 100) return 'dưới 0,1 giây';
-  return `khoảng ${(ms / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 1 })} giây`;
+/** "khoảng 0,7 giây" / "dưới 0,1 giây" (en: "about 0.7 seconds" / "under 0.1 seconds"). */
+export function formatSeconds(ms: number, locale: Locale = 'vi'): string {
+  const en = locale === 'en';
+  if (ms < 100) return en ? `under ${(0.1).toLocaleString(INTL_TAG.en)} seconds` : 'dưới 0,1 giây';
+  const n = (ms / 1000).toLocaleString(INTL_TAG[locale], { maximumFractionDigits: 1 });
+  return en ? `about ${n} seconds` : `khoảng ${n} giây`;
 }

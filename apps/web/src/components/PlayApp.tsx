@@ -7,27 +7,29 @@ import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
 import { ICON, seatSymbol, StepIcon } from './play/icons';
 import {
-  GAME_TITLE,
+  applyPlayQuery,
+  gameTitle,
   loadSettings,
   paramErrorOf,
   playersOf,
   saveSettings,
   seatsOf,
   setupParams,
-  SPEED_LABEL,
   variantLabel,
   DEFAULT_SETTINGS,
   type Settings,
   type Speed,
 } from './play/settings';
 import { createEngine, snapshotOf, type GameParams, type GameState, type Move, type Snapshot } from '../engine';
-import { LEVEL_LABEL, loadBotConfig, type SeatKind } from '../engine/bots';
-import { capitalize, capturedBetween, colorName, dieFace, finishedCounts, piecesPerPlayer, placeText } from '../engine/ludo';
+import { levelLabel, loadBotConfig, type SeatKind } from '../engine/bots';
+import { capitalize, capturedBetween, dieFace, finishedCounts, pieceRef, piecesPerPlayer, placeText } from '../engine/ludo';
 import { boardOf, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
-import { effectiveParams, isGameId, type GameId } from '../engine/specs';
-import { buildTurns, turnSentence, whoName, type Turn } from '../engine/turns';
-import { AUTH_ERROR_TEXT, fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
+import { effectiveParams, type GameId } from '../engine/specs';
+import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
+import type { Locale } from '../i18n';
+import { play, type PlayDict } from '../i18n/play';
+import { fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
 
 /** Độ trễ (ms) trước nước của bot / kết quả xúc xắc, để mắt kịp theo. */
 const DELAY: Record<Speed, { bot: number; chance: number; pass: number }> = {
@@ -68,14 +70,16 @@ function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
 }
 
-function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[]): string {
-  if (snap.winner === null) return gameId === 'mnk' ? 'Hoà: bàn đã đầy.' : 'Ván kết thúc, không ai thắng.';
-  const who = whoName(gameId, snap.winner, seats);
-  return who.startsWith('bạn') ? `Bạn thắng!` : `${capitalize(who)} thắng.`;
+function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
+  const L = play[locale];
+  if (snap.winner === null) return gameId === 'mnk' ? L.drawFull : L.noWinner;
+  if (isYou(snap.winner, seats)) return L.youWin;
+  return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
 
-/** /play: bắt buộc đăng nhập; đã đăng nhập thì vào trang chơi. */
-export default function PlayApp() {
+/** /play (vi) và /en/play (en): bắt buộc đăng nhập; đã đăng nhập thì vào trang chơi. */
+export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
+  const L = play[locale];
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
   const [next, setNext] = useState('/play');
   const [authError, setAuthError] = useState<string | null>(null);
@@ -83,7 +87,7 @@ export default function PlayApp() {
     const q = new URLSearchParams(location.search);
     const err = q.get('auth_error');
     if (err) {
-      setAuthError(AUTH_ERROR_TEXT[err] ?? 'Đăng nhập không thành công. Hãy thử lại.');
+      setAuthError(L.authError(err) ?? L.loginFailed);
       q.delete('auth_error');
     }
     const qs = q.toString();
@@ -91,35 +95,36 @@ export default function PlayApp() {
     void fetchMe().then(setAuth);
   }, []);
 
-  if (auth.status === 'signed-in') return <PlayGame user={auth.user} />;
+  if (auth.status === 'signed-in') return <PlayGame user={auth.user} locale={locale} />;
   if (auth.status === 'loading') {
     return (
       <div className="play-gate" aria-busy="true">
-        <h1>Chơi</h1>
-        <p className="muted" role="status">Đang kiểm tra đăng nhập…</p>
+        <h1>{L.play}</h1>
+        <p className="muted" role="status">{L.checkingLogin}</p>
       </div>
     );
   }
   return (
     <div className="play-gate auth-card">
-      <h1>Đăng nhập để chơi</h1>
+      <h1>{L.loginToPlay}</h1>
       {authError && <p className="error" role="alert">{authError}</p>}
       {auth.status === 'unavailable' ? (
         <>
-          <p className="error">Không kiểm tra được đăng nhập: máy chủ tạm chưa dùng được.</p>
-          <button type="button" className="btn" onClick={() => location.reload()}>Thử lại</button>
+          <p className="error">{L.serverUnavailable}</p>
+          <button type="button" className="btn" onClick={() => location.reload()}>{L.retry}</button>
         </>
       ) : (
         <>
-          <p>Chơi cờ caro và cờ cá ngựa với bot hoặc với người. Cần có tài khoản để lưu ván và tính xếp hạng; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.</p>
-          <a className="btn btn-primary btn-lg" href={loginHref(next)}>Đăng nhập</a>
+          <p>{L.loginPitch}</p>
+          <a className="btn btn-primary btn-lg" href={loginHref(next)}>{L.login}</a>
         </>
       )}
     </div>
   );
 }
 
-function PlayGame({ user }: { user: MeUser }) {
+function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
+  const L: PlayDict = play[locale];
   const engine = useMemo(() => createEngine(), []);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [session, setSession] = useState<Session | null>(null);
@@ -156,9 +161,8 @@ function PlayGame({ user }: { user: MeUser }) {
     let live = true;
     void loadBotConfig().finally(() => {
       if (!live) return;
-      const s = loadSettings();
-      const g = new URLSearchParams(location.search).get('game');
-      setSettings(isGameId(g) ? { ...s, gameId: g } : s);
+      // Link sâu (?game=&preset=&players=) thắng thiết lập đã lưu.
+      setSettings(applyPlayQuery(loadSettings(), location.search));
       settingsLoaded.current = true;
       setConfigReady(true);
     });
@@ -188,7 +192,7 @@ function PlayGame({ user }: { user: MeUser }) {
         if (my !== token.current) return;
         commit({ gameId: g, params: p, players, seats: seatKinds, seed, specHash, states: [s0], turns: [], terminal: false, result: null });
         setView(0);
-        setStatus(`Ván mới: ${GAME_TITLE[g]}, ${players} người.`);
+        setStatus(L.newGameStatus(gameTitle(g, locale), players));
         requestAnimationFrame(() => stageRef.current?.focus());
       } catch (e) {
         if (!isAbort(e)) setError((e as Error).message);
@@ -196,7 +200,7 @@ function PlayGame({ user }: { user: MeUser }) {
         if (my === token.current) setStarting(false);
       }
     },
-    [engine, commit],
+    [engine, commit, L, locale],
   );
 
   function startFrom(s: Settings) {
@@ -225,7 +229,7 @@ function PlayGame({ user }: { user: MeUser }) {
       if (my !== token.current || sessionRef.current !== cur) return;
       const snap = snapshotOf(next);
       const states = [...cur.states, next];
-      const turns = buildTurns(cur.gameId, states, cur.turns);
+      const turns = buildTurns(cur.gameId, states, cur.turns, locale);
       const terminal = snap.terminal;
       const updated: Session = { ...cur, states, turns, terminal, result: terminal ? (snap.returns ?? null) : null };
       commit(updated);
@@ -236,12 +240,12 @@ function PlayGame({ user }: { user: MeUser }) {
       const humans = cur.seats.filter((k) => k === 'human').length;
       if (done && (cur.seats[done.seat] !== 'human' || humans > 1)) {
         const nextSeat = snap.current_player;
-        const tail = !terminal && nextSeat !== null && cur.seats[nextSeat] === 'human' ? ` Đến lượt ${whoName(cur.gameId, nextSeat, cur.seats)}.` : '';
-        setStatus(turnSentence(cur.gameId, done, cur.seats) + tail);
+        const tail = !terminal && nextSeat !== null && cur.seats[nextSeat] === 'human' ? L.nextTurn(whoName(cur.gameId, nextSeat, cur.seats, locale)) : '';
+        setStatus(turnSentence(cur.gameId, done, cur.seats, locale) + tail);
       }
-      if (terminal) setAlertText(`Ván kết thúc. ${resultText(cur.gameId, snap, cur.seats)}`);
+      if (terminal) setAlertText(L.gameOver(resultText(cur.gameId, snap, cur.seats, locale)));
     },
-    [engine, commit],
+    [engine, commit, L, locale],
   );
 
   const delays = DELAY[settings.speed];
@@ -282,7 +286,7 @@ function PlayGame({ user }: { user: MeUser }) {
       }
       const legal = await engine.legalMoves(st);
       if (!ok()) return;
-      const who = capitalize(whoName('ludo', seat, session.seats));
+      const who = capitalize(whoName('ludo', seat, session.seats, locale));
       const lastMove = st.moves[st.moves.length - 1];
       const face = lastMove ? dieFace(lastMove) : null;
       if (legal.length === 1 && legal[0]!.action === 'roll') {
@@ -295,7 +299,7 @@ function PlayGame({ user }: { user: MeUser }) {
       }
       if (legal.length === 1 && legal[0]!.action === 'pass') {
         setHuman({ kind: 'pass' });
-        setStatus(`${who} gieo được ${face ?? snap.vars.global['roll']}, không có nước đi nên bỏ lượt.`);
+        setStatus(L.passStatus(who, face ?? snap.vars.global['roll'] ?? ''));
         await sleep(delays.pass);
         if (ok()) await push(legal[0]!, my);
         return;
@@ -306,25 +310,25 @@ function PlayGame({ user }: { user: MeUser }) {
         const after = snapshotOf(await engine.apply(st, mv));
         const piece = Number(mv.args['piece']);
         const to = after.pieces?.find((p) => p.owner === seat && p.index === piece)?.progress ?? 0;
-        const caps = capturedBetween(snap, after).map((p) => `đá ngựa ${colorName(p.owner)} số ${p.index + 1}`);
-        const note = [mv.action === 'enter' ? 'ra ô xuất quân' : `tới ${placeText(to)}`, ...caps].join(', ');
+        const caps = capturedBetween(snap, after).map((p) => L.noteCapture(pieceRef(p.owner, p.index, locale)));
+        const note = [mv.action === 'enter' ? L.noteEnter : L.noteTo(placeText(to, locale)), ...caps].join(', ');
         options.push({ piece, move: mv, to, note });
       }
       if (!ok()) return;
       setHuman({ kind: 'pieces', options });
-      setStatus(`${who} gieo được ${snap.vars.global['roll']}. ${options.length === 1 ? 'Có 1 ngựa đi được' : `Có ${options.length} ngựa đi được`}: chọn ngựa trên bàn.`);
+      setStatus(L.choosePiece(who, snap.vars.global['roll'] ?? '', options.length));
     };
     run().catch((e) => {
       if (isAbort(e) || !ok()) return;
       setThinking(null);
       setRolling(false);
       setError((e as Error).message);
-      setAlertText(`Lỗi engine: ${(e as Error).message}`);
+      setAlertText(L.engineError((e as Error).message));
     });
     return () => {
       live = false;
     };
-  }, [session, paused, engine, push, delays]);
+  }, [session, paused, engine, push, delays, L, locale]);
 
   // Đồng hồ cho chỉ báo "bot đang nghĩ" (hiện nút Dừng sau 1 giây).
   useEffect(() => {
@@ -349,7 +353,7 @@ function PlayGame({ user }: { user: MeUser }) {
     setThinking(null);
     setRolling(false);
     setPaused(true);
-    setStatus('Đã tạm dừng ván.');
+    setStatus(L.pausedStatus);
   }
 
   /** Rẽ nhánh: bỏ các nước sau vị trí đang xem rồi chơi tiếp. */
@@ -359,11 +363,11 @@ function PlayGame({ user }: { user: MeUser }) {
     engine.cancel();
     const states = session.states.slice(0, view + 1);
     const snap = snapshotOf(states[states.length - 1]!);
-    commit({ ...session, states, turns: buildTurns(session.gameId, states), terminal: snap.terminal, result: snap.terminal ? snap.returns : null });
+    commit({ ...session, states, turns: buildTurns(session.gameId, states, [], locale), terminal: snap.terminal, result: snap.terminal ? snap.returns : null });
     setThinking(null);
     setHuman(null);
     setPaused(false);
-    setStatus(`Chơi tiếp từ sau nước thứ ${view}.`);
+    setStatus(L.continuedFrom(view));
   }
 
   function currentRecord(): CoreRecord | null {
@@ -391,14 +395,14 @@ function PlayGame({ user }: { user: MeUser }) {
     try {
       const rec = parseRecord(text);
       const hash = await engine.specHash(rec.gameId, rec.params);
-      if (hash !== rec.specHash) throw new Error('Mã băm luật trong tệp không khớp với luật hiện có (spec_hash khác).');
+      if (hash !== rec.specHash) throw new Error(L.specMismatch);
       let s = await engine.newGame(rec.gameId, rec.params, rec.seed, rec.players);
       const states = [s];
       for (const [i, mv] of rec.moves.entries()) {
         try {
           s = await engine.apply(s, mv);
         } catch (e) {
-          throw new Error(`Nước thứ ${i + 1} không hợp lệ: ${(e as Error).message}`);
+          throw new Error(L.badMove(i + 1, (e as Error).message));
         }
         states.push(s);
       }
@@ -413,7 +417,7 @@ function PlayGame({ user }: { user: MeUser }) {
         seed: rec.seed,
         specHash: hash,
         states,
-        turns: buildTurns(rec.gameId, states),
+        turns: buildTurns(rec.gameId, states, [], locale),
         terminal: snap.terminal,
         result: snap.terminal ? snap.returns : null,
       });
@@ -422,7 +426,7 @@ function PlayGame({ user }: { user: MeUser }) {
       setHuman(null);
       setSettings((x) => ({ ...x, showHistory: true }));
       closeNewGame();
-      setStatus(`Đã mở ván ${GAME_TITLE[rec.gameId]} ${rec.moves.length} nước; đang xem từ đầu ván.`);
+      setStatus(L.opened(gameTitle(rec.gameId, locale), rec.moves.length));
     } catch (e) {
       if (!isAbort(e)) setError((e as Error).message);
     }
@@ -435,6 +439,7 @@ function PlayGame({ user }: { user: MeUser }) {
       finished={finished}
       seats={session?.seats ?? []}
       onOpen={(text) => void openRecordText(text)}
+      locale={locale}
     />
   );
 
@@ -449,8 +454,8 @@ function PlayGame({ user }: { user: MeUser }) {
       }}
     >
       <div className="dialog-head">
-        <h2 id="newgame-title">Ván mới</h2>
-        <button type="button" className="btn btn-sm icon-btn" aria-label="Đóng" onClick={closeNewGame}>
+        <h2 id="newgame-title">{L.newGame}</h2>
+        <button type="button" className="btn btn-sm icon-btn" aria-label={L.close} onClick={closeNewGame}>
           <StepIcon d={ICON.close} />
         </button>
       </div>
@@ -458,7 +463,7 @@ function PlayGame({ user }: { user: MeUser }) {
         <GameSetup
           value={draft}
           onChange={setDraft}
-          onCancel={closeNewGame}
+          locale={locale}
           onStart={() => {
             closeNewGame();
             startFrom(draft);
@@ -479,15 +484,14 @@ function PlayGame({ user }: { user: MeUser }) {
   if (!session) {
     return (
       <div className="play-setup">
-        <h1>Ván mới</h1>
-        <p className="muted">Chọn trò chơi và đối thủ. Bot chạy ngay trên máy bạn bằng tìm kiếm Monte Carlo (MCTS).</p>
+        <h1>{L.newGame}</h1>
         <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
           {configReady ? (
-            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} extra={archive(false)} />
+            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} tools={archive(false)} locale={locale} />
           ) : (
-            <p className="muted" role="status">Đang tải…</p>
+            <p className="muted" role="status">{L.loading}</p>
           )}
-          {starting && <p className="hint" role="status">Đang tải engine…</p>}
+          {starting && <p className="hint" role="status">{L.loadingEngine}</p>}
           {error && <p className="error" role="alert">{error}</p>}
         </div>
         {live}
@@ -507,17 +511,18 @@ function PlayGame({ user }: { user: MeUser }) {
   const shownSeats = session.seats;
   const humans = shownSeats.filter((x) => x === 'human').length;
 
-  let turnText = starting ? 'Đang bày ván…' : '';
-  if (!isLatest) turnText = `Đang xem lại: sau nước thứ ${view}/${latest}`;
-  else if (session.terminal) turnText = resultText(sg, snap, session.seats);
-  else if (paused) turnText = 'Đã tạm dừng';
+  let turnText = starting ? L.settingUp : '';
+  if (!isLatest) turnText = L.reviewing(view, latest);
+  else if (session.terminal) turnText = resultText(sg, snap, session.seats, locale);
+  else if (paused) turnText = L.paused;
   else if (activeSeat !== null) {
-    const who = capitalize(whoName(sg, activeSeat, session.seats));
-    if (session.seats[activeSeat] !== 'human') turnText = `${who} đang nghĩ…`;
-    else if (human?.kind === 'roll') turnText = `Lượt của ${whoName(sg, activeSeat, session.seats)}: gieo xúc xắc`;
-    else if (human?.kind === 'pieces') turnText = `${who} gieo được ${snap.vars.global['roll']}: chọn ngựa`;
-    else if (human?.kind === 'pass') turnText = `${who}: không có nước đi, bỏ lượt`;
-    else turnText = sg === 'mnk' ? `Lượt ${whoName(sg, activeSeat, session.seats)}` : `Lượt của ${whoName(sg, activeSeat, session.seats)}`;
+    const name = whoName(sg, activeSeat, session.seats, locale);
+    const who = capitalize(name);
+    if (session.seats[activeSeat] !== 'human') turnText = L.isThinking(who);
+    else if (human?.kind === 'roll') turnText = L.turnRoll(name);
+    else if (human?.kind === 'pieces') turnText = L.rolledChoose(who, snap.vars.global['roll'] ?? '');
+    else if (human?.kind === 'pass') turnText = L.noMoveTurn(who);
+    else turnText = sg === 'mnk' ? L.turnMnk(name) : L.turnLudo(name);
   }
   const bannerCls = session.terminal && isLatest && snap.winner !== null && session.seats[snap.winner] === 'human' ? 'win' : '';
 
@@ -549,10 +554,7 @@ function PlayGame({ user }: { user: MeUser }) {
   const perPlayer = sg === 'ludo' ? piecesPerPlayer(snap) : 0;
   const ludoParams = sg === 'ludo' ? effectiveParams('ludo', session.params) : null;
   const hasBot = shownSeats.some((k) => k !== 'human');
-  const boardHint =
-    sg === 'mnk'
-      ? `Nối ${mnkView?.k ?? ''} quân để thắng. Bàn phím: mũi tên, Home, End để di chuyển; Enter hoặc phím cách để đặt quân.`
-      : 'Gieo xúc xắc rồi chọn ngựa được tô viền. Bàn phím: Tab tới ngựa, mũi tên đổi ngựa, Enter hoặc phím cách để đi.';
+  const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : L.hintLudo;
   const { showSettings, showHistory } = settings;
   const toggle = (key: 'showSettings' | 'showHistory') => setSettings((s) => ({ ...s, [key]: !s[key] }));
 
@@ -560,20 +562,20 @@ function PlayGame({ user }: { user: MeUser }) {
     <>
       <div className="play-bar">
         <h1 className="play-title">
-          {GAME_TITLE[sg]} <span className="play-variant">{variantLabel(sg, session.params, session.players)}</span>
+          {gameTitle(sg, locale)} <span className="play-variant">{variantLabel(sg, session.params, session.players, locale)}</span>
         </h1>
-        <div className="play-tools" role="group" aria-label="Công cụ ván">
+        <div className="play-tools" role="group" aria-label={L.gameTools}>
           <button type="button" className="btn btn-sm" aria-expanded={showSettings} aria-controls="play-settings" onClick={() => toggle('showSettings')}>
             <StepIcon d={ICON.gear} />
-            <span className="tool-label">Cài đặt</span>
+            <span className="tool-label">{L.settings}</span>
           </button>
           <button type="button" className="btn btn-sm" aria-expanded={showHistory} aria-controls="play-history" onClick={() => toggle('showHistory')}>
             <StepIcon d={ICON.list} />
-            <span className="tool-label">Lịch sử</span>
+            <span className="tool-label">{L.history}</span>
           </button>
           <button ref={newGameBtn} type="button" className="btn btn-sm btn-primary" aria-haspopup="dialog" onClick={openNewGame}>
             <StepIcon d={ICON.plus} />
-            Ván mới
+            {L.newGame}
           </button>
         </div>
       </div>
@@ -583,7 +585,7 @@ function PlayGame({ user }: { user: MeUser }) {
             {shownSeats.map((k, p) => (
               <span key={p} className={`seat p${p + 1}${activeSeat === p ? ' is-active' : ''}`}>
                 {seatSymbol(sg, p)}
-                {k === 'human' ? (humans > 1 ? `Người ${p + 1}` : user.displayName) : `Bot ${LEVEL_LABEL[k]}`}
+                {k === 'human' ? (humans > 1 ? L.playerN(p + 1) : user.displayName) : L.botName(levelLabel(k, locale))}
                 {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
               </span>
             ))}
@@ -593,9 +595,9 @@ function PlayGame({ user }: { user: MeUser }) {
           {session.terminal && isLatest && (
             <div className="result-actions">
               <button type="button" className="btn btn-primary" onClick={() => void startGame(sg, session.params, session.players, session.seats)}>
-                Chơi lại
+                {L.playAgain}
               </button>
-              <button type="button" className="btn" onClick={openNewGame}>Đổi thiết lập…</button>
+              <button type="button" className="btn" onClick={openNewGame}>{L.changeSetup}</button>
             </div>
           )}
 
@@ -609,11 +611,11 @@ function PlayGame({ user }: { user: MeUser }) {
                 disabled={!(humanTurn && human?.kind === 'roll')}
                 onClick={() => human?.kind === 'roll' && onHumanMove(human.move)}
               >
-                Gieo xúc xắc
+                {L.roll}
               </button>
               <p className="dice-text">
-                {ludoFace !== null ? `Gieo được ${ludoFace}` : 'Chưa gieo'}
-                {streak >= 2 && ludoFace === 6 ? ` · 6 lần thứ ${streak} liên tiếp` : ''}
+                {ludoFace !== null ? L.rolled(ludoFace) : L.notRolled}
+                {streak >= 2 && ludoFace === 6 ? L.sixStreak(streak) : ''}
               </p>
             </div>
           )}
@@ -628,6 +630,7 @@ function PlayGame({ user }: { user: MeUser }) {
               interactive={humanTurn && human?.kind === 'place'}
               onPlace={(cell) => onHumanMove({ action: 'place', args: { cell } })}
               turnMark={humanTurn && human?.kind === 'place' ? activeSeat : null}
+              locale={locale}
             />
           )}
           {sg === 'ludo' && (
@@ -637,15 +640,16 @@ function PlayGame({ user }: { user: MeUser }) {
               onChoose={onHumanMove}
               safeCells={ludoParams?.['safe_cells'] === 1}
               lastPiece={lastLudoMove && lastLudoMover !== null ? { owner: lastLudoMover, index: Number(lastLudoMove.args['piece']) } : null}
+              locale={locale}
             />
           )}
           <p id="board-hint" className="sr-only">{boardHint}</p>
           {!session.terminal && hasBot && (thinkingLong || paused || shownSeats.every((k) => k !== 'human')) && (
             <div className="stage-actions">
               <button type="button" className="btn btn-sm" onClick={togglePause}>
-                {paused ? 'Tiếp tục' : thinkingLong ? 'Dừng bot' : 'Tạm dừng'}
+                {paused ? L.resume : thinkingLong ? L.stopBot : L.pause}
               </button>
-              {thinkingLong && <span className="hint" role="progressbar" aria-label="Bot đang nghĩ">Bot đang nghĩ…</span>}
+              {thinkingLong && <span className="hint" role="progressbar" aria-label={L.botThinking}>{L.botThinking}</span>}
             </div>
           )}
           {error && <p className="error" role="alert">{error}</p>}
@@ -655,25 +659,25 @@ function PlayGame({ user }: { user: MeUser }) {
           <div className="side">
             {showSettings && (
               <section id="play-settings" className="panel" aria-labelledby="play-settings-title">
-                <h2 id="play-settings-title">Cài đặt ván</h2>
+                <h2 id="play-settings-title">{L.settingsTitle}</h2>
                 {hasBot && (
                   <fieldset className="seg">
-                    <legend>Tốc độ bot</legend>
+                    <legend>{L.botSpeed}</legend>
                     {(['normal', 'fast', 'instant'] as const).map((sp) => (
                       <label key={sp}>
                         <input type="radio" name="speed" checked={settings.speed === sp} onChange={() => setSettings((s) => ({ ...s, speed: sp }))} />
-                        <span>{SPEED_LABEL[sp]}</span>
+                        <span>{L.speed[sp]}</span>
                       </label>
                     ))}
                   </fieldset>
                 )}
                 {hasBot && !session.terminal && (
                   <button type="button" className="btn btn-sm" onClick={togglePause}>
-                    {paused ? 'Tiếp tục ván' : 'Tạm dừng ván'}
+                    {paused ? L.resumeGame : L.pauseGame}
                   </button>
                 )}
                 <p className="hint">{boardHint}</p>
-                <p className="hint">Seed ván: <span className="num">{session.seed}</span>.</p>
+                <p className="hint">{L.seed} <span className="num">{session.seed}</span>.</p>
               </section>
             )}
             {showHistory && (
@@ -687,6 +691,7 @@ function PlayGame({ user }: { user: MeUser }) {
                 cols={mnkView?.cols ?? 1}
                 onView={setView}
                 onContinue={continueFromHere}
+                locale={locale}
               >
                 {archive(session.terminal)}
               </MoveHistory>
