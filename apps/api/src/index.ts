@@ -1,4 +1,5 @@
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
@@ -13,6 +14,9 @@ import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv } from "./types";
 
+/** Trần chung cho body mọi request /api/* (byte). */
+export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
+
 export function createApp(options: { providers?: ProviderRegistry; verify?: typeof verifyRecord } = {}): Hono<AppEnv> {
   const registry = options.providers ?? defaultProviders;
   const app = new Hono<AppEnv>();
@@ -23,6 +27,16 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
     c.header("Cache-Control", "no-store");
   });
   app.use("/api/*", requireSameOrigin);
+  // Chặn body lớn trước khi route đọc cả body vào bộ nhớ (c.req.text()); từng route vẫn có giới hạn riêng nhỏ hơn.
+  app.use(
+    "/api/*",
+    bodyLimit({
+      maxSize: MAX_REQUEST_BODY_BYTES,
+      onError: () => {
+        throw new ApiError(413, "too_large", "Dữ liệu gửi lên quá lớn.");
+      },
+    }),
+  );
   app.use("/api/*", loadSession);
 
   app.route("/api/auth", authRoutes(registry));
