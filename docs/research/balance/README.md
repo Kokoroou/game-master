@@ -3,9 +3,8 @@
 Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md`) cho caro và cờ cá ngựa. Trang
 `/guide/mnk` và `/guide/ludo` import các file `.json` ở đây lúc build; không có gì được fetch lúc chạy.
 
-- Commit nguồn khi sinh: `9460278` (origin/main) cộng thay đổi của nhánh `claude/gm-guide`. Chỉ thay đổi trong
-  `apps/web` và thư mục này; engine, spec, bot không đổi nên kết quả tái tạo được trên mọi commit sau mà spec và bot
-  không đổi (xem `spec_hash` trong từng JSON).
+- Sinh tại commit `9460278`. Kết quả tái tạo được trên mọi commit mà spec và bot không đổi (đối chiếu `spec_hash` trong
+  từng JSON).
 - Seed: `20261219` cho mọi báo cáo.
 - Sinh lại tất cả (khoảng 8 phút, máy 4 lõi): `bash docs/research/balance/generate.sh`. Kết quả tất định theo seed,
   không phụ thuộc số luồng (`RAYON_NUM_THREADS`).

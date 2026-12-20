@@ -24,9 +24,8 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
 
 Quy tắc tài khoản: phiên là token ngẫu nhiên 32 byte trong cookie `gm_session` (`HttpOnly; Secure; SameSite=Lax`), D1 chỉ lưu
-SHA-256 của token, hạn 30 ngày và gia hạn trượt. Hiện chỉ có Google (đăng nhập GitHub đã bỏ ngày
-2026-12-19). Mã vẫn tách nhà cung cấp sau interface `OAuthProvider` và có sẵn logic liên kết nhiều nhà cung cấp vào một người
-dùng, để thêm lại nhà cung cấp khác mà không đổi schema.
+SHA-256 của token, hạn 30 ngày và gia hạn trượt. Hiện chỉ có Google. Mã tách nhà cung cấp sau interface `OAuthProvider` và có sẵn logic liên kết nhiều nhà cung cấp vào một người
+dùng, để thêm nhà cung cấp khác mà không đổi schema.
 
 ## Chạy cục bộ
 

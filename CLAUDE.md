@@ -1,15 +1,15 @@
 # CLAUDE.md
 
-Hướng dẫn cho agent làm việc trong repo này. Đọc `ROADMAP.md` trước: nó ghi giai đoạn hiện tại, interface giữa các
-thành phần và các quyết định đã chốt.
+Hướng dẫn cho agent làm việc trong repo này. Đọc `ROADMAP.md` trước: nó ghi giai đoạn hiện tại, kiến trúc và interface
+giữa các thành phần. Quy trình đóng góp chung ở `CONTRIBUTING.md`.
 
 ## Cấu trúc
 
-- `crates/` — Rust: `gm-core` (engine), `gm-cli`, sau này `gm-wasm`, `gm-mcp`, `gm-py`
+- `crates/` — Rust: `gm-core` (engine), `gm-bot`, `gm-cli`, `gm-wasm`, `gm-mcp`; sau này `gm-py`
 - `games/` — Rule Spec (JSON) của từng game và biến thể; là dữ liệu, không phải code
 - `apps/web` — Astro + React + TypeScript: landing `/`, `/guide`, `/play`
-- `apps/api` — Cloudflare Worker (Hono) + D1: auth Google, ván, xếp hạng
-- `docs/adr/` — quyết định kiến trúc; `docs/research/` — khảo sát, kết quả đã chốt
+- `apps/api` — Cloudflare Worker (Hono) + D1: tài khoản, ván, xếp hạng
+- `docs/adr/` — quyết định kiến trúc; `docs/research/` — kết quả đo đã công bố (báo cáo cân bằng)
 
 Mỗi app trong `apps/` có `package.json` và lockfile riêng; không có `package.json` ở gốc.
 
@@ -22,6 +22,9 @@ Mỗi app trong `apps/` có `package.json` và lockfile riêng; không có `pack
 - **Bí mật:** không bao giờ commit token/secret; dùng Cloudflare secrets, GitHub Actions secrets. File `.dev.vars` bị ignore.
 - **Bản quyền:** không đưa nguyên văn rulebook có bản quyền vào repo.
 - Không sửa `ROADMAP.md` trong PR tính năng; người điều phối cập nhật trạng thái sau khi merge.
+- **Repo công khai:** chỉ ghi những gì cộng đồng cần (cách dùng, cách đóng góp, kiến trúc, ADR kỹ thuật, kết quả đã công
+  bố). Không ghi vào repo: lịch sử quyết định cá nhân, ước lượng giờ làm, câu hỏi mở nội bộ, kế hoạch nghiên cứu chưa
+  công bố, báo cáo audit nội bộ, tên tài khoản hay secret cụ thể. Những nội dung đó do người điều phối giữ ngoài repo.
 
 ## Lệnh kiểm tra (CI chạy đúng các lệnh này)
 
