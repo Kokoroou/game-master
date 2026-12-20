@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { setBotConfig } from '../../engine/bots';
 import { applyPlayQuery, DEFAULT_SETTINGS, paramErrorOf, describeSeats, freshSettings, gameTitle, parseSettings, quickSeats, seatsOf, setupParams, variantLabel, withSeats } from './settings';
-import { playHref } from '../../lib/playLink';
+import { playHref, type PlayTarget } from '../../lib/playLink';
+import type { SeatKind } from '../../engine/bots';
 import { play } from '../../i18n/play';
 import { SPECS } from '../../engine/specs';
 import { pieceName, placeText } from '../../engine/ludo';
@@ -106,6 +107,86 @@ describe('link sâu vào /play', () => {
     expect(applyPlayQuery(saved, '?preset=unknown')).toBe(saved);
   });
 
+  it('mã luật: `rule` là tên chính, `preset` là bí danh cũ', () => {
+    expect(applyPlayQuery(saved, '?game=mnk&rule=caro-19')).toMatchObject({ gameId: 'mnk', mnkPreset: 'custom', custom: { m: 19, n: 19, k: 5 } });
+    expect(applyPlayQuery(saved, '?rule=nhanh-2-ngua&players=2')).toMatchObject({ gameId: 'ludo', ludoPreset: 'nhanh-2-ngua', ludoPlayers: 2 });
+    expect(playHref('vi', { game: 'ludo', rule: 'dan-gian', players: 4 })).toBe('/play?game=ludo&rule=dan-gian&players=4');
+  });
+
+  it('caro: size=MxN và k khi không có mã luật; sai luật thì bỏ qua', () => {
+    const base = { ...DEFAULT_SETTINGS, mnkPreset: '3x3' as const };
+    expect(applyPlayQuery(base, '?game=mnk&size=10x12&k=4')).toMatchObject({ mnkPreset: 'custom', custom: { m: 10, n: 12, k: 4 } });
+    expect(applyPlayQuery(base, '?game=mnk&size=3x3&k=3')).toMatchObject({ mnkPreset: '3x3' });
+    // Thiếu k → k mặc định (5); thiếu size → bàn mặc định (15×15).
+    expect(applyPlayQuery(base, '?game=mnk&size=8x9')).toMatchObject({ mnkPreset: 'custom', custom: { m: 8, n: 9, k: 5 } });
+    expect(applyPlayQuery(base, '?game=mnk&k=4')).toMatchObject({ mnkPreset: 'custom', custom: { m: 15, n: 15, k: 4 } });
+    // Ngoài khoảng engine (cạnh > 25, k > cạnh) hoặc sai cú pháp → về mặc định của game.
+    for (const bad of ['size=99x99', 'size=4x4&k=9', 'size=abc', 'size=10x&k=x', 'k=-3']) {
+      expect(applyPlayQuery(base, `?game=mnk&${bad}`)).toMatchObject({ mnkPreset: '15x15' });
+    }
+    // Mã luật thắng size/k.
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&size=10x10&k=4')).toMatchObject({ mnkPreset: '3x3' });
+  });
+
+  it('đối thủ: vs=pvp là người với người, vs=bot với mức và ghế', () => {
+    const base = { ...DEFAULT_SETTINGS, mnkSeats: ['hard', 'human'] as SeatKind[] };
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&vs=pvp').mnkSeats).toEqual(['human', 'human']);
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&vs=bot&level=easy&side=first').mnkSeats).toEqual(['human', 'easy']);
+    // Không có level/side: giữ mức và ghế đã lưu.
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&vs=bot').mnkSeats).toEqual(['hard', 'human']);
+    // Có level/side mà không có vs → hiểu là đấu bot.
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&level=random').mnkSeats).toEqual(['random', 'human']);
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&side=second').mnkSeats).toEqual(['hard', 'human']);
+    // Từ người với người sang bot: mức mặc định của game.
+    const pvp = { ...DEFAULT_SETTINGS, mnkSeats: ['human', 'human'] as SeatKind[] };
+    expect(applyPlayQuery(pvp, '?game=mnk&vs=bot').mnkSeats).toEqual(['human', 'medium']);
+    // Cá ngựa: ghế theo chỉ số, cắt theo số người.
+    const l = applyPlayQuery(DEFAULT_SETTINGS, '?game=ludo&players=3&vs=bot&level=easy&side=2');
+    expect(seatsOf(l)).toEqual(['easy', 'easy', 'human']);
+    expect(seatsOf(applyPlayQuery(DEFAULT_SETTINGS, '?game=ludo&players=3&vs=pvp'))).toEqual(['human', 'human', 'human']);
+  });
+
+  it('đối thủ: giá trị lạ bị bỏ qua', () => {
+    const base = { ...DEFAULT_SETTINGS, mnkSeats: ['human', 'easy'] as SeatKind[] };
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&vs=online&level=godlike&side=7').mnkSeats).toEqual(['human', 'easy']);
+    expect(applyPlayQuery(base, '?game=mnk&rule=tictactoe&side=third').mnkSeats).toEqual(['human', 'easy']);
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=ludo&players=2&side=3').ludoSeats).toEqual(DEFAULT_SETTINGS.ludoSeats);
+  });
+
+  it('mức bot trong link vẫn bị hạ theo cỡ bàn và cấu hình server', () => {
+    // 25×25 Khó quá chậm → seatsOf hạ xuống mức cao nhất được phép.
+    const big = applyPlayQuery(DEFAULT_SETTINGS, '?game=mnk&size=25x25&k=5&vs=bot&level=hard');
+    expect(big.mnkSeats).toEqual(['human', 'hard']);
+    expect(seatsOf(big)[1]).not.toBe('hard');
+    const lv = (enabled = true) => ({ enabled, iterations: 100 });
+    setBotConfig({ games: { mnk: { defaultLevel: 'easy', levels: { random: lv(), easy: lv(), medium: lv(false), hard: lv(false) } } } });
+    try {
+      expect(seatsOf(applyPlayQuery(DEFAULT_SETTINGS, '?game=mnk&rule=tictactoe&level=hard'))).toEqual(['human', 'easy']);
+    } finally {
+      setBotConfig(null);
+    }
+  });
+
+  it('round-trip playHref → applyPlayQuery cho vi và en', () => {
+    const targets: PlayTarget[] = [
+      { game: 'mnk', rule: 'gomoku-freestyle', vs: 'bot', level: 'easy', side: 'second' },
+      { game: 'mnk', m: 10, n: 12, k: 4, vs: 'pvp' },
+      { game: 'ludo', rule: 'nhanh-2-ngua', players: 3, vs: 'bot', level: 'random', side: 1 },
+    ];
+    for (const locale of ['vi', 'en'] as const) {
+      const [a, b, c] = targets.map((t) => applyPlayQuery(DEFAULT_SETTINGS, q(playHref(locale, t))));
+      expect(playHref(locale, targets[0]).startsWith(locale === 'en' ? '/en/play?' : '/play?')).toBe(true);
+      expect(a).toMatchObject({ gameId: 'mnk', mnkPreset: '15x15', mnkSeats: ['easy', 'human'] });
+      expect(b).toMatchObject({ gameId: 'mnk', mnkPreset: 'custom', custom: { m: 10, n: 12, k: 4 }, mnkSeats: ['human', 'human'] });
+      expect(c).toMatchObject({ gameId: 'ludo', ludoPreset: 'nhanh-2-ngua', ludoPlayers: 3 });
+      expect(seatsOf(c!)).toEqual(['random', 'human', 'random']);
+    }
+    // Thứ tự tham số cố định.
+    expect(playHref('en', { game: 'mnk', side: 0, level: 'hard', vs: 'bot', k: 4, n: 12, m: 10 })).toBe('/en/play?game=mnk&size=10x12&k=4&vs=bot&level=hard&side=0');
+    // Link cũ vẫn chạy.
+    expect(applyPlayQuery(saved, '?game=ludo&preset=dan-gian&players=2')).toMatchObject({ gameId: 'ludo', ludoPreset: 'dan-gian', ludoPlayers: 2 });
+  });
+
   it('kết quả vẫn qua được parseSettings (lưu lại an toàn)', () => {
     const s = applyPlayQuery(saved, '?game=mnk&preset=caro-19');
     expect(parseSettings(JSON.stringify(s))).toEqual(s);
@@ -113,7 +194,7 @@ describe('link sâu vào /play', () => {
 });
 
 describe('cấu hình bot của server', () => {
-  it('mức mặc định theo game dùng cho thiết lập mới và chế độ người cùng máy', () => {
+  it('mức mặc định theo game dùng cho thiết lập mới và chế độ người với người', () => {
     const lv = (enabled = true) => ({ enabled, iterations: 100 });
     const game = (d: string) => ({ defaultLevel: d, levels: { random: lv(), easy: lv(), medium: lv(), hard: lv() } });
     setBotConfig({ games: { mnk: game('easy'), ludo: game('hard') } });

@@ -161,7 +161,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     let live = true;
     void loadBotConfig().finally(() => {
       if (!live) return;
-      // Link sâu (?game=&preset=&players=) thắng thiết lập đã lưu.
+      // Link sâu (?game=&rule=&vs=&level=..., xem lib/playLink.ts) thắng thiết lập đã lưu.
       setSettings(applyPlayQuery(loadSettings(), location.search));
       settingsLoaded.current = true;
       setConfigReady(true);
@@ -235,7 +235,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       commit(updated);
       setView((v) => (v === cur.states.length - 1 ? states.length - 1 : v));
       setHuman(null);
-      // Thông báo: gom cả lượt của bot (hoặc người chơi khác trên cùng máy) thành một câu khi lượt đó xong.
+      // Thông báo: gom cả lượt của bot (hoặc người chơi kia khi chơi người với người) thành một câu khi lượt đó xong.
       const done = turns.length > cur.turns.length || terminal ? turns[terminal ? turns.length - 1 : turns.length - 2] : undefined;
       const humans = cur.seats.filter((k) => k === 'human').length;
       if (done && (cur.seats[done.seat] !== 'human' || humans > 1)) {
