@@ -1,0 +1,43 @@
+/* Trang game trong Hướng dẫn: bố cục có mục lục bên phải, tóm tắt bằng biểu tượng, nút Chơi. */
+.guide-layout { display: block; }
+@media (min-width: 64rem) {
+  .guide-layout { display: grid; grid-template-columns: minmax(0, var(--measure)) 15rem; gap: var(--s-7); align-items: start; justify-content: start; }
+}
+.guide-play { margin: var(--s-4) 0 var(--s-5); }
+
+.game-summary {
+  list-style: none; margin: 0 0 var(--s-5); padding: 0;
+  display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+}
+.game-summary .chip {
+  display: flex; gap: var(--s-3); align-items: flex-start; margin: 0;
+  padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.chip-icon { flex: none; color: var(--accent); margin-top: 2px; }
+.chip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chip-label { font-size: var(--fs-sm); color: var(--muted); }
+.chip-value { font-weight: var(--w-strong); line-height: 1.3; }
+.chip-note { font-weight: var(--w-regular); color: var(--muted); font-size: var(--fs-sm); }
+.chip-meter { display: inline-flex; gap: 3px; margin-top: 2px; }
+.chip-meter .pip { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+.chip-meter .pip.on { background: var(--accent); }
+
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; }
+.toc ol ol { margin-left: var(--s-3); }
+.toc a { display: block; padding: var(--s-1) 0 var(--s-1) var(--s-3); color: var(--muted); text-decoration: none; border-left: 2px solid var(--line); font-size: var(--fs-sm); line-height: 1.35; }
+.toc a:hover { color: var(--ink); }
+.toc a[aria-current='location'] { color: var(--ink); border-left-color: var(--accent); font-weight: var(--w-strong); }
+.toc-title { margin: 0 0 var(--s-2); font-weight: var(--w-strong); font-size: var(--fs-sm); }
+.toc-inline { margin: 0 0 var(--s-5); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-2) var(--s-3); background: var(--surface); }
+.toc-inline summary { cursor: pointer; font-weight: var(--w-strong); min-height: 2.25rem; display: flex; align-items: center; }
+.toc-inline nav { padding: var(--s-2) 0; }
+.toc-side { display: none; }
+@media (min-width: 64rem) {
+  .toc-inline { display: none; }
+  .toc-side { display: block; position: sticky; top: var(--s-5); max-height: calc(100vh - var(--s-6)); overflow: auto; padding-top: var(--s-5); }
+}
+html { scroll-padding-top: var(--s-4); }
+@media (prefers-reduced-motion: no-preference) {
+  .toc a { transition: color .15s ease, border-color .15s ease; }
+}

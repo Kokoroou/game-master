@@ -18,10 +18,10 @@ describe('cấu hình tĩnh', () => {
   it('CSP không còn cho phép avatar GitHub', () => {
     expect(headers).not.toContain('githubusercontent');
   });
-  it('layout không trỏ tới repo riêng tư và có lang="vi"', () => {
+  it('layout không trỏ tới repo riêng tư và có thuộc tính lang theo ngôn ngữ', () => {
     const base = baseLayout;
     expect(base).not.toContain('github.com/kokoroou');
-    expect(base).toContain('<html lang="vi">');
+    expect(base).toContain('<html lang={locale}>');
   });
 });
 

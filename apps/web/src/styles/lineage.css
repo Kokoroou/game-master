@@ -116,8 +116,29 @@
 .lt-params .is-changed dd { color: var(--accent); font-weight: var(--w-strong); }
 .lt-changes { margin: var(--s-1) 0 0; padding-left: 1.1rem; }
 .lt-changes li { margin-bottom: var(--s-1); }
-.lt-links { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-4) !important; }
-.lt-links .btn { min-height: 40px; font-size: var(--fs-sm); }
+/* Nút trong panel: "Chơi" ở đầu (ngay dưới tiêu đề), "Luật đầy đủ" ở cuối; cả hai rộng bằng khối văn bản. */
+.lt-wide {
+  display: flex; width: 100%; box-sizing: border-box; justify-content: center; align-items: center; gap: var(--s-2);
+  min-height: 44px; font-size: var(--fs-sm); text-align: center;
+}
+.lt-play { margin: 0 0 var(--s-3) !important; }
+.lt-play-icon { flex: none; fill: currentColor; }
+.lt-play-off[aria-disabled='true'] {
+  opacity: 1; background: var(--bg); border-color: var(--line); color: var(--muted);
+}
+.lt-play-note { margin: var(--s-1) 0 0 !important; color: var(--muted); font-size: var(--fs-sm); }
+.lt-play-note strong { color: var(--ink); font-weight: var(--w-strong); }
+.lt-guide { margin: var(--s-4) 0 0 !important; }
+
+/* Dấu chơi được/chưa trên thẻ: chấm nhỏ ở góc, màu nhấn khi chơi được, xám khi chưa. */
+.lt-badge {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; box-sizing: border-box; flex: none;
+  border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--muted); line-height: 0;
+}
+.lt-badge .lt-play-icon { width: 9px; height: 9px; margin-left: 1px; }
+.lt-badge.is-playable { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lt-node .lt-badge { position: absolute; top: 4px; right: 4px; }
+.legend-badge { vertical-align: middle; }
 
 .lt-pair { display: grid; gap: var(--s-2); margin: var(--s-3) 0; }
 .lt-pair-item {
@@ -227,6 +248,9 @@
   .legend-card { border-color: CanvasText; }
   .legend-game { border-color: Highlight; }
   .legend-combines { stroke: LinkText; }
+  .lt-badge { border-color: CanvasText; background: Canvas; color: GrayText; }
+  .lt-badge.is-playable { border-color: Highlight; background: Highlight; color: HighlightText; }
+  .lt-play-off[aria-disabled='true'] { border-color: GrayText; color: GrayText; }
   /* Hình đại diện là hình trang trí: giữ màu gốc trên nền sáng để vẫn đọc được. */
   .th { forced-color-adjust: none; }
 }

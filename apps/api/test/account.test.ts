@@ -33,7 +33,8 @@ describe("chuẩn hoá tài khoản", () => {
 
   it("next chỉ nhận đường dẫn tương đối cùng origin", () => {
     expect(safeNextPath("/play?game=ludo")).toBe("/play?game=ludo");
-    for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "play", "/api/me", "/login?x", "/a\nb", null, ""]) {
+    expect(safeNextPath("/en/play?game=ludo")).toBe("/en/play?game=ludo");
+    for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "play", "/api/me", "/login?x", "/en/login?x", "/a\nb", null, ""]) {
       expect(safeNextPath(bad)).toBeNull();
     }
   });

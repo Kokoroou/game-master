@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
+import type { Locale } from '../i18n';
 
 export interface BoardProps {
   rows: number;
@@ -13,6 +14,7 @@ export interface BoardProps {
   onPlace: (cell: number) => void;
   /** Quân của người đang tới lượt, để vẽ bóng mờ khi rê chuột/focus vào ô trống. */
   turnMark?: number | null;
+  locale?: Locale;
 }
 
 const MARK = ['X', 'O'] as const;
@@ -21,9 +23,14 @@ export const MIN_CELL = 34;
 const MAX_CELL = 104;
 const PAD = 4;
 
-export function cellLabel(cell: number, cols: number, value: number, extra: { last?: boolean; win?: boolean } = {}): string {
+export function cellLabel(cell: number, cols: number, value: number, extra: { last?: boolean; win?: boolean } = {}, locale: Locale = 'vi'): string {
   const row = Math.floor(cell / cols) + 1;
   const col = (cell % cols) + 1;
+  if (locale === 'en') {
+    const state = value === -1 ? 'empty' : MARK[value];
+    const notes = [extra.last ? 'last move' : '', extra.win ? 'part of the winning line' : ''].filter(Boolean);
+    return `Row ${row}, column ${col}, ${state}${notes.length ? ', ' + notes.join(', ') : ''}`;
+  }
   const state = value === -1 ? 'trống' : `quân ${MARK[value]}`;
   const notes = [extra.last ? 'nước vừa đi' : '', extra.win ? 'thuộc đường thắng' : ''].filter(Boolean);
   return `Hàng ${row}, cột ${col}, ${state}${notes.length ? ', ' + notes.join(', ') : ''}`;
@@ -44,7 +51,7 @@ function Mark({ value, x, y, size, className }: { value: number; x: number; y: n
   return <circle className={`${className} mark-o`} strokeWidth={w} cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />;
 }
 
-export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null }: BoardProps) {
+export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null, locale = 'vi' }: BoardProps) {
   const size = cellSize(rows, cols);
   const root = useRef<SVGSVGElement>(null);
   const win = useMemo(() => new Set(winLine ?? []), [winLine]);
@@ -92,7 +99,7 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
         width={width}
         style={{ maxWidth: '100%', minWidth: cols * MIN_CELL + PAD * 2 }}
         role="group"
-        aria-label={`Bàn cờ ${rows} hàng, ${cols} cột`}
+        aria-label={locale === 'en' ? `Board, ${rows} rows by ${cols} columns` : `Bàn cờ ${rows} hàng, ${cols} cột`}
       >
         <g transform={`translate(${PAD} ${PAD})`}>
           <rect className="board-paper" width={cols * size} height={rows * size} />
@@ -108,7 +115,7 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
                 data-cell={cell}
                 role="button"
                 tabIndex={cell === tabCell ? 0 : -1}
-                aria-label={cellLabel(cell, cols, v, { last: cell === lastCell, win: win.has(cell) })}
+                aria-label={cellLabel(cell, cols, v, { last: cell === lastCell, win: win.has(cell) }, locale)}
                 aria-disabled={canPlay ? undefined : 'true'}
                 onClick={() => canPlay && onPlace(cell)}
                 onKeyDown={(e) => onKey(e, cell)}

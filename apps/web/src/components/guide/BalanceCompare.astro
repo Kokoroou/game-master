@@ -1,12 +1,17 @@
 ---
 // Bảng so sánh nhiều báo cáo cạnh nhau.
 import { reports, reportTitles, pct, ci, num, num1, type ReportId } from '../../lib/balance';
+import { fmt, type Locale } from '../../i18n';
+import { guide } from '../../i18n/guide';
 
 interface Props {
   ids: ReportId[];
   caption: string;
+  locale?: Locale;
 }
-const { ids, caption } = Astro.props;
+const { ids, caption, locale = 'vi' } = Astro.props;
+const L = guide[locale];
+const titles = reportTitles(locale);
 ---
 
 <div class="table-scroll" role="region" aria-label={caption} tabindex="0">
@@ -14,11 +19,11 @@ const { ids, caption } = Astro.props;
     <caption>{caption}</caption>
     <thead>
       <tr>
-        <th scope="col">Bộ luật</th>
-        <th scope="col">Đi trước thắng (khoảng 95%)</th>
-        <th scope="col">Phần công bằng</th>
-        <th scope="col">Lượt đi trung bình mỗi ván</th>
-        <th scope="col">Bot MCTS thắng (khoảng 95%)</th>
+        <th scope="col">{L.compareRuleset}</th>
+        <th scope="col">{L.compareFirst}</th>
+        <th scope="col">{L.compareFair}</th>
+        <th scope="col">{L.compareLength}</th>
+        <th scope="col">{L.compareSkill}</th>
       </tr>
     </thead>
     <tbody>
@@ -27,11 +32,11 @@ const { ids, caption } = Astro.props;
         const w = r.first_player_advantage.seats[0]!.wins;
         return (
           <tr>
-            <th scope="row">{reportTitles[id]}</th>
-            <td>{pct(w.rate)} ({ci(w)})</td>
-            <td>{pct(1 / r.game.players)}</td>
-            <td>{num1(r.game_length.decisions.mean)}</td>
-            <td>{pct(r.skill_vs_luck.wins.rate)} ({ci(r.skill_vs_luck.wins)}; {num(r.skill_vs_luck.games)} ván)</td>
+            <th scope="row">{titles[id]}</th>
+            <td>{pct(w.rate, locale)} ({ci(w, locale)})</td>
+            <td>{pct(1 / r.game.players, locale)}</td>
+            <td>{num1(r.game_length.decisions.mean, locale)}</td>
+            <td>{pct(r.skill_vs_luck.wins.rate, locale)} ({ci(r.skill_vs_luck.wins, locale)}; {fmt(L.compareGames, { n: num(r.skill_vs_luck.games, locale) })})</td>
           </tr>
         );
       })}

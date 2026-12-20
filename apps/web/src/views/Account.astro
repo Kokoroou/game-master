@@ -1,0 +1,17 @@
+---
+import Base from '../layouts/Base.astro';
+import AccountApp from '../components/AccountApp';
+import type { Locale } from '../i18n';
+import { account } from '../i18n/account';
+
+const { locale } = Astro.props as { locale: Locale };
+const t = account[locale];
+---
+
+<Base title={t.titleAccount} description={t.descAccount}>
+  <div class="wrap auth-page">
+    <h1>{t.accountTitle}</h1>
+    <noscript><p class="error">{t.noscriptAccount}</p></noscript>
+    <AccountApp client:load locale={locale} />
+  </div>
+</Base>

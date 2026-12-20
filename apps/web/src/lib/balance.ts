@@ -41,6 +41,9 @@ export interface Report {
   };
 }
 
+import { DEFAULT_LOCALE, INTL_TAG, fmt, type Locale } from '../i18n';
+import { guide } from '../i18n/guide';
+
 export type ReportId =
   | 'tictactoe'
   | 'gomoku-freestyle'
@@ -62,58 +65,64 @@ export const reports: Record<ReportId, Report> = {
   'ludo-short-2': ludoShort2 as unknown as Report,
 };
 
-export const reportTitles: Record<ReportId, string> = {
-  tictactoe: 'Tic-tac-toe 3×3 (k = 3)',
-  'gomoku-freestyle': 'Caro tự do 15×15 (k = 5)',
-  'caro-19': 'Caro 19×19 (k = 5)',
-  'ludo-2': 'Luật gốc, 2 người',
-  'ludo-3': 'Luật gốc, 3 người',
-  'ludo-4': 'Luật gốc, 4 người',
-  'ludo-safe-4': 'Đi qua ngựa + ô an toàn + đá được tung thêm, 4 người',
-  'ludo-short-2': 'Mỗi người 2 ngựa, 2 người',
-};
+export const reportTitles = (locale: Locale = DEFAULT_LOCALE): Record<ReportId, string> => guide[locale].reportTitles;
 
-const nf = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
-const ni = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 });
+const nfCache = new Map<string, Intl.NumberFormat>();
+function nfmt(locale: Locale, digits: 0 | 1): Intl.NumberFormat {
+  const key = `${locale}${digits}`;
+  let f = nfCache.get(key);
+  if (!f) {
+    f = new Intl.NumberFormat(INTL_TAG[locale], { maximumFractionDigits: digits, minimumFractionDigits: digits });
+    nfCache.set(key, f);
+  }
+  return f;
+}
 
-/** 0.5873 -> "58,7%" */
-export const pct = (rate: number): string => `${nf.format(rate * 100)}%`;
+/** 0.5873 -> "58,7%" (vi) / "58.7%" (en) */
+export const pct = (rate: number, locale: Locale = DEFAULT_LOCALE): string => `${nfmt(locale, 1).format(rate * 100)}%`;
 /** Khoảng tin cậy "57,4–60,1%" */
-export const ci = (p: Proportion): string => `${nf.format(p.ci95[0] * 100)}–${nf.format(p.ci95[1] * 100)}%`;
-export const num = (x: number): string => ni.format(x);
-export const num1 = (x: number): string => nf.format(x);
+export const ci = (p: Proportion, locale: Locale = DEFAULT_LOCALE): string =>
+  `${nfmt(locale, 1).format(p.ci95[0] * 100)}–${nfmt(locale, 1).format(p.ci95[1] * 100)}%`;
+export const num = (x: number, locale: Locale = DEFAULT_LOCALE): string => nfmt(locale, 0).format(x);
+export const num1 = (x: number, locale: Locale = DEFAULT_LOCALE): string => nfmt(locale, 1).format(x);
 
-export function skillBotLabel(spec: string): string {
+export function skillBotLabel(spec: string, locale: Locale = DEFAULT_LOCALE): string {
   const m = /^mcts:(\d+)/.exec(spec);
-  return m ? `bot MCTS (${m[1]} mô phỏng mỗi nước)` : spec;
+  return m ? fmt(guide[locale].mctsBot, { n: m[1]! }) : spec;
 }
 
 /** Câu giải thích lợi thế người đi trước (hai người) hoặc ghế đầu (nhiều người). */
-export function firstPlayerSentence(r: Report): string {
+export function firstPlayerSentence(r: Report, locale: Locale = DEFAULT_LOCALE): string {
+  const L = guide[locale];
   const f = r.first_player_advantage;
   const s0 = f.seats[0]!;
   const n = r.game.players;
   const fair = 1 / n;
   const diff = s0.wins.rate - fair;
-  const verdict =
-    s0.wins.ci95[0] > fair
-      ? 'cao hơn phần công bằng, và khoảng tin cậy không chứa phần công bằng nên chênh lệch này có ý nghĩa thống kê'
-      : s0.wins.ci95[1] < fair
-        ? 'thấp hơn phần công bằng, và khoảng tin cậy không chứa phần công bằng nên chênh lệch này có ý nghĩa thống kê'
-        : 'không khác phần công bằng một cách đáng tin cậy (khoảng tin cậy chứa phần công bằng)';
-  return (
-    `Khi ${n} bên đều chơi ngẫu nhiên (${num(f.games)} ván), người đi trước thắng ${pct(s0.wins.rate)} ` +
-    `(khoảng tin cậy 95%: ${ci(s0.wins)}); phần công bằng là ${pct(fair)}. ` +
-    `Chênh ${diff >= 0 ? '+' : '−'}${nf.format(Math.abs(diff) * 100)} điểm phần trăm, ${verdict}.`
-  );
+  const verdict = s0.wins.ci95[0] > fair ? L.fpHigher : s0.wins.ci95[1] < fair ? L.fpLower : L.fpSame;
+  return fmt(L.fpSentence, {
+    n,
+    games: num(f.games, locale),
+    rate: pct(s0.wins.rate, locale),
+    ci: ci(s0.wins, locale),
+    fair: pct(fair, locale),
+    sign: diff >= 0 ? '+' : '\u2212',
+    diff: nfmt(locale, 1).format(Math.abs(diff) * 100),
+    verdict,
+  });
 }
 
-export function skillSentence(r: Report): string {
+export function skillSentence(r: Report, locale: Locale = DEFAULT_LOCALE): string {
+  const L = guide[locale];
   const s = r.skill_vs_luck;
   const opp = r.game.players - 1;
-  const vs = opp === 1 ? 'một bot ngẫu nhiên' : `${opp} bot ngẫu nhiên`;
-  return (
-    `${skillBotLabel(s.skill_bot)[0]!.toUpperCase()}${skillBotLabel(s.skill_bot).slice(1)} đấu ${vs} trong ${num(s.games)} ván ` +
-    `(đổi ghế luân phiên) thắng ${pct(s.wins.rate)} (khoảng ${ci(s.wins)}), so với phần công bằng ${pct(s.fair_share)}.`
-  );
+  const vs = opp === 1 ? L.oneRandomBot : fmt(L.manyRandomBots, { n: opp });
+  return fmt(L.skillSentence, {
+    bot: skillBotLabel(s.skill_bot, locale),
+    vs,
+    games: num(s.games, locale),
+    rate: pct(s.wins.rate, locale),
+    ci: ci(s.wins, locale),
+    fair: pct(s.fair_share, locale),
+  });
 }

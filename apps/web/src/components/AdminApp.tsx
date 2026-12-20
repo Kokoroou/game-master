@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useId, useState } from 'react';
-import { LEVELS, LEVEL_LABEL } from '../engine/bots';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { LEVELS } from '../engine/bots';
+import { fmt, localePath, type Locale } from '../i18n';
+import { account } from '../i18n/account';
 import {
-  ACTION_LABEL,
   AdminApiError,
   adminFetch,
   formatTime,
-  GAME_LABEL,
   type AdminUser,
   type AuditEntry,
   type BotConfig,
@@ -16,43 +16,63 @@ import {
 
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
 type Tab = 'users' | 'bots' | 'audit';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'users', label: 'Người chơi' },
-  { id: 'bots', label: 'Bot' },
-  { id: 'audit', label: 'Nhật ký' },
-];
+const TAB_IDS: Tab[] = ['users', 'bots', 'audit'];
 
-function errorText(e: unknown): string {
-  return e instanceof AdminApiError ? e.message : 'Đã có lỗi, thử lại sau.';
+/** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
+function useL() {
+  const locale = useContext(LocaleCtx);
+  return useMemo(() => {
+    const t = account[locale];
+    return {
+      locale,
+      t,
+      api: <T,>(path: string, init: { method?: string; body?: unknown } = {}) => adminFetch<T>(path, { ...init, locale }),
+      time: (ms: number | null | undefined) => formatTime(ms, locale),
+      game: (id: string) => t.games[id] ?? id,
+      level: (l: string) => t.levels[l] ?? l,
+      errorText: (e: unknown) => (e instanceof AdminApiError ? e.message : t.adminGenericError),
+    };
+  }, [locale]);
+}
+const LocaleCtx = createContext<Locale>('vi');
+
+export default function AdminApp({ locale = 'vi' }: { locale?: Locale }) {
+  return (
+    <LocaleCtx.Provider value={locale}>
+      <AdminInner />
+    </LocaleCtx.Provider>
+  );
 }
 
-export default function AdminApp() {
+function AdminInner() {
+  const { locale, t, api, errorText } = useL();
+  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: id === 'users' ? t.tabUsers : id === 'bots' ? t.tabBots : t.tabAudit }));
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('users');
 
   useEffect(() => {
-    adminFetch<{ admin: { email: string } }>('/api/admin/me')
+    api<{ admin: { email: string } }>('/api/admin/me')
       .then((r) => setGate({ status: 'ok', email: r.admin.email }))
       .catch((e: unknown) => {
-        if (e instanceof AdminApiError && e.status === 401) setGate({ status: 'denied', reason: 'login', message: 'Bạn cần đăng nhập để vào trang quản trị.' });
-        else if (e instanceof AdminApiError && e.status === 403) setGate({ status: 'denied', reason: 'forbidden', message: 'Tài khoản của bạn không có quyền truy cập trang quản trị.' });
+        if (e instanceof AdminApiError && e.status === 401) setGate({ status: 'denied', reason: 'login', message: t.needLogin });
+        else if (e instanceof AdminApiError && e.status === 403) setGate({ status: 'denied', reason: 'forbidden', message: t.forbidden });
         else setGate({ status: 'denied', reason: 'error', message: errorText(e) });
       });
   }, []);
 
-  if (gate.status === 'loading') return <p role="status">Đang kiểm tra quyền truy cập…</p>;
+  if (gate.status === 'loading') return <p role="status">{t.checkingAccess}</p>;
   if (gate.status === 'denied') {
     return (
       <div className="admin-denied" role="alert">
-        <h2>Không có quyền truy cập</h2>
+        <h2>{t.noAccess}</h2>
         <p>{gate.message}</p>
         {gate.reason === 'login' && (
           <p>
-            <a className="btn btn-primary" href="/login?next=%2Fadmin">Đăng nhập</a>
+            <a className="btn btn-primary" href={`${localePath(locale, '/login')}?next=${encodeURIComponent(localePath(locale, '/admin'))}`}>{t.signIn}</a>
           </p>
         )}
         <p>
-          <a className="text-link" href="/">Về trang chủ</a>
+          <a className="text-link" href={localePath(locale, '/')}>{t.home}</a>
         </p>
       </div>
     );
@@ -60,8 +80,8 @@ export default function AdminApp() {
 
   return (
     <>
-      <p className="muted">Đăng nhập với quyền admin: {gate.email}</p>
-      <div className="admin-tabs" role="tablist" aria-label="Mục quản trị">
+      <p className="muted">{fmt(t.adminAs, { email: gate.email })}</p>
+      <div className="admin-tabs" role="tablist" aria-label={t.sections}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -95,17 +115,19 @@ export default function AdminApp() {
 }
 
 function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
+  const { t } = useL();
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
-    <nav className="admin-pager" aria-label="Phân trang">
-      <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>Trang trước</button>
-      <span aria-live="polite">Trang {page}/{pages} · {total} mục</span>
-      <button type="button" className="btn btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>Trang sau</button>
+    <nav className="admin-pager" aria-label={t.pagination}>
+      <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{t.prevPage}</button>
+      <span aria-live="polite">{fmt(t.pageOf, { page, pages, total })}</span>
+      <button type="button" className="btn btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>{t.nextPage}</button>
     </nav>
   );
 }
 
 function UsersPanel() {
+  const { t, api, time, game, errorText } = useL();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'banned'>('all');
   const [query, setQuery] = useState({ q: '', status: 'all', page: 1 });
@@ -120,7 +142,7 @@ function UsersPanel() {
     let cancelled = false;
     setError(null);
     const params = new URLSearchParams({ q: query.q, status: query.status, page: String(query.page), pageSize: '20' });
-    adminFetch<Page<AdminUser>>(`/api/admin/users?${params}`)
+    api<Page<AdminUser>>(`/api/admin/users?${params}`)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => !cancelled && setError(errorText(e)));
     return () => {
@@ -147,40 +169,40 @@ function UsersPanel() {
 
   return (
     <>
-      <h2 className="section-title">Người chơi</h2>
+      <h2 className="section-title">{t.tabUsers}</h2>
       <form className="admin-filters" onSubmit={onSearch} role="search">
         <div className="field">
-          <label htmlFor={qId}>Tìm theo tên, email hoặc mã</label>
+          <label htmlFor={qId}>{t.searchLabel}</label>
           <input id={qId} type="search" value={q} maxLength={100} onChange={(e) => setQ(e.target.value)} />
         </div>
         <div className="field">
-          <label htmlFor={statusId}>Trạng thái</label>
+          <label htmlFor={statusId}>{t.statusLabel}</label>
           <select id={statusId} value={status} onChange={(e) => setStatus(e.target.value as typeof status)}>
-            <option value="all">Tất cả</option>
-            <option value="active">Đang hoạt động</option>
-            <option value="banned">Bị khoá</option>
+            <option value="all">{t.all}</option>
+            <option value="active">{t.activeUsers}</option>
+            <option value="banned">{t.bannedUsers}</option>
           </select>
         </div>
-        <button type="submit" className="btn">Tìm</button>
+        <button type="submit" className="btn">{t.search}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
-      {!data && !error && <p role="status">Đang tải…</p>}
+      {!data && !error && <p role="status">{t.loading}</p>}
       {data && (
         <>
           {data.items.length === 0 ? (
-            <p>Không có người chơi nào khớp.</p>
+            <p>{t.noMatch}</p>
           ) : (
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Bảng người chơi">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={t.usersTable}>
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Người chơi</th>
-                    <th scope="col">Email</th>
-                    <th scope="col">Hoạt động gần nhất</th>
-                    <th scope="col">Số ván</th>
-                    <th scope="col">Xếp hạng</th>
-                    <th scope="col">Trạng thái</th>
-                    <th scope="col"><span className="sr-only">Thao tác</span></th>
+                    <th scope="col">{t.colPlayer}</th>
+                    <th scope="col">{t.colEmail}</th>
+                    <th scope="col">{t.colLastActive}</th>
+                    <th scope="col">{t.colGames}</th>
+                    <th scope="col">{t.colRating}</th>
+                    <th scope="col">{t.colStatus}</th>
+                    <th scope="col"><span className="sr-only">{t.colActions}</span></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -188,13 +210,13 @@ function UsersPanel() {
                     <tr key={u.id}>
                       <th scope="row">{u.displayName}</th>
                       <td>{u.emails.join(', ') || '—'}</td>
-                      <td>{formatTime(u.lastActiveAt)}</td>
+                      <td>{time(u.lastActiveAt)}</td>
                       <td>{u.gamesCount}</td>
-                      <td>{u.ratings.length ? u.ratings.map((r) => `${GAME_LABEL[r.gameId] ?? r.gameId}: ${r.score}`).join('; ') : '—'}</td>
-                      <td>{u.ban ? <span className="admin-badge admin-badge-ban">Bị khoá</span> : 'Hoạt động'}</td>
+                      <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>
+                      <td>{u.ban ? <span className="admin-badge admin-badge-ban">{t.bannedUsers}</span> : t.statusActive}</td>
                       <td>
-                        <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={`Chi tiết ${u.displayName}`}>
-                          Chi tiết
+                        <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={fmt(t.detailsOf, { name: u.displayName })}>
+                          {t.details}
                         </button>
                       </td>
                     </tr>
@@ -210,23 +232,24 @@ function UsersPanel() {
   );
 }
 
-function seatLabel(seat: { userId: string | null; botLevel: number | null }, userId: string): string {
-  if (seat.botLevel !== null) return `Bot ${LEVEL_LABEL[LEVELS[seat.botLevel] ?? 'random'] ?? seat.botLevel}`;
-  if (seat.userId === userId) return 'Người này';
-  return seat.userId ? 'Người khác' : 'Khách';
+function seatLabel(seat: { userId: string | null; botLevel: number | null }, userId: string, t: (typeof account)[Locale]): string {
+  if (seat.botLevel !== null) return fmt(t.botPrefix, { level: t.levels[LEVELS[seat.botLevel] ?? 'random'] ?? seat.botLevel });
+  if (seat.userId === userId) return t.seatThis;
+  return seat.userId ? t.seatOther : t.seatGuest;
 }
 
-function outcome(g: UserDetail['recentGames'][number], userId: string): string {
+function outcome(g: UserDetail['recentGames'][number], userId: string, t: (typeof account)[Locale]): string {
   const seatIdx = g.seats?.findIndex((s) => s.userId === userId) ?? -1;
   const ret = g.result?.returns;
   if (seatIdx < 0 || !ret || ret[seatIdx] === undefined) return '—';
   const mine = ret[seatIdx]!;
   const best = Math.max(...ret);
-  if (mine < best) return 'Thua';
-  return ret.filter((r) => r === best).length > 1 ? 'Hoà' : 'Thắng';
+  if (mine < best) return t.lose;
+  return ret.filter((r) => r === best).length > 1 ? t.draw : t.win;
 }
 
 function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void }) {
+  const { t, api, time, game, errorText } = useL();
   const [data, setData] = useState<UserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -235,7 +258,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
   const reasonId = useId();
 
   const load = useCallback(() => {
-    adminFetch<UserDetail>(`/api/admin/users/${encodeURIComponent(userId)}`)
+    api<UserDetail>(`/api/admin/users/${encodeURIComponent(userId)}`)
       .then(setData)
       .catch((e: unknown) => setError(errorText(e)));
   }, [userId]);
@@ -243,21 +266,21 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
 
   async function act(kind: 'ban' | 'unban') {
     if (!data) return;
-    if (kind === 'ban' && !window.confirm(`Khoá tài khoản ${data.user.displayName}? Mọi phiên đăng nhập của người này sẽ bị huỷ.`)) return;
+    if (kind === 'ban' && !window.confirm(fmt(t.confirmBan, { name: data.user.displayName }))) return;
     setBusy(true);
     setError(null);
     setNotice(null);
     try {
       if (kind === 'ban') {
-        const r = await adminFetch<{ revokedSessions: number }>(`/api/admin/users/${encodeURIComponent(userId)}/ban`, {
+        const r = await api<{ revokedSessions: number }>(`/api/admin/users/${encodeURIComponent(userId)}/ban`, {
           method: 'POST',
           body: { reason: reason.trim() || undefined },
         });
-        setNotice(`Đã khoá tài khoản, huỷ ${r.revokedSessions} phiên.`);
+        setNotice(fmt(t.banned, { n: r.revokedSessions }));
         setReason('');
       } else {
-        await adminFetch(`/api/admin/users/${encodeURIComponent(userId)}/unban`, { method: 'POST', body: {} });
-        setNotice('Đã mở khoá tài khoản.');
+        await api(`/api/admin/users/${encodeURIComponent(userId)}/unban`, { method: 'POST', body: {} });
+        setNotice(t.unbanned);
       }
       load();
     } catch (e) {
@@ -270,47 +293,47 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
   return (
     <>
       <p>
-        <button type="button" className="btn btn-sm" onClick={onBack}>← Danh sách người chơi</button>
+        <button type="button" className="btn btn-sm" onClick={onBack}>{t.backToList}</button>
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       <p role="status" className="admin-notice">{notice}</p>
-      {!data && !error && <p role="status">Đang tải…</p>}
+      {!data && !error && <p role="status">{t.loading}</p>}
       {data && (
         <>
           <h2 className="section-title">{data.user.displayName}</h2>
           <dl className="admin-facts">
-            <dt>Mã</dt>
+            <dt>{t.id}</dt>
             <dd><code>{data.user.id}</code></dd>
-            <dt>Tài khoản</dt>
+            <dt>{t.accounts}</dt>
             <dd>
-              {data.user.accounts.map((a) => `${a.provider}: ${a.email ?? '—'}${a.emailVerified ? '' : ' (chưa xác minh)'}`).join('; ') || '—'}
+              {data.user.accounts.map((a) => `${a.provider}: ${a.email ?? '—'}${a.emailVerified ? '' : t.unverified}`).join('; ') || '—'}
             </dd>
-            <dt>Tạo lúc</dt>
-            <dd>{formatTime(data.user.createdAt)}</dd>
-            <dt>Hoạt động gần nhất</dt>
-            <dd>{formatTime(data.user.lastActiveAt)}</dd>
-            <dt>Phiên còn hạn</dt>
+            <dt>{t.createdAt}</dt>
+            <dd>{time(data.user.createdAt)}</dd>
+            <dt>{t.colLastActive}</dt>
+            <dd>{time(data.user.lastActiveAt)}</dd>
+            <dt>{t.activeSessions}</dt>
             <dd>{data.user.activeSessions}</dd>
-            <dt>Số ván</dt>
+            <dt>{t.colGames}</dt>
             <dd>{data.user.gamesCount}</dd>
-            <dt>Xếp hạng</dt>
+            <dt>{t.colRating}</dt>
             <dd>
               {data.user.ratings.length
-                ? data.user.ratings.map((r) => `${GAME_LABEL[r.gameId] ?? r.gameId}: ${r.score} (${r.gamesPlayed} ván)`).join('; ')
+                ? data.user.ratings.map((r) => fmt(t.ratingGames, { label: game(r.gameId), score: r.score, n: r.gamesPlayed })).join('; ')
                 : '—'}
             </dd>
-            <dt>Trạng thái</dt>
+            <dt>{t.colStatus}</dt>
             <dd>
               {data.user.ban
-                ? `Bị khoá từ ${formatTime(data.user.ban.at)}${data.user.ban.reason ? `, lý do: ${data.user.ban.reason}` : ''}`
+                ? fmt(t.bannedSince, { time: time(data.user.ban.at) }) + (data.user.ban.reason ? fmt(t.banReason, { reason: data.user.ban.reason }) : '')
                 : data.user.isAdmin
-                  ? 'Admin'
-                  : 'Hoạt động'}
+                  ? t.adminRole
+                  : t.statusActive}
             </dd>
           </dl>
 
           {data.user.ban ? (
-            <button type="button" className="btn" disabled={busy} onClick={() => act('unban')}>Mở khoá tài khoản</button>
+            <button type="button" className="btn" disabled={busy} onClick={() => act('unban')}>{t.unban}</button>
           ) : (
             !data.user.isAdmin && (
               <form
@@ -321,37 +344,37 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
                 }}
               >
                 <div className="field">
-                  <label htmlFor={reasonId}>Lý do khoá (tuỳ chọn)</label>
+                  <label htmlFor={reasonId}>{t.banReasonLabel}</label>
                   <input id={reasonId} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
                 </div>
-                <button type="submit" className="btn admin-danger" disabled={busy}>Khoá tài khoản</button>
+                <button type="submit" className="btn admin-danger" disabled={busy}>{t.ban}</button>
               </form>
             )
           )}
 
-          <h3 className="section-title">Ván gần đây</h3>
+          <h3 className="section-title">{t.recentGames}</h3>
           {data.recentGames.length === 0 ? (
-            <p>Chưa có ván nào được lưu.</p>
+            <p>{t.noGames}</p>
           ) : (
-            <div className="table-scroll" tabIndex={0} role="region" aria-label="Ván gần đây">
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={t.recentGames}>
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Thời gian</th>
-                    <th scope="col">Game</th>
-                    <th scope="col">Ghế</th>
-                    <th scope="col">Kết quả</th>
-                    <th scope="col">Đã kiểm</th>
+                    <th scope="col">{t.colTime}</th>
+                    <th scope="col">{t.colGame}</th>
+                    <th scope="col">{t.colSeats}</th>
+                    <th scope="col">{t.colResult}</th>
+                    <th scope="col">{t.colVerified}</th>
                   </tr>
                 </thead>
                 <tbody>
                   {data.recentGames.map((g) => (
                     <tr key={g.id}>
-                      <td>{formatTime(g.createdAt)}</td>
-                      <td>{GAME_LABEL[g.gameId] ?? g.gameId}</td>
-                      <td>{g.seats ? g.seats.map((s) => seatLabel(s, userId)).join(' · ') : `${g.players} người`}</td>
-                      <td>{outcome(g, userId)}</td>
-                      <td>{g.verified ? 'Có' : 'Không'}</td>
+                      <td>{time(g.createdAt)}</td>
+                      <td>{game(g.gameId)}</td>
+                      <td>{g.seats ? g.seats.map((s) => seatLabel(s, userId, t)).join(' · ') : fmt(t.nPlayers, { n: g.players })}</td>
+                      <td>{outcome(g, userId, t)}</td>
+                      <td>{g.verified ? t.yes : t.no}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -361,12 +384,17 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
 
           {data.recentMatches.length > 0 && (
             <>
-              <h3 className="section-title">Trận với người gần đây</h3>
+              <h3 className="section-title">{t.recentMatches}</h3>
               <ul>
                 {data.recentMatches.map((m) => (
                   <li key={m.id}>
-                    {GAME_LABEL[m.gameId] ?? m.gameId}, {m.players} người, ghế {m.seat + 1}:{' '}
-                    {m.status === 'finished' ? 'đã kết thúc' : m.status === 'active' ? 'đang chơi' : 'chờ người'} ({formatTime(m.updatedAt)})
+                    {fmt(t.matchLine, {
+                      game: game(m.gameId),
+                      players: m.players,
+                      seat: m.seat + 1,
+                      status: m.status === 'finished' ? t.matchFinished : m.status === 'active' ? t.matchActive : t.matchWaiting,
+                      time: time(m.updatedAt),
+                    })}
                   </li>
                 ))}
               </ul>
@@ -375,11 +403,11 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
 
           {data.audit.length > 0 && (
             <>
-              <h3 className="section-title">Nhật ký với người này</h3>
+              <h3 className="section-title">{t.auditForUser}</h3>
               <ul>
                 {data.audit.map((a) => (
                   <li key={a.id}>
-                    {formatTime(a.createdAt)}: {ACTION_LABEL[a.action] ?? a.action} bởi {a.adminEmail}
+                    {fmt(t.auditLine, { time: time(a.createdAt), action: t.actions[a.action] ?? a.action, admin: a.adminEmail })}
                   </li>
                 ))}
               </ul>
@@ -396,6 +424,7 @@ function pct(n: number, d: number): string {
 }
 
 function BotsPanel() {
+  const { t, api, time, game, level, errorText } = useL();
   const [data, setData] = useState<BotsResponse | null>(null);
   const [draft, setDraft] = useState<BotConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -403,7 +432,7 @@ function BotsPanel() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    adminFetch<BotsResponse>('/api/admin/bots')
+    api<BotsResponse>('/api/admin/bots')
       .then((d) => {
         setData(d);
         setDraft(structuredClone(d.config));
@@ -428,9 +457,9 @@ function BotsPanel() {
     setError(null);
     setNotice(null);
     try {
-      const r = await adminFetch<{ config: BotConfig; updatedAt: number }>('/api/admin/bots', { method: 'PUT', body: draft });
+      const r = await api<{ config: BotConfig; updatedAt: number }>('/api/admin/bots', { method: 'PUT', body: draft });
       setData((d) => (d ? { ...d, config: r.config, updatedAt: r.updatedAt } : d));
-      setNotice('Đã lưu cấu hình bot. Người chơi nhận cấu hình mới khi tải lại trang chơi.');
+      setNotice(t.botsSaved);
     } catch (err) {
       setError(errorText(err));
     } finally {
@@ -439,30 +468,29 @@ function BotsPanel() {
   }
 
   if (error && !data) return <p className="error" role="alert">{error}</p>;
-  if (!data || !draft) return <p role="status">Đang tải…</p>;
+  if (!data || !draft) return <p role="status">{t.loading}</p>;
 
   return (
     <>
-      <h2 className="section-title">Bot</h2>
+      <h2 className="section-title">{t.botsHeading}</h2>
       <p className="muted">
-        Bot chạy trên máy người chơi; cấu hình này quyết định mức nào được chọn, số mô phỏng mỗi nước và mức mặc định. Mức vẫn bị
-        tắt tự động nếu quá chậm với cỡ bàn đang chọn. Cập nhật lần cuối: {formatTime(data.updatedAt)}
-        {data.updatedAt === null ? ' (đang dùng mặc định)' : ''}.
+        {fmt(t.botsIntro, { time: time(data.updatedAt) })}
+        {data.updatedAt === null ? t.botsDefaults : ''}.
       </p>
       <form onSubmit={save}>
         {Object.entries(draft.games).map(([gameId, g]) => (
           <fieldset key={gameId} className="admin-fieldset">
-            <legend>{GAME_LABEL[gameId] ?? gameId}</legend>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label={`Mức bot ${GAME_LABEL[gameId] ?? gameId}`}>
+            <legend>{game(gameId)}</legend>
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: game(gameId) })}>
               <table className="admin-table">
                 <thead>
                   <tr>
-                    <th scope="col">Mức</th>
-                    <th scope="col">Bật</th>
-                    <th scope="col">Số mô phỏng mỗi nước</th>
-                    <th scope="col">Mặc định</th>
-                    <th scope="col">Ván với người</th>
-                    <th scope="col">Người thắng / bot thắng / hoà</th>
+                    <th scope="col">{t.colLevel}</th>
+                    <th scope="col">{t.colEnabled}</th>
+                    <th scope="col">{t.colIterations}</th>
+                    <th scope="col">{t.colDefault}</th>
+                    <th scope="col">{t.colHumanGames}</th>
+                    <th scope="col">{t.colOutcomes}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -471,18 +499,18 @@ function BotsPanel() {
                     const lv = g.levels[l];
                     return (
                       <tr key={l}>
-                        <th scope="row">{LEVEL_LABEL[l]}</th>
+                        <th scope="row">{level(l)}</th>
                         <td>
                           <input
                             type="checkbox"
                             checked={lv.enabled}
-                            aria-label={`Bật mức ${LEVEL_LABEL[l]} cho ${GAME_LABEL[gameId] ?? gameId}`}
+                            aria-label={fmt(t.enableLevel, { level: level(l), game: game(gameId) })}
                             onChange={(e) => update(gameId, (x) => void (x.levels[l].enabled = e.target.checked))}
                           />
                         </td>
                         <td>
                           {l === 'random' ? (
-                            <span className="muted">Không mô phỏng</span>
+                            <span className="muted">{t.noSim}</span>
                           ) : (
                             <input
                               type="number"
@@ -492,12 +520,12 @@ function BotsPanel() {
                               step={10}
                               required
                               value={lv.iterations}
-                              aria-label={`Số mô phỏng mức ${LEVEL_LABEL[l]} cho ${GAME_LABEL[gameId] ?? gameId}`}
+                              aria-label={fmt(t.iterLevel, { level: level(l), game: game(gameId) })}
                               onChange={(e) => update(gameId, (x) => void (x.levels[l].iterations = Number(e.target.value)))}
                             />
                           )}
                           {l !== 'random' && data.defaults.games[gameId] && lv.iterations !== data.defaults.games[gameId]!.levels[l].iterations && (
-                            <span className="muted"> (gốc {data.defaults.games[gameId]!.levels[l].iterations})</span>
+                            <span className="muted">{fmt(t.original, { n: data.defaults.games[gameId]!.levels[l].iterations })}</span>
                           )}
                         </td>
                         <td>
@@ -506,7 +534,7 @@ function BotsPanel() {
                             name={`default-${gameId}`}
                             checked={g.defaultLevel === l}
                             disabled={!lv.enabled}
-                            aria-label={`Mức mặc định ${GAME_LABEL[gameId] ?? gameId}: ${LEVEL_LABEL[l]}`}
+                            aria-label={fmt(t.defaultLevel, { game: game(gameId), level: level(l) })}
                             onChange={() => update(gameId, (x) => void (x.defaultLevel = l))}
                           />
                         </td>
@@ -522,24 +550,24 @@ function BotsPanel() {
                 </tbody>
               </table>
             </div>
-            {!g.levels[g.defaultLevel].enabled && <p className="error" role="alert">Mức mặc định đang bị tắt; chọn mức khác.</p>}
+            {!g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
           </fieldset>
         ))}
-        <p className="muted">Thống kê từ {data.sampledGames} ván có bot gần nhất đã lưu trên máy chủ.</p>
+        <p className="muted">{fmt(t.sampled, { n: data.sampledGames })}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <p role="status" className="admin-notice">{notice}</p>
         <div className="admin-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>Lưu cấu hình</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{t.saveConfig}</button>
           <button
             type="button"
             className="btn"
             disabled={busy}
             onClick={() => {
               setDraft(structuredClone(data.defaults));
-              setNotice('Đã điền giá trị gốc; bấm Lưu để áp dụng.');
+              setNotice(t.filledDefaults);
             }}
           >
-            Điền giá trị gốc
+            {t.fillDefaults}
           </button>
         </div>
       </form>
@@ -548,13 +576,14 @@ function BotsPanel() {
 }
 
 function AuditPanel() {
+  const { t, api, time, errorText } = useL();
   const [page, setPage] = useState(1);
   const [data, setData] = useState<Page<AuditEntry> | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    adminFetch<Page<AuditEntry>>(`/api/admin/audit?page=${page}&pageSize=30`)
+    api<Page<AuditEntry>>(`/api/admin/audit?page=${page}&pageSize=30`)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => !cancelled && setError(errorText(e)));
     return () => {
@@ -563,32 +592,32 @@ function AuditPanel() {
   }, [page]);
 
   if (error) return <p className="error" role="alert">{error}</p>;
-  if (!data) return <p role="status">Đang tải…</p>;
+  if (!data) return <p role="status">{t.loading}</p>;
   return (
     <>
-      <h2 className="section-title">Nhật ký hành động admin</h2>
+      <h2 className="section-title">{t.auditHeading}</h2>
       {data.items.length === 0 ? (
-        <p>Chưa có hành động nào.</p>
+        <p>{t.noActions}</p>
       ) : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label="Nhật ký">
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={t.auditLabel}>
           <table className="admin-table">
             <thead>
               <tr>
-                <th scope="col">Thời gian</th>
-                <th scope="col">Admin</th>
-                <th scope="col">Hành động</th>
-                <th scope="col">Đối tượng</th>
+                <th scope="col">{t.colTime}</th>
+                <th scope="col">{t.colAdmin}</th>
+                <th scope="col">{t.colAction}</th>
+                <th scope="col">{t.colTarget}</th>
               </tr>
             </thead>
             <tbody>
               {data.items.map((a) => (
                 <tr key={a.id}>
-                  <td>{formatTime(a.createdAt)}</td>
+                  <td>{time(a.createdAt)}</td>
                   <td>{a.adminEmail}</td>
                   <td>
-                    {ACTION_LABEL[a.action] ?? a.action}
+                    {t.actions[a.action] ?? a.action}
                     {a.action === 'user.ban' && (a.details as { reason?: string | null } | null)?.reason
-                      ? ` (lý do: ${(a.details as { reason: string }).reason})`
+                      ? fmt(t.reasonInline, { reason: (a.details as { reason: string }).reason })
                       : ''}
                   </td>
                   <td>{a.targetType === 'user' ? (a.targetName ?? a.targetId) : a.targetId ?? '—'}</td>

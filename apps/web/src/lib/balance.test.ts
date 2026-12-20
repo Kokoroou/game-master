@@ -1,5 +1,7 @@
-import mnkSrc from '../content/guide/mnk.mdx?raw';
-import ludoSrc from '../content/guide/ludo.mdx?raw';
+import caroSrc from '../content/guide/vi/caro.mdx?raw';
+import ludoSrc from '../content/guide/vi/ludo.mdx?raw';
+import caroEnSrc from '../content/guide/en/caro.mdx?raw';
+import ludoEnSrc from '../content/guide/en/ludo.mdx?raw';
 import { describe, expect, it } from 'vitest';
 import { ci, firstPlayerSentence, pct, reports, skillSentence, type ReportId } from './balance';
 
@@ -36,8 +38,8 @@ describe('số liệu cân bằng', () => {
 });
 
 describe('trang guide dùng số liệu từ JSON', () => {
-  it('mnk.mdx nhúng đủ báo cáo caro', () => {
-    const src = mnkSrc;
+  it('caro.mdx nhúng đủ báo cáo caro', () => {
+    const src = caroSrc;
     for (const id of ['tictactoe', 'gomoku-freestyle', 'caro-19']) expect(src).toContain(`<BalanceStats id="${id}"`);
     expect(src).toContain('Số liệu cân bằng');
     expect(src).toContain('Chơi sao cho tốt');
@@ -45,7 +47,24 @@ describe('trang guide dùng số liệu từ JSON', () => {
   it('ludo.mdx nhúng báo cáo 2, 3, 4 người và sơ đồ bàn', () => {
     const src = ludoSrc;
     for (const id of ['ludo-2', 'ludo-3', 'ludo-4']) expect(src).toContain(`<BalanceStats id="${id}"`);
-    expect(src).toContain('<LudoBoard />');
+    expect(src).toContain('<LudoBoard locale="vi" />');
     expect(src).toContain('Chơi sao cho tốt');
+  });
+  it('bản tiếng Anh nhúng cùng bộ báo cáo với locale="en"', () => {
+    for (const id of ['tictactoe', 'gomoku-freestyle', 'caro-19']) expect(caroEnSrc).toContain(`<BalanceStats id="${id}" level={4} locale="en" />`);
+    for (const id of ['ludo-2', 'ludo-3', 'ludo-4']) expect(ludoEnSrc).toContain(`<BalanceStats id="${id}" level={4} locale="en" />`);
+    expect(ludoEnSrc).toContain('<LudoBoard locale="en" />');
+    expect(caroEnSrc).toContain('## Playing well');
+  });
+});
+
+describe('số liệu theo ngôn ngữ', () => {
+  it('định dạng số kiểu Anh và câu giải thích tiếng Anh', () => {
+    expect(pct(0.5873, 'en')).toBe('58.7%');
+    expect(ci(reports.tictactoe.first_player_advantage.seats[0]!.wins, 'en')).toMatch(/^\d+\.\d–\d+\.\d%$/);
+    const s = firstPlayerSentence(reports.tictactoe, 'en');
+    expect(s).toContain('random');
+    expect(s).toContain(pct(reports.tictactoe.first_player_advantage.seats[0]!.wins.rate, 'en'));
+    expect(skillSentence(reports.tictactoe, 'en')).toContain('MCTS bot');
   });
 });

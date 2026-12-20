@@ -134,6 +134,9 @@ export function shortPresetName(description: string): string {
   return cut.length > 0 ? cut : description;
 }
 
+/** Khoá duy nhất của một cạnh (dùng chung cho bố cục, chi tiết và island). */
+export const edgeKey = (e: { from: string; to: string; kind: EdgeKind }) => `${e.from}>${e.to}>${e.kind}`;
+
 /** Cha/thành phần của một nút (theo cạnh đi ra). */
 export function parentsOf(lineage: Lineage, id: string, kind?: EdgeKind): string[] {
   return lineage.edges.filter((e) => e.from === id && (!kind || e.kind === kind)).map((e) => e.to);

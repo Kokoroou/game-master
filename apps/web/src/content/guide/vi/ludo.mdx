@@ -1,12 +1,21 @@
 ---
 title: Cờ cá ngựa
+game: ludo
 summary: "Đua ngựa bằng xúc xắc cho 2 đến 4 người: đưa cả đàn đi hết một vòng rồi vào đích trước đối thủ. Có ra quân bằng số 6, đá quân và tung thêm."
 order: 2
 status: available
+meta:
+  players: { min: 2, max: 4 }
+  duration: { min: 20, max: 45 }
+  balance: fair
+  balanceBasis: measured
+  luck: 4
+  complexity: 2
+  age: 6
 ---
-import LudoBoard from '../../components/guide/LudoBoard.astro';
-import BalanceStats from '../../components/guide/BalanceStats.astro';
-import BalanceCompare from '../../components/guide/BalanceCompare.astro';
+import LudoBoard from '../../../components/guide/LudoBoard.astro';
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
+import BalanceCompare from '../../../components/guide/BalanceCompare.astro';
 
 > Trang này mô tả luật cờ cá ngựa **như engine của Game Master đang chạy**, diễn đạt lại theo luật dân gian phổ biến ở Việt Nam. Luật nhà mỗi nơi một khác; những chỗ hay khác nhau được đưa thành tham số biến thể ở mục “Biến thể”.
 
@@ -18,7 +27,7 @@ import BalanceCompare from '../../components/guide/BalanceCompare.astro';
 - Một xúc xắc sáu mặt.
 - Bàn có một **vòng chung 52 ô**. Mỗi người có một ô xuất quân trên vòng và một **cột về đích 6 ô** riêng, chỉ ngựa của người đó được vào.
 
-<LudoBoard />
+<LudoBoard locale="vi" />
 
 ### Một lượt
 
@@ -76,13 +85,14 @@ Các bộ luật dựng sẵn: **Dân gian** (luật gốc ở trên), **Về đ
 
 Trong luật gốc, khi hai bên chơi ngẫu nhiên, ghế đi trước chỉ nhỉnh hơn một chút ở ván 2 người. Với 3 hoặc 4 người, tỉ lệ thắng của các ghế gần như bằng nhau và đều nằm quanh phần công bằng (1/3 hoặc 1/4); khoảng tin cậy giúp phân biệt chênh lệch thật với dao động ngẫu nhiên. Nói gọn: việc đi trước hay sau hầu như không quyết định ván cờ cá ngựa, khác với caro.
 
-<BalanceStats id="ludo-2" level={4} />
-<BalanceStats id="ludo-3" level={4} />
-<BalanceStats id="ludo-4" level={4} />
+<BalanceStats id="ludo-2" level={4} locale="vi" />
+<BalanceStats id="ludo-3" level={4} locale="vi" />
+<BalanceStats id="ludo-4" level={4} locale="vi" />
 
 ### So sánh vài bộ luật
 
 <BalanceCompare
+  locale="vi"
   caption="So sánh các bộ luật cờ cá ngựa (bot ngẫu nhiên tự đấu; bot MCTS đấu bot ngẫu nhiên)"
   ids={['ludo-2', 'ludo-short-2', 'ludo-4', 'ludo-safe-4']}
 />

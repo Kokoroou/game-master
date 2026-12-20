@@ -1,12 +1,5 @@
 ---
-import Base from '../layouts/Base.astro';
-import AccountApp from '../components/AccountApp';
+import Account from '../views/Account.astro';
 ---
 
-<Base title="Tài khoản · Game Master" description="Tài khoản người chơi Game Master.">
-  <div class="wrap auth-page">
-    <h1>Tài khoản</h1>
-    <noscript><p class="error">Trang tài khoản cần bật JavaScript.</p></noscript>
-    <AccountApp client:load />
-  </div>
-</Base>
+<Account locale="vi" />

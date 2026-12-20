@@ -1,0 +1,61 @@
+---
+// Danh sách game trong Hướng dẫn, dùng chung cho hai ngôn ngữ.
+import Base from '../../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+import { localePath, type Locale } from '../../i18n';
+import { guide } from '../../i18n/guide';
+import { playHref } from '../../lib/playLink';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const L = guide[locale];
+const other: Locale = locale === 'vi' ? 'en' : 'vi';
+const games = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<Base title={L.listTitle} description={L.listDescription} altPath={localePath(other, '/guide')}>
+  <div class="wrap">
+    <div class="page-head">
+      <h1>{L.listHeading}</h1>
+      <p>{L.listIntro}</p>
+    </div>
+    <ul class="game-list">
+      {games.map((g) => (
+        <li class="game-row">
+          <span class="dots" aria-hidden="true">
+            <span class="dot dot-1" /><span class="dot dot-2" />
+            {g.data.meta && g.data.meta.players.max > 2 && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
+          </span>
+          <div>
+            <h2><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h2>
+            <p>{g.data.summary}</p>
+          </div>
+          <span class="tag row-actions">
+            {g.data.status === 'available' && g.data.game ? (
+              <a class="btn btn-sm btn-primary" href={playHref(locale, { game: g.data.game })}>{L.play}</a>
+            ) : (
+              L.soon
+            )}
+          </span>
+        </li>
+      ))}
+    </ul>
+
+    <p class="guide-tree-link">
+      <a href={localePath(locale, '/guide/tree')}>{L.treeLinkLead}</a>{L.treeLinkRest}
+    </p>
+
+    <section class="prose guide-mcp" aria-labelledby="mcp">
+      <h2 id="mcp" class="section-title">{L.mcpTitle}</h2>
+      <p>
+        {L.mcpBefore}<code>cargo</code>{L.mcpMid}<code>crates/gm-mcp/README.md</code>{L.mcpAfter}
+      </p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .guide-tree-link { margin: var(--s-5) 0 0; color: var(--muted); max-width: var(--measure); }
+</style>

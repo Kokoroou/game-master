@@ -20,7 +20,10 @@ import {
   setFavorite,
   type ArchivedGame,
 } from '../lib/archive';
-import { GAME_TITLE } from './play/settings';
+import { INTL_TAG, type Locale } from '../i18n';
+import { play, type PlayDict } from '../i18n/play';
+import { ICON, StepIcon } from './play/icons';
+import { gameTitle } from './play/settings';
 
 interface Props {
   userId: string;
@@ -30,6 +33,7 @@ interface Props {
   seats?: readonly SeatKind[];
   /** Mở một ván để xem lại: chuỗi JSON `CoreRecord` (cùng định dạng tệp JSON cũ). */
   onOpen: (recordJson: string) => void;
+  locale?: Locale;
 }
 
 type SaveState = { key: string; state: 'saving' | 'saved' | 'error'; id?: string; text: string };
@@ -48,26 +52,28 @@ function openAndMark(onOpen: (json: string) => void, json: string) {
   onOpen(json);
 }
 
-const dateFmt = new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const dateFmt = (locale: Locale) =>
+  new Intl.DateTimeFormat(INTL_TAG[locale], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-function title(g: ArchivedGame): string {
-  const name = isGameId(g.gameId) ? GAME_TITLE[g.gameId] : g.gameId;
-  return `${name} · ${g.players} người`;
+function title(g: ArchivedGame, locale: Locale): string {
+  const name = isGameId(g.gameId) ? gameTitle(g.gameId, locale) : g.gameId;
+  return `${name} · ${play[locale].nPlayers(g.players)}`;
 }
 
-function resultText(g: ArchivedGame, userId: string): string {
-  if (g.winner === null) return 'Hoà';
+function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
+  if (g.winner === null) return L.draw;
   const seat = g.seats?.[g.winner];
-  if (seat?.userId === userId) return 'Bạn thắng';
-  if (seat && seat.botLevel !== null) return 'Bot thắng';
-  return `Ghế ${g.winner + 1} thắng`;
+  if (seat?.userId === userId) return L.youWon;
+  if (seat && seat.botLevel !== null) return L.botWon;
+  return L.seatWon(g.winner + 1);
 }
 
 function daysLeft(g: ArchivedGame): number {
   return Math.max(0, Math.ceil((g.expiresAt - Date.now()) / 86_400_000));
 }
 
-export default function GameArchive({ userId, record = null, finished = false, seats = [], onOpen }: Props) {
+export default function GameArchive({ userId, record = null, finished = false, seats = [], onOpen, locale = 'vi' }: Props) {
+  const L = play[locale];
   const [save, setSave] = useState<SaveState | null>(null);
   const [open, setOpen] = useState(false);
   const [games, setGames] = useState<ArchivedGame[] | null>(null);
@@ -81,7 +87,7 @@ export default function GameArchive({ userId, record = null, finished = false, s
       setGames(out.games);
       setTtl(out.ttlDays);
     } catch (e) {
-      setMsg({ error: true, text: `Không tải được danh sách: ${(e as Error).message}` });
+      setMsg({ error: true, text: L.listFailed((e as Error).message) });
     }
   }
 
@@ -90,13 +96,13 @@ export default function GameArchive({ userId, record = null, finished = false, s
   function saveCurrent(key: string) {
     if (!record) return;
     knownKeys.add(key);
-    setSave({ key, state: 'saving', text: 'Đang lưu ván…' });
+    setSave({ key, state: 'saving', text: L.saving });
     saveToArchive(record, seats, userId)
       .then((out) => {
-        setSave({ key, state: 'saved', id: out.id, text: `Đã lưu ván ${ttl} ngày.` });
+        setSave({ key, state: 'saved', id: out.id, text: L.savedFor(ttl) });
         if (open) void refresh();
       })
-      .catch((e: Error) => setSave({ key, state: 'error', text: `Chưa lưu được ván: ${e.message}` }));
+      .catch((e: Error) => setSave({ key, state: 'error', text: L.saveFailed(e.message) }));
   }
 
   // Tự lưu ván vừa xong (một lần cho mỗi ván; lỗi thì để người chơi bấm thử lại).
@@ -147,10 +153,10 @@ export default function GameArchive({ userId, record = null, finished = false, s
       // Máy chủ kiểm bằng engine rồi lưu thành bản ghi mới (cũng hết hạn sau 7 ngày).
       const out = await importNotation(text, true);
       openAndMark(onOpen, coreRecordText(out.record));
-      setMsg({ error: false, text: `Đã nhập ván và lưu ${ttl} ngày.` });
+      setMsg({ error: false, text: L.importedFor(ttl) });
       if (open) void refresh();
     } catch (e) {
-      setMsg({ error: true, text: `Không mở được tệp: ${(e as Error).message}` });
+      setMsg({ error: true, text: L.openFailed((e as Error).message) });
     }
   }
 
@@ -165,22 +171,25 @@ export default function GameArchive({ userId, record = null, finished = false, s
           {current.text}{' '}
           {current.state === 'error' && (
             <button type="button" className="btn btn-sm" onClick={() => saveCurrent(current.key)}>
-              Thử lại
+              {L.retry}
             </button>
           )}
           {current.state === 'saved' && current.id && (
             <a className="btn btn-sm" href={exportUrl(current.id)} download>
-              Tải tệp .gmn
+              {L.downloadGmnFile}
             </a>
           )}
         </p>
       )}
       <div className="file-actions">
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
-          Ván đã lưu{games ? ` (${games.length})` : ''}
+          <StepIcon d={ICON.archive} />
+          {L.savedGames}
+          {games ? ` (${games.length})` : ''}
         </button>
         <button type="button" className="btn btn-sm" onClick={() => fileInput.current?.click()}>
-          Mở tệp ván…
+          <StepIcon d={ICON.openFile} />
+          {L.openFile}
         </button>
         <input
           ref={fileInput}
@@ -188,7 +197,7 @@ export default function GameArchive({ userId, record = null, finished = false, s
           type="file"
           accept=".gmn,text/plain,application/json,.json"
           tabIndex={-1}
-          aria-label="Mở tệp ván (.gmn hoặc .json)"
+          aria-label={L.openFileLabel}
           onChange={(e) => {
             const f = e.target.files?.[0];
             e.target.value = '';
@@ -200,33 +209,33 @@ export default function GameArchive({ userId, record = null, finished = false, s
       {open && (
         <div className="archive-list">
           <p className="hint">
-            Ván được giữ {ttl} ngày, kể cả ván yêu thích ({favorites} ván); tải tệp .gmn để giữ lâu hơn.
+            {L.keptFor(ttl, favorites)}
           </p>
           {games === null ? (
-            <p className="hint" role="status">Đang tải…</p>
+            <p className="hint" role="status">{L.loading}</p>
           ) : shown.length === 0 ? (
-            <p className="hint">Chưa có ván nào.</p>
+            <p className="hint">{L.noSavedGames}</p>
           ) : (
             <ul>
               {shown.map((g) => (
                 <li key={g.id}>
                   <span>
-                    <strong>{title(g)}</strong> · {resultText(g, userId)} · {g.moveCount} nước ·{' '}
-                    {dateFmt.format(g.createdAt)} · còn {daysLeft(g)} ngày
+                    <strong>{title(g, locale)}</strong> · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
+                    {dateFmt(locale).format(g.createdAt)} · {L.daysLeft(daysLeft(g))}
                   </span>
                   <span className="archive-actions">
                     <button
                       type="button"
                       className="btn btn-sm"
                       aria-pressed={g.favorite}
-                      aria-label={g.favorite ? 'Bỏ yêu thích' : 'Yêu thích'}
+                      aria-label={g.favorite ? L.unfavorite : L.favorite}
                       onClick={() => void toggleFavorite(g)}
                     >
                       {g.favorite ? '★' : '☆'}
                     </button>
-                    <button type="button" className="btn btn-sm" onClick={() => void openArchived(g)}>Xem</button>
-                    <a className="btn btn-sm" href={exportUrl(g.id)} download>Tải .gmn</a>
-                    <button type="button" className="btn btn-sm" aria-label="Xoá ván" onClick={() => void remove(g)}>Xoá</button>
+                    <button type="button" className="btn btn-sm" onClick={() => void openArchived(g)}>{L.view}</button>
+                    <a className="btn btn-sm" href={exportUrl(g.id)} download>{L.downloadGmn}</a>
+                    <button type="button" className="btn btn-sm" aria-label={L.removeLabel} onClick={() => void remove(g)}>{L.remove}</button>
                   </span>
                 </li>
               ))}

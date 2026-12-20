@@ -1,56 +1,69 @@
 ---
 // Sơ đồ phả hệ dọc (island React để bấm vào game/đường nối) kèm danh sách lồng nhau dạng văn bản cho trình đọc
-// màn hình và cho người muốn đọc chữ thay vì nhìn hình. Bố cục và nội dung chi tiết tính sẵn lúc build.
+// màn hình và cho người muốn đọc chữ thay vì nhìn hình. Bố cục và nội dung chi tiết tính sẵn lúc build, theo ngôn
+// ngữ của trang (`view.locale`).
 import '../../styles/lineage.css';
 import LineageExplorer from './LineageExplorer';
+import { fmt } from '../../i18n';
+import { lineageUi, THUMB_TEXT } from '../../i18n/lineage';
 import { buildOutline, layoutLineage, type Lineage, type OutlineItem } from '../../lib/lineage';
-import type { LineageView } from '../../lib/lineageDetails';
+import { localizeLineage, type LineageView } from '../../lib/lineageDetails';
 
 interface Props {
   lineage: Lineage;
   view: LineageView;
-  /** Id các game có trang hướng dẫn (`/guide/<id>`); mục trùng id trong danh sách sẽ thành liên kết. */
-  guideIds?: string[];
 }
 
-const { lineage, view, guideIds = [] } = Astro.props;
-const layout = layoutLineage(lineage);
-const outline = buildOutline(lineage);
-const guides = new Set(guideIds);
+const { lineage, view } = Astro.props;
+const locale = view.locale;
+const T = lineageUi[locale].tree;
+const shown = localizeLineage(lineage, locale);
+const layout = layoutLineage(shown);
+const outline = buildOutline(shown);
 const hasCombines = lineage.edges.some((e) => e.kind === 'combines');
+const hasPlay = Object.values(view.nodes).some((n) => n.play);
 const items: OutlineItem[] = outline;
-const notes = new Map(lineage.nodes.map((n) => [n.id, n.note ?? n.description]));
+const notes = new Map(shown.nodes.map((n) => [n.id, n.note ?? n.description]));
+const vi = new Set(view.fallback);
+const lang = (s: string | undefined) => (s && locale !== 'vi' && vi.has(s) ? 'vi' : undefined);
+const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M3 1.8v8.4L10 6z"/></svg>';
 ---
 
 <figure class="lineage">
-  <ul class="lineage-legend" aria-label="Chú giải">
-    <li><span class="legend-card legend-game" aria-hidden="true"></span> game có luật đầy đủ</li>
-    <li><span class="legend-card legend-variant" aria-hidden="true"></span> biến thể luật</li>
-    <li><span class="legend-card legend-preset" aria-hidden="true"></span> cấu hình dựng sẵn</li>
-    <li><span class="legend-card legend-family" aria-hidden="true"></span> họ game, game lịch sử</li>
-    {hasCombines && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-combines" x1="0" y1="5" x2="32" y2="5" /></svg> kết hợp từ</li>}
+  <ul class="lineage-legend" aria-label={T.legend}>
+    <li><span class="legend-card legend-game" aria-hidden="true"></span> {T.legendGame}</li>
+    <li><span class="legend-card legend-variant" aria-hidden="true"></span> {T.legendVariant}</li>
+    <li><span class="legend-card legend-preset" aria-hidden="true"></span> {T.legendPreset}</li>
+    <li><span class="legend-card legend-family" aria-hidden="true"></span> {T.legendFamily}</li>
+    {hasCombines && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-combines" x1="0" y1="5" x2="32" y2="5" /></svg> {T.legendCombines}</li>}
+    {hasPlay && <li><span class="lt-badge legend-badge is-playable" aria-hidden="true" set:html={playIcon} /> {T.legendPlayable}</li>}
+    {hasPlay && <li><span class="lt-badge legend-badge" aria-hidden="true" set:html={playIcon} /> {T.legendNotPlayable}</li>}
   </ul>
 
-  <LineageExplorer client:load layout={layout} view={view} />
+  <LineageExplorer client:load layout={layout} view={view} ui={lineageUi[locale].panel} loseText={THUMB_TEXT[locale].lose} />
 
-  <figcaption class="lineage-caption">
-    Gốc ở trên, biến thể ở dưới. Bấm vào một game để xem luật, bấm vào đường nối để xem hai game khác nhau ở đâu.
-  </figcaption>
+  <figcaption class="lineage-caption">{T.caption}</figcaption>
 </figure>
 
 <section class="lineage-outline prose" aria-labelledby="lineage-list">
-  <h2 id="lineage-list" class="section-title">Danh sách dạng văn bản</h2>
-  {!hasCombines && <p class="muted">Hiện chưa có game nào là kết hợp của nhiều game.</p>}
+  <h2 id="lineage-list" class="section-title">{T.outlineTitle}</h2>
+  {!hasCombines && <p class="muted">{T.noCombines}</p>}
   <ul>
     {items.map(function renderItem(item: OutlineItem): any {
       const note = notes.get(item.id);
+      const d = view.nodes[item.id];
+      const guide = d?.guide?.own ? d.guide.href : undefined;
+      const play = d?.play;
       return (
         <li>
-          {guides.has(item.id) ? <a href={`/guide/${item.id}`}><strong>{item.name}</strong></a> : <strong>{item.name}</strong>}
-          {item.combines.length > 0 && <span>: kết hợp {item.combines.join(' và ')}</span>}
-          {note && note !== item.name && <span class="muted"> · {note}</span>}
+          {guide ? <a href={guide}><strong lang={lang(item.name)}>{item.name}</strong></a> : <strong lang={lang(item.name)}>{item.name}</strong>}
+          {item.combines.length > 0 && <span>{T.combinesPrefix}{item.combines.join(T.and)}</span>}
+          {note && note !== item.name && <span class="muted"> · <span lang={lang(note)}>{note}</span></span>}
+          {play && (play.href
+            ? <span> · <a href={play.href}>{lineageUi[locale].panel.play}<span class="sr-only"> {item.name}</span></a></span>
+            : <span class="muted"> · {lineageUi[locale].panel.notPlayable}</span>)}
           {item.children.length > 0 && (
-            <ul aria-label={`Biến thể của ${item.name}`}>{item.children.map(renderItem)}</ul>
+            <ul aria-label={fmt(T.variantsOf, { name: item.name })}>{item.children.map(renderItem)}</ul>
           )}
         </li>
       );

@@ -1,8 +1,20 @@
-// Nội dung chi tiết cho sơ đồ phả hệ: tóm tắt luật của từng game, điểm khác nhau trên từng cạnh, và mô tả
-// hình đại diện. Tất cả tính lúc build từ dữ liệu trong `games/` (spec, spec-diff, ref), rồi truyền cho island
-// React dưới dạng JSON. Chỉ đọc dữ liệu, không chạy luật.
+// Nội dung chi tiết cho sơ đồ phả hệ: tóm tắt luật của từng game, điểm khác nhau trên từng cạnh, hình đại diện và
+// liên kết chơi. Tất cả tính lúc build từ dữ liệu trong `games/` (spec, spec-diff, ref), theo ngôn ngữ của trang
+// (vi/en), rồi truyền cho island React dưới dạng JSON. Chỉ đọc dữ liệu, không chạy luật.
 
-import { childrenOf, parentsOf, type EdgeKind, type Lineage, type LineageNode } from './lineage';
+import { DEFAULT_LOCALE, fmt, localePath, type Locale } from '../i18n';
+import {
+  lineageUi,
+  NODE_NAMES,
+  NODE_NOTES_EN,
+  SPEC_TEXT_EN,
+  VARIANT_TEXT_EN,
+  type LineageUi,
+} from '../i18n/lineage';
+import { childrenOf, edgeKey, parentsOf, type EdgeKind, type Lineage, type LineageNode, type NodeKind } from './lineage';
+import { playHref, type PlayTarget } from './playLink';
+
+export { edgeKey };
 
 // ---------- Kiểu dữ liệu đầu vào (phần cần dùng của spec/diff/ref) ----------
 
@@ -50,9 +62,14 @@ export interface RefDoc {
 }
 
 export interface GuideInfo {
+  /** Slug của trang hướng dẫn (`/guide/<id>`, bản tiếng Anh `/en/guide/<id>`). */
   id: string;
   title: string;
   summary: string;
+  /** Id game trong engine mà trang này hướng dẫn (frontmatter `game`); không có thì coi như trùng `id`. */
+  game?: string;
+  /** Ngôn ngữ của `title`/`summary` (mặc định: ngôn ngữ của trang sơ đồ). */
+  lang?: Locale;
 }
 
 export interface DetailSources {
@@ -62,9 +79,9 @@ export interface DetailSources {
   diffs: Record<string, DiffDoc>;
   /** Mô tả bằng lời (file `.ref.json`) theo id biến thể. */
   refs: Record<string, RefDoc>;
-  /** Các game có trang hướng dẫn `/guide/<id>`. */
+  /** Các trang hướng dẫn, ánh xạ sang game bằng `game` (hoặc `id`). */
   guides: GuideInfo[];
-  /** Các game chơi được ở `/play?game=<id>`. */
+  /** Id các game có giao diện chơi ở `/play?game=<id>` (xem `GAME_IDS`). */
   playable: string[];
 }
 
@@ -107,9 +124,24 @@ export interface Link {
   label: string;
 }
 
+/**
+ * Nút "Chơi" của một game/biến thể: có `href` (đã chọn sẵn game, preset) khi chơi được trên web; không có `href`
+ * thì hiện nút xám "Chưa chơi được". Họ game (không có luật để chơi) không có trường này.
+ */
+export interface PlayAction {
+  href?: string;
+  /** Tên đầy đủ của thứ sẽ chơi, cho nhãn trợ năng ("Chơi Tic-tac-toe 3×3…"). */
+  label: string;
+}
+
 export interface NodeDetail {
   id: string;
   name: string;
+  /** Tên ngắn trên thẻ (preset dài chỉ giữ phần trước dấu ":"). */
+  shortName: string;
+  /** Loại nút (game, variant, preset, family). */
+  type: NodeKind;
+  /** Nhãn loại nút để hiển thị ("Game gốc", "Biến thể luật"…). */
   kind: string;
   /** Tóm tắt ngắn (lấy từ trang hướng dẫn nếu có). */
   summary?: string;
@@ -125,7 +157,9 @@ export interface NodeDetail {
   presets: string[];
   /** Các thay đổi so với game cha (biến thể cấu trúc). */
   changes: string[];
-  links: Link[];
+  /** Liên kết tới trang luật đầy đủ; `own`: trang hướng dẫn của chính nút này. */
+  guide?: Link & { own: boolean };
+  play?: PlayAction;
   thumb: Thumb;
 }
 
@@ -142,6 +176,8 @@ export interface EdgeDetail {
   fromName: string;
   toName: string;
   kind: EdgeKind;
+  /** Loại của nút con (quyết định nhãn vai trò "Cấu hình" hay "Biến thể"). */
+  childKind: NodeKind;
   /** Nhãn kiểu quan hệ, ví dụ "Biến thể luật của". */
   relation: string;
   note?: string;
@@ -152,7 +188,71 @@ export interface EdgeDetail {
   empty?: string;
 }
 
-export const edgeKey = (e: { from: string; to: string; kind: EdgeKind }) => `${e.from}>${e.to}>${e.kind}`;
+// ---------- Ngữ cảnh ngôn ngữ ----------
+
+/**
+ * Ngữ cảnh dựng chữ: ngôn ngữ, từ điển giao diện và tập các chuỗi tiếng Việt phải giữ nguyên trong bản tiếng Anh
+ * vì chưa có bản dịch (island đánh dấu `lang="vi"` cho những chuỗi này).
+ */
+export interface TextCtx {
+  locale: Locale;
+  ui: LineageUi;
+  fallback: Set<string>;
+}
+
+export function textCtx(locale: Locale = DEFAULT_LOCALE): TextCtx {
+  return { locale, ui: lineageUi[locale], fallback: new Set() };
+}
+
+/** Chọn bản dịch tiếng Anh nếu có; thiếu thì giữ tiếng Việt và ghi lại để đánh dấu ngôn ngữ. */
+function tr(ctx: TextCtx, vi: string, en: string | undefined): string {
+  if (ctx.locale === 'vi') return vi;
+  if (en !== undefined) return en;
+  if (vi) ctx.fallback.add(vi);
+  return vi;
+}
+
+/** Tên hiển thị của một nút theo id: tên thông dụng (nếu có) hoặc bản dịch, rơi về tên trong dữ liệu. */
+export function nodeName(id: string, dataName: string, locale: Locale, ctx?: TextCtx): string {
+  const entry = NODE_NAMES[id];
+  if (locale === 'vi') return entry?.vi ?? dataName;
+  if (entry?.en) return entry.en;
+  ctx?.fallback.add(entry?.vi ?? dataName);
+  return entry?.vi ?? dataName;
+}
+
+/** Ghi chú quan hệ của một nút theo ngôn ngữ. */
+function nodeNote(ctx: TextCtx, id: string, vi: string): string {
+  return tr(ctx, vi, NODE_NOTES_EN[id]);
+}
+
+/**
+ * Bản sao phả hệ với tên và ghi chú theo ngôn ngữ (dựng bố cục và danh sách văn bản bằng bản này). Gọi lại trên
+ * bản đã dịch cho cùng kết quả (tra theo id).
+ */
+export function localizeLineage(lineage: Lineage, locale: Locale, ctx: TextCtx = textCtx(locale)): Lineage {
+  return {
+    nodes: lineage.nodes.map((n) => {
+      const out: LineageNode = { ...n, name: nodeName(n.id, n.name, locale, ctx) };
+      if (n.note) out.note = nodeNote(ctx, n.id, n.note);
+      if (n.description) {
+        const presetEn = n.kind === 'preset' && n.preset ? SPEC_TEXT_EN[n.id.split('/')[0]!]?.presets?.[n.preset] : undefined;
+        out.description = tr(ctx, n.description, presetEn ?? NODE_NOTES_EN[n.id]);
+      }
+      return out;
+    }),
+    edges: lineage.edges,
+  };
+}
+
+/** Tên ngắn trên thẻ: preset có tên dài ("Luật chuẩn: 10 điểm, …") chỉ giữ phần trước dấu ":". */
+export function shortName(name: string, kind: NodeKind | undefined): string {
+  if (kind !== 'preset') return name;
+  const cut = name.split(':')[0]!.trim();
+  return cut.length >= 4 ? cut : name;
+}
+
+const VI_CTX = (): TextCtx => textCtx('vi');
 
 // ---------- Tiện ích JSON ----------
 
@@ -236,26 +336,29 @@ function findDeep(v: Json, key: string): Record<string, Json> | undefined {
   return undefined;
 }
 
-// ---------- Diễn đạt biểu thức và hiệu ứng bằng lời ----------
+// ---------- Văn bản lấy từ spec, theo ngôn ngữ ----------
 
-const TOKENS: Record<string, string> = {
-  move_count: 'số nước đã đi',
-  players: 'số người chơi',
-  last_cell: 'ô vừa đặt',
-  last_mover: 'người vừa đi',
-  current: 'người đến lượt',
-  each: 'mỗi người',
-};
+function specParamLabel(ctx: TextCtx, spec: SpecDoc | undefined, p: SpecParam): string {
+  return tr(ctx, paramLabel(p), spec ? SPEC_TEXT_EN[spec.id]?.params?.[p.name] : undefined);
+}
+
+function specPresetText(ctx: TextCtx, spec: SpecDoc, key: string, vi: string): string {
+  return tr(ctx, vi, SPEC_TEXT_EN[spec.id]?.presets?.[key]);
+}
+
+// ---------- Diễn đạt biểu thức và hiệu ứng bằng lời ----------
 
 const CMP: Record<string, string> = { lt: '<', le: '≤', gt: '>', ge: '≥', eq: '=', ne: '≠' };
 const ARITH: Record<string, string> = { add: ' + ', sub: ' − ', mul: ' × ', div: ' ÷ ' };
 
 /** Diễn đạt một biểu thức của Rule Spec thành chuỗi ngắn dễ đọc (dùng ký hiệu toán học). */
-export function describeExpr(v: Json, spec?: SpecDoc, nested = false, arith = false): string {
+export function describeExpr(v: Json, spec?: SpecDoc, nested = false, arith = false, ctx: TextCtx = VI_CTX()): string {
+  const T = ctx.ui.expr;
+  const sub = (x: Json, n = nested, a = false) => describeExpr(x, spec, n, a, ctx);
   if (typeof v === 'number') return String(v);
-  if (typeof v === 'boolean') return v ? 'có' : 'không';
-  if (typeof v === 'string') return TOKENS[v] ?? v;
-  if (Array.isArray(v)) return v.map((x) => describeExpr(x, spec, nested)).join(', ');
+  if (typeof v === 'boolean') return v ? T.yes : T.no;
+  if (typeof v === 'string') return T.tokens[v] ?? v;
+  if (Array.isArray(v)) return v.map((x) => sub(x)).join(', ');
   if (!isRecord(v)) return '…';
   const [key] = Object.keys(v);
   const body = key === undefined ? undefined : v[key];
@@ -263,7 +366,9 @@ export function describeExpr(v: Json, spec?: SpecDoc, nested = false, arith = fa
     case 'param': {
       // Trong phép tính dùng tên ngắn (m × n); đứng riêng thì dùng mô tả của tham số.
       const p = arith ? undefined : spec?.parameters?.find((x) => x.name === body);
-      return p ? paramLabel(p).toLowerCase() : String(body);
+      if (!p) return String(body);
+      const label = specParamLabel(ctx, spec, p);
+      return ctx.locale === 'vi' ? label.toLowerCase() : label.charAt(0).toLowerCase() + label.slice(1);
     }
     case 'var':
     case 'arg':
@@ -272,138 +377,141 @@ export function describeExpr(v: Json, spec?: SpecDoc, nested = false, arith = fa
     case 'sub':
     case 'mul':
     case 'div': {
-      const s = (Array.isArray(body) ? body : [body]).map((x) => describeExpr(x, spec, true, true)).join(ARITH[key]);
+      const s = (Array.isArray(body) ? body : [body]).map((x) => sub(x, true, true)).join(ARITH[key]);
       return nested ? `(${s})` : s;
     }
     case 'max':
     case 'min':
-      return `${key}(${describeExpr(body, spec, false, true)})`;
+      return `${key}(${sub(body, false, true)})`;
     case 'compare': {
       const c = isRecord(body) ? body : {};
-      return `${describeExpr(c.left, spec)} ${CMP[String(c.op)] ?? String(c.op)} ${describeExpr(c.right, spec)}`;
+      return `${sub(c.left)} ${CMP[String(c.op)] ?? String(c.op)} ${sub(c.right)}`;
     }
     case 'any':
     case 'all': {
-      const parts = (Array.isArray(body) ? body : []).map((x) => describeExpr(x, spec, true));
-      const s = parts.join(key === 'any' ? ' hoặc ' : ' và ');
+      const parts = (Array.isArray(body) ? body : []).map((x) => sub(x, true));
+      const s = parts.join(key === 'any' ? T.or : T.and);
       return nested && parts.length > 1 ? `(${s})` : s;
     }
     case 'not': {
-      if (isRecord(body) && 'cell_empty' in body) return `ô ${describeExpr(body.cell_empty, spec, true)} đã có quân`;
-      return `không phải (${describeExpr(body, spec)})`;
+      if (isRecord(body) && 'cell_empty' in body) return fmt(T.cellTaken, { cell: sub(body.cell_empty, true) });
+      return fmt(T.not, { x: sub(body) });
     }
     case 'cell_empty':
-      return `ô ${describeExpr(body, spec, true)} trống`;
+      return fmt(T.cellEmpty, { cell: sub(body, true) });
     case 'line': {
       const l = isRecord(body) ? body : {};
-      const len = describeExpr(l.length, spec, true, true);
       const exact = l.exact === true;
-      return `${describeExpr(l.owner, spec)} có ${exact ? 'đúng ' : ''}${len} quân liền nhau${exact ? ' (dài hơn không tính)' : ''}`;
+      return fmt(T.line, {
+        owner: sub(l.owner),
+        exact: exact ? T.lineExact : '',
+        len: sub(l.length, true, true),
+        note: exact ? T.lineExactNote : '',
+      });
     }
     case 'count_pieces': {
       const c = isRecord(body) ? body : {};
-      const piece = pieceName(spec, c.kind);
-      const progress = typeof c.min_progress === 'number' ? ` đã đi ít nhất ${c.min_progress} bước` : '';
-      return `số ${piece} của ${describeExpr(c.owner, spec)}${progress}`;
+      const progress = typeof c.min_progress === 'number' ? fmt(T.progress, { n: c.min_progress }) : '';
+      return fmt(T.countPieces, { piece: pieceName(spec, c.kind, ctx), owner: sub(c.owner), progress });
     }
     default:
       return key ?? '…';
   }
 }
 
-function pieceName(spec: SpecDoc | undefined, id: Json): string {
+function pieceName(spec: SpecDoc | undefined, id: Json, ctx: TextCtx = VI_CTX()): string {
   const pieces = spec?.components?.pieces;
   if (Array.isArray(pieces)) {
     const p = pieces.find((x) => isRecord(x) && x.id === id);
     if (isRecord(p) && typeof p.description === 'string') {
       const name = p.description.split(/[;(]/)[0]!.trim();
-      return name.charAt(0).toLowerCase() + name.slice(1);
+      const vi = name.charAt(0).toLowerCase() + name.slice(1);
+      return tr(ctx, vi, SPEC_TEXT_EN[spec!.id]?.pieces?.[String(id)]);
     }
   }
   return String(id);
 }
 
-const EFFECT_NAMES: [string, string][] = [
-  ['capture', 'hiệu ứng đá quân'],
-  ['place', 'hiệu ứng đặt quân'],
-  ['move_piece', 'hiệu ứng đi quân'],
-  ['chance', 'bước tung xúc xắc'],
-];
+const EFFECT_KEYS = ['capture', 'place', 'move_piece', 'chance'] as const;
 
 /** Gọi tên ngắn một hiệu ứng (dùng khi bỏ hiệu ứng). */
-function effectName(e: Json, spec?: SpecDoc): string {
-  for (const [k, name] of EFFECT_NAMES) if (findDeep(e, k)) return name;
-  return `hiệu ứng “${describeEffect(e, spec)}”`;
+function effectName(e: Json, spec: SpecDoc | undefined, ctx: TextCtx): string {
+  for (const k of EFFECT_KEYS) if (findDeep(e, k)) return ctx.ui.expr.effectNames[k]!;
+  return fmt(ctx.ui.expr.effectGeneric, { x: describeEffect(e, spec, ctx) });
 }
 
 /** Diễn đạt một hiệu ứng thành câu ngắn. */
-export function describeEffect(e: Json, spec?: SpecDoc): string {
-  if (e === 'end_turn') return 'kết thúc lượt';
+export function describeEffect(e: Json, spec?: SpecDoc, ctx: TextCtx = VI_CTX()): string {
+  const T = ctx.ui.expr;
+  if (e === 'end_turn') return T.endTurn;
   if (typeof e === 'string') return e;
   if (!isRecord(e)) return '…';
   const [key] = Object.keys(e);
   const body = key === undefined ? undefined : e[key];
   const b = isRecord(body) ? body : {};
-  const who = (p: Json) => (p === undefined ? '' : ` của ${describeExpr(p, spec)}`);
+  const ex = (x: Json) => describeExpr(x, spec, false, false, ctx);
+  const who = (p: Json) => (p === undefined ? '' : fmt(T.who, { p: ex(p) }));
   switch (key) {
     case 'if': {
-      const then = Array.isArray(b.then) ? b.then.map((x) => describeEffect(x, spec)).join(', ') : '';
-      return `nếu ${describeExpr(b.cond, spec)} thì ${then}`;
+      const then = Array.isArray(b.then) ? b.then.map((x) => describeEffect(x, spec, ctx)).join(', ') : '';
+      return fmt(T.if, { cond: ex(b.cond), then });
     }
     case 'add_var':
-      return `cộng ${describeExpr(b.value, spec)} vào ${String(b.var)}${who(b.player)}`;
+      return fmt(T.addVar, { value: ex(b.value), var: String(b.var), who: who(b.player) });
     case 'set_var':
-      return `đặt ${String(b.var)}${who(b.player)} = ${describeExpr(b.value, spec)}`;
+      return fmt(T.setVar, { value: ex(b.value), var: String(b.var), who: who(b.player) });
     case 'for_each_player':
-      return `với mỗi người: ${(Array.isArray(body) ? body : []).map((x) => describeEffect(x, spec)).join(', ')}`;
+      return fmt(T.forEach, { x: (Array.isArray(body) ? body : []).map((x) => describeEffect(x, spec, ctx)).join(', ') });
     case 'capture':
-      return 'đá quân đối phương';
+      return T.capture;
     case 'place':
-      return 'đặt quân';
+      return T.place;
     case 'move_piece':
-      return 'đi quân';
+      return T.move;
     default:
       return key ?? '…';
   }
 }
 
-function outcomeText(v: Json): string {
-  if (v === 'draw') return 'hoà';
+function outcomeText(v: Json, ctx: TextCtx): string {
+  const T = ctx.ui.expr;
+  if (v === 'draw') return T.draw;
   if (isRecord(v) && 'winner' in v) {
-    if (v.winner === 'last_mover') return 'người vừa đi thắng';
-    if (v.winner === 'current') return 'người đến lượt (đối thủ của người vừa đi) thắng';
-    return `${describeExpr(v.winner)} thắng`;
+    if (v.winner === 'last_mover') return T.lastMoverWins;
+    if (v.winner === 'current') return T.currentWins;
+    return fmt(T.wins, { x: describeExpr(v.winner, undefined, false, false, ctx) });
   }
-  return describeExpr(v);
+  return describeExpr(v, undefined, false, false, ctx);
 }
-
-const DIRECTION_LABELS: Record<string, string> = {
-  '0,1': 'ngang',
-  '1,0': 'dọc',
-  '1,1': 'chéo xuống phải (↘)',
-  '1,-1': 'chéo xuống trái (↙)',
-};
 
 const ANCHORS = new Set(['cond', 'when', 'precondition']);
 
 /**
- * Dịch các phép của một spec-diff thành câu tiếng Việt. Phép `test` (chỉ để kiểm) được bỏ qua. Câu tra tên
- * hành động, hướng, quân… trong spec gốc để dễ hiểu; phép lạ dùng câu chung "Thêm/Bỏ/Đổi <đường dẫn>".
+ * Dịch các phép của một spec-diff thành câu (tiếng Việt hoặc tiếng Anh theo `ctx`). Phép `test` (chỉ để kiểm) được
+ * bỏ qua. Câu tra tên hành động, hướng, quân… trong spec gốc để dễ hiểu; phép lạ dùng câu chung "Thêm/Bỏ/Đổi
+ * <đường dẫn>".
  */
-export function describeDiff(diff: DiffDoc, base: SpecDoc | undefined): string[] {
+export function describeDiff(diff: DiffDoc, base: SpecDoc | undefined, ctx: TextCtx = VI_CTX()): string[] {
+  const D = ctx.ui.diff;
+  const ex = (x: Json) => describeExpr(x, base, false, false, ctx);
+  const ef = (x: Json) => describeEffect(x, base, ctx);
+  const variantEn = VARIANT_TEXT_EN[diff.id];
   const out: string[] = [];
   const addedActions = new Map<string, string>();
   for (const o of diff.ops) {
     if (o.op === 'add' && o.path === '/actions/-' && isRecord(o.value) && typeof o.value.id === 'string') {
-      addedActions.set(o.value.id, typeof o.value.description === 'string' ? o.value.description : o.value.id);
+      const vi = typeof o.value.description === 'string' ? o.value.description : o.value.id;
+      addedActions.set(o.value.id, tr(ctx, vi, variantEn?.actions?.[o.value.id]));
     }
   }
-  const actionLabel = (id: string) => {
+  const actionDesc = (id: string) => {
     const a = resolvePointer(base, ['actions', `@${id}`]);
-    const desc = isRecord(a) && typeof a.description === 'string' ? a.description : addedActions.get(id);
-    return `hành động “${desc ?? id}”`;
+    if (isRecord(a) && typeof a.description === 'string') {
+      return tr(ctx, a.description, base ? SPEC_TEXT_EN[base.id]?.actions?.[id] : undefined);
+    }
+    return addedActions.get(id) ?? id;
   };
-  const verb: Record<string, string> = { add: 'Thêm', remove: 'Bỏ', replace: 'Đổi' };
+  const actionLabel = (id: string) => fmt(D.action, { d: actionDesc(id) });
 
   for (const o of diff.ops) {
     if (o.op === 'test') continue;
@@ -412,7 +520,7 @@ export function describeDiff(diff: DiffDoc, base: SpecDoc | undefined): string[]
     const sentence = ((): string | undefined => {
       const [s0, s1, s2, s3] = segs;
       // Trước/sau của biểu thức chứa chỗ bị đổi (điều kiện, điều kiện kết thúc…).
-      const beforeAfter = (): [string, string] | undefined => {
+      const beforeAfter = (): { before: string; after: string } | undefined => {
         let i = -1;
         segs.forEach((s, j) => {
           if (ANCHORS.has(s)) i = j;
@@ -422,63 +530,61 @@ export function describeDiff(diff: DiffDoc, base: SpecDoc | undefined): string[]
         const before = resolvePointer(base, anchor);
         if (before === undefined) return undefined;
         const after = applyOp(before, segs.slice(i + 1), o.op, o.value);
-        return [describeExpr(before, base), describeExpr(after, base)];
+        return { before: ex(before), after: ex(after) };
       };
 
       if (s0 === 'actions') {
         if (s1 === '-' && o.op === 'add' && isRecord(o.value)) {
-          return `Thêm hành động mới: “${String(o.value.description ?? o.value.id)}”.`;
+          return fmt(D.newAction, { d: addedActions.get(String(o.value.id)) ?? String(o.value.description ?? o.value.id) });
         }
         if (s1?.startsWith('@')) {
           const a = actionLabel(s1.slice(1));
           if (s2 === 'precondition') {
-            if (o.op === 'add' && (s3 === '-' || segs.length === 4)) return `Thêm điều kiện cho ${a}: chỉ được đi khi ${describeExpr(o.value, base)}.`;
-            if (o.op === 'remove') return `Bỏ một điều kiện của ${a}.`;
+            if (o.op === 'add' && (s3 === '-' || segs.length === 4)) return fmt(D.addPre, { a, c: ex(o.value) });
+            if (o.op === 'remove') return fmt(D.removePre, { a });
             const ba = beforeAfter();
-            if (ba) return `Đổi điều kiện của ${a}: “${ba[0]}” thành “${ba[1]}”.`;
+            if (ba) return fmt(D.changePre, { a, ...ba });
           }
           if (s2 === 'effects') {
-            if (o.op === 'remove' && segs.length === 4) return `Bỏ ${effectName(old, base)} khỏi ${a}.`;
-            if (o.op === 'add' && segs.length === 4) {
-              return `Thêm vào ${a}${s3 === '0' ? ' (làm trước tiên)' : ''}: ${describeEffect(o.value, base)}.`;
-            }
-            if (segs.length === 4) return `Đổi một hiệu ứng của ${a}: ${describeEffect(o.value, base)}.`;
+            if (o.op === 'remove' && segs.length === 4) return fmt(D.removeEffect, { a, e: effectName(old, base, ctx) });
+            if (o.op === 'add' && segs.length === 4) return fmt(D.addEffect, { a, first: s3 === '0' ? D.first : '', e: ef(o.value) });
+            if (segs.length === 4) return fmt(D.changeEffect, { a, e: ef(o.value) });
           }
         }
       }
       if (s0 === 'turn' && s1 === 'phases' && s3 === 'actions' && o.op === 'add' && typeof o.value === 'string') {
-        return `Cho phép ${actionLabel(o.value)} ở bước “${s2?.replace(/^@/, '')}” của lượt.`;
+        return fmt(D.allowPhase, { a: actionLabel(o.value), phase: s2?.replace(/^@/, '') ?? '' });
       }
       if (s0 === 'termination' && s1 === 'rules' && s2 !== undefined) {
         const rules = resolvePointer(base, ['termination', 'rules']);
         const count = Array.isArray(rules) ? rules.length : 1;
-        const name = count > 1 ? `điều kiện kết thúc ván thứ ${Number(s2) + 1}` : 'điều kiện kết thúc ván';
+        const name = count > 1 ? fmt(D.endNth, { n: Number(s2) + 1 }) : D.end;
         if (segs.at(-1) === 'outcome' && o.op === 'replace') {
-          return `Đổi kết quả của ${name}: “${outcomeText(old)}” thành “${outcomeText(o.value)}”.`;
+          return fmt(D.changeOutcome, { name, before: outcomeText(old, ctx), after: outcomeText(o.value, ctx) });
         }
         const ba = beforeAfter();
-        if (ba) return `Đổi ${name}: “${ba[0]}” thành “${ba[1]}”.`;
+        if (ba) return fmt(D.changeEnd, { name, ...ba });
       }
       if (s0 === 'components' && segs.includes('directions') && o.op === 'remove' && isRecord(old)) {
-        const label = DIRECTION_LABELS[`${String(old.dr)},${String(old.dc)}`] ?? String(old.name);
-        return `Bỏ hướng ${label}: chuỗi quân theo hướng này không còn được tính.`;
+        const d = ctx.ui.expr.directions[`${String(old.dr)},${String(old.dc)}`] ?? String(old.name);
+        return fmt(D.removeDirection, { d });
       }
       if (s0 === 'presets' && s1 !== undefined && o.op === 'add' && isRecord(o.value)) {
-        return `Thêm cấu hình dựng sẵn: “${String(o.value.description ?? s1)}”.`;
+        return fmt(D.addPreset, { d: tr(ctx, String(o.value.description ?? s1), variantEn?.presets?.[s1]) });
       }
       if (s0 === 'chance' && s1?.startsWith('@') && s2 === 'then' && s3 !== undefined) {
         const branch = resolvePointer(base, segs.slice(0, 4));
         const cond = isRecord(branch) && isRecord(branch.if) ? branch.if.cond : undefined;
-        const where = `sau khi tung xúc xắc (${s1.slice(1)})`;
+        const where = fmt(D.afterRoll, { s: s1.slice(1) });
         if (o.op === 'remove' && segs.length === 4) {
-          return cond !== undefined ? `Bỏ nhánh “khi ${describeExpr(cond, base)}” ${where}.` : `Bỏ một nhánh ${where}.`;
+          return cond !== undefined ? fmt(D.removeBranchWhen, { c: ex(cond), where }) : fmt(D.removeBranch, { where });
         }
         const ba = beforeAfter();
-        if (ba) return `Đổi điều kiện một nhánh ${where}: “${ba[0]}” thành “${ba[1]}”.`;
+        if (ba) return fmt(D.changeBranch, { where, ...ba });
       }
       return undefined;
     })();
-    out.push(sentence ?? `${verb[o.op] ?? o.op} ${o.path}${o.value !== undefined && o.op !== 'remove' ? `: ${describeExpr(o.value, base)}` : ''}.`);
+    out.push(sentence ?? `${D.verbs[o.op] ?? o.op} ${o.path}${o.value !== undefined && o.op !== 'remove' ? `: ${ex(o.value)}` : ''}.`);
   }
   return out;
 }
@@ -497,15 +603,16 @@ export function presetParams(spec: SpecDoc, preset: string): Record<string, numb
 }
 
 /** Các tham số preset đổi so với mặc định của spec, theo thứ tự khai báo tham số. */
-export function describePresetChanges(spec: SpecDoc, preset: string): ParamDiff[] {
+export function describePresetChanges(spec: SpecDoc, preset: string, ctx: TextCtx = VI_CTX()): ParamDiff[] {
   const eff = presetParams(spec, preset);
   return (spec.parameters ?? [])
     .filter((p) => eff[p.name] !== p.default)
-    .map((p) => ({ label: paramLabel(p), parent: formatParam(p, p.default), child: formatParam(p, eff[p.name]!) }));
+    .map((p) => ({ label: specParamLabel(ctx, spec, p), parent: formatParam(p, p.default, ctx), child: formatParam(p, eff[p.name]!, ctx) }));
 }
 
 /**
- * Nhãn tham số: mô tả trong spec, bỏ tiền tố "1: " của tham số dạng cờ và phần giải thích giá trị 0 sau dấu ";".
+ * Nhãn tham số (tiếng Việt): mô tả trong spec, bỏ tiền tố "1: " của tham số dạng cờ và phần giải thích giá trị 0
+ * sau dấu ";".
  */
 export function paramLabel(p: SpecParam): string {
   if (p.min === 0 && p.max === 1) {
@@ -516,16 +623,16 @@ export function paramLabel(p: SpecParam): string {
 }
 
 /** Tham số dạng cờ 0/1 hiển thị "Có/Không"; còn lại hiển thị số. */
-function formatParam(p: SpecParam, v: number): string {
-  if (p.min === 0 && p.max === 1) return v === 1 ? 'Có' : 'Không';
+function formatParam(p: SpecParam, v: number, ctx: TextCtx): string {
+  if (p.min === 0 && p.max === 1) return v === 1 ? ctx.ui.detail.yes : ctx.ui.detail.no;
   return String(v);
 }
 
-function paramRows(spec: SpecDoc, values: Record<string, number>): ParamRow[] {
+function paramRows(spec: SpecDoc, values: Record<string, number>, ctx: TextCtx): ParamRow[] {
   return (spec.parameters ?? []).map((p) => {
     const v = values[p.name] ?? p.default;
     const range = p.min === 0 && p.max === 1 ? '' : ` (${p.min}–${p.max})`;
-    const row: ParamRow = { label: paramLabel(p), value: `${formatParam(p, v)}${range}` };
+    const row: ParamRow = { label: specParamLabel(ctx, spec, p), value: `${formatParam(p, v, ctx)}${range}` };
     if (v !== p.default) row.changed = true;
     return row;
   });
@@ -580,6 +687,7 @@ export function thumbFromSpec(spec: SpecDoc, params: Record<string, number>): Th
   return { kind: 'none' };
 }
 
+
 // ---------- Dựng chi tiết ----------
 
 interface Resolved {
@@ -617,42 +725,37 @@ function resolveNode(node: LineageNode, src: DetailSources, lineage: Lineage): R
   return { spec, base: spec, params };
 }
 
-const KIND_LABEL: Record<string, string> = {
-  game: 'Game',
-  variant: 'Biến thể luật',
-  preset: 'Cấu hình dựng sẵn',
-  family: 'Họ game',
-};
-
-function nodeKind(node: LineageNode, r: Resolved): string {
+function nodeKind(node: LineageNode, r: Resolved): NodeKind {
   if (node.kind) return node.kind;
   if (r.diff) return 'variant';
   if (r.spec && node.id !== r.spec.id) return 'preset';
   return r.spec ? 'game' : 'family';
 }
 
-function specFacts(spec: SpecDoc, params: Record<string, number>): Fact[] {
+function specFacts(spec: SpecDoc, params: Record<string, number>, ctx: TextCtx): Fact[] {
+  const T = ctx.ui.detail;
   const facts: Fact[] = [];
   if (spec.players) {
     const { min, max } = spec.players;
-    facts.push({ label: 'Số người', value: min === max ? `${min}` : `${min}–${max}` });
+    facts.push({ label: T.players, value: min === max ? `${min}` : `${min}–${max}` });
   }
   const t = thumbFromSpec(spec, params);
   if (t.kind === 'grid') {
-    facts.push({ label: 'Bàn', value: `Lưới ${t.rows} × ${t.cols} ô` });
-    facts.push({ label: 'Thắng khi', value: `Có ${t.line} quân liền nhau` });
+    facts.push({ label: T.board, value: fmt(T.grid, { rows: t.rows, cols: t.cols }) });
+    facts.push({ label: T.winWhen, value: fmt(T.inRow, { n: t.line }) });
   } else if (t.kind === 'race') {
     const board = spec.components?.board;
     const cells = isRecord(board) && isRecord(board.graph) && typeof board.graph.cells === 'number' ? board.graph.cells : undefined;
-    facts.push({ label: 'Bàn', value: `Đường đua${cells ? ` ${cells} ô` : ''}, mỗi màu một đường về đích` });
-    facts.push({ label: 'Quân', value: `${t.pieces} ${pieceName(spec, (spec.components?.pieces as { id?: string }[] | undefined)?.[0]?.id)} mỗi người` });
+    facts.push({ label: T.board, value: fmt(T.track, { cells: cells ? fmt(T.trackCells, { n: cells }) : '' }) });
+    const piece = pieceName(spec, (spec.components?.pieces as { id?: string }[] | undefined)?.[0]?.id, ctx);
+    facts.push({ label: T.pieces, value: fmt(T.piecesValue, { n: t.pieces, piece }) });
   }
   const dice = spec.components?.dice;
   if (Array.isArray(dice) && dice.length > 0) {
     const faces = isRecord(dice[0]) && Array.isArray(dice[0].faces) ? dice[0].faces.length : 6;
-    facts.push({ label: 'Xúc xắc', value: `${dice.length} xúc xắc ${faces} mặt` });
+    facts.push({ label: T.dice, value: fmt(T.diceValue, { n: dice.length, faces }) });
   }
-  if (t.kind === 'dice' && t.badge !== undefined) facts.push({ label: 'Thắng khi', value: `Đạt ${t.badge} điểm` });
+  if (t.kind === 'dice' && t.badge !== undefined) facts.push({ label: T.winWhen, value: fmt(T.reach, { n: t.badge }) });
   return facts;
 }
 
@@ -669,17 +772,52 @@ function rootGame(id: string, lineage: Lineage, src: DetailSources, seen = new S
   return undefined;
 }
 
-export interface LineageView {
-  nodes: Record<string, NodeDetail>;
-  edges: Record<string, EdgeDetail>;
+/**
+ * Đích của nút "Chơi" (suy từ dữ liệu, không ghi tay theo từng nút):
+ * - nút `game` có spec mà web chơi được (`playable`) → game đó, preset mặc định;
+ * - nút `preset` thuộc một game chơi được, và preset có thật trong spec của game đó → game + preset;
+ * - còn lại (biến thể spec-diff, game chưa có giao diện chơi, preset của game đó) → `null`: chưa chơi được.
+ * Họ game không có luật nên không có nút chơi (trả `undefined`).
+ */
+export function playTargetOf(
+  node: LineageNode,
+  lineage: Lineage,
+  src: Pick<DetailSources, 'specs' | 'playable'>,
+): PlayTarget | null | undefined {
+  const r = resolveNode(node, { ...src, diffs: {}, refs: {}, guides: [] } as DetailSources, lineage);
+  const kind = node.kind ?? (r.spec ? (node.id === r.spec.id ? 'game' : 'preset') : 'family');
+  if (kind === 'family') return undefined;
+  if (kind === 'variant') return null;
+  const spec = r.spec;
+  if (!spec || !src.playable.includes(spec.id)) return null;
+  const game = spec.id as PlayTarget['game'];
+  if (kind === 'game') return { game };
+  if (kind === 'preset' && node.preset && spec.presets?.[node.preset]) return { game, preset: node.preset };
+  return null;
 }
 
-/** Dựng toàn bộ chi tiết nút và cạnh cho sơ đồ. */
-export function buildLineageView(lineage: Lineage, src: DetailSources): LineageView {
-  const names = new Map(lineage.nodes.map((n) => [n.id, n.name]));
-  const guides = new Map(src.guides.map((g) => [g.id, g]));
+export interface LineageView {
+  locale: Locale;
+  nodes: Record<string, NodeDetail>;
+  edges: Record<string, EdgeDetail>;
+  /** Chuỗi hiển thị bằng tiếng Việt trong bản tiếng Anh vì chưa có bản dịch (island gắn `lang="vi"`). */
+  fallback: string[];
+}
+
+/** Dựng toàn bộ chi tiết nút và cạnh cho sơ đồ, theo ngôn ngữ `locale`. */
+export function buildLineageView(lineage: Lineage, src: DetailSources, locale: Locale = DEFAULT_LOCALE): LineageView {
+  const ctx = textCtx(locale);
+  const T = ctx.ui.detail;
+  const shown = localizeLineage(lineage, locale, ctx);
+  const names = new Map(shown.nodes.map((n) => [n.id, n.name]));
+  const notes = new Map(shown.nodes.map((n) => [n.id, n.note]));
+  const guides = new Map(src.guides.map((g) => [g.game ?? g.id, g]));
   const resolved = new Map(lineage.nodes.map((n) => [n.id, resolveNode(n, src, lineage)]));
   const kinds = new Map(lineage.nodes.map((n) => [n.id, nodeKind(n, resolved.get(n.id)!)]));
+  const guideText = (g: GuideInfo, s: string) => {
+    if ((g.lang ?? locale) !== locale && s) ctx.fallback.add(s);
+    return s;
+  };
 
   // Hình đại diện: từ spec (kèm tham số preset) hoặc spec gốc của diff; họ game mượn hình của hậu duệ đầu tiên.
   const thumbs = new Map<string, Thumb>();
@@ -712,57 +850,68 @@ export function buildLineageView(lineage: Lineage, src: DetailSources): LineageV
     const r = resolved.get(n.id)!;
     const kind = kinds.get(n.id)!;
     const isRoot = parentsOf(lineage, n.id).length === 0;
+    const name = names.get(n.id)!;
     const detail: NodeDetail = {
       id: n.id,
-      name: n.name,
-      kind: kind === 'game' && isRoot ? 'Game gốc' : (KIND_LABEL[kind] ?? kind),
+      name,
+      shortName: shortName(name, kind),
+      type: kind,
+      kind: kind === 'game' && isRoot ? T.kind.root : T.kind[kind],
       facts: [],
       params: [],
       presets: [],
       changes: [],
-      links: [],
       thumb: thumbs.get(n.id) ?? familyThumb(n.id),
     };
     const parentName = parentsOf(lineage, n.id, 'variant_of').map((p) => names.get(p) ?? p)[0];
     const combines = parentsOf(lineage, n.id, 'combines').map((p) => names.get(p) ?? p);
+    const note = (vi: string | undefined) => (vi ? nodeNote(ctx, n.id, vi) : undefined);
     if (kind === 'game' && r.spec) {
-      if (r.spec.description) detail.description = r.spec.description;
-      detail.facts = specFacts(r.spec, r.params);
-      detail.params = paramRows(r.spec, r.params);
-      detail.paramsTitle = 'Tham số (giá trị mặc định)';
-      detail.presets = Object.values(r.spec.presets ?? {}).map((p) => p.description ?? '');
-      const note = r.spec.lineage?.relation_note ?? n.note;
-      if (note) detail.note = note;
+      if (r.spec.description) detail.description = tr(ctx, r.spec.description, SPEC_TEXT_EN[r.spec.id]?.description);
+      detail.facts = specFacts(r.spec, r.params, ctx);
+      detail.params = paramRows(r.spec, r.params, ctx);
+      detail.paramsTitle = T.paramsDefault;
+      detail.presets = Object.entries(r.spec.presets ?? {}).map(([k, p]) => specPresetText(ctx, r.spec!, k, p.description ?? ''));
+      const nt = note(r.spec.lineage?.relation_note ?? n.note);
+      if (nt) detail.note = nt;
     } else if (kind === 'variant' && r.diff) {
-      if (r.diff.description) detail.description = r.diff.description;
+      const en = VARIANT_TEXT_EN[r.diff.id];
+      if (r.diff.description) detail.description = tr(ctx, r.diff.description, en?.description);
       const ref = src.refs[r.diff.id];
-      if (ref?.rule_text) detail.ruleText = ref.rule_text;
-      if (r.diff.relation_note ?? n.note) detail.note = r.diff.relation_note ?? n.note;
-      detail.changes = describeDiff(r.diff, r.base);
-      if (r.base) detail.facts = specFacts(r.base, r.params);
+      if (ref?.rule_text) detail.ruleText = tr(ctx, ref.rule_text, en?.ruleText);
+      const nt = note(r.diff.relation_note ?? n.note);
+      if (nt) detail.note = nt;
+      detail.changes = describeDiff(r.diff, r.base, ctx);
+      if (r.base) detail.facts = specFacts(r.base, r.params, ctx);
     } else if (kind === 'preset' && r.spec) {
-      const desc = (n.preset && r.spec.presets?.[n.preset]?.description) || n.description;
-      if (desc) detail.description = desc;
-      detail.facts = specFacts(r.spec, r.params);
-      detail.params = paramRows(r.spec, r.params);
-      detail.paramsTitle = 'Tham số của cấu hình này';
+      const vi = (n.preset && r.spec.presets?.[n.preset]?.description) || n.description;
+      if (vi) detail.description = n.preset ? specPresetText(ctx, r.spec, n.preset, vi) : tr(ctx, vi, undefined);
+      detail.facts = specFacts(r.spec, r.params, ctx);
+      detail.params = paramRows(r.spec, r.params, ctx);
+      detail.paramsTitle = T.paramsPreset;
     } else {
-      const note = n.note ?? n.description;
-      if (note) detail.description = note;
+      const d = notes.get(n.id) ?? shown.nodes.find((x) => x.id === n.id)?.description;
+      if (d) detail.description = d;
       const kids = childrenOf(lineage, n.id).map((c) => names.get(c) ?? c);
-      if (kids.length) detail.facts.push({ label: 'Gồm', value: kids.join(', ') });
+      if (kids.length) detail.facts.push({ label: T.includes, value: kids.join(', ') });
     }
-    if (parentName) detail.facts.unshift({ label: kind === 'game' || kind === 'family' ? 'Thuộc' : 'Dựa trên', value: parentName });
-    if (combines.length) detail.facts.unshift({ label: 'Kết hợp', value: combines.join(' và ') });
+    if (parentName) detail.facts.unshift({ label: kind === 'game' || kind === 'family' ? T.belongsTo : T.basedOn, value: parentName });
+    if (combines.length) detail.facts.unshift({ label: T.combines, value: combines.join(T.and) });
 
     const game = rootGame(n.id, lineage, src);
     const guide = game ? guides.get(game) : undefined;
     if (guide) {
-      if (game === n.id) detail.summary = guide.summary;
-      detail.links.push({ href: `/guide/${guide.id}`, label: game === n.id ? 'Đọc luật đầy đủ' : `Luật ${guide.title}` });
+      const own = game === n.id;
+      if (own) detail.summary = guideText(guide, guide.summary);
+      detail.guide = {
+        href: localePath(locale, `/guide/${guide.id}`),
+        label: own ? T.fullRules : fmt(T.gameRules, { title: names.get(game!) ?? guideText(guide, guide.title) }),
+        own,
+      };
     }
-    if (game && src.playable.includes(game) && kind !== 'variant') {
-      detail.links.push({ href: `/play?game=${encodeURIComponent(game)}`, label: `Chơi ${names.get(game) ?? game}` });
+    const target = playTargetOf(n, lineage, src);
+    if (target !== undefined) {
+      detail.play = target ? { href: playHref(locale, target), label: name } : { label: name };
     }
     nodes[n.id] = detail;
   }
@@ -780,35 +929,60 @@ export function buildLineageView(lineage: Lineage, src: DetailSources): LineageV
       fromName: names.get(e.from) ?? e.from,
       toName: names.get(e.to) ?? e.to,
       kind: e.kind,
+      childKind: kind,
       relation:
-        e.kind === 'combines'
-          ? 'Kết hợp luật từ'
-          : kind === 'preset'
-            ? 'Cấu hình dựng sẵn của'
-            : kind === 'variant'
-              ? 'Biến thể luật của'
-              : 'Biến thể của',
+        e.kind === 'combines' ? T.relCombines : kind === 'preset' ? T.relPreset : kind === 'variant' ? T.relVariant : T.relOther,
       changes: [],
       params: [],
     };
     if (kind === 'preset' && r.spec && child.preset) {
-      d.params = describePresetChanges(r.spec, child.preset);
+      d.params = describePresetChanges(r.spec, child.preset, ctx);
       const desc = r.spec.presets?.[child.preset]?.description;
-      if (desc) d.note = desc;
-      if (d.params.length === 0) d.empty = 'Mọi tham số giữ giá trị mặc định: cấu hình này chỉ đặt tên cho luật gốc.';
+      if (desc) d.note = specPresetText(ctx, r.spec, child.preset, desc);
+      if (d.params.length === 0) d.empty = T.emptyPreset;
     } else if (kind === 'variant' && r.diff) {
-      if (r.diff.relation_note) d.note = r.diff.relation_note;
-      d.changes = describeDiff(r.diff, r.base);
+      if (r.diff.relation_note) d.note = nodeNote(ctx, e.from, r.diff.relation_note);
+      d.changes = describeDiff(r.diff, r.base, ctx);
       const ref = src.refs[r.diff.id];
-      if (ref?.rule_text) d.ruleText = ref.rule_text;
+      if (ref?.rule_text) d.ruleText = tr(ctx, ref.rule_text, VARIANT_TEXT_EN[r.diff.id]?.ruleText);
     } else {
-      const note = r.spec?.lineage?.relation_note ?? child.note;
-      if (note) d.note = note;
-      else d.empty = 'Chưa có ghi chú về điểm khác nhau.';
+      const vi = r.spec?.lineage?.relation_note ?? child.note;
+      if (vi) d.note = nodeNote(ctx, e.from, vi);
+      else d.empty = T.emptyNote;
     }
     edges[key] = d;
   }
-  return { nodes, edges };
+  return { locale, nodes, edges, fallback: [...ctx.fallback].sort() };
+}
+
+// ---------- Trang hướng dẫn ----------
+
+/** Phần cần dùng của một mục trong content collection `guide`. */
+export interface GuideEntry {
+  id: string;
+  data: { title: string; summary: string; status?: string; game?: string; lang?: string; locale?: string };
+}
+
+/**
+ * Chọn trang hướng dẫn cho sơ đồ ở ngôn ngữ `locale`. Hỗ trợ cả hai cách tổ chức nội dung: id có tiền tố ngôn ngữ
+ * (`en/caro`, `vi/caro`) hoặc trường `lang`/`locale` trong frontmatter; mục không ghi ngôn ngữ coi là tiếng Việt.
+ * Bản tiếng Anh thiếu trang nào thì dùng trang tiếng Việt cùng slug (đánh dấu `lang`).
+ */
+export function pickGuides(entries: GuideEntry[], locale: Locale): GuideInfo[] {
+  const parsed = entries
+    .filter((e) => (e.data.status ?? 'available') === 'available')
+    .map((e) => {
+      const m = e.id.match(/^(vi|en)\/(.+)$/);
+      const lang: Locale = m ? (m[1] as Locale) : e.data.lang === 'en' || e.data.locale === 'en' ? 'en' : 'vi';
+      const slug = m ? m[2]! : e.id;
+      const info: GuideInfo = { id: slug, title: e.data.title, summary: e.data.summary, lang };
+      if (e.data.game) info.game = e.data.game;
+      return info;
+    });
+  const out = new Map<string, GuideInfo>();
+  for (const g of parsed) if (g.lang === locale) out.set(g.game ?? g.id, g);
+  for (const g of parsed) if (!out.has(g.game ?? g.id) && g.lang === DEFAULT_LOCALE) out.set(g.game ?? g.id, g);
+  return [...out.values()];
 }
 
 // ---------- Nạp dữ liệu lúc build ----------
@@ -817,8 +991,8 @@ function idFromKey(key: string): string {
   return key.split('/').at(-1)!.replace(/(\.ref)?\.json$/, '');
 }
 
-/** Nạp spec, spec-diff và ref từ `games/` (lúc build) rồi dựng chi tiết. */
-export function loadLineageView(lineage: Lineage, guides: GuideInfo[], playable: string[]): LineageView {
+/** Nạp spec, spec-diff và ref từ `games/` (lúc build). */
+export function loadDetailSources(guides: GuideInfo[], playable: string[]): DetailSources {
   const specGlob = import.meta.glob<SpecDoc>('../../../../games/*/spec.json', { eager: true, import: 'default' });
   const variantGlob = import.meta.glob<DiffDoc | RefDoc>('../../../../games/*/variants/*.json', { eager: true, import: 'default' });
   const specs: Record<string, SpecDoc> = {};
@@ -829,5 +1003,10 @@ export function loadLineageView(lineage: Lineage, guides: GuideInfo[], playable:
     if (key.endsWith('.ref.json')) refs[(doc as RefDoc).variant ?? idFromKey(key)] = doc as RefDoc;
     else diffs[(doc as DiffDoc).id ?? idFromKey(key)] = doc as DiffDoc;
   }
-  return buildLineageView(lineage, { specs, diffs, refs, guides, playable });
+  return { specs, diffs, refs, guides, playable };
+}
+
+/** Nạp dữ liệu từ `games/` rồi dựng chi tiết theo ngôn ngữ. */
+export function loadLineageView(lineage: Lineage, guides: GuideInfo[], playable: string[], locale: Locale = DEFAULT_LOCALE): LineageView {
+  return buildLineageView(lineage, loadDetailSources(guides, playable), locale);
 }

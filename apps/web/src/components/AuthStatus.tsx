@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { localePath, stripLocale, type Locale } from '../i18n';
+import { account } from '../i18n/account';
 import { fetchMe, initials, loginHref, logout, type AuthState, type MeUser } from '../lib/auth';
 
 /** Trạng thái đăng nhập trên header: một nút "Đăng nhập", hoặc avatar mở menu nhỏ (Tài khoản, Đăng xuất). */
-export default function AuthStatus() {
+export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) {
+  const t = account[locale];
   const [state, setState] = useState<AuthState>({ status: 'loading' });
-  const [next, setNext] = useState('/play');
+  const [next, setNext] = useState(localePath(locale, '/play'));
 
   useEffect(() => {
     let cancelled = false;
@@ -20,18 +23,18 @@ export default function AuthStatus() {
   if (state.status === 'loading') {
     return (
       <div className="auth" aria-busy="true">
-        <span className="auth-note" role="status">Đang kiểm tra đăng nhập…</span>
+        <span className="auth-note" role="status">{t.checking}</span>
       </div>
     );
   }
 
   if (state.status === 'signed-in') {
-    return <UserMenu user={state.user} onLoggedOut={() => setState({ status: 'anonymous' })} />;
+    return <UserMenu locale={locale} user={state.user} onLoggedOut={() => setState({ status: 'anonymous' })} />;
   }
 
   return (
     <div className="auth">
-      <a className="btn btn-sm" href={loginHref(next)}>Đăng nhập</a>
+      <a className="btn btn-sm" href={loginHref(next, locale)}>{t.signIn}</a>
     </div>
   );
 }
@@ -46,7 +49,8 @@ export function Avatar({ user, size = 28 }: { user: Pick<MeUser, 'avatarUrl' | '
   );
 }
 
-function UserMenu({ user, onLoggedOut }: { user: MeUser; onLoggedOut: () => void }) {
+function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale; onLoggedOut: () => void }) {
+  const t = account[locale];
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const menuId = useId();
@@ -77,8 +81,9 @@ function UserMenu({ user, onLoggedOut }: { user: MeUser; onLoggedOut: () => void
     if (await logout()) {
       onLoggedOut();
       // Trang chơi cần đăng nhập: tải lại để hiện lời mời đăng nhập.
-      if (location.pathname.startsWith('/play') || location.pathname.startsWith('/account')) location.assign('/');
-    } else setError('Không đăng xuất được, thử lại sau.');
+      const here = stripLocale(location.pathname);
+      if (here.startsWith('/play') || here.startsWith('/account')) location.assign(localePath(locale, '/'));
+    } else setError(t.signOutFailed);
   }
 
   return (
@@ -99,7 +104,7 @@ function UserMenu({ user, onLoggedOut }: { user: MeUser; onLoggedOut: () => void
       >
         <Avatar user={user} />
         <span className="auth-name wide-only">{user.displayName}</span>
-        <span className="sr-only">: tài khoản</span>
+        <span className="sr-only">{t.accountSr}</span>
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
           <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
         </svg>
@@ -110,9 +115,9 @@ function UserMenu({ user, onLoggedOut }: { user: MeUser; onLoggedOut: () => void
           {user.handle && <span className="muted">@{user.handle}</span>}
         </p>
         <ul className="menu-list">
-          <li><a href="/account">Tài khoản</a></li>
-          {user.isAdmin && <li><a href="/admin">Quản trị</a></li>}
-          <li><button type="button" onClick={onLogout}>Đăng xuất</button></li>
+          <li><a href={localePath(locale, '/account')}>{t.account}</a></li>
+          {user.isAdmin && <li><a href={localePath(locale, '/admin')}>{t.admin}</a></li>}
+          <li><button type="button" onClick={onLogout}>{t.signOut}</button></li>
         </ul>
         {error && <p className="error" role="alert">{error}</p>}
       </div>

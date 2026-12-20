@@ -1,14 +1,23 @@
 ---
-title: Cờ caro m,n,k
-summary: "Hai người lần lượt đặt quân trên bàn m hàng n cột; ai nối được k quân liên tiếp trước thì thắng. Caro 15×15 và 3×3 (tic-tac-toe) đều là trường hợp riêng."
+title: Cờ caro
+game: mnk
+summary: "Hai người lần lượt đặt quân trên bàn cờ; ai nối được một hàng đủ dài trước thì thắng. Caro 15×15 nối 5 quân và tic-tac-toe 3×3 nối 3 quân đều là trường hợp riêng."
 order: 1
 status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 1, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 1
+  age: 6
 ---
-import BalanceStats from '../../components/guide/BalanceStats.astro';
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
 
 ## Luật chơi
 
-Cờ caro m,n,k là một họ game chung, chỉ khác nhau ở ba con số.
+Cờ caro là một họ game chung: tic-tac-toe, caro 15×15 hay gomoku đều cùng một luật, chỉ khác nhau ở ba con số. Giới nghiên cứu gọi họ này là game “m,n,k”: bàn **m hàng**, **n cột**, nối **k quân**.
 
 - Bàn cờ có **m hàng** và **n cột**, ban đầu trống.
 - Hai người chơi, quy ước X và O. X đi trước.
@@ -45,9 +54,9 @@ Game Master Engine biểu diễn mỗi biến thể là một tập tham số tr
 
 Với bàn nhỏ 3×3, người đi trước có lợi rõ ngay cả khi cả hai chơi bừa: đặt trước thì có nhiều cơ hội nối 3 quân hơn. Ở bàn lớn (15×15 và 19×19, k = 5), hai bot ngẫu nhiên đặt quân rải rác, hầu như không tạo được thế tấn công có tổ chức nên lợi thế đi trước **không hiện ra** trong số liệu, dù lý thuyết cho thấy người đi trước có thể thắng nếu chơi đúng (xem mục dưới). Nói cách khác, lợi thế đi trước trong caro nằm ở **kỹ năng**, không phải ở may rủi.
 
-<BalanceStats id="tictactoe" level={4} />
-<BalanceStats id="gomoku-freestyle" level={4} />
-<BalanceStats id="caro-19" level={4} />
+<BalanceStats id="tictactoe" level={4} locale="vi" />
+<BalanceStats id="gomoku-freestyle" level={4} locale="vi" />
+<BalanceStats id="caro-19" level={4} locale="vi" />
 
 ### Kỹ năng quan trọng đến đâu?
 

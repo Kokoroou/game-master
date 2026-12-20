@@ -1,6 +1,9 @@
 import { useEffect, useId, useRef, useState } from 'react';
+import { localePath, type Locale } from '../i18n';
+import { account } from '../i18n/account';
 import {
-  AUTH_ERROR_TEXT,
+  apiErrorText,
+  authErrorText,
   cancelSignup,
   checkHandle,
   fetchMe,
@@ -21,17 +24,18 @@ type View =
   | { kind: 'signup-expired'; methods: AuthMethod[] | null };
 
 /** Trang /login: đăng nhập (Google; email sẽ thêm sau) và bước tạo tài khoản khi đăng nhập lần đầu. */
-export default function LoginApp() {
+export default function LoginApp({ locale = 'vi' }: { locale?: Locale }) {
+  const t = account[locale];
   const [view, setView] = useState<View>({ kind: 'loading' });
-  const [next, setNext] = useState('/play');
+  const [next, setNext] = useState(localePath(locale, '/play'));
   const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     const q = new URLSearchParams(location.search);
-    const n = safeNext(q.get('next'));
+    const n = safeNext(q.get('next'), localePath(locale, '/play'));
     setNext(n);
     const err = q.get('auth_error');
-    if (err) setAuthError(AUTH_ERROR_TEXT[err] ?? 'Đăng nhập không thành công. Hãy thử lại.');
+    if (err) setAuthError(authErrorText(err, locale));
     void (async () => {
       if (q.get('step') === 'signup') {
         const signup = await fetchSignup();
@@ -45,65 +49,67 @@ export default function LoginApp() {
       }
       setView({ kind: 'login', methods: await fetchMethods() });
     })();
-  }, []);
+  }, [locale]);
 
   if (view.kind === 'loading') {
     return (
       <div className="auth-card" aria-busy="true">
-        <h1>Đăng nhập</h1>
-        <p className="muted" role="status">Đang tải…</p>
+        <h1>{t.loginTitle}</h1>
+        <p className="muted" role="status">{t.loading}</p>
       </div>
     );
   }
 
-  if (view.kind === 'signup') return <SignupForm signup={view.signup} />;
+  if (view.kind === 'signup') return <SignupForm signup={view.signup} locale={locale} />;
 
   return (
     <div className="auth-card">
-      <h1>{view.kind === 'signup-expired' ? 'Hết hạn tạo tài khoản' : 'Đăng nhập'}</h1>
+      <h1>{view.kind === 'signup-expired' ? t.signupExpiredTitle : t.loginTitle}</h1>
       <p className="muted">
         {view.kind === 'signup-expired'
-          ? 'Bước tạo tài khoản chỉ giữ 30 phút. Hãy đăng nhập lại để tiếp tục.'
-          : 'Đăng nhập để chơi với bot và với người, lưu ván và có xếp hạng. Lần đầu đăng nhập, bạn sẽ tạo tài khoản người chơi.'}
+          ? t.signupExpiredText
+          : t.loginIntro}
       </p>
       {authError && (
         <p className="error" role="alert">
           {authError}
         </p>
       )}
-      <LoginButtons methods={view.methods} next={next} />
+      <LoginButtons methods={view.methods} next={next} locale={locale} />
     </div>
   );
 }
 
-function LoginButtons({ methods, next }: { methods: AuthMethod[] | null; next: string }) {
+function LoginButtons({ methods, next, locale }: { methods: AuthMethod[] | null; next: string; locale: Locale }) {
+  const t = account[locale];
   const google = methods?.find((m) => m.id === 'google');
   return (
     <div className="login-methods">
       {google ? (
         <a className="btn btn-lg btn-google" href={providerLoginHref('google', next)}>
           <GoogleLogo />
-          Đăng nhập bằng Google
+          {t.loginGoogle}
         </a>
       ) : (
         <>
           <button type="button" className="btn btn-lg btn-google" aria-disabled="true" aria-describedby="login-unavailable" onClick={(e) => e.preventDefault()}>
             <GoogleLogo />
-            Đăng nhập bằng Google
+            {t.loginGoogle}
           </button>
           <p id="login-unavailable" className="hint" role="status">
-            {methods === null ? 'Máy chủ đăng nhập tạm chưa dùng được. Hãy thử lại sau.' : 'Đăng nhập bằng Google chưa được cấu hình.'}
+            {methods === null ? t.loginServerDown : t.loginGoogleOff}
           </p>
         </>
       )}
       {/* Chỗ cho đăng nhập bằng email (magic link qua Resend) khi API trả method kind "email". */}
-      <p className="login-divider"><span>hoặc</span></p>
-      <p className="hint">Đăng nhập bằng email: sắp có.</p>
+      <p className="login-divider"><span>{t.or}</span></p>
+      <p className="hint">{t.loginEmailSoon}</p>
     </div>
   );
 }
 
-function SignupForm({ signup }: { signup: PendingSignup }) {
+function SignupForm({ signup, locale }: { signup: PendingSignup; locale: Locale }) {
+  const t = account[locale];
   const [displayName, setDisplayName] = useState(signup.displayName);
   const [handle, setHandle] = useState(signup.suggestedHandle);
   const [handleMsg, setHandleMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -120,47 +126,47 @@ function SignupForm({ signup }: { signup: PendingSignup }) {
       setHandleMsg(null);
       return;
     }
-    const t = setTimeout(async () => {
+    const timer = setTimeout(async () => {
       const r = await checkHandle(h);
-      if (r) setHandleMsg(r.available ? { ok: true, text: 'Handle còn trống.' } : { ok: false, text: r.message ?? 'Không dùng được handle này.' });
+      if (r) setHandleMsg(r.available ? { ok: true, text: t.handleFree } : { ok: false, text: r.message ?? t.handleTaken });
     }, 400);
-    return () => clearTimeout(t);
-  }, [handle]);
+    return () => clearTimeout(timer);
+  }, [handle, t]);
 
   async function onSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
     if (!displayName.trim()) {
-      setError({ text: 'Hãy nhập tên hiển thị.', relogin: false });
+      setError({ text: t.nameRequired, relogin: false });
       nameRef.current?.focus();
       return;
     }
     setBusy(true);
     const r = await submitSignup({ displayName, handle });
     if (r.ok) {
-      location.assign(safeNext(r.data.next));
+      location.assign(safeNext(r.data.next, localePath(locale, '/play')));
       return;
     }
     setBusy(false);
-    setError({ text: r.message, relogin: r.code === 'no_pending_signup' || r.code === 'already_registered' });
+    setError({ text: apiErrorText(r, locale), relogin: r.code === 'no_pending_signup' || r.code === 'already_registered' });
   }
 
   async function onCancel() {
     await cancelSignup();
-    location.assign('/');
+    location.assign(localePath(locale, '/'));
   }
 
   return (
     <form className="auth-card" onSubmit={onSubmit} noValidate>
-      <h1>Tạo tài khoản người chơi</h1>
+      <h1>{t.signupTitle}</h1>
       <div className="signup-who">
         <Avatar user={signup} size={40} />
         <p>
-          Đã xác thực với Google{signup.email ? <> là <strong>{signup.email}</strong></> : ''}. Chọn tên để người chơi khác thấy.
+          {t.signupVerified}{signup.email ? <>{t.signupVerifiedAs}<strong>{signup.email}</strong></> : ''}. {t.signupPickName}
         </p>
       </div>
       <div className="field">
-        <label htmlFor={nameId}>Tên hiển thị</label>
+        <label htmlFor={nameId}>{t.displayName}</label>
         <input
           ref={nameRef}
           id={nameId}
@@ -173,7 +179,7 @@ function SignupForm({ signup }: { signup: PendingSignup }) {
         />
       </div>
       <div className="field">
-        <label htmlFor={handleId}>Handle (tuỳ chọn)</label>
+        <label htmlFor={handleId}>{t.handleOptional}</label>
         <div className="input-prefix">
           <span aria-hidden="true">@</span>
           <input
@@ -188,7 +194,7 @@ function SignupForm({ signup }: { signup: PendingSignup }) {
             onChange={(e) => setHandle(e.target.value)}
           />
         </div>
-        <p id={`${handleId}-hint`} className="hint">Tên duy nhất 3–20 ký tự: chữ thường không dấu, số, dấu gạch dưới. Để trống nếu chưa cần.</p>
+        <p id={`${handleId}-hint`} className="hint">{t.handleHintSignup}</p>
         <p id={`${handleId}-msg`} className={handleMsg?.ok === false ? 'error' : 'hint'} aria-live="polite">
           {handleMsg?.text ?? ''}
         </p>
@@ -196,18 +202,18 @@ function SignupForm({ signup }: { signup: PendingSignup }) {
       {error && (
         <p className="error" role="alert">
           {error.text}
-          {error.relogin && <> <a href="/login">Đăng nhập lại</a></>}
+          {error.relogin && <> <a href={localePath(locale, '/login')}>{t.signInAgain}</a></>}
         </p>
       )}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary" disabled={busy}>
-          {busy ? 'Đang tạo…' : 'Tạo tài khoản'}
+          {busy ? t.creating : t.createAccount}
         </button>
         <button type="button" className="btn" onClick={onCancel} disabled={busy}>
-          Huỷ
+          {t.cancel}
         </button>
       </div>
-      <p className="hint">Bạn có thể đổi tên hiển thị và handle sau trong trang Tài khoản.</p>
+      <p className="hint">{t.changeLater}</p>
     </form>
   );
 }
