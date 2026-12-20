@@ -164,25 +164,17 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
           [
             ['bot', L.oppBot],
             ['local', L.oppLocal],
-            ['online', L.oppOnline],
             ['custom', L.oppCustom],
           ] as const
         ).map(([o, label]) => (
-          <label key={o} className={o === 'online' ? 'is-disabled' : undefined}>
+          <label key={o}>
             <input
               type="radio"
               name={`${uid}-opponent`}
               checked={opponent === o}
-              disabled={o === 'online'}
-              onChange={() => {
-                if (o === 'custom') setCustomOpen(true);
-                else if (o !== 'online') setQuick(o);
-              }}
+              onChange={() => (o === 'custom' ? setCustomOpen(true) : setQuick(o))}
             />
-            <span>
-              {label}
-              {o === 'online' && <small className="soon-badge">{L.comingSoon}</small>}
-            </span>
+            <span>{label}</span>
           </label>
         ))}
       </fieldset>

@@ -12,7 +12,8 @@
 .legend-family { border-style: dashed; }
 .legend-combines { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
 .lineage-caption { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--muted); }
-.lineage-outline ul ul { margin-top: var(--s-1); }
+/* Chưa chơi được: thẻ xám (xem .lt-node.is-off). */
+.legend-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); }
 
 /* Bố cục: khối sơ đồ + panel. Màn rộng: panel là cột bên phải, luôn có chỗ (không đẩy sơ đồ khi mở). */
 .lt { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
@@ -20,12 +21,31 @@
   .lt { grid-template-columns: minmax(0, 1fr) 20rem; }
 }
 
-.lt-blocks { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; }
+.lt-blocks { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; align-items: flex-start; }
 @media (min-width: 64rem) { .lt-blocks { justify-content: flex-start; } }
+/* Mỗi họ game là một khối: khung chứa thẻ (toạ độ tuyệt đối tính lúc build) + nút mở/thu gọn ở đáy.
+   Thu gọn: khung co về một thẻ (nút đại diện), các thẻ và đường nối khác ẩn hẳn (không nhận focus). */
 .lt-block {
-  position: relative; flex: none; box-sizing: content-box;
+  flex: none; display: flex; flex-direction: column; min-width: 10rem; max-width: 100%;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
+.lt-canvas { position: relative; flex: none; align-self: center; width: var(--w); height: var(--h); }
+.lt-block.is-collapsed .lt-canvas { width: var(--wc); height: var(--hc); }
+.lt-block.is-collapsed .lt-collapsible { display: none; }
+.lt-block.is-collapsed .lt-node.is-primary { left: var(--xc); top: var(--yc); }
+.lt-toggle {
+  display: grid; gap: 2px; justify-items: center; width: 100%; min-height: 44px; box-sizing: border-box;
+  padding: var(--s-2) var(--s-3); margin: 0; border: 0; border-top: 1px solid var(--line);
+  border-radius: 0 0 var(--radius) var(--radius); background: transparent; color: var(--ink);
+  font: inherit; font-size: var(--fs-sm); line-height: 1.3; text-align: center; cursor: pointer;
+}
+.lt-toggle:hover { background: var(--bg); }
+.lt-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+.lt-toggle-count { color: var(--muted); font-size: .8125rem; }
+.lt-toggle-action { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: var(--w-strong); }
+.lt-chevron path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lt-toggle[aria-expanded='true'] .lt-chevron { transform: rotate(180deg); }
+.lt-block:not(.is-collapsed) .lt-toggle-count { display: none; }
 
 /* Đường nối: mỗi cạnh một lớp SVG phủ khối; chỉ nét bấm và chấm tròn nhận chuột. */
 .lt-edge-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 1; }
@@ -47,7 +67,7 @@
 
 /* Thẻ game: ô hình vuông cố định + tên tối đa 3 dòng. */
 .lt-node {
-  position: absolute; z-index: 2; box-sizing: border-box;
+  position: absolute; z-index: 2; box-sizing: border-box; left: var(--x); top: var(--y);
   display: flex; flex-direction: column; align-items: center; gap: 6px;
   padding: 8px 6px 6px; margin: 0;
   background: var(--surface); color: var(--ink); font: inherit;
@@ -67,6 +87,12 @@
   font-size: .8125rem; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance;
 }
 .lt-node-game .lt-name, .lt-node-family .lt-name { font-weight: var(--w-strong); }
+/* Chưa chơi được (biến thể spec-diff, game chưa có giao diện chơi): cả thẻ xám. Chữ dùng --muted (đạt 4,5:1 trên
+   --bg); hình đại diện bỏ màu và nhạt đi vì chỉ là trang trí. */
+.lt-node.is-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); color: var(--muted); }
+.lt-node.is-off .lt-thumb { filter: grayscale(1); opacity: .55; }
+.lt-node.is-off:hover { border-color: var(--grid); }
+.lt-node.is-off.is-active { border-color: var(--grid); box-shadow: 0 0 0 3px var(--line), 0 4px 14px rgb(0 0 0 / .10); }
 
 @media (prefers-reduced-motion: reduce) {
   .lt-node, .lt-edge-handle { transition: none; }
@@ -236,6 +262,8 @@
 
 @media (forced-colors: active) {
   .lt-block { border-color: CanvasText; }
+  .lt-toggle { border-color: CanvasText; color: ButtonText; }
+  .lt-node.is-off { border-color: GrayText; color: GrayText; }
   .lt-node { border-color: CanvasText; background: Canvas; color: CanvasText; }
   .lt-node-game, .lt-node.is-active { border-color: Highlight; }
   .lt-node:focus-visible { outline-color: Highlight; }

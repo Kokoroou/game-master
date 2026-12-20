@@ -30,7 +30,7 @@ const icons: Record<string, string> = {
       </svg>
       <span class="chip-text">
         <span class="chip-label">{c.label}</span>
-        <span class="chip-value">{c.value}{c.note && <small class="chip-note"> ({c.note})</small>}</span>
+        <span class="chip-value">{c.value}</span>
         {c.level && (
           <span class="chip-meter" aria-hidden="true">
             {[1, 2, 3, 4, 5].map((i) => <span class:list={['pip', { on: i <= c.level! }]} />)}

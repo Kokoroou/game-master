@@ -792,7 +792,7 @@ export function playTargetOf(
   if (!spec || !src.playable.includes(spec.id)) return null;
   const game = spec.id as PlayTarget['game'];
   if (kind === 'game') return { game };
-  if (kind === 'preset' && node.preset && spec.presets?.[node.preset]) return { game, preset: node.preset };
+  if (kind === 'preset' && node.preset && spec.presets?.[node.preset]) return { game, rule: node.preset };
   return null;
 }
 

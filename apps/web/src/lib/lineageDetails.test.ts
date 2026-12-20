@@ -159,9 +159,9 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
 
   it('preset của game chơi được: link chơi chọn sẵn preset; nút con trỏ về luật của game gốc', () => {
     const d = view.nodes['mnk/tictactoe']!;
-    expect(d.play?.href).toBe('/play?game=mnk&preset=tictactoe');
+    expect(d.play?.href).toBe('/play?game=mnk&rule=tictactoe');
     expect(d.guide).toEqual({ href: '/guide/caro', label: 'Luật Cờ caro', own: false });
-    expect(view.nodes['ludo/nhanh-2-ngua']!.play?.href).toBe('/play?game=ludo&preset=nhanh-2-ngua');
+    expect(view.nodes['ludo/nhanh-2-ngua']!.play?.href).toBe('/play?game=ludo&rule=nhanh-2-ngua');
   });
 
   it('biến thể cấu trúc: nút chơi xám (không có href), có rule_text và hình của game gốc kèm dấu hiệu', () => {
@@ -211,7 +211,7 @@ describe('nút Chơi suy từ dữ liệu', () => {
       else if (n.kind === 'variant') expect(t, n.id).toBeNull();
       else if (!(GAME_IDS as readonly string[]).includes(game)) expect(t, n.id).toBeNull();
       else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
-      else expect(t, n.id).toEqual({ game, preset: n.preset });
+      else expect(t, n.id).toEqual({ game, rule: n.preset });
     }
     expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/chuan')!, lineage, src)).toBeNull();
     expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
@@ -233,7 +233,7 @@ describe('nút Chơi suy từ dữ liệu', () => {
   it('bản tiếng Anh: link chơi có tiền tố /en', () => {
     const v = buildLineageView(lineage, src, 'en');
     expect(v.nodes['mnk']!.play?.href).toBe('/en/play?game=mnk');
-    expect(v.nodes['ludo/dan-gian']!.play?.href).toBe('/en/play?game=ludo&preset=dan-gian');
+    expect(v.nodes['ludo/dan-gian']!.play?.href).toBe('/en/play?game=ludo&rule=dan-gian');
     expect(v.nodes['ludo-retreat']!.play?.href).toBeUndefined();
   });
 });

@@ -9,7 +9,7 @@ import { parsePlayQuery } from '../../lib/playLink';
 
 export type MnkPreset = '3x3' | '15x15' | 'custom';
 export type Speed = 'normal' | 'fast' | 'instant';
-/** Đối thủ: bot (một mức chung), người cùng máy, hoặc tuỳ chỉnh từng ghế (người với người trực tuyến: chưa có). */
+/** Đối thủ: bot (một mức chung), người với người trên cùng thiết bị (`local`), hoặc tuỳ chỉnh từng ghế. */
 export type Opponent = 'bot' | 'local' | 'custom';
 
 export const MNK_PRESETS: Record<Exclude<MnkPreset, 'custom'>, { preset: string; label: string }> = {
@@ -143,7 +143,7 @@ export function describeSeats(seats: readonly SeatKind[], gameId: GameId = 'mnk'
   return { opponent: 'custom', level: bots[0] ?? fallback, humanSeat: humans[0] ?? 0 };
 }
 
-/** Ghế cho chế độ gọn: bạn ở `humanSeat`, các ghế khác là bot `level` (hoặc người nếu chơi cùng máy). */
+/** Ghế cho chế độ gọn: bạn ở `humanSeat`, các ghế khác là bot `level` (hoặc mọi ghế là người nếu chơi người với người). */
 export function quickSeats(n: number, opponent: Exclude<Opponent, 'custom'>, level: BotLevel, humanSeat: number): SeatKind[] {
   return Array.from({ length: n }, (_, i) => (opponent === 'local' || i === humanSeat ? 'human' : level));
 }
@@ -178,33 +178,52 @@ function mnkPresetKey(preset: string): Exclude<MnkPreset, 'custom'> | undefined 
 }
 
 /**
- * Áp link sâu `?game=&preset=&players=` (hợp đồng ở `lib/playLink.ts`) lên thiết lập đã lưu. Link thắng giá trị đã lưu;
- * giá trị lạ bị bỏ qua. Không có `game` thì suy ra từ `preset` (nếu preset chỉ thuộc một game).
- *  - caro: `tictactoe` → 3×3, `gomoku-freestyle` → 15×15, preset khác (vd `caro-19`) → "Tuỳ chọn" với m,n,k của spec;
- *    có `game` mà không có preset → mặc định của game (m,n,k mặc định trong spec).
- *  - cá ngựa: preset có trong spec; `players` 2..4; không có preset → luật gốc.
+ * Áp link sâu (hợp đồng ở `lib/playLink.ts`) lên thiết lập đã lưu. Link thắng giá trị đã lưu; giá trị lạ hoặc ngoài
+ * khoảng bị bỏ qua. Không có `game` thì suy ra từ `rule` (nếu mã luật chỉ thuộc một game).
+ *  - caro: `tictactoe` → 3×3, `gomoku-freestyle` → 15×15, mã khác (vd `caro-19`) → "Tuỳ chọn" với m,n,k của spec;
+ *    không có mã luật mà có `size`/`k` → "Tuỳ chọn" (thiếu phần nào lấy mặc định của game; sai luật thì bỏ qua);
+ *    có `game` mà không có gì → mặc định của game; mã luật lạ → giữ cỡ bàn đã lưu.
+ *  - cá ngựa: mã luật có trong spec; `players` 2..4; không có mã luật → luật gốc.
+ *  - đối thủ: `vs=pvp` → mọi ghế là người; `vs=bot` (hoặc có `level`/`side`) → bạn ở ghế `side`, còn lại bot `level`.
+ *    Mức bot lưu đúng như yêu cầu; `seatsOf` hạ mức tắt/quá chậm khi hiện và khi bày ván.
  */
 export function applyPlayQuery(base: Settings, search: string): Settings {
   const q = parsePlayQuery(search);
-  const inMnk = q.preset !== null && q.preset in SPECS.mnk.presets;
-  const inLudo = q.preset !== null && q.preset in SPECS.ludo.presets;
+  const inMnk = q.rule !== null && q.rule in SPECS.mnk.presets;
+  const inLudo = q.rule !== null && q.rule in SPECS.ludo.presets;
   const gameId: GameId | null = isGameId(q.game) ? q.game : inMnk !== inLudo ? (inMnk ? 'mnk' : 'ludo') : null;
   if (!gameId) return base;
   let s: Settings = { ...base, gameId };
   if (gameId === 'mnk') {
     const def = effectiveParams('mnk', {});
-    const preset = inMnk ? q.preset! : q.preset === null ? null : undefined;
-    // preset lạ (undefined) → giữ cỡ bàn đã lưu; không có preset (null) → mặc định của game.
-    if (preset !== undefined) {
-      const p = preset === null ? def : effectiveParams('mnk', { preset });
-      const key = preset === null ? mnkKeyOf(p) : mnkPresetKey(preset);
+    let p: Record<string, number> | null = null;
+    if (inMnk) p = effectiveParams('mnk', { preset: q.rule! });
+    else if (q.size || q.k) {
+      const c = { m: q.size?.m ?? def['m']!, n: q.size?.n ?? def['n']!, k: q.k ?? def['k']! };
+      if (!mnkParamError(c)) p = c;
+    }
+    // Không có mã luật và không có cỡ bàn hợp lệ → mặc định của game; mã luật lạ → giữ cỡ bàn đã lưu.
+    if (!p && q.rule === null) p = def;
+    if (p) {
+      const key = inMnk ? mnkPresetKey(q.rule!) : mnkKeyOf(p);
       s = key ? { ...s, mnkPreset: key } : { ...s, mnkPreset: 'custom', custom: { m: p['m']!, n: p['n']!, k: p['k']! } };
     }
   } else {
-    if (inLudo) s = { ...s, ludoPreset: q.preset! };
-    else if (q.preset === null) s = { ...s, ludoPreset: DEFAULT_SETTINGS.ludoPreset };
+    if (inLudo) s = { ...s, ludoPreset: q.rule! };
+    else if (q.rule === null) s = { ...s, ludoPreset: DEFAULT_SETTINGS.ludoPreset };
     const { min, max } = SPECS.ludo.players;
     if (q.players !== null && q.players >= Math.max(2, min) && q.players <= Math.min(4, max)) s = { ...s, ludoPlayers: q.players };
+  }
+  const level = (LEVELS as readonly (string | null)[]).includes(q.level) ? (q.level as BotLevel) : null;
+  const players = playersOf(s);
+  const side = q.side !== null && q.side < players ? q.side : null;
+  if (q.vs === 'pvp') return withSeats(s, quickSeats(players, 'local', defaultLevel(gameId), 0));
+  if (q.vs === 'bot' || level || side !== null) {
+    // Lấy mức và ghế từ thiết lập đã lưu (chưa hạ mức) cho phần link không nói tới.
+    const raw = (gameId === 'ludo' ? s.ludoSeats : s.mnkSeats).slice(0, players);
+    const cur = describeSeats(raw, gameId);
+    const curLevel = cur.opponent === 'local' ? defaultLevel(gameId) : cur.level;
+    s = withSeats(s, quickSeats(players, 'bot', level ?? curLevel, side ?? cur.humanSeat));
   }
   return s;
 }
