@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import mnk from '../../../../games/mnk/spec.json';
 import ludo from '../../../../games/ludo/spec.json';
 import {
-  buildOutline,
   computeLevels,
   deriveFromSpecs,
   layoutLineage,
   loadLineage,
+  openHash,
+  parseOpenHash,
   parseLineage,
   repoPath,
   resolveLineage,
@@ -138,14 +139,62 @@ describe('tầng và bố cục', () => {
   });
 });
 
-describe('buildOutline', () => {
-  it('lồng biến thể dưới game gốc và ghi thành phần của game kết hợp', () => {
-    const o = buildOutline(parseLineage(sample));
-    const c = o.find((i) => i.id === 'c')!;
-    expect(c.children.map((i) => i.id)).toEqual(['a', 'b']);
-    const d = o.find((i) => i.id === 'd')!;
-    expect(d.combines).toEqual(['Game E', 'Game F']);
-    expect(o.map((i) => i.id)).not.toContain('a');
+describe('thu gọn họ game', () => {
+  it('nút đại diện là game đầu tiên tính từ gốc; khung thu gọn chỉ một thẻ', () => {
+    const lin = parseLineage({
+      nodes: [
+        { id: 'fam', name: 'Họ', kind: 'family' },
+        { id: 'g', name: 'G', kind: 'game' },
+        { id: 'g-v', name: 'V', kind: 'variant' },
+        { id: 'g/p1', name: 'P1', kind: 'preset', preset: 'p1' },
+        { id: 'g/p2', name: 'P2', kind: 'preset', preset: 'p2' },
+      ],
+      edges: [
+        { from: 'g', to: 'fam', kind: 'variant_of' },
+        { from: 'g-v', to: 'g', kind: 'variant_of' },
+        { from: 'g/p1', to: 'g', kind: 'variant_of' },
+        { from: 'g/p2', to: 'g', kind: 'variant_of' },
+      ],
+    });
+    const [b] = layoutLineage(lin).blocks;
+    expect(b!.id).toBe('fam');
+    expect(b!.primary).toBe('g');
+    expect(b!.collapsed).toEqual({ width: LAYOUT.cardWidth + 2 * LAYOUT.margin, height: LAYOUT.cardHeight + 2 * LAYOUT.margin });
+    expect(b!.hidden).toEqual({ game: 0, variant: 1, preset: 2, family: 1 });
+  });
+
+  it('không có game nào thì dùng gốc', () => {
+    const [b] = layoutLineage(parseLineage({ nodes: [{ id: 'x', name: 'X', kind: 'family' }], edges: [] })).blocks;
+    expect(b!.primary).toBe('x');
+  });
+
+  it('dữ liệu thật: mỗi họ có khoá riêng (mnk, ludo, harvest)', () => {
+    const { lineage } = loadLineage();
+    const keys = layoutLineage(lineage).blocks.map((b) => b.primary);
+    expect(new Set(keys).size).toBe(keys.length);
+    expect(keys).toEqual(expect.arrayContaining(['mnk', 'ludo']));
+  });
+});
+
+describe('hash họ đang mở', () => {
+  const familyOf = new Map([
+    ['mnk', 'mnk'],
+    ['mnk/tictactoe', 'mnk'],
+    ['n-in-a-row', 'mnk'],
+    ['ludo', 'ludo'],
+    ['ludo/dan-gian', 'ludo'],
+  ]);
+
+  it('nhận id họ hoặc id một nút trong họ, bỏ khoá lạ', () => {
+    expect([...parseOpenHash('#mnk', familyOf)]).toEqual(['mnk']);
+    expect([...parseOpenHash('#ludo%2Fdan-gian,x,n-in-a-row', familyOf)].sort()).toEqual(['ludo', 'mnk']);
+    expect(parseOpenHash('', familyOf).size).toBe(0);
+    expect(parseOpenHash('#%E0%A4%A', familyOf).size).toBe(0);
+  });
+
+  it('ghi theo thứ tự khối, rỗng khi không mở họ nào', () => {
+    expect(openHash(new Set(['ludo', 'mnk']), ['mnk', 'ludo', 'harvest'])).toBe('#mnk,ludo');
+    expect(openHash(new Set(), ['mnk'])).toBe('');
   });
 });
 

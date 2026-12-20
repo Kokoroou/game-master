@@ -1,11 +1,12 @@
 // Sơ đồ phả hệ dọc có tương tác: bấm vào game để xem tóm tắt luật, bấm vào đường nối để xem điểm khác nhau
 // giữa hai game. Bố cục và nội dung tính sẵn lúc build (lib/lineage, lib/lineageDetails); island chỉ giữ trạng
-// thái đang chọn. Không có JavaScript thì sơ đồ vẫn hiện (HTML tĩnh), danh sách văn bản bên dưới có đủ nội dung.
-// Chữ giao diện nhận qua props (`ui`) để island không phải tải cả từ điển dữ liệu.
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+// thái đang chọn và họ nào đang mở. Mỗi họ game mặc định thu gọn còn một thẻ (game đại diện); họ đang mở ghi
+// trong hash của URL (`#mnk`, `#mnk,ludo`) để chia sẻ link. Không có JavaScript thì mọi họ hiện đầy đủ (CSS trong
+// `<noscript>` ở LineageTree.astro). Chữ giao diện nhận qua props (`ui`) để island không phải tải cả từ điển dữ liệu.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { fmt } from '../../i18n';
 import type { PanelUi } from '../../i18n/lineage';
-import { edgeKey, LAYOUT, type Layout, type LayoutBlock, type LayoutEdge, type LayoutNode } from '../../lib/lineage';
+import { edgeKey, LAYOUT, openHash, parseOpenHash, type Layout, type LayoutBlock, type LayoutEdge, type LayoutNode } from '../../lib/lineage';
 import type { EdgeDetail, LineageView, NodeDetail } from '../../lib/lineageDetails';
 import LineageThumb from './LineageThumb';
 
@@ -53,8 +54,11 @@ function blockOrder(block: LayoutBlock): (LayoutNode | LayoutEdge)[] {
 
 const isEdge = (x: LayoutNode | LayoutEdge): x is LayoutEdge => 'path' in x;
 
+const px = (v: number) => `${v}px`;
+
 export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   const [sel, setSel] = useState<Selection>(null);
+  const [openFams, setOpenFams] = useState<Set<string>>(() => new Set());
   const ctx = useMemo<Ctx>(() => {
     const vi = new Set(view.fallback);
     return { ui, loseText, lang: (s) => (s && view.locale !== 'vi' && vi.has(s) ? 'vi' : undefined) };
@@ -63,10 +67,78 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   const trigger = useRef<HTMLElement | SVGElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
-  const open = useCallback((next: Selection, el: HTMLElement | SVGElement | null) => {
-    if (el) trigger.current = el;
-    setSel(next);
-  }, []);
+  // Nút/cạnh → họ chứa nó; chỉ họ có nút ẩn được mới thu gọn.
+  const { familyOf, edgeFamily, order } = useMemo(() => {
+    const familyOf = new Map<string, string>();
+    const edgeFamily = new Map<string, string>();
+    for (const b of layout.blocks) {
+      if (b.nodes.length < 2) continue;
+      for (const n of b.nodes) familyOf.set(n.id, b.primary);
+      for (const e of b.edges) edgeFamily.set(edgeKey(e), b.primary);
+    }
+    return { familyOf, edgeFamily, order: layout.blocks.map((b) => b.primary) };
+  }, [layout]);
+
+  const writeHash = useCallback(
+    (next: Set<string>) => {
+      const h = openHash(next, order);
+      if (h === window.location.hash || (!h && !window.location.hash)) return;
+      history.replaceState(history.state, '', h || window.location.pathname + window.location.search);
+    },
+    [order],
+  );
+
+  // Mở các họ ghi trong hash lúc tải trang và khi hash đổi (bấm link `#ludo` trên cùng trang).
+  useEffect(() => {
+    const sync = () => setOpenFams(parseOpenHash(window.location.hash, familyOf));
+    sync();
+    window.addEventListener('hashchange', sync);
+    return () => window.removeEventListener('hashchange', sync);
+  }, [familyOf]);
+
+  const setFamilies = useCallback(
+    (update: (prev: Set<string>) => Set<string>) => {
+      setOpenFams((prev) => {
+        const next = update(prev);
+        if (next !== prev) writeHash(next);
+        return next;
+      });
+    },
+    [writeHash],
+  );
+
+  const ensureOpen = useCallback(
+    (fam: string | undefined) => {
+      if (!fam) return;
+      setFamilies((prev) => (prev.has(fam) ? prev : new Set(prev).add(fam)));
+    },
+    [setFamilies],
+  );
+
+  const open = useCallback(
+    (next: Selection, el: HTMLElement | SVGElement | null) => {
+      if (el) trigger.current = el;
+      // Chọn một nút trong họ đang thu gọn thì mở họ đó.
+      if (next) ensureOpen(next.type === 'node' ? familyOf.get(next.id) : edgeFamily.get(next.id));
+      setSel(next);
+    },
+    [ensureOpen, familyOf, edgeFamily],
+  );
+
+  const toggleFamily = (fam: string) => {
+    const closing = openFams.has(fam);
+    setFamilies((prev) => {
+      const next = new Set(prev);
+      if (closing) next.delete(fam);
+      else next.add(fam);
+      return next;
+    });
+    if (closing && sel) {
+      // Thu gọn họ đang chứa mục được chọn (trừ thẻ đại diện vẫn hiện) thì đóng panel.
+      const selFam = sel.type === 'node' ? familyOf.get(sel.id) : edgeFamily.get(sel.id);
+      if (selFam === fam && !(sel.type === 'node' && sel.id === fam)) setSel(null);
+    }
+  };
 
   const close = useCallback(() => {
     setSel(null);
@@ -99,12 +171,37 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   const edge = sel?.type === 'edge' ? view.edges[sel.id] : undefined;
   const isSel = (type: 'node' | 'edge', id: string) => sel?.type === type && sel.id === id;
 
+  const hiddenText = (b: LayoutBlock) => {
+    const parts: string[] = [];
+    const { variant, preset, game, family } = b.hidden;
+    if (variant) parts.push(fmt(variant === 1 ? ui.hiddenVariant : ui.hiddenVariants, { n: variant }));
+    if (preset) parts.push(fmt(preset === 1 ? ui.hiddenPreset : ui.hiddenPresets, { n: preset }));
+    if (!parts.length) parts.push(fmt(ui.hiddenOther, { n: game + family }));
+    return parts.join(' · ');
+  };
+
   return (
     <UiContext.Provider value={ctx}>
     <div className={sel ? 'lt lt-has-sel' : 'lt'}>
       <div className="lt-blocks">
-        {layout.blocks.map((block) => (
-          <div key={block.id} className="lt-block" style={{ width: block.width, height: block.height }}>
+        {layout.blocks.map((block) => {
+          const collapsible = block.nodes.length > 1;
+          const expanded = !collapsible || openFams.has(block.primary);
+          const canvasId = `lt-family-${block.id.replace(/[^\w-]/g, '-')}`;
+          const primaryName = view.nodes[block.primary]?.name ?? block.primary;
+          const vars = {
+            '--w': px(block.width),
+            '--h': px(block.height),
+            '--wc': px(block.collapsed.width),
+            '--hc': px(block.collapsed.height),
+          } as CSSProperties;
+          return (
+          <section
+            key={block.id}
+            className={expanded ? 'lt-block' : 'lt-block is-collapsed'}
+            aria-label={fmt(ui.familyLabel, { name: primaryName })}
+          >
+          <div className="lt-canvas" id={canvasId} style={vars}>
             {blockOrder(block).map((item) => {
               if (isEdge(item)) {
                 const key = edgeKey(item);
@@ -112,7 +209,7 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                 const label = d ? fmt(ui.edgeLabel, { from: d.fromName, to: d.toName }) : key;
                 const active = isSel('edge', key);
                 return (
-                  <svg key={key} className="lt-edge-layer" width={block.width} height={block.height} aria-hidden={false}>
+                  <svg key={key} className="lt-edge-layer lt-collapsible" width={block.width} height={block.height} aria-hidden={false}>
                     <g
                       className={`lt-edge lt-edge-${item.kind}${active ? ' is-active' : ''}`}
                       role="button"
@@ -136,12 +233,31 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
               const d = view.nodes[item.id];
               const active = isSel('node', item.id);
               const name = d?.name ?? item.name;
+              const isPrimary = item.id === block.primary;
+              const off = !!d?.play && !d.play.href;
+              const cls = [
+                'lt-node',
+                `lt-node-${item.kind ?? (item.root ? 'game' : 'variant')}`,
+                isPrimary ? 'is-primary' : 'lt-collapsible',
+                off ? 'is-off' : '',
+                active ? 'is-active' : '',
+              ]
+                .filter(Boolean)
+                .join(' ');
+              const style = {
+                '--x': px(item.x),
+                '--y': px(item.y),
+                '--xc': px(LAYOUT.margin),
+                '--yc': px(LAYOUT.margin),
+                width: item.width,
+                height: item.height,
+              } as CSSProperties;
               return (
                 <button
                   key={item.id}
                   type="button"
-                  className={`lt-node lt-node-${item.kind ?? (item.root ? 'game' : 'variant')}${active ? ' is-active' : ''}`}
-                  style={{ left: item.x, top: item.y, width: item.width, height: item.height }}
+                  className={cls}
+                  style={style}
                   title={name}
                   lang={lang(name)}
                   aria-haspopup="dialog"
@@ -153,17 +269,38 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                     {d && <LineageThumb thumb={d.thumb} size={LAYOUT.thumb} loseText={loseText} />}
                   </span>
                   <span className="lt-name">{d?.shortName ?? item.name}</span>
-                  {d?.play && (
-                    <span className={d.play.href ? 'lt-badge is-playable' : 'lt-badge'}>
+                  {d?.play?.href && (
+                    <span className="lt-badge is-playable">
                       <PlayIcon />
-                      <span className="sr-only" lang={view.locale}>, {d.play.href ? ui.playableSr : ui.notPlayableSr}</span>
                     </span>
+                  )}
+                  {d?.play && (
+                    <span className="sr-only" lang={view.locale}>, {d.play.href ? ui.playableSr : ui.notPlayableSr}</span>
                   )}
                 </button>
               );
             })}
           </div>
-        ))}
+          {collapsible && (
+            <button
+              type="button"
+              className="lt-toggle"
+              aria-expanded={expanded}
+              aria-controls={canvasId}
+              onClick={() => toggleFamily(block.primary)}
+            >
+              <span className="lt-toggle-count">{hiddenText(block)}</span>
+              <span className="lt-toggle-action">
+                {expanded ? ui.collapse : ui.expand}
+                <svg className="lt-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+                  <path d="M2.5 4.5L6 8l3.5-3.5" />
+                </svg>
+              </span>
+            </button>
+          )}
+          </section>
+          );
+        })}
       </div>
 
       <aside
@@ -219,14 +356,16 @@ function PlayIcon() {
 const PLAY_NOTE_ID = 'lineage-play-note';
 
 /** Nút "Chơi" ở đầu panel: liên kết vào /play đã chọn sẵn game/preset, hoặc nút xám khi chưa chơi được. */
-function PlayButton({ play }: { play: NonNullable<NodeDetail['play']> }) {
+function PlayButton({ play, type }: { play: NonNullable<NodeDetail['play']>; type: NodeDetail['type'] }) {
   const { ui, lang } = useContext(UiContext);
+  // Game: "Chơi"; biến thể/cấu hình: nói rõ là chơi đúng mục này (trang chơi mở sẵn luật tương ứng).
+  const label = type === 'variant' ? ui.playVariant : type === 'preset' ? ui.playPreset : ui.play;
   if (play.href) {
     return (
       <p className="lt-play">
         <a className="btn btn-primary lt-wide" href={play.href}>
           <PlayIcon />
-          {ui.play}
+          {label}
           <span className="sr-only">
             {' '}
             <span lang={lang(play.label)}>{play.label}</span>
@@ -239,7 +378,7 @@ function PlayButton({ play }: { play: NonNullable<NodeDetail['play']> }) {
     <div className="lt-play">
       <button type="button" className="btn lt-wide lt-play-off" aria-disabled="true" aria-describedby={PLAY_NOTE_ID}>
         <PlayIcon />
-        {ui.play}
+        {label}
       </button>
       <p id={PLAY_NOTE_ID} className="lt-play-note">
         <strong>{ui.notPlayable}.</strong> {ui.notPlayableHint}
@@ -263,7 +402,7 @@ function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObje
           </h2>
         </div>
       </div>
-      {d.play && <PlayButton play={d.play} />}
+      {d.play && <PlayButton play={d.play} type={d.type} />}
       {d.summary && (
         <p className="lt-lead" lang={lang(d.summary)}>
           {d.summary}

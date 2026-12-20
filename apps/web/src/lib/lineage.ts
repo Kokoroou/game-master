@@ -226,6 +226,15 @@ export interface LayoutBlock {
   height: number;
   nodes: LayoutNode[];
   edges: LayoutEdge[];
+  /**
+   * Nút đại diện khi họ thu gọn: game có luật đầy đủ đầu tiên tính từ gốc (duyệt theo chiều rộng), không có thì
+   * gốc đầu tiên. Id này cũng là khoá của họ trong URL (`#mnk`).
+   */
+  primary: string;
+  /** Khung khi thu gọn: chỉ một thẻ (nút đại diện) ở góc trên trái, cách lề `LAYOUT.margin`. */
+  collapsed: { width: number; height: number };
+  /** Số nút bị ẩn khi thu gọn, theo loại (`family` gồm cả họ game tổ tiên của nút đại diện). */
+  hidden: Record<NodeKind, number>;
 }
 
 export interface Layout {
@@ -384,43 +393,55 @@ export function layoutLineage(lineage: Lineage): Layout {
         const path = `M${x1} ${y1} C${x1} ${ym} ${x2} ${ym} ${x2} ${y2}`;
         return { ...e, path, hit: path, handle: { x: r1((x1 + x2) / 2), y: ym } };
       });
-    blocks.push({ id: roots[0] ?? family[0]!, width: r1(width), height: r1(height + 2 * LAYOUT.margin), nodes, edges });
+    // Nút đại diện: game đầu tiên theo chiều rộng từ các gốc, đi theo cây khung.
+    let primaryId: string = roots[0] ?? family[0]!;
+    const queue = [...roots];
+    while (queue.length) {
+      const id = queue.shift()!;
+      if (byId.get(id)?.kind === 'game') {
+        primaryId = id;
+        break;
+      }
+      queue.push(...(treeKids.get(id) ?? []));
+    }
+    const hidden: Record<NodeKind, number> = { game: 0, variant: 0, preset: 0, family: 0 };
+    for (const n of nodes) if (n.id !== primaryId) hidden[n.kind ?? (n.root ? 'game' : 'variant')] += 1;
+    blocks.push({
+      id: roots[0] ?? family[0]!,
+      width: r1(width),
+      height: r1(height + 2 * LAYOUT.margin),
+      nodes,
+      edges,
+      primary: primaryId,
+      collapsed: { width: W + 2 * LAYOUT.margin, height: H + 2 * LAYOUT.margin },
+      hidden,
+    });
   }
   return { blocks };
 }
 
-// ---------- Danh sách văn bản (trợ năng) ----------
+// ---------- Họ đang mở (hash của URL) ----------
 
-export interface OutlineItem {
-  id: string;
-  name: string;
-  description?: string;
-  /** Tên các game thành phần nếu nút là game kết hợp. */
-  combines: string[];
-  children: OutlineItem[];
+/** Đọc các khoá trong hash (`#mnk,ludo/dan-gian`). Khoá là id họ (nút đại diện) hoặc id một nút trong họ. */
+export function parseOpenHash(hash: string, familyOf: ReadonlyMap<string, string>): Set<string> {
+  const out = new Set<string>();
+  let raw = hash.replace(/^#/, '');
+  try {
+    raw = decodeURIComponent(raw);
+  } catch {
+    // hash hỏng: bỏ qua
+  }
+  for (const token of raw.split(',')) {
+    const fam = familyOf.get(token.trim());
+    if (fam) out.add(fam);
+  }
+  return out;
 }
 
-/**
- * Cây lồng nhau theo quan hệ biến thể: gốc là các nút không là biến thể của game nào; con là biến thể.
- * Nút là biến thể của nhiều game xuất hiện dưới mỗi cha. Quan hệ kết hợp ghi ở trường `combines`.
- */
-export function buildOutline(lineage: Lineage): OutlineItem[] {
-  const byId = new Map(lineage.nodes.map((n) => [n.id, n]));
-  const make = (id: string, path: Set<string>): OutlineItem => {
-    const n = byId.get(id)!;
-    const next = new Set(path).add(id);
-    const item: OutlineItem = {
-      id,
-      name: n.name,
-      combines: parentsOf(lineage, id, 'combines').map((p) => byId.get(p)?.name ?? p),
-      children: childrenOf(lineage, id, 'variant_of')
-        .filter((c) => !next.has(c))
-        .map((c) => make(c, next)),
-    };
-    if (n.description) item.description = n.description;
-    return item;
-  };
-  return lineage.nodes.filter((n) => parentsOf(lineage, n.id, 'variant_of').length === 0).map((n) => make(n.id, new Set()));
+/** Hash cho tập họ đang mở, theo thứ tự các khối trên trang (tất định). */
+export function openHash(open: ReadonlySet<string>, order: readonly string[]): string {
+  const keys = order.filter((k) => open.has(k));
+  return keys.length ? `#${keys.join(',')}` : '';
 }
 
 // ---------- Nạp dữ liệu lúc build ----------
