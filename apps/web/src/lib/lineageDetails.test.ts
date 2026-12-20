@@ -211,7 +211,7 @@ describe('nút Chơi suy từ dữ liệu', () => {
       else if (n.kind === 'variant') expect(t, n.id).toBeNull();
       else if (!(GAME_IDS as readonly string[]).includes(game)) expect(t, n.id).toBeNull();
       else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
-      else expect(t, n.id).toEqual({ game, preset: n.preset });
+      else expect(t, n.id).toEqual({ game, rule: n.preset });
     }
     expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/chuan')!, lineage, src)).toBeNull();
     expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
