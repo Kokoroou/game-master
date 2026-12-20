@@ -1,16 +1,29 @@
 // Sơ đồ phả hệ dọc có tương tác: bấm vào game để xem tóm tắt luật, bấm vào đường nối để xem điểm khác nhau
 // giữa hai game. Bố cục và nội dung tính sẵn lúc build (lib/lineage, lib/lineageDetails); island chỉ giữ trạng
 // thái đang chọn. Không có JavaScript thì sơ đồ vẫn hiện (HTML tĩnh), danh sách văn bản bên dưới có đủ nội dung.
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import type { Layout, LayoutBlock, LayoutEdge, LayoutNode } from '../../lib/lineage';
-import { edgeKey, type EdgeDetail, type LineageView, type NodeDetail } from '../../lib/lineageDetails';
-import { LAYOUT } from '../../lib/lineage';
+// Chữ giao diện nhận qua props (`ui`) để island không phải tải cả từ điển dữ liệu.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
+import { fmt } from '../../i18n';
+import type { PanelUi } from '../../i18n/lineage';
+import { edgeKey, LAYOUT, type Layout, type LayoutBlock, type LayoutEdge, type LayoutNode } from '../../lib/lineage';
+import type { EdgeDetail, LineageView, NodeDetail } from '../../lib/lineageDetails';
 import LineageThumb from './LineageThumb';
 
 interface Props {
   layout: Layout;
   view: LineageView;
+  ui: PanelUi;
+  /** Chữ trên hình đại diện ("thua"/"lose"). */
+  loseText: string;
 }
+
+interface Ctx {
+  ui: PanelUi;
+  loseText: string;
+  /** `lang="vi"` cho chuỗi chưa dịch trong bản tiếng Anh. */
+  lang: (s: string | undefined) => 'vi' | undefined;
+}
+const UiContext = createContext<Ctx>(null as unknown as Ctx);
 
 type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
 
@@ -40,8 +53,13 @@ function blockOrder(block: LayoutBlock): (LayoutNode | LayoutEdge)[] {
 
 const isEdge = (x: LayoutNode | LayoutEdge): x is LayoutEdge => 'path' in x;
 
-export default function LineageExplorer({ layout, view }: Props) {
+export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   const [sel, setSel] = useState<Selection>(null);
+  const ctx = useMemo<Ctx>(() => {
+    const vi = new Set(view.fallback);
+    return { ui, loseText, lang: (s) => (s && view.locale !== 'vi' && vi.has(s) ? 'vi' : undefined) };
+  }, [view, ui, loseText]);
+  const { lang } = ctx;
   const trigger = useRef<HTMLElement | SVGElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
 
@@ -82,6 +100,7 @@ export default function LineageExplorer({ layout, view }: Props) {
   const isSel = (type: 'node' | 'edge', id: string) => sel?.type === type && sel.id === id;
 
   return (
+    <UiContext.Provider value={ctx}>
     <div className={sel ? 'lt lt-has-sel' : 'lt'}>
       <div className="lt-blocks">
         {layout.blocks.map((block) => (
@@ -90,7 +109,7 @@ export default function LineageExplorer({ layout, view }: Props) {
               if (isEdge(item)) {
                 const key = edgeKey(item);
                 const d = view.edges[key];
-                const label = d ? `Khác nhau giữa ${d.fromName} và ${d.toName}` : key;
+                const label = d ? fmt(ui.edgeLabel, { from: d.fromName, to: d.toName }) : key;
                 const active = isSel('edge', key);
                 return (
                   <svg key={key} className="lt-edge-layer" width={block.width} height={block.height} aria-hidden={false}>
@@ -116,22 +135,30 @@ export default function LineageExplorer({ layout, view }: Props) {
               }
               const d = view.nodes[item.id];
               const active = isSel('node', item.id);
+              const name = d?.name ?? item.name;
               return (
                 <button
                   key={item.id}
                   type="button"
                   className={`lt-node lt-node-${item.kind ?? (item.root ? 'game' : 'variant')}${active ? ' is-active' : ''}`}
                   style={{ left: item.x, top: item.y, width: item.width, height: item.height }}
-                  title={item.name}
+                  title={name}
+                  lang={lang(name)}
                   aria-haspopup="dialog"
                   aria-expanded={active}
                   aria-controls={PANEL_ID}
                   onClick={(e) => open({ type: 'node', id: item.id }, e.currentTarget)}
                 >
                   <span className="lt-thumb" style={{ width: LAYOUT.thumb, height: LAYOUT.thumb }}>
-                    {d && <LineageThumb thumb={d.thumb} size={LAYOUT.thumb} />}
+                    {d && <LineageThumb thumb={d.thumb} size={LAYOUT.thumb} loseText={loseText} />}
                   </span>
-                  <span className="lt-name">{displayName(item)}</span>
+                  <span className="lt-name">{d?.shortName ?? item.name}</span>
+                  {d?.play && (
+                    <span className={d.play.href ? 'lt-badge is-playable' : 'lt-badge'}>
+                      <PlayIcon />
+                      <span className="sr-only" lang={view.locale}>, {d.play.href ? ui.playableSr : ui.notPlayableSr}</span>
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -149,15 +176,17 @@ export default function LineageExplorer({ layout, view }: Props) {
         {!sel && (
           <div className="lt-hint">
             <p>
-              <strong>Bấm vào một game</strong> để xem tóm tắt luật.
+              <strong>{ui.hintNode}</strong>
+              {ui.hintNodeRest}
             </p>
             <p>
-              <strong>Bấm vào đường nối</strong> (hoặc chấm tròn trên đường) để xem hai game khác nhau ở đâu.
+              <strong>{ui.hintEdge}</strong>
+              {ui.hintEdgeRest}
             </p>
           </div>
         )}
         {sel && (
-          <button type="button" className="lt-close" onClick={close} aria-label="Đóng chi tiết">
+          <button type="button" className="lt-close" onClick={close} aria-label={ui.close}>
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
               <path d="M3 3l10 10M13 3L3 13" />
             </svg>
@@ -174,57 +203,98 @@ export default function LineageExplorer({ layout, view }: Props) {
         )}
       </aside>
     </div>
+    </UiContext.Provider>
   );
 }
 
-/** Tên ngắn trên thẻ: preset có tên dài ("Luật chuẩn: 10 điểm, …") chỉ giữ phần trước dấu ":". */
-function displayName(n: LayoutNode): string {
-  if (n.kind !== 'preset') return n.name;
-  const cut = n.name.split(':')[0]!.trim();
-  return cut.length >= 4 ? cut : n.name;
+function PlayIcon() {
+  return (
+    <svg className="lt-play-icon" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+      <path d="M3 1.8v8.4L10 6z" />
+    </svg>
+  );
+}
+
+
+const PLAY_NOTE_ID = 'lineage-play-note';
+
+/** Nút "Chơi" ở đầu panel: liên kết vào /play đã chọn sẵn game/preset, hoặc nút xám khi chưa chơi được. */
+function PlayButton({ play }: { play: NonNullable<NodeDetail['play']> }) {
+  const { ui, lang } = useContext(UiContext);
+  if (play.href) {
+    return (
+      <p className="lt-play">
+        <a className="btn btn-primary lt-wide" href={play.href}>
+          <PlayIcon />
+          {ui.play}
+          <span className="sr-only">
+            {' '}
+            <span lang={lang(play.label)}>{play.label}</span>
+          </span>
+        </a>
+      </p>
+    );
+  }
+  return (
+    <div className="lt-play">
+      <button type="button" className="btn lt-wide lt-play-off" aria-disabled="true" aria-describedby={PLAY_NOTE_ID}>
+        <PlayIcon />
+        {ui.play}
+      </button>
+      <p id={PLAY_NOTE_ID} className="lt-play-note">
+        <strong>{ui.notPlayable}.</strong> {ui.notPlayableHint}
+      </p>
+    </div>
+  );
 }
 
 function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObject<HTMLHeadingElement | null> }) {
+  const { ui, lang, loseText } = useContext(UiContext);
   return (
     <div className="lt-panel-body">
       <div className="lt-panel-head">
         <span className="lt-panel-thumb">
-          <LineageThumb thumb={d.thumb} size={88} />
+          <LineageThumb thumb={d.thumb} size={88} loseText={loseText} />
         </span>
         <div>
           <p className="lt-kicker">{d.kind}</p>
-          <h2 id="lineage-panel-title" ref={headingRef} tabIndex={-1}>
+          <h2 id="lineage-panel-title" ref={headingRef} tabIndex={-1} lang={lang(d.name)}>
             {d.name}
           </h2>
         </div>
       </div>
-      {d.summary && <p className="lt-lead">{d.summary}</p>}
+      {d.play && <PlayButton play={d.play} />}
+      {d.summary && (
+        <p className="lt-lead" lang={lang(d.summary)}>
+          {d.summary}
+        </p>
+      )}
       {d.facts.length > 0 && (
         <dl className="lt-facts">
           {d.facts.map((f) => (
             <div key={f.label}>
               <dt>{f.label}</dt>
-              <dd>{f.value}</dd>
+              <dd lang={lang(f.value)}>{f.value}</dd>
             </div>
           ))}
         </dl>
       )}
       {d.ruleText ? (
         <>
-          <h3>Luật biến thể</h3>
-          <p>{d.ruleText}</p>
+          <h3>{ui.variantRules}</h3>
+          <p lang={lang(d.ruleText)}>{d.ruleText}</p>
         </>
       ) : (
         d.description && (
           <>
-            <h3>{d.kind === 'Họ game' ? 'Giới thiệu' : 'Luật tóm tắt'}</h3>
-            <p>{d.description}</p>
+            <h3>{d.type === 'family' ? ui.intro : ui.summary}</h3>
+            <p lang={lang(d.description)}>{d.description}</p>
           </>
         )
       )}
       {d.changes.length > 0 && (
         <>
-          <h3>Đổi gì so với game gốc</h3>
+          <h3>{ui.changes}</h3>
           <ul className="lt-changes">
             {d.changes.map((c, i) => (
               <li key={i}>{c}</li>
@@ -234,14 +304,14 @@ function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObje
       )}
       {d.params.length > 0 && (
         <>
-          <h3>{d.paramsTitle ?? 'Tham số'}</h3>
+          <h3>{d.paramsTitle ?? ui.params}</h3>
           <dl className="lt-params">
             {d.params.map((p) => (
               <div key={p.label} className={p.changed ? 'is-changed' : undefined}>
-                <dt>{p.label}</dt>
+                <dt lang={lang(p.label)}>{p.label}</dt>
                 <dd>
                   {p.value}
-                  {p.changed && <span className="sr-only"> (khác mặc định)</span>}
+                  {p.changed && <span className="sr-only">{ui.changedSr}</span>}
                 </dd>
               </div>
             ))}
@@ -250,21 +320,21 @@ function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObje
       )}
       {d.presets.length > 0 && (
         <>
-          <h3>Cấu hình dựng sẵn</h3>
+          <h3>{ui.presets}</h3>
           <ul className="lt-changes">
             {d.presets.map((p) => (
-              <li key={p}>{p}</li>
+              <li key={p} lang={lang(p)}>
+                {p}
+              </li>
             ))}
           </ul>
         </>
       )}
-      {d.links.length > 0 && (
-        <p className="lt-links">
-          {d.links.map((l, i) => (
-            <a key={l.href} className={i === d.links.length - 1 && l.href.startsWith('/play') ? 'btn btn-primary' : 'btn'} href={l.href}>
-              {l.label}
-            </a>
-          ))}
+      {d.guide && (
+        <p className="lt-guide">
+          <a className="btn lt-wide" href={d.guide.href} lang={lang(d.guide.label)}>
+            {d.guide.label}
+          </a>
         </p>
       )}
     </div>
@@ -282,45 +352,53 @@ function EdgePanel({
   onPick: (id: string) => void;
   thumbs: (NodeDetail | undefined)[];
 }) {
+  const { ui, lang, loseText } = useContext(UiContext);
   const [parent, child] = thumbs;
+  const childRole = d.kind === 'combines' ? ui.roleCombined : d.childKind === 'preset' ? ui.rolePreset : ui.roleVariant;
   return (
     <div className="lt-panel-body">
-      <p className="lt-kicker">Khác nhau giữa hai game</p>
-      <h2 id="lineage-panel-title" ref={headingRef} tabIndex={-1}>
+      <p className="lt-kicker">{ui.edgeKicker}</p>
+      <h2 id="lineage-panel-title" ref={headingRef} tabIndex={-1} lang={lang(d.fromName)}>
         {d.fromName}
       </h2>
       <p className="lt-relation">
-        {d.relation} <strong>{d.toName}</strong>
+        {d.relation} <strong lang={lang(d.toName)}>{d.toName}</strong>
       </p>
       <div className="lt-pair">
         {[parent, child].map(
           (n, i) =>
             n && (
               <button key={n.id} type="button" className="lt-pair-item" onClick={() => onPick(n.id)}>
-                <LineageThumb thumb={n.thumb} size={56} />
+                <LineageThumb thumb={n.thumb} size={56} loseText={loseText} />
                 <span>
-                  <span className="lt-pair-role">{i === 0 ? 'Gốc' : d.kind === 'combines' ? 'Game kết hợp' : d.relation.startsWith('Cấu hình') ? 'Cấu hình' : 'Biến thể'}</span>
-                  {n.name}
+                  <span className="lt-pair-role">{i === 0 ? ui.roleRoot : childRole}</span>
+                  <span lang={lang(n.name)}>{n.name}</span>
                 </span>
               </button>
             ),
         )}
       </div>
-      {d.note && d.note !== d.fromName && <p className="lt-lead">{d.note}</p>}
+      {d.note && d.note !== d.fromName && (
+        <p className="lt-lead" lang={lang(d.note)}>
+          {d.note}
+        </p>
+      )}
       {d.params.length > 0 && (
         <table className="lt-diff-table">
-          <caption className="sr-only">Tham số khác nhau</caption>
+          <caption className="sr-only">{ui.diffCaption}</caption>
           <thead>
             <tr>
-              <th scope="col">Tham số</th>
-              <th scope="col">Gốc</th>
-              <th scope="col">Cấu hình</th>
+              <th scope="col">{ui.colParam}</th>
+              <th scope="col">{ui.colRoot}</th>
+              <th scope="col">{ui.colPreset}</th>
             </tr>
           </thead>
           <tbody>
             {d.params.map((p) => (
               <tr key={p.label}>
-                <th scope="row">{p.label}</th>
+                <th scope="row" lang={lang(p.label)}>
+                  {p.label}
+                </th>
                 <td>{p.parent}</td>
                 <td>
                   <strong>{p.child}</strong>
@@ -332,7 +410,7 @@ function EdgePanel({
       )}
       {d.changes.length > 0 && (
         <>
-          <h3>Thay đổi trong luật</h3>
+          <h3>{ui.ruleChanges}</h3>
           <ul className="lt-changes">
             {d.changes.map((c, i) => (
               <li key={i}>{c}</li>
@@ -342,8 +420,8 @@ function EdgePanel({
       )}
       {d.ruleText && (
         <>
-          <h3>Diễn đạt bằng lời</h3>
-          <p>{d.ruleText}</p>
+          <h3>{ui.inWords}</h3>
+          <p lang={lang(d.ruleText)}>{d.ruleText}</p>
         </>
       )}
       {d.empty && <p className="muted">{d.empty}</p>}
