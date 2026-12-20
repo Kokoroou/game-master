@@ -21,3 +21,6 @@ dist/
 
 # WASM build
 crates/gm-wasm/pkg/
+
+# Worktree tạm của agent
+.claude/worktrees/

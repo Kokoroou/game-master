@@ -70,7 +70,7 @@ docs/research/     kết quả đo đã công bố (báo cáo cân bằng)
 | --- | --- | --- | --- |
 | 0 | Nền móng | ✅ | Phát lại ván đúng kết quả; ≥ 1.000 ván ngẫu nhiên/giây/lõi với caro; web + API chạy cục bộ; CI xanh |
 | 1 | Chơi được trên web, bot và đo lường | 🟡 | Site chạy thật; chơi trọn ván caro và cá ngựa với bot MCTS; agent chơi hết ván chỉ qua MCP; số liệu có khoảng tin cậy |
-| 2 | Luật chữ thành spec | ⬜ | Biến thể mô tả bằng lời được dịch thành spec qua bộ test tham chiếu viết tay |
+| 2 | Luật chữ thành spec | 🟡 | Biến thể mô tả bằng lời được dịch thành spec qua bộ test tham chiếu viết tay |
 | 3 | Thích ứng với biến thể | ⬜ | So sánh bot zero-shot / tinh chỉnh / học lại trên nhiều biến thể, có mốc và thống kê |
 | 4 | Tích hợp và mở rộng | ⬜ | Thêm game mới chỉ bằng spec, không sửa lõi; xếp hạng giữa người chạy ổn định |
 | 5 | Phát hành | ⬜ | Bộ biến thể chuẩn công khai; launch |
@@ -119,8 +119,9 @@ cần `Game` (`State::from_json`); `GameRecord` có thêm `game`, `params` tuỳ
 hạn mức theo cỡ bàn), xem lại ván; Worker phát lại ván bằng WASM (cá ngựa 4 người ~3,5 ms CPU đo cục bộ) và chơi người
 với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí mật); `gm-mcp` 7 tool; `/guide/ludo` và số liệu cân bằng
 ([docs/research/balance](docs/research/balance/)). Ván tự khai qua `POST /api/games` được kiểm luật nhưng không tính hạng;
-chỉ ván qua `/api/matches` tính hạng. Còn lại: thử đăng nhập trọn vòng trên trình duyệt, UI chơi người với người, test
-Playwright tự động trong CI.
+chỉ ván qua `/api/matches` tính hạng. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
+trang quản trị, ký hiệu ghi ván GMN1 ([ADR 0005](docs/adr/0005-game-notation.md)), lưu ván 7 ngày kèm tải/nhập ván.
+Còn lại: thử đăng nhập trọn vòng trên site thật, UI chơi người với người trực tuyến, test Playwright tự động trong CI.
 
 **Engine và bot**
 - ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
@@ -134,6 +135,10 @@ Playwright tự động trong CI.
 - ✅ `crates/gm-wasm` (wasm-bindgen), build trong CI (~160–190 KB gzip)
 - ✅ `/play` chạy WASM trong Web Worker; caro và cá ngựa; chọn mức bot; xem lại ván
 - ✅ `/guide` thêm số liệu từ báo cáo cân bằng (có khoảng tin cậy)
+- ✅ `/guide/tree`: sơ đồ phả hệ game vẽ từ `games/lineage.json`
+- ✅ `/play` chia hai bước (cấu hình ván → trong ván), ẩn/hiện cài đặt và lịch sử, hộp thoại "Ván mới"
+- ⬜ UI chơi người với người trực tuyến qua `/api/matches`
+- ⬜ Test Playwright tự động trong CI
 
 **API và triển khai**
 - ✅ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
@@ -141,6 +146,11 @@ Playwright tự động trong CI.
 - ✅ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker (bảng `rating_events`, idempotent; chỉ ván `verified`)
 - 🟡 Cấu hình OAuth và triển khai lần đầu lên `game.kokoroou.com`
 - ✅ Deploy từ GitHub Actions khi merge vào `main` (`.github/workflows/deploy.yml`)
+- ✅ Tài khoản người chơi (tạo khi đăng nhập lần đầu), `/login`, `/account`; chơi cần đăng nhập. Đăng nhập email: mới có interface
+- ✅ Trang quản trị `/admin` (quyền theo danh sách email phía máy chủ): khoá tài khoản, nhật ký, cấu hình bot
+- ✅ Ký hiệu ghi ván GMN1; lưu ván 7 ngày (`/api/archive`, cron dọn), yêu thích, tải và nhập tệp `.gmn`
+- ✅ CI an ninh: action ghim SHA, gitleaks, zizmor, Dependabot, giới hạn body 1 MiB
+- ⬜ Giới hạn tần suất ghi cho `/api/*`
 
 **Skill cho AI cá nhân**
 - ✅ `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`; đầu ra JSON có schema ổn định
@@ -149,12 +159,13 @@ Playwright tự động trong CI.
 **Tiêu chí:** site chạy thật với landing, guide và play; chơi trọn một ván với luật gốc và một biến thể, không có lỗi luật;
 một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy lại ra cùng số liệu.
 
-### GĐ 2 · Luật chữ thành spec
+### GĐ 2 · Luật chữ thành spec 🟡
 
-- ⬜ Game thứ ba: xúc xắc thu thập tài nguyên cỡ nhỏ (tự thiết kế, không chép game thương mại)
-- ⬜ Biến thể cấu trúc trong Rule Spec (diff trên spec: thêm/bớt/sửa hành động hoặc điều kiện)
+- ✅ Game thứ ba "Mùa vụ": xúc xắc thu thập tài nguyên, tự thiết kế ([ADR 0007](docs/adr/0007-harvest-and-for-each-player.md)); chưa có trên web
+- ✅ Biến thể cấu trúc trong Rule Spec: diff trên spec, `gm variant apply|diff` ([ADR 0006](docs/adr/0006-structural-variants.md))
+- ✅ Phả hệ game trong spec (`lineage`), `gm lineage`
 - ⬜ `pipeline/` Python: nhập → phân rã mệnh đề → sinh spec/diff → kiểm schema → sinh test → chạy test trên engine → sửa (≤ 3 vòng) → mô phỏng bắt lỗi cấu trúc → hỏi người dùng khi mơ hồ → chốt phiên bản kèm lịch sử
-- ⬜ Bộ biến thể có test tham chiếu viết tay, viết **trước** khi chạy pipeline
+- ✅ Bộ 10 biến thể có test tham chiếu viết tay (`gm reftest`), viết **trước** khi chạy pipeline
 - ⬜ Cache spec đã chốt; giới hạn chi phí LLM mỗi biến thể
 - ⬜ MCP: `load_variant`, `explain_rules` (chỉ trả mệnh đề luật khớp, không gọi LLM khi chạy)
 - ⬜ Web: trang tải biến thể từ mô tả bằng lời (chỉ người đã đăng nhập, có hạn mức)
