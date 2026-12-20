@@ -1,11 +1,5 @@
 ---
-import Base from '../layouts/Base.astro';
-import LoginApp from '../components/LoginApp';
+import Login from '../views/Login.astro';
 ---
 
-<Base title="Đăng nhập · Game Master" description="Đăng nhập hoặc tạo tài khoản người chơi Game Master bằng Google.">
-  <div class="wrap auth-page">
-    <noscript><p class="error">Trang đăng nhập cần bật JavaScript.</p></noscript>
-    <LoginApp client:load />
-  </div>
-</Base>
+<Login locale="vi" />

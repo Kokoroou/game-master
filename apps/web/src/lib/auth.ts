@@ -1,3 +1,6 @@
+import { fmt, localePath, type Locale } from '../i18n';
+import { account } from '../i18n/account';
+
 export interface MeUser {
   id: string;
   displayName: string;
@@ -40,20 +43,23 @@ export async function logout(fetchImpl: typeof fetch = fetch): Promise<boolean> 
   }
 }
 
-/** Đường dẫn quay lại sau đăng nhập: chỉ đường dẫn tương đối cùng origin (khớp `safeNextPath` của API). */
+/** Đường dẫn quay lại sau đăng nhập: chỉ đường dẫn tương đối cùng origin (khớp `safeNextPath` của API).
+ * Hợp lệ cả khi có tiền tố ngôn ngữ (`/en/play`); trang đăng nhập (`/login`, `/en/login`) bị loại để khỏi lặp. */
 export function safeNext(raw: string | null | undefined, fallback = '/play'): string {
   if (!raw || raw.length > 200) return fallback;
   if (!raw.startsWith('/') || raw.startsWith('//') || raw.includes('\\')) return fallback;
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f]/.test(raw)) return fallback;
   if (raw === '/api' || raw.startsWith('/api/') || raw.startsWith('/login')) return fallback;
+  if (raw === '/en/login' || /^\/en\/login(?![A-Za-z0-9_-])/.test(raw)) return fallback;
   return raw;
 }
 
 /** Link tới trang đăng nhập, giữ trang hiện tại để quay lại. */
-export function loginHref(next?: string): string {
+export function loginHref(next?: string, locale: Locale = 'vi'): string {
   const n = next ? safeNext(next, '') : '';
-  return n ? `/login?next=${encodeURIComponent(n)}` : '/login';
+  const login = localePath(locale, '/login');
+  return n ? `${login}?next=${encodeURIComponent(n)}` : login;
 }
 
 /** Link bắt đầu OAuth với nhà cung cấp; API giữ `next` trong cookie qua vòng chuyển hướng. */
@@ -102,13 +108,21 @@ async function call<T>(fetchImpl: typeof fetch, path: string, init: RequestInit 
         ok: false,
         status: res.status,
         code: body?.error?.code ?? 'http_error',
-        message: body?.error?.message ?? `Máy chủ trả lỗi ${res.status}.`,
+        // Rỗng nếu máy chủ không kèm lời: giao diện dùng `apiErrorText` để chọn chữ theo ngôn ngữ.
+        message: body?.error?.message ?? '',
       };
     }
     return { ok: true, data: body };
   } catch {
-    return { ok: false, status: 0, code: 'network', message: 'Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.' };
+    return { ok: false, status: 0, code: 'network', message: '' };
   }
+}
+
+/** Lời cho một lỗi API: lời của máy chủ nếu có, không thì chữ theo ngôn ngữ cho lỗi mạng/HTTP. */
+export function apiErrorText(r: { code: string; message: string; status: number }, locale: Locale): string {
+  if (r.message) return r.message;
+  const t = account[locale];
+  return r.code === 'network' ? t.networkError : fmt(t.httpError, { status: r.status });
 }
 
 export async function fetchSignup(fetchImpl: typeof fetch = fetch): Promise<PendingSignup | null> {
@@ -142,9 +156,15 @@ export const AUTH_ERROR_TEXT: Record<string, string> = {
   account_locked: 'Tài khoản của bạn đã bị khoá. Liên hệ quản trị viên nếu bạn nghĩ đây là nhầm lẫn.',
 };
 
+/** Bản đa ngôn ngữ của `AUTH_ERROR_TEXT`. */
+export function authErrorText(code: string, locale: Locale): string {
+  const t = account[locale];
+  return t.authErrors[code] ?? t.authErrorFallback;
+}
+
 /** Chữ cái đầu cho avatar khi không có ảnh. */
 export function initials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   const last = parts[parts.length - 1] ?? '';
-  return (last[0] ?? '?').toLocaleUpperCase('vi');
+  return (last[0] ?? '?').toLocaleUpperCase();
 }
