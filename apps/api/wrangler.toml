@@ -16,6 +16,10 @@ run_worker_first = ["/api/*"]
 [vars]
 APP_ORIGIN = "https://game.kokoroou.com"
 
+# Dọn dữ liệu hết hạn mỗi giờ (ván lưu quá 7 ngày, phiên hết hạn): handler `scheduled` trong src/index.ts.
+[triggers]
+crons = ["23 * * * *"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "game-master"

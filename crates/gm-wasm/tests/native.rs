@@ -186,3 +186,44 @@ fn bot_seed_matches_gm_bot_sim() {
     assert_eq!(bot_seed(7, 0), gm_bot::rng::derive(7, 1000));
     assert_ne!(bot_seed(7, 0), bot_seed(7, 1));
 }
+
+#[test]
+fn notation_encode_decode_round_trip() {
+    use gm_wasm::api::{notation_decode, notation_encode, notation_header};
+    let variant = r#"{"preset":"nhanh-2-ngua"}"#;
+    let h = GameHandle::from_spec(LUDO, variant).unwrap();
+    let (moves, state) = play_with_bots(&h, 5, 3, &["random"; 3]);
+    let snap: serde_json::Value = serde_json::from_str(&state).unwrap();
+    let returns: Vec<i64> = serde_json::from_str(&h.returns(&state).unwrap()).unwrap();
+    let record = serde_json::json!({
+        "spec_hash": h.spec_hash(), "seed": 5, "players": 3, "moves": moves,
+        "result": {"winner": snap["winner"], "returns": returns},
+    });
+    for options in [
+        "",
+        r#"{"chance":"explicit","pretty":true,"names":{"0":"Lan Anh"}}"#,
+    ] {
+        let out: serde_json::Value = serde_json::from_str(
+            &notation_encode(LUDO, variant, &record.to_string(), options).unwrap(),
+        )
+        .unwrap();
+        assert_eq!(out["ok"], true, "{out}");
+        let text = out["text"].as_str().unwrap();
+        assert!(text.starts_with("GMN1 ludo @nhanh-2-ngua "), "{text}");
+        let header: serde_json::Value = serde_json::from_str(&notation_header(text)).unwrap();
+        assert_eq!(header["header"]["game"], "ludo");
+        let dec: serde_json::Value =
+            serde_json::from_str(&notation_decode(LUDO, text).unwrap()).unwrap();
+        assert_eq!(dec["ok"], true, "{dec}");
+        assert_eq!(dec["finished"], true);
+        assert_eq!(dec["variant"]["preset"], "nhanh-2-ngua");
+        assert_eq!(dec["record"]["moves"], record["moves"]);
+        assert_eq!(dec["record"]["spec_hash"], record["spec_hash"]);
+    }
+    let bad: serde_json::Value =
+        serde_json::from_str(&notation_decode(LUDO, "GMN1 ludo P2\nzz").unwrap()).unwrap();
+    assert_eq!(bad["ok"], false);
+    assert_eq!(bad["code"], "bad_token");
+    let hdr: serde_json::Value = serde_json::from_str(&notation_header("hello")).unwrap();
+    assert_eq!(hdr["code"], "bad_header");
+}

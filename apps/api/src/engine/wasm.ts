@@ -33,3 +33,18 @@ export function wasmReplay(specJson: string, variantJson: string, recordJson: st
   ensureInit();
   return glue.replay(specJson, variantJson, recordJson);
 }
+
+export function wasmNotationEncode(specJson: string, variantJson: string, recordJson: string, optionsJson: string): string {
+  ensureInit();
+  return glue.notationEncode(specJson, variantJson, recordJson, optionsJson);
+}
+
+export function wasmNotationHeader(text: string): string {
+  ensureInit();
+  return glue.notationHeader(text);
+}
+
+export function wasmNotationDecode(specJson: string, text: string): string {
+  ensureInit();
+  return glue.notationDecode(specJson, text);
+}

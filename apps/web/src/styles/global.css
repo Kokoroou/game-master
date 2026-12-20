@@ -396,3 +396,8 @@ p { text-wrap: pretty; }
 .table-scroll { overflow-x: auto; }
 .table-scroll:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .prose .method { color: var(--muted); font-size: var(--fs-sm); }
+
+/* Ván đã lưu (GameArchive) */
+.archive-list ul { list-style: none; padding: 0; margin: var(--s-2) 0 0; display: grid; gap: var(--s-2); }
+.archive-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+.archive-actions { display: flex; gap: var(--s-1); flex-wrap: wrap; }

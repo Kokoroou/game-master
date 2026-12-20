@@ -6,6 +6,7 @@ import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
 import type { ProviderRegistry } from "./oauth/types";
 import type { verifyRecord } from "./verify";
+import { archiveRoutes, purgeExpired } from "./routes/archive";
 import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
@@ -14,7 +15,7 @@ import { gameRoutes } from "./routes/games";
 import { matchRoutes } from "./routes/matches";
 import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
-import type { AppEnv } from "./types";
+import type { AppEnv, Bindings } from "./types";
 
 /** Trần chung cho body mọi request /api/* (byte). */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
@@ -45,6 +46,7 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
   app.route("/api/games", gameRoutes(options.verify));
   app.route("/api/ratings", ratingRoutes);
   app.route("/api/matches", matchRoutes);
+  app.route("/api/archive", archiveRoutes);
   app.route("/api/me", accountRoutes);
   app.route("/api/config", configRoutes);
   app.route("/api/admin", adminRoutes);
@@ -81,4 +83,12 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
   return app;
 }
 
-export default createApp();
+const app = createApp();
+
+export default {
+  fetch: app.fetch,
+  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày và phiên hết hạn (ADR 0005).
+  scheduled(_controller, env, ctx) {
+    ctx.waitUntil(purgeExpired(env.DB).then((n) => console.log("purge", JSON.stringify(n))));
+  },
+} satisfies ExportedHandler<Bindings>;

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Board from './Board';
 import Dice from './Dice';
 import LudoBoard, { type PieceOption } from './LudoBoard';
+import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
 import { ICON, seatSymbol, StepIcon } from './play/icons';
@@ -23,7 +24,7 @@ import { createEngine, snapshotOf, type GameParams, type GameState, type Move, t
 import { LEVEL_LABEL, loadBotConfig, type SeatKind } from '../engine/bots';
 import { capitalize, capturedBetween, colorName, dieFace, finishedCounts, piecesPerPlayer, placeText } from '../engine/ludo';
 import { boardOf, winLineOf } from '../engine/mnk';
-import { API_MAX_MOVES, apiPayload, buildRecord, parseRecord, type CoreRecord } from '../engine/record';
+import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
 import { effectiveParams, isGameId, type GameId } from '../engine/specs';
 import { buildTurns, turnSentence, whoName, type Turn } from '../engine/turns';
 import { AUTH_ERROR_TEXT, fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
@@ -131,7 +132,6 @@ function PlayGame({ user }: { user: MeUser }) {
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState('');
   const [alertText, setAlertText] = useState('');
-  const [save, setSave] = useState<{ state: 'idle' | 'saving' | 'done' | 'error'; text: string }>({ state: 'idle', text: '' });
   const [rolling, setRolling] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
   /** Bản nháp thiết lập trong hộp thoại "Ván mới" (chỉ ghi vào settings khi bắt đầu). */
@@ -140,7 +140,6 @@ function PlayGame({ user }: { user: MeUser }) {
   const sessionRef = useRef<Session | null>(null);
   const rollBtn = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const newGameBtn = useRef<HTMLButtonElement>(null);
   const settingsLoaded = useRef(false);
@@ -182,7 +181,6 @@ function PlayGame({ user }: { user: MeUser }) {
       setThinking(null);
       setPaused(false);
       setStarting(true);
-      setSave({ state: 'idle', text: '' });
       setAlertText('');
       try {
         const seed = newSeed();
@@ -365,7 +363,6 @@ function PlayGame({ user }: { user: MeUser }) {
     setThinking(null);
     setHuman(null);
     setPaused(false);
-    setSave({ state: 'idle', text: '' });
     setStatus(`Chơi tiếp từ sau nước thứ ${view}.`);
   }
 
@@ -385,24 +382,14 @@ function PlayGame({ user }: { user: MeUser }) {
     });
   }
 
-  function exportJson() {
-    const rec = currentRecord();
-    if (!rec) return;
-    const blob = new Blob([JSON.stringify(rec, null, 1)], { type: 'application/json' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `van-${rec.game}-${rec.seed}.json`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-  }
-
-  async function importJson(file: File) {
+  /** Mở ván để xem lại từ JSON `CoreRecord` (tệp JSON cũ, hoặc ván GMN1 do GameArchive đổi sang). */
+  async function openRecordText(text: string) {
     token.current += 1;
     const my = token.current;
     engine.cancel();
     setError(null);
     try {
-      const rec = parseRecord(await file.text());
+      const rec = parseRecord(text);
       const hash = await engine.specHash(rec.gameId, rec.params);
       if (hash !== rec.specHash) throw new Error('Mã băm luật trong tệp không khớp với luật hiện có (spec_hash khác).');
       let s = await engine.newGame(rec.gameId, rec.params, rec.seed, rec.players);
@@ -433,7 +420,6 @@ function PlayGame({ user }: { user: MeUser }) {
       setView(0);
       setPaused(!snap.terminal);
       setHuman(null);
-      setSave({ state: 'idle', text: '' });
       setSettings((x) => ({ ...x, showHistory: true }));
       closeNewGame();
       setStatus(`Đã mở ván ${GAME_TITLE[rec.gameId]} ${rec.moves.length} nước; đang xem từ đầu ván.`);
@@ -442,43 +428,14 @@ function PlayGame({ user }: { user: MeUser }) {
     }
   }
 
-  async function saveToServer() {
-    const rec = currentRecord();
-    if (!rec || !session) return;
-    setSave({ state: 'saving', text: 'Đang lưu…' });
-    try {
-      const res = await fetch('/api/games', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(apiPayload(rec, session.seats, user.id)),
-      });
-      const body = (await res.json().catch(() => null)) as { id?: string; ranked?: boolean; error?: { message?: string } } | null;
-      if (!res.ok) throw new Error(body?.error?.message ?? `Máy chủ trả lỗi ${res.status}`);
-      const hasBot = session.seats.some((k) => k !== 'human');
-      setSave({ state: 'done', text: `Đã lưu ván${hasBot ? ' (ván có bot nên không tính hạng)' : ''}.` });
-    } catch (e) {
-      setSave({ state: 'error', text: `Không lưu được: ${(e as Error).message}` });
-    }
-  }
-
-  const fileButton = (
-    <>
-      <button type="button" className="btn btn-sm" onClick={() => fileInput.current?.click()}>Mở ván từ tệp…</button>
-      <input
-        ref={fileInput}
-        className="sr-only"
-        type="file"
-        accept="application/json,.json"
-        tabIndex={-1}
-        aria-label="Mở ván từ tệp JSON"
-        onChange={(e) => {
-          const f = e.target.files?.[0];
-          e.target.value = '';
-          if (f) void importJson(f);
-        }}
-      />
-    </>
+  const archive = (finished: boolean) => (
+    <GameArchive
+      userId={user.id}
+      record={finished ? currentRecord() : null}
+      finished={finished}
+      seats={session?.seats ?? []}
+      onOpen={(text) => void openRecordText(text)}
+    />
   );
 
   const dialog = (
@@ -526,7 +483,7 @@ function PlayGame({ user }: { user: MeUser }) {
         <p className="muted">Chọn trò chơi và đối thủ. Bot chạy ngay trên máy bạn bằng tìm kiếm Monte Carlo (MCTS).</p>
         <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
           {configReady ? (
-            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} extra={fileButton} />
+            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} extra={archive(false)} />
           ) : (
             <p className="muted" role="status">Đang tải…</p>
           )}
@@ -731,22 +688,7 @@ function PlayGame({ user }: { user: MeUser }) {
                 onView={setView}
                 onContinue={continueFromHere}
               >
-                <div className="file-actions">
-                  <button type="button" className="btn btn-sm" onClick={exportJson}>Tải ván (JSON)</button>
-                  {fileButton}
-                </div>
-                {session.terminal && (
-                  <div className="save-box">
-                    {session.states[latest]!.moves.length > API_MAX_MOVES ? (
-                      <p className="hint">Ván dài hơn {API_MAX_MOVES.toLocaleString('vi-VN')} nước nên chưa lưu lên máy chủ được; hãy tải tệp JSON.</p>
-                    ) : (
-                      <button type="button" className="btn btn-sm" onClick={saveToServer} disabled={save.state === 'saving' || save.state === 'done'}>
-                        Lưu ván vào tài khoản
-                      </button>
-                    )}
-                    {save.text && <p className={save.state === 'error' ? 'error' : 'hint'}>{save.text}</p>}
-                  </div>
-                )}
+                {archive(session.terminal)}
               </MoveHistory>
             )}
           </div>

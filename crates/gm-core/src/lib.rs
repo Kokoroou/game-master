@@ -20,6 +20,7 @@ pub mod builtin;
 pub mod error;
 pub mod game;
 pub mod moves;
+pub mod notation;
 pub mod playout;
 pub mod record;
 pub mod schema;

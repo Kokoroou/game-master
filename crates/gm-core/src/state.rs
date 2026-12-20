@@ -127,6 +127,11 @@ impl State {
         self.pending_chance.is_some()
     }
 
+    /// Index of the pending chance event (in `spec.chance`), if any.
+    pub(crate) fn pending_chance_event(&self) -> Option<u16> {
+        self.pending_chance
+    }
+
     pub fn move_count(&self) -> u32 {
         self.move_count
     }
