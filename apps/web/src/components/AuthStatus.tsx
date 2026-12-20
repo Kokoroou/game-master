@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { fetchMe, initials, loginHref, logout, type AuthState, type MeUser } from '../lib/auth';
 
 /** Trạng thái đăng nhập trên header: một nút "Đăng nhập", hoặc avatar mở menu nhỏ (Tài khoản, Đăng xuất). */
-export default function AuthStatus() {
+export default function AuthStatus(_props: { locale?: 'vi' | 'en' } = {}) {
   const [state, setState] = useState<AuthState>({ status: 'loading' });
   const [next, setNext] = useState('/play');
 

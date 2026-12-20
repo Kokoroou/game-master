@@ -1,24 +1,35 @@
 ---
 import '../styles/global.css';
 import AuthStatus from '../components/AuthStatus';
+import { localeFromPath, localePath, otherLocale, stripLocale } from '../i18n';
+import { site } from '../i18n/site';
 
 interface Props {
   title: string;
   description?: string;
+  /** Đường dẫn của trang này ở ngôn ngữ kia (khi slug khác nhau theo ngôn ngữ). Mặc định: cùng đường dẫn, đổi tiền tố. */
+  altPath?: string;
 }
-const { title, description = 'Game Master Engine: engine board game đọc luật dưới dạng dữ liệu, bot thích ứng khi luật đổi.' } = Astro.props;
-const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+const locale = localeFromPath(Astro.url.pathname);
+const other = otherLocale(locale);
+const L = site[locale];
+const { title, description = L.description, altPath } = Astro.props;
+const fullPath = Astro.url.pathname.replace(/\/$/, '') || '/';
+const path = stripLocale(fullPath);
+const home = localePath(locale, '/');
+const switchHref = altPath ?? localePath(other, path);
+const alternates = { [locale]: localePath(locale, path), [other]: switchHref };
 type Current = 'page' | 'true' | undefined;
 const nav: { href: string; label: string; current: Current }[] = [
-  { href: '/guide', label: 'Hướng dẫn', current: path === '/guide' ? 'page' : path.startsWith('/guide/') ? 'true' : undefined },
-  { href: '/play', label: 'Chơi', current: path === '/play' ? 'page' : undefined },
+  { href: localePath(locale, '/guide'), label: L.guide, current: path === '/guide' ? 'page' : path.startsWith('/guide/') ? 'true' : undefined },
+  { href: localePath(locale, '/play'), label: L.play, current: path === '/play' ? 'page' : undefined },
 ];
 const favicon =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235b2bd1'/%3E%3Cpath d='M12.5 6v20M19.5 6v20M6 12.5h20M6 19.5h20' stroke='white' stroke-opacity='.45' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='white'/%3E%3C/svg%3E";
 ---
 
 <!doctype html>
-<html lang="vi">
+<html lang={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -28,12 +39,13 @@ const favicon =
     <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href={favicon} />
+    {Object.entries(alternates).map(([l, href]) => <link rel="alternate" hreflang={l} href={new URL(href, Astro.site ?? Astro.url).href} />)}
   </head>
   <body>
-    <a class="skip-link" href="#main">Bỏ qua, tới nội dung chính</a>
+    <a class="skip-link" href="#main">{L.skip}</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href="/" aria-current={path === '/' ? 'page' : undefined}>
+        <a class="brand" href={home} aria-current={path === '/' ? 'page' : undefined}>
           <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
             <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
             <path d="M9 1v22M15 1v22M1 9h22M1 15h22" stroke="currentColor" stroke-width="1" opacity=".45" />
@@ -41,16 +53,17 @@ const favicon =
           </svg>
           <span class="brand-name" translate="no">Game Master</span>
         </a>
-        <nav class="nav" aria-label="Chính">
+        <nav class="nav" aria-label={L.navLabel}>
           {nav.map((n) => <a href={n.href} aria-current={n.current}>{n.label}</a>)}
         </nav>
-        <AuthStatus client:load />
+        <a class="lang-switch" href={switchHref} hreflang={other} lang={other} title={L.switchHint} aria-label={L.switchHint}>{L.switchTo}</a>
+        <AuthStatus client:load locale={locale} />
       </div>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">
       <div class="wrap">
-        <p><span translate="no">Game Master Engine</span>, dự án nghiên cứu và giải trí. Luật chơi trên trang do dự án tự viết.</p>
+        <p><span translate="no">Game Master Engine</span>, {L.footer}</p>
       </div>
     </footer>
   </body>

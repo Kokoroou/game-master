@@ -401,3 +401,6 @@ p { text-wrap: pretty; }
 .archive-list ul { list-style: none; padding: 0; margin: var(--s-2) 0 0; display: grid; gap: var(--s-2); }
 .archive-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
 .archive-actions { display: flex; gap: var(--s-1); flex-wrap: wrap; }
+
+.lang-switch { font-size: var(--fs-sm); color: var(--ink-2, inherit); padding: 0 var(--s-2); min-height: var(--control-h); display: inline-flex; align-items: center; text-decoration: none; }
+.lang-switch:hover { color: var(--ink); text-decoration: underline; }
