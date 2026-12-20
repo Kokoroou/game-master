@@ -3,7 +3,7 @@
 - Trạng thái: chấp nhận (GĐ1)
 - Ngày: 2026-12-19
 - Phạm vi: `crates/gm-bot`, `crates/gm-cli` (`gm sim`, `gm report`)
-- Trả lời câu hỏi mở ở ROADMAP mục 6: "MCTS cho 3–4 người có may rủi: max^n, paranoid, hay UCT mỗi người một giá trị?"
+- Trả lời câu hỏi thiết kế: "MCTS cho 3–4 người có may rủi: max^n, paranoid, hay UCT mỗi người một giá trị?"
 
 ## Bối cảnh
 

@@ -1,0 +1,33 @@
+---
+import Base from '../../layouts/Base.astro';
+import LineageTree from '../../components/guide/LineageTree.astro';
+import { getCollection } from 'astro:content';
+import { loadLineage } from '../../lib/lineage';
+
+const { lineage, source } = loadLineage();
+const guideIds = (await getCollection('guide')).filter((g) => g.data.status === 'available').map((g) => g.id);
+---
+
+<Base
+  title="Phả hệ game · Hướng dẫn"
+  description="Sơ đồ quan hệ giữa các game đang host: game nào là biến thể của game nào, game nào kết hợp từ những game nào."
+>
+  <div class="wrap">
+    <nav class="breadcrumb" aria-label="Đường dẫn"><a href="/guide">Hướng dẫn</a> <span aria-hidden="true">/</span> <span aria-current="page">Phả hệ game</span></nav>
+    <div class="page-head">
+      <h1>Phả hệ game</h1>
+      <p>
+        Mỗi biến thể là cùng một bộ luật gốc với vài tham số hoặc luật được đổi; game kết hợp lấy luật từ nhiều game.
+        Engine đọc cả hai dạng từ dữ liệu, không cần viết mã riêng cho từng game.
+      </p>
+    </div>
+    <LineageTree lineage={lineage} guideIds={guideIds} />
+    {source === 'specs' && (
+      <p class="muted lineage-source">Sơ đồ đang được suy từ các bộ luật có sẵn: mỗi bộ luật là một game gốc, mỗi cấu hình dựng sẵn là một biến thể.</p>
+    )}
+  </div>
+</Base>
+
+<style>
+  .lineage-source { font-size: var(--fs-sm); max-width: var(--measure); padding-bottom: var(--s-6); }
+</style>

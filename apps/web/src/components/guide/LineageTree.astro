@@ -1,0 +1,136 @@
+---
+// Sơ đồ phả hệ game, vẽ SVG tĩnh lúc build. Kèm danh sách lồng nhau dạng văn bản cho trình đọc màn hình
+// và cho người muốn đọc chữ thay vì nhìn hình.
+import { buildOutline, layoutLineage, wrapLabel, LAYOUT, type Lineage, type OutlineItem } from '../../lib/lineage';
+
+interface Props {
+  lineage: Lineage;
+  /** Id các game có trang hướng dẫn (`/guide/<id>`); nút trùng id sẽ thành liên kết. */
+  guideIds?: string[];
+}
+
+const { lineage, guideIds = [] } = Astro.props;
+const layout = layoutLineage(lineage);
+const outline = buildOutline(lineage);
+const guides = new Set(guideIds);
+const hasCombines = lineage.edges.some((e) => e.kind === 'combines');
+const names = new Map(lineage.nodes.map((n) => [n.id, n.name]));
+
+function nodeTitle(id: string): string {
+  const name = names.get(id) ?? id;
+  const variantOf = lineage.edges.filter((e) => e.from === id && e.kind === 'variant_of').map((e) => names.get(e.to));
+  const combines = lineage.edges.filter((e) => e.from === id && e.kind === 'combines').map((e) => names.get(e.to));
+  const parts = [name];
+  if (variantOf.length) parts.push(`biến thể của ${variantOf.join(', ')}`);
+  if (combines.length) parts.push(`kết hợp ${combines.join(' và ')}`);
+  return parts.join(': ');
+}
+
+const lineY = (count: number, i: number) => (LAYOUT.nodeHeight - (count - 1) * LAYOUT.lineHeight) / 2 + i * LAYOUT.lineHeight;
+const items: OutlineItem[] = outline;
+---
+
+<figure class="lineage">
+  <div class="lineage-legend" aria-hidden="true">
+    <span><svg width="36" height="12"><line class="edge edge-variant_of" x1="0" y1="6" x2="36" y2="6" /></svg> biến thể của</span>
+    <span><svg width="36" height="12"><line class="edge edge-combines" x1="0" y1="6" x2="36" y2="6" /></svg> kết hợp từ</span>
+    <span><svg width="18" height="14"><rect class="node-box node-root" x="1" y="1" width="16" height="12" rx="3" /></svg> game gốc</span>
+    <span><svg width="18" height="14"><rect class="node-box" x="1" y="1" width="16" height="12" rx="3" /></svg> biến thể</span>
+  </div>
+
+  <div class="lineage-scroll" role="region" aria-label="Sơ đồ phả hệ (cuộn ngang nếu không đủ chỗ)" tabindex="0">
+    <svg
+      class="lineage-svg"
+      width={layout.width}
+      height={layout.height}
+      viewBox={`0 0 ${layout.width} ${layout.height}`}
+      role="img"
+      aria-labelledby="lineage-title lineage-desc"
+    >
+      <title id="lineage-title">Sơ đồ phả hệ các game</title>
+      <desc id="lineage-desc">
+        Game gốc ở cột trái, biến thể ở cột phải, nối với game gốc bằng nét liền; game kết hợp nối với từng thành phần bằng nét đứt.
+        Nội dung tương đương ở danh sách văn bản bên dưới.
+      </desc>
+      <g class="edges">
+        {layout.edges.map((e) => <path class={`edge edge-${e.kind}`} d={e.path} />)}
+      </g>
+      <g class="nodes">
+        {layout.nodes.map((n) => {
+          const lines = wrapLabel(n.name, n.width);
+          const body = (
+            <>
+              <title>{nodeTitle(n.id)}</title>
+              <rect class={n.root ? 'node-box node-root' : 'node-box'} x={n.x} y={n.y} width={n.width} height={n.height} rx="8" />
+              <text class="node-label" x={n.x + n.width / 2} text-anchor="middle">
+                {lines.map((line, i) => (
+                  <tspan x={n.x + n.width / 2} y={n.y + lineY(lines.length, i)} dominant-baseline="central">{line}</tspan>
+                ))}
+              </text>
+            </>
+          );
+          return guides.has(n.id) ? <a class="node node-link" href={`/guide/${n.id}`}>{body}</a> : <g class="node">{body}</g>;
+        })}
+      </g>
+    </svg>
+  </div>
+
+  <figcaption class="lineage-caption">
+    Nét liền: biến thể của game bên trái. Nét đứt: game kết hợp từ các game bên trái.{guides.size > 0 && ' Bấm vào game gốc để xem luật chơi.'}
+  </figcaption>
+</figure>
+
+<section class="lineage-outline prose" aria-labelledby="lineage-list">
+  <h2 id="lineage-list" class="section-title">Danh sách dạng văn bản</h2>
+  {!hasCombines && <p class="muted">Hiện chưa có game nào là kết hợp của nhiều game.</p>}
+  <ul>
+    {items.map(function renderItem(item: OutlineItem): any {
+      return (
+        <li>
+          {guides.has(item.id) ? <a href={`/guide/${item.id}`}><strong>{item.name}</strong></a> : <strong>{item.name}</strong>}
+          {item.combines.length > 0 && <span>: kết hợp {item.combines.join(' và ')}</span>}
+          {item.description && item.description !== item.name && <span class="muted"> · {item.description}</span>}
+          {item.children.length > 0 && (
+            <ul aria-label={`Biến thể của ${item.name}`}>{item.children.map(renderItem)}</ul>
+          )}
+        </li>
+      );
+    })}
+  </ul>
+</section>
+
+<style>
+  .lineage { margin: var(--s-5) 0 var(--s-6); }
+  .lineage-legend {
+    display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin-bottom: var(--s-3);
+    font-size: var(--fs-sm); color: var(--muted);
+  }
+  .lineage-legend span { display: inline-flex; align-items: center; gap: var(--s-2); }
+  .lineage-scroll {
+    width: fit-content; max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm, 6px);
+    -webkit-overflow-scrolling: touch;
+  }
+  .lineage-svg { display: block; font-family: var(--font); }
+  .lineage-caption { margin-top: var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
+
+  .edge { fill: none; stroke-width: 1.5; }
+  .edge-variant_of { stroke: var(--grid); }
+  .edge-combines { stroke: var(--accent); stroke-dasharray: 6 4; stroke-width: 2; }
+  .node-box { fill: var(--surface); stroke: var(--grid); stroke-width: 1.25; }
+  .node-root { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .node-label { fill: var(--ink); font-size: 14px; }
+  .node-root + .node-label { font-weight: var(--w-strong); }
+  .node-link:hover .node-box { stroke-width: 3; }
+  .node-link:focus-visible { outline: none; }
+  .node-link:focus-visible .node-box { stroke: var(--accent); stroke-width: 3; }
+  .node-link .node-label { text-decoration: underline; text-underline-offset: 3px; }
+
+  .lineage-outline ul ul { margin-top: var(--s-1); }
+
+  @media (forced-colors: active) {
+    .edge-variant_of, .node-box { stroke: CanvasText; }
+    .edge-combines, .node-root { stroke: LinkText; }
+    .node-box, .node-root { fill: Canvas; }
+    .node-label { fill: CanvasText; }
+  }
+</style>

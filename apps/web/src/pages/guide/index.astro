@@ -27,6 +27,10 @@ const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.dat
       ))}
     </ul>
 
+    <p class="guide-tree-link">
+      <a href="/guide/tree">Xem phả hệ game</a>: sơ đồ game nào là biến thể của game nào, game nào kết hợp từ những game nào.
+    </p>
+
     <section class="prose guide-mcp" aria-labelledby="mcp">
       <h2 id="mcp" class="section-title">Dùng với trợ lý AI (MCP)</h2>
       <p>
@@ -37,3 +41,7 @@ const games = (await getCollection('guide')).sort((a, b) => a.data.order - b.dat
     </section>
   </div>
 </Base>
+
+<style>
+  .guide-tree-link { margin: var(--s-5) 0 0; color: var(--muted); max-width: var(--measure); }
+</style>
