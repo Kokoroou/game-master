@@ -33,13 +33,8 @@
 .game-card input:checked + .game-card-body { border: 2px solid var(--accent); padding: calc(var(--s-3) - 1px) calc(var(--s-2) - 1px); background: var(--accent-soft); color: var(--ink); }
 .game-card input:focus-visible + .game-card-body { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* Đối thủ: lựa chọn chưa có (người với người trực tuyến) */
-.seg label.is-disabled input { cursor: not-allowed; }
+/* Lựa chọn bị tắt (vd mức bot quá chậm với cỡ bàn) */
 .seg input:disabled + span { opacity: .55; cursor: not-allowed; border-style: dashed; }
-.soon-badge {
-  margin-left: var(--s-1); padding: 0 6px; border-radius: 999px; border: 1px solid currentColor;
-  font-size: 0.75em; line-height: 1.5; font-weight: var(--w-regular); white-space: nowrap;
-}
 
 /* Hàng cuối: chỉ nút Bắt đầu, giữa và rộng */
 .setup-actions { justify-content: center; margin-top: var(--s-2); }
