@@ -1,7 +1,7 @@
 # Báo cáo cân bằng (GĐ1)
 
 Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md`) cho caro và cờ cá ngựa. Trang
-`/guide/mnk` và `/guide/ludo` import các file `.json` ở đây lúc build; không có gì được fetch lúc chạy.
+`/guide/caro` và `/guide/ludo` import các file `.json` ở đây lúc build; không có gì được fetch lúc chạy.
 
 - Sinh tại commit `9460278`. Kết quả tái tạo được trên mọi commit mà spec và bot không đổi (đối chiếu `spec_hash` trong
   từng JSON).
