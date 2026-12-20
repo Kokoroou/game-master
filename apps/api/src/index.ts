@@ -1,10 +1,12 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
+import { isAdminUser } from "./admin/access";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
 import type { ProviderRegistry } from "./oauth/types";
 import type { verifyRecord } from "./verify";
+import { accountRoutes } from "./routes/account";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { configRoutes } from "./routes/config";
@@ -43,6 +45,7 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
   app.route("/api/games", gameRoutes(options.verify));
   app.route("/api/ratings", ratingRoutes);
   app.route("/api/matches", matchRoutes);
+  app.route("/api/me", accountRoutes);
   app.route("/api/config", configRoutes);
   app.route("/api/admin", adminRoutes);
 
@@ -58,8 +61,10 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
       user: {
         id: auth.id,
         displayName: auth.displayName,
+        handle: auth.handle,
         avatarUrl: auth.avatarUrl,
         providers: results.map((r) => r.provider),
+        isAdmin: await isAdminUser(c.env, auth.id),
       },
     });
   });

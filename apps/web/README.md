@@ -7,7 +7,9 @@ Web của Game Master Engine: Astro (trang tĩnh) + React (đảo `/play`), Type
 | `/` | Landing page |
 | `/guide`, `/guide/mnk`, `/guide/ludo` | Luật chơi và hướng dẫn (MDX trong `src/content/guide/`), số liệu cân bằng từ `docs/research/balance` |
 | `/guide/tree` | Phả hệ game: sơ đồ SVG vẽ lúc build từ `games/lineage.json`, hoặc suy từ `games/*/spec.json` khi chưa có file (`src/lib/lineage.ts`) |
-| `/play` | Chơi caro và cờ cá ngựa với bot (engine WASM trong Web Worker), xem lại ván |
+| `/play` | Cần đăng nhập. Bước trước ván (chọn game, biến thể, đối thủ, ai đi trước) rồi trong ván: bàn cờ ở giữa, nút ẩn/hiện Cài đặt và Lịch sử, nút Ván mới mở hộp thoại cấu hình. Bot chạy WASM trong Web Worker |
+| `/login` | Đăng nhập bằng Google (đăng nhập bằng email sẽ thêm sau) và bước tạo tài khoản khi đăng nhập lần đầu (`?step=signup`); `?next=` để quay lại trang cũ |
+| `/account` | Sửa tên hiển thị, handle; đăng xuất |
 | `/admin` | Quản trị (chỉ admin theo `ADMIN_EMAILS`, kiểm ở API): người chơi, khoá tài khoản, cấu hình bot, nhật ký |
 
 ## Lệnh
@@ -22,8 +24,8 @@ npm run build    # ra dist/
 ```
 
 Lệnh `npm` tự build gói WASM (`crates/gm-wasm/pkg/web`) khi thiếu hoặc khi mã Rust mới hơn; cần công cụ ở
-[CONTRIBUTING.md](../../CONTRIBUTING.md#chuẩn-bị-môi-trường). Khi chưa chạy API, nút đăng nhập chuyển sang trạng thái
-vô hiệu kèm ghi chú.
+[CONTRIBUTING.md](../../CONTRIBUTING.md#chuẩn-bị-môi-trường). Khi chưa chạy API, `/login` báo máy chủ đăng nhập
+chưa dùng được và `/play` không vào được (trang chơi bắt buộc đăng nhập).
 
 ## Thêm hướng dẫn cho game mới
 

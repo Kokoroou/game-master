@@ -194,7 +194,7 @@ describe("quản lý người chơi", () => {
       return { cb, jar };
     };
     const blocked = await signIn();
-    expect(blocked.cb.headers.get("Location")).toBe(`${ORIGIN}/play?auth_error=account_locked`);
+    expect(blocked.cb.headers.get("Location")).toBe(`${ORIGIN}/login?auth_error=account_locked`);
     expect(blocked.jar.get("gm_session")).toBeUndefined();
 
     // Danh sách lọc theo trạng thái.
@@ -323,5 +323,18 @@ describe("cấu hình bot", () => {
     ]);
     expect(stats["ludo"]!["easy"]).toEqual({ games: 1, humanWins: 0, botWins: 1, draws: 0 });
     expect(stats["ludo"]!["hard"]).toEqual({ games: 1, humanWins: 0, botWins: 0, draws: 1 });
+  });
+});
+
+describe("/api/me isAdmin", () => {
+  it("chỉ true với email đã xác minh nằm trong ADMIN_EMAILS", async () => {
+    const { fetchApp } = setup();
+    const adminTok = await makeUser("a1", "Sếp", "boss@example.com");
+    const userTok = await makeUser("u1", "An", "an@example.com");
+    const fakeTok = await makeUser("u2", "Giả", "second@example.com", false);
+    const isAdmin = async (token: string) => (await json<{ user: { isAdmin: boolean } }>(await fetchApp("/api/me", { token }))).user.isAdmin;
+    expect(await isAdmin(adminTok)).toBe(true);
+    expect(await isAdmin(userTok)).toBe(false);
+    expect(await isAdmin(fakeTok)).toBe(false);
   });
 });

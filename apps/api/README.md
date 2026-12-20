@@ -7,10 +7,16 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 
 | Route | Mô tả |
 | --- | --- |
-| `GET /api/auth/google/login` | Đặt cookie `state` + PKCE verifier (HttpOnly, 10 phút) rồi chuyển hướng tới nhà cung cấp |
-| `GET /api/auth/google/callback` | Kiểm `state`, đổi code, tạo hoặc tìm tài khoản, tạo phiên, chuyển về `${APP_ORIGIN}/play` |
+| `GET /api/auth/methods` | Các cách đăng nhập đang bật: `{ methods: [{ id: "google", kind: "oauth", label }] }` |
+| `GET /api/auth/google/login?next=/play` | Đặt cookie `state` + PKCE verifier + `next` (HttpOnly, 10 phút) rồi chuyển hướng tới nhà cung cấp |
+| `GET /api/auth/google/callback` | Kiểm `state`, đổi code. Tài khoản đã có → tạo phiên, chuyển về `next` (mặc định `/play`). Lần đầu → hồ sơ chờ + cookie `gm_signup`, chuyển về `/login?step=signup`. Lỗi → `/login?auth_error=<mã>` |
+| `GET /api/auth/signup` | Hồ sơ chờ: `{ signup: { provider, displayName, avatarUrl, email, suggestedHandle, expiresAt } }`; 404 `no_pending_signup` |
+| `POST /api/auth/signup` | `{ displayName, handle? }` → tạo người dùng + liên kết nhà cung cấp + phiên; `201 { user, next }`. Lỗi: `bad_display_name`, `bad_handle`, `reserved_handle` (422), `handle_taken` (409) |
+| `DELETE /api/auth/signup` | Huỷ bước tạo tài khoản |
 | `POST /api/auth/logout` | Xoá phiên và cookie `gm_session` |
-| `GET /api/me` | `{ user: { id, displayName, avatarUrl, providers } \| null }` |
+| `GET /api/me` | `{ user: { id, displayName, handle, avatarUrl, providers } \| null }` |
+| `PATCH /api/me` | Cần đăng nhập; `{ displayName?, handle? }` (`handle: null` để bỏ) |
+| `GET /api/me/handle-available?handle=` | `{ available, reason, message }` |
 | `POST /api/games` | Cần đăng nhập; nhận `GameRecord` (tuỳ chọn `preset`, `params`, `seats: [{ userId, botLevel }]`, người gửi phải ngồi một ghế). Phát lại bằng WASM: hợp lệ → lưu `verified=1`; sai → 422. Luôn `ranked=0` (xem "Xếp hạng") |
 | `GET /api/games/:id` | Đọc một ván (kèm `preset`, `params`) |
 | `POST /api/matches` | Cần đăng nhập; tạo ván người với người, người tạo ngồi ghế 0, nhận mã mời |
@@ -26,6 +32,15 @@ Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải
 Quy tắc tài khoản: phiên là token ngẫu nhiên 32 byte trong cookie `gm_session` (`HttpOnly; Secure; SameSite=Lax`), D1 chỉ lưu
 SHA-256 của token, hạn 30 ngày và gia hạn trượt. Hiện chỉ có Google. Mã tách nhà cung cấp sau interface `OAuthProvider` và có sẵn logic liên kết nhiều nhà cung cấp vào một người
 dùng, để thêm nhà cung cấp khác mà không đổi schema.
+
+**Tạo tài khoản (migration `0004`):** đăng nhập lần đầu không tự tạo người dùng. Hồ sơ đã xác thực được giữ trong
+`pending_signups` (30 phút, D1 chỉ lưu SHA-256 của token trong cookie `gm_signup`), người chơi chọn tên hiển thị
+(1–40 ký tự) và handle tuỳ chọn (`[a-z0-9_]{3,20}`, duy nhất, chặn tên dành riêng) ở `/login?step=signup`, rồi
+`POST /api/auth/signup` tạo người dùng, liên kết và phiên trong một batch. Không gộp tài khoản theo email.
+
+**Đăng nhập bằng email (chưa cài):** interface `EmailSender`/`EmailLoginProvider` và luồng dự kiến (magic link + mã
+6 số gửi qua Resend, `RESEND_API_KEY` là secret) ghi ở `src/email-login.ts`. Khi cài, kết quả xác thực đi chung bước
+tạo tài khoản ở trên (`pending_signups.provider = "email"`).
 
 ## Chạy cục bộ
 
