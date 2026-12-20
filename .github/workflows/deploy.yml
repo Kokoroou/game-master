@@ -27,7 +27,7 @@ concurrency:
 # Token Cloudflare chỉ cấp cho các bước gọi wrangler (không cấp cho npm ci / build / test, nơi script của phụ thuộc
 # chạy), để một gói npm bị chiếm quyền không đọc được nó.
 env:
-  D1_NAME: game-master
+  D1_NAME: entertainment
 
 jobs:
   deploy:

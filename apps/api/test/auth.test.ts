@@ -67,7 +67,7 @@ async function signUp(ctx: Ctx, jar: ReturnType<typeof cookieJar>, code: string,
 }
 
 async function count(table: string): Promise<number> {
-  return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM ${table}`).first<{ n: number }>())!.n;
+  return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM game_master_${table}`).first<{ n: number }>())!.n;
 }
 
 describe("callback", () => {
@@ -97,7 +97,7 @@ describe("callback", () => {
     expect(signupCookie).toMatch(/HttpOnly/i);
     expect(signupCookie).toMatch(/Path=\/api\/auth/i);
     expect(await count("users")).toBe(0);
-    const row = await env.DB.prepare("SELECT id FROM pending_signups").first<{ id: string }>();
+    const row = await env.DB.prepare("SELECT id FROM game_master_pending_signups").first<{ id: string }>();
     expect(row?.id).toBe(await sha256Hex(jar.get("gm_signup")!));
     // verifier PKCE đã được chuyển cho nhà cung cấp; cookie OAuth tạm đã bị xoá
     expect(ctx.google.lastVerifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
@@ -127,7 +127,7 @@ describe("callback", () => {
     expect(sessionCookie).toMatch(/Secure/i);
     expect(sessionCookie).toMatch(/SameSite=Lax/i);
     const token = jar.get("gm_session")!;
-    const row = await env.DB.prepare("SELECT id FROM sessions").first<{ id: string }>();
+    const row = await env.DB.prepare("SELECT id FROM game_master_sessions").first<{ id: string }>();
     expect(row?.id).toBe(await sha256Hex(token));
     expect(jar.get("gm_signup")).toBeUndefined();
     expect(await count("pending_signups")).toBe(0);
@@ -145,7 +145,7 @@ describe("callback", () => {
   it("tạo tài khoản kiểm tên, handle trùng và Origin", async () => {
     const ctx = makeApp();
     await insertUser("u0");
-    await env.DB.prepare("UPDATE users SET handle = 'taken' WHERE id = 'u0'").run();
+    await env.DB.prepare("UPDATE game_master_users SET handle = 'taken' WHERE id = 'u0'").run();
     ctx.google.profiles.set("c1", profile("g1", "a@x.com"));
     const jar = cookieJar();
     const empty = await signUp(ctx, jar, "c1", { displayName: "   " });
@@ -184,7 +184,7 @@ describe("callback", () => {
     ctx.google.profiles.set("c1", profile("g1", null));
     const jar = cookieJar();
     await signIn(ctx, jar, "google", "c1");
-    await env.DB.prepare("UPDATE pending_signups SET expires_at = ?").bind(Date.now() - 1).run();
+    await env.DB.prepare("UPDATE game_master_pending_signups SET expires_at = ?").bind(Date.now() - 1).run();
     const res = await ctx.fetchApp("/api/auth/signup", {
       method: "POST",
       headers: { Cookie: jar.header(), Origin: ORIGIN, "Content-Type": "application/json" },
@@ -276,7 +276,7 @@ describe("tài khoản /api/me", () => {
   it("handle trùng 409, chưa đăng nhập 401, origin khác 403", async () => {
     const ctx = makeApp();
     await insertUser("u0");
-    await env.DB.prepare("UPDATE users SET handle = 'taken' WHERE id = 'u0'").run();
+    await env.DB.prepare("UPDATE game_master_users SET handle = 'taken' WHERE id = 'u0'").run();
     const jar = await signedIn(ctx);
     expect((await patch(ctx, jar, { handle: "taken" })).status).toBe(409);
     expect((await patch(ctx, cookieJar(), { displayName: "X" })).status).toBe(401);
@@ -317,7 +317,7 @@ describe("/api/me và phiên", () => {
     await insertSession("u1", "old-token", Date.now() - 1000);
     const res = await ctx.fetchApp("/api/me", { headers: { Cookie: "gm_session=old-token" } });
     expect(await res.json()).toEqual({ user: null });
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_sessions").first<{ n: number }>();
     expect(n?.n).toBe(0);
   });
 
@@ -328,7 +328,7 @@ describe("/api/me và phiên", () => {
     await insertSession("u1", "tok", soon);
     const res = await ctx.fetchApp("/api/me", { headers: { Cookie: "gm_session=tok" } });
     expect(res.headers.getSetCookie().some((c) => c.startsWith("gm_session=tok"))).toBe(true);
-    const row = await env.DB.prepare("SELECT expires_at FROM sessions").first<{ expires_at: number }>();
+    const row = await env.DB.prepare("SELECT expires_at FROM game_master_sessions").first<{ expires_at: number }>();
     expect(row!.expires_at).toBeGreaterThan(Date.now() + 29 * 24 * 3600 * 1000);
   });
 
@@ -341,7 +341,7 @@ describe("/api/me và phiên", () => {
     expect(res.status).toBe(200);
     jar.absorb(res);
     expect(jar.get("gm_session")).toBeUndefined();
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM sessions").first<{ n: number }>();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_sessions").first<{ n: number }>();
     expect(n?.n).toBe(0);
   });
 

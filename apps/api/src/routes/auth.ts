@@ -67,14 +67,14 @@ async function completeSignIn(
   const now = Date.now();
   const current = c.get("auth");
   const existing = await db
-    .prepare("SELECT user_id FROM oauth_accounts WHERE provider = ? AND provider_user_id = ?")
+    .prepare("SELECT user_id FROM game_master_oauth_accounts WHERE provider = ? AND provider_user_id = ?")
     .bind(name, profile.providerUserId)
     .first<{ user_id: string }>();
 
   if (existing) {
     if (current && current.id !== existing.user_id) return c.redirect(loginErrorUrl(origin, "account_already_linked", next), 302);
     await db
-      .prepare("UPDATE oauth_accounts SET email = ?, email_verified = ? WHERE provider = ? AND provider_user_id = ?")
+      .prepare("UPDATE game_master_oauth_accounts SET email = ?, email_verified = ? WHERE provider = ? AND provider_user_id = ?")
       .bind(profile.email, profile.emailVerified ? 1 : 0, name, profile.providerUserId)
       .run();
     if (await isBanned(db, existing.user_id)) return c.redirect(loginErrorUrl(origin, "account_locked", null), 302);
@@ -85,7 +85,7 @@ async function completeSignIn(
   if (current) {
     await db
       .prepare(
-        "INSERT INTO oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+        "INSERT INTO game_master_oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?)",
       )
       .bind(name, profile.providerUserId, current.id, profile.email, profile.emailVerified ? 1 : 0, now)
       .run();
@@ -94,10 +94,10 @@ async function completeSignIn(
 
   const token = randomToken(32);
   await db.batch([
-    db.prepare("DELETE FROM pending_signups WHERE expires_at < ?").bind(now),
+    db.prepare("DELETE FROM game_master_pending_signups WHERE expires_at < ?").bind(now),
     db
       .prepare(
-        `INSERT INTO pending_signups (id, provider, provider_user_id, email, email_verified, display_name, avatar_url, next_path, expires_at, created_at)
+        `INSERT INTO game_master_pending_signups (id, provider, provider_user_id, email, email_verified, display_name, avatar_url, next_path, expires_at, created_at)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .bind(
@@ -132,7 +132,7 @@ interface PendingRow {
 async function loadPending(c: Context<AppEnv>): Promise<PendingRow | null> {
   const token = getCookie(c, SIGNUP_COOKIE);
   if (!token) return null;
-  const row = await c.env.DB.prepare("SELECT * FROM pending_signups WHERE id = ?").bind(await sha256Hex(token)).first<PendingRow>();
+  const row = await c.env.DB.prepare("SELECT * FROM game_master_pending_signups WHERE id = ?").bind(await sha256Hex(token)).first<PendingRow>();
   if (!row || row.expires_at <= Date.now()) return null;
   return row;
 }
@@ -159,7 +159,7 @@ export function authRoutes(registry: ProviderRegistry): Hono<AppEnv> {
   app.get("/signup", async (c) => {
     const row = requirePending(await loadPending(c));
     let handle = suggestHandle(row.display_name, row.email);
-    const taken = await c.env.DB.prepare("SELECT 1 AS x FROM users WHERE handle = ?").bind(handle).first();
+    const taken = await c.env.DB.prepare("SELECT 1 AS x FROM game_master_users WHERE handle = ?").bind(handle).first();
     if (taken) handle = `${handle.slice(0, 16)}_${Math.floor(Math.random() * 900 + 100)}`;
     return c.json({
       signup: {
@@ -185,7 +185,7 @@ export function authRoutes(registry: ProviderRegistry): Hono<AppEnv> {
     const displayName = normalizeDisplayName(body.displayName);
     const handle = normalizeHandle(body.handle);
     const db = c.env.DB;
-    if (handle && (await db.prepare("SELECT 1 AS x FROM users WHERE handle = ?").bind(handle).first())) {
+    if (handle && (await db.prepare("SELECT 1 AS x FROM game_master_users WHERE handle = ?").bind(handle).first())) {
       throw new ApiError(409, "handle_taken", "Handle này đã có người dùng.");
     }
     if (row.provider !== "google") throw new ApiError(400, "unsupported_provider", "Cách đăng nhập này chưa hỗ trợ tạo tài khoản.");
@@ -194,18 +194,18 @@ export function authRoutes(registry: ProviderRegistry): Hono<AppEnv> {
     try {
       await db.batch([
         db
-          .prepare("INSERT INTO users (id, display_name, avatar_url, handle, created_at) VALUES (?, ?, ?, ?, ?)")
+          .prepare("INSERT INTO game_master_users (id, display_name, avatar_url, handle, created_at) VALUES (?, ?, ?, ?, ?)")
           .bind(userId, displayName, row.avatar_url, handle, now),
         db
           .prepare(
-            "INSERT INTO oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?)",
+            "INSERT INTO game_master_oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES (?, ?, ?, ?, ?, ?)",
           )
           .bind(row.provider, row.provider_user_id, userId, row.email, row.email_verified, now),
-        db.prepare("DELETE FROM pending_signups WHERE id = ?").bind(row.id),
+        db.prepare("DELETE FROM game_master_pending_signups WHERE id = ?").bind(row.id),
       ]);
     } catch (e) {
-      if (isUniqueError(e, "users.handle")) throw new ApiError(409, "handle_taken", "Handle này đã có người dùng.");
-      if (isUniqueError(e, "oauth_accounts")) {
+      if (isUniqueError(e, "game_master_users.handle")) throw new ApiError(409, "handle_taken", "Handle này đã có người dùng.");
+      if (isUniqueError(e, "game_master_oauth_accounts")) {
         throw new ApiError(409, "already_registered", "Tài khoản này đã được tạo. Hãy đăng nhập lại.");
       }
       throw e;
@@ -224,7 +224,7 @@ export function authRoutes(registry: ProviderRegistry): Hono<AppEnv> {
   /** Huỷ bước tạo tài khoản (không tạo gì). */
   app.delete("/signup", async (c) => {
     const token = getCookie(c, SIGNUP_COOKIE);
-    if (token) await c.env.DB.prepare("DELETE FROM pending_signups WHERE id = ?").bind(await sha256Hex(token)).run();
+    if (token) await c.env.DB.prepare("DELETE FROM game_master_pending_signups WHERE id = ?").bind(await sha256Hex(token)).run();
     deleteCookie(c, SIGNUP_COOKIE, { path: "/api/auth" });
     return c.json({ ok: true });
   });

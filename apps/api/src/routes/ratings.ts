@@ -47,7 +47,7 @@ function toDto(r: RatingRow, rank: number) {
 }
 
 const SELECT = `SELECT r.user_id, u.display_name, u.avatar_url, r.mu, r.sigma, r.games_played, r.algorithm, r.updated_at,
-  ${CONSERVATIVE} AS score FROM ratings r JOIN users u ON u.id = r.user_id`;
+  ${CONSERVATIVE} AS score FROM game_master_ratings r JOIN game_master_users u ON u.id = r.user_id`;
 
 ratingRoutes.get("/:gameId/me", async (c) => {
   const gameId = parseGameId(c.req.param("gameId"));
@@ -57,7 +57,7 @@ ratingRoutes.get("/:gameId/me", async (c) => {
     .bind(gameId, auth.id)
     .first<RatingRow>();
   if (!row) return c.json({ gameId, rating: null });
-  const better = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM ratings r WHERE r.game_id = ? AND ${CONSERVATIVE} > ?`)
+  const better = await c.env.DB.prepare(`SELECT COUNT(*) AS n FROM game_master_ratings r WHERE r.game_id = ? AND ${CONSERVATIVE} > ?`)
     .bind(gameId, row.score)
     .first<{ n: number }>();
   return c.json({ gameId, rating: toDto(row, (better?.n ?? 0) + 1) });
@@ -71,7 +71,7 @@ ratingRoutes.get("/:gameId", async (c) => {
     c.env.DB.prepare(`${SELECT} WHERE r.game_id = ? ORDER BY ${CONSERVATIVE} DESC, r.user_id LIMIT ? OFFSET ?`)
       .bind(gameId, limit, offset)
       .all<RatingRow>(),
-    c.env.DB.prepare("SELECT COUNT(*) AS n FROM ratings WHERE game_id = ?").bind(gameId).first<{ n: number }>(),
+    c.env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_ratings WHERE game_id = ?").bind(gameId).first<{ n: number }>(),
   ]);
   // Hạng cạnh tranh: người cùng điểm chung hạng. Tính trên trang hiện tại, bắt đầu từ số người đứng trên trang.
   let rank = offset;

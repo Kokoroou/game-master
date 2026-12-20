@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 
 beforeEach(async () => {
   await clearDb();
-  for (const t of ["admin_audit", "app_config", "user_bans"]) await env.DB.prepare(`DELETE FROM ${t}`).run();
+  for (const t of ["admin_audit", "app_config", "user_bans"]) await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
 });
 
 /** `null` = Worker không có biến ADMIN_EMAILS. */
@@ -30,7 +30,7 @@ function setup(adminEmails: string | null = ADMIN_EMAILS) {
 
 async function addAccount(userId: string, email: string | null, verified = true, providerUserId = `g-${userId}`) {
   await env.DB.prepare(
-    "INSERT INTO oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES ('google', ?, ?, ?, ?, ?)",
+    "INSERT INTO game_master_oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES ('google', ?, ?, ?, ?, ?)",
   )
     .bind(providerUserId, userId, email, verified ? 1 : 0, Date.now())
     .run();
@@ -94,7 +94,7 @@ describe("quyền admin", () => {
       const res = await fetchApp(path, { method, token: tok, body });
       expect(res.status, `${method} ${path}`).toBe(403);
     }
-    const ban = await env.DB.prepare("SELECT COUNT(*) AS n FROM user_bans").first<{ n: number }>();
+    const ban = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_user_bans").first<{ n: number }>();
     expect(ban!.n).toBe(0);
   });
 
@@ -115,12 +115,12 @@ describe("quản lý người chơi", () => {
     await makeUser("u1", "An 100%", "an@example.com");
     await makeUser("u2", "Bình", "binh@example.com");
     await env.DB.prepare(
-      "INSERT INTO ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES ('u1', 'mnk', 1520, 0, 3, ?, 'elo')",
+      "INSERT INTO game_master_ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES ('u1', 'mnk', 1520, 0, 3, ?, 'elo')",
     )
       .bind(Date.now())
       .run();
     await env.DB.prepare(
-      `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
+      `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
        VALUES ('g1', 'mnk', ?, '1', 2, '[]', '{"returns":[1,-1]}', 'u2', ?, '[{"userId":"u2","botLevel":null},{"userId":"u1","botLevel":null}]')`,
     )
       .bind("0".repeat(64), Date.now())
@@ -278,12 +278,12 @@ describe("cấu hình bot", () => {
     expect((await put({ games: { mnk: defaultBotConfig().games.mnk } })).status).toBe(400);
     expect((await fetchApp("/api/admin/bots", { method: "PUT", token: tok, body: "not json" })).status).toBe(400);
 
-    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM app_config").first<{ n: number }>();
+    const row = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_app_config").first<{ n: number }>();
     expect(row!.n).toBe(0);
   });
 
   it("dòng cấu hình hỏng thì trả mặc định", async () => {
-    await env.DB.prepare("INSERT INTO app_config (key, value, updated_at) VALUES ('bots', '{\"games\":{}}', 1)").run();
+    await env.DB.prepare("INSERT INTO game_master_app_config (key, value, updated_at) VALUES ('bots', '{\"games\":{}}', 1)").run();
     const pub = await json<{ config: unknown }>(await setup().fetchApp("/api/config/bots"));
     expect(pub.config).toEqual(defaultBotConfig());
   });
@@ -293,7 +293,7 @@ describe("cấu hình bot", () => {
     const tok = await makeUser("a1", "Sếp", "boss@example.com");
     const insert = (id: string, gameId: string, seats: unknown, returns: number[]) =>
       env.DB.prepare(
-        `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
+        `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
          VALUES (?, ?, ?, '1', ?, '[]', ?, 'a1', ?, ?)`,
       )
         .bind(id, gameId, "0".repeat(64), returns.length, JSON.stringify({ returns }), Date.now(), JSON.stringify(seats))

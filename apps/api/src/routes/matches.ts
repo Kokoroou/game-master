@@ -151,7 +151,7 @@ async function readBody<T>(c: Context<AppEnv>, schema: z.ZodType<T>): Promise<T>
 }
 
 async function loadMatch(db: D1Database, id: string): Promise<MatchRow> {
-  const row = await db.prepare("SELECT * FROM matches WHERE id = ?").bind(id).first<MatchRow>();
+  const row = await db.prepare("SELECT * FROM game_master_matches WHERE id = ?").bind(id).first<MatchRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy ván.");
   return row;
 }
@@ -159,7 +159,7 @@ async function loadMatch(db: D1Database, id: string): Promise<MatchRow> {
 async function loadSeats(db: D1Database, id: string): Promise<SeatRow[]> {
   const { results } = await db
     .prepare(
-      `SELECT s.seat, s.user_id, u.display_name, u.avatar_url FROM match_seats s JOIN users u ON u.id = s.user_id
+      `SELECT s.seat, s.user_id, u.display_name, u.avatar_url FROM game_master_match_seats s JOIN game_master_users u ON u.id = s.user_id
        WHERE s.match_id = ? ORDER BY s.seat`,
     )
     .bind(id)
@@ -246,7 +246,7 @@ matchRoutes.post("/", async (c) => {
   const now = Date.now();
   await c.env.DB.batch([
     c.env.DB.prepare(
-      `INSERT INTO matches (id, game_id, variant, spec_hash, players, seed, invite_code, status, state, moves, move_count,
+      `INSERT INTO game_master_matches (id, game_id, variant, spec_hash, players, seed, invite_code, status, state, moves, move_count,
          current_seat, created_by, created_at, updated_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
@@ -265,7 +265,7 @@ matchRoutes.post("/", async (c) => {
       now,
       now,
     ),
-    c.env.DB.prepare("INSERT INTO match_seats (match_id, seat, user_id, joined_at) VALUES (?, 0, ?, ?)").bind(id, user.id, now),
+    c.env.DB.prepare("INSERT INTO game_master_match_seats (match_id, seat, user_id, joined_at) VALUES (?, 0, ?, ?)").bind(id, user.id, now),
   ]);
   return respondMatch(c, id, 201);
 });
@@ -275,8 +275,8 @@ matchRoutes.get("/", async (c) => {
   if (c.req.query("mine") !== "1") throw new ApiError(400, "invalid_request", "Hiện chỉ hỗ trợ ?mine=1.");
   const { results } = await c.env.DB.prepare(
     `SELECT m.id, m.game_id, m.variant, m.players, m.status, m.move_count, m.current_seat, m.updated_at, s.seat AS your_seat,
-       (SELECT COUNT(*) FROM match_seats x WHERE x.match_id = m.id) AS seated
-     FROM match_seats s JOIN matches m ON m.id = s.match_id
+       (SELECT COUNT(*) FROM game_master_match_seats x WHERE x.match_id = m.id) AS seated
+     FROM game_master_match_seats s JOIN game_master_matches m ON m.id = s.match_id
      WHERE s.user_id = ? ORDER BY m.updated_at DESC LIMIT 50`,
   )
     .bind(user.id)
@@ -334,12 +334,12 @@ matchRoutes.post("/:id/join", async (c) => {
       const [ins] = await c.env.DB.batch([
         // Chỉ chèn khi ván còn chờ; PK (match_id, seat) làm người đến sau cùng ghế thất bại → thử lại.
         c.env.DB.prepare(
-          `INSERT INTO match_seats (match_id, seat, user_id, joined_at)
-           SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM matches WHERE id = ? AND status = 'waiting')`,
+          `INSERT INTO game_master_match_seats (match_id, seat, user_id, joined_at)
+           SELECT ?, ?, ?, ? WHERE EXISTS (SELECT 1 FROM game_master_matches WHERE id = ? AND status = 'waiting')`,
         ).bind(id, seat, user.id, now, id),
         c.env.DB.prepare(
-          `UPDATE matches SET updated_at = ?,
-             status = CASE WHEN (SELECT COUNT(*) FROM match_seats WHERE match_id = ?) >= players THEN 'active' ELSE status END
+          `UPDATE game_master_matches SET updated_at = ?,
+             status = CASE WHEN (SELECT COUNT(*) FROM game_master_match_seats WHERE match_id = ?) >= players THEN 'active' ELSE status END
            WHERE id = ? AND status = 'waiting'`,
         ).bind(now, id, id),
       ]);
@@ -387,7 +387,7 @@ matchRoutes.post("/:id/moves", async (c) => {
   if (!v.terminal) {
     const res = await db
       .prepare(
-        `UPDATE matches SET state = ?, moves = ?, move_count = ?, current_seat = ?, updated_at = ?
+        `UPDATE game_master_matches SET state = ?, moves = ?, move_count = ?, current_seat = ?, updated_at = ?
          WHERE id = ? AND move_count = ? AND status = 'active'`,
       )
       .bind(state, JSON.stringify(moves), moves.length, v.current_player, now, id, row.move_count)
@@ -407,9 +407,9 @@ matchRoutes.post("/:id/moves", async (c) => {
   const [, upd] = await db.batch([
     db
       .prepare(
-        `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
+        `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
          SELECT ?, ?, ?, ?, ?, ?, ?, 0, 1, ?, ?, ?, ?
-         WHERE EXISTS (SELECT 1 FROM matches WHERE id = ? AND move_count = ? AND status = 'active')`,
+         WHERE EXISTS (SELECT 1 FROM game_master_matches WHERE id = ? AND move_count = ? AND status = 'active')`,
       )
       .bind(
         gamePk,
@@ -428,7 +428,7 @@ matchRoutes.post("/:id/moves", async (c) => {
       ),
     db
       .prepare(
-        `UPDATE matches SET state = ?, moves = ?, move_count = ?, current_seat = NULL, status = 'finished', result = ?,
+        `UPDATE game_master_matches SET state = ?, moves = ?, move_count = ?, current_seat = NULL, status = 'finished', result = ?,
            game_pk = ?, updated_at = ?, finished_at = ?
          WHERE id = ? AND move_count = ? AND status = 'active'`,
       )

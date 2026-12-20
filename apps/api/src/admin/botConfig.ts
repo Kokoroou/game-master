@@ -66,7 +66,7 @@ export interface StoredBotConfig {
 /** Đọc cấu hình; dòng thiếu hoặc hỏng (ví dụ schema đổi) → mặc định. */
 export async function loadBotConfig(db: D1Database): Promise<StoredBotConfig> {
   const row = await db
-    .prepare("SELECT value, updated_at FROM app_config WHERE key = ?")
+    .prepare("SELECT value, updated_at FROM game_master_app_config WHERE key = ?")
     .bind(BOTS_KEY)
     .first<{ value: string; updated_at: number }>();
   if (!row) return { config: defaultBotConfig(), updatedAt: null };
@@ -82,7 +82,7 @@ export async function loadBotConfig(db: D1Database): Promise<StoredBotConfig> {
 export function saveBotConfigStmt(db: D1Database, config: BotConfig, adminUserId: string, now: number): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO app_config (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
+      `INSERT INTO game_master_app_config (key, value, updated_by, updated_at) VALUES (?, ?, ?, ?)
        ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_by = excluded.updated_by, updated_at = excluded.updated_at`,
     )
     .bind(BOTS_KEY, JSON.stringify(config), adminUserId, now);

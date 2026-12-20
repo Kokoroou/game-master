@@ -26,7 +26,7 @@ export function parseAdminEmails(raw: string | undefined): Set<string> {
 export async function adminEmailOf(db: D1Database, userId: string, allow: Set<string>): Promise<string | null> {
   if (allow.size === 0) return null;
   const { results } = await db
-    .prepare("SELECT email FROM oauth_accounts WHERE user_id = ? AND email_verified = 1 AND email IS NOT NULL ORDER BY provider")
+    .prepare("SELECT email FROM game_master_oauth_accounts WHERE user_id = ? AND email_verified = 1 AND email IS NOT NULL ORDER BY provider")
     .bind(userId)
     .all<{ email: string }>();
   for (const r of results) {

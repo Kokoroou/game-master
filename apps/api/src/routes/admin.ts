@@ -64,7 +64,7 @@ function auditStmt(
 ): D1PreparedStatement {
   return db
     .prepare(
-      `INSERT INTO admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)
+      `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
     )
     .bind(admin.userId, admin.email, action, target?.type ?? null, target?.id ?? null, details === undefined ? null : JSON.stringify(details), now);
@@ -105,12 +105,12 @@ function lastActiveAt(r: Pick<UserListRow, "last_game_at" | "last_login_at" | "l
 }
 
 const USER_STATS_SQL = `
-  (SELECT group_concat(o.email, ', ') FROM oauth_accounts o WHERE o.user_id = u.id AND o.email IS NOT NULL) AS emails,
-  (SELECT COUNT(*) FROM games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0)) AS games_count,
-  (SELECT MAX(g.created_at) FROM games g WHERE g.created_by = u.id) AS last_game_at,
-  (SELECT MAX(s.created_at) FROM sessions s WHERE s.user_id = u.id) AS last_login_at,
-  (SELECT MAX(s.expires_at) FROM sessions s WHERE s.user_id = u.id) AS last_refresh_exp,
-  (SELECT MAX(m.updated_at) FROM match_seats ms JOIN matches m ON m.id = ms.match_id WHERE ms.user_id = u.id) AS last_match_at,
+  (SELECT group_concat(o.email, ', ') FROM game_master_oauth_accounts o WHERE o.user_id = u.id AND o.email IS NOT NULL) AS emails,
+  (SELECT COUNT(*) FROM game_master_games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0)) AS games_count,
+  (SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id) AS last_game_at,
+  (SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_login_at,
+  (SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_refresh_exp,
+  (SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id) AS last_match_at,
   b.reason AS ban_reason, b.created_at AS banned_at`;
 
 function ratingDto(r: RatingRow) {
@@ -152,7 +152,7 @@ adminRoutes.get("/users", async (c) => {
   if (q) {
     const pat = likePattern(q);
     where.push(
-      `(u.display_name LIKE ? ESCAPE '\\' OR u.id = ? OR EXISTS (SELECT 1 FROM oauth_accounts o WHERE o.user_id = u.id AND o.email LIKE ? ESCAPE '\\'))`,
+      `(u.display_name LIKE ? ESCAPE '\\' OR u.id = ? OR EXISTS (SELECT 1 FROM game_master_oauth_accounts o WHERE o.user_id = u.id AND o.email LIKE ? ESCAPE '\\'))`,
     );
     binds.push(pat, q, pat);
   }
@@ -161,13 +161,13 @@ adminRoutes.get("/users", async (c) => {
   const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
   const db = c.env.DB;
   const total = await db
-    .prepare(`SELECT COUNT(*) AS n FROM users u LEFT JOIN user_bans b ON b.user_id = u.id ${whereSql}`)
+    .prepare(`SELECT COUNT(*) AS n FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id ${whereSql}`)
     .bind(...binds)
     .first<{ n: number }>();
   const { results } = await db
     .prepare(
       `SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${USER_STATS_SQL}
-       FROM users u LEFT JOIN user_bans b ON b.user_id = u.id ${whereSql}
+       FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id ${whereSql}
        ORDER BY u.created_at DESC, u.id LIMIT ? OFFSET ?`,
     )
     .bind(...binds, pageSize, (page - 1) * pageSize)
@@ -177,7 +177,7 @@ adminRoutes.get("/users", async (c) => {
     ratings = (
       await db
         .prepare(
-          `SELECT user_id, game_id, mu, sigma, games_played, algorithm FROM ratings
+          `SELECT user_id, game_id, mu, sigma, games_played, algorithm FROM game_master_ratings
            WHERE user_id IN (${results.map(() => "?").join(",")}) ORDER BY game_id`,
         )
         .bind(...results.map((r) => r.id))
@@ -197,30 +197,30 @@ adminRoutes.get("/users/:id", async (c) => {
   const db = c.env.DB;
   const row = await db
     .prepare(`SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${USER_STATS_SQL}
-              FROM users u LEFT JOIN user_bans b ON b.user_id = u.id WHERE u.id = ?`)
+              FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id WHERE u.id = ?`)
     .bind(id)
     .first<UserListRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
   const [ratings, accounts, games, matches, sessions, audit] = await db.batch([
-    db.prepare("SELECT user_id, game_id, mu, sigma, games_played, algorithm FROM ratings WHERE user_id = ? ORDER BY game_id").bind(id),
-    db.prepare("SELECT provider, email, email_verified, created_at FROM oauth_accounts WHERE user_id = ? ORDER BY provider").bind(id),
+    db.prepare("SELECT user_id, game_id, mu, sigma, games_played, algorithm FROM game_master_ratings WHERE user_id = ? ORDER BY game_id").bind(id),
+    db.prepare("SELECT provider, email, email_verified, created_at FROM game_master_oauth_accounts WHERE user_id = ? ORDER BY provider").bind(id),
     db
       .prepare(
-        `SELECT id, game_id, players, seats, result, verified, created_at FROM games
+        `SELECT id, game_id, players, seats, result, verified, created_at FROM game_master_games
          WHERE created_by = ? OR (seats IS NOT NULL AND instr(seats, '"' || ? || '"') > 0)
          ORDER BY created_at DESC LIMIT 20`,
       )
       .bind(id, id),
     db
       .prepare(
-        `SELECT m.id, m.game_id, m.status, m.players, m.updated_at, ms.seat FROM match_seats ms JOIN matches m ON m.id = ms.match_id
+        `SELECT m.id, m.game_id, m.status, m.players, m.updated_at, ms.seat FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id
          WHERE ms.user_id = ? ORDER BY m.updated_at DESC LIMIT 10`,
       )
       .bind(id),
-    db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE user_id = ? AND expires_at > ?").bind(id, Date.now()),
+    db.prepare("SELECT COUNT(*) AS n FROM game_master_sessions WHERE user_id = ? AND expires_at > ?").bind(id, Date.now()),
     db
       .prepare(
-        `SELECT id, admin_email, action, details, created_at FROM admin_audit
+        `SELECT id, admin_email, action, details, created_at FROM game_master_admin_audit
          WHERE target_type = 'user' AND target_id = ? ORDER BY id DESC LIMIT 20`,
       )
       .bind(id),
@@ -279,20 +279,20 @@ adminRoutes.post("/users/:id/ban", async (c) => {
   const { reason } = await parseBody(c.req.raw, BanBody);
   const admin = c.var.admin;
   const db = c.env.DB;
-  const user = await db.prepare("SELECT id FROM users WHERE id = ?").bind(id).first<{ id: string }>();
+  const user = await db.prepare("SELECT id FROM game_master_users WHERE id = ?").bind(id).first<{ id: string }>();
   if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
   if (id === admin.userId) throw new ApiError(409, "cannot_ban_self", "Không thể tự khoá tài khoản của mình.");
   if (await isAdminUser(c.env, id)) throw new ApiError(409, "cannot_ban_admin", "Không thể khoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
   const now = Date.now();
   // INSERT OR IGNORE + kiểm tra số dòng: hai admin khoá cùng lúc thì chỉ một lần ghi nhật ký.
   const ins = await db
-    .prepare("INSERT OR IGNORE INTO user_bans (user_id, reason, banned_by, created_at) VALUES (?, ?, ?, ?)")
+    .prepare("INSERT OR IGNORE INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES (?, ?, ?, ?)")
     .bind(id, reason || null, admin.userId, now)
     .run();
   if (!ins.meta.changes) throw new ApiError(409, "already_banned", "Tài khoản đã bị khoá.");
   const [, del] = await db.batch([
     auditStmt(db, admin, "user.ban", { type: "user", id }, { reason: reason || null }, now),
-    db.prepare("DELETE FROM sessions WHERE user_id = ?").bind(id),
+    db.prepare("DELETE FROM game_master_sessions WHERE user_id = ?").bind(id),
   ]);
   return c.json({ ok: true, revokedSessions: del!.meta.changes ?? 0 });
 });
@@ -301,7 +301,7 @@ adminRoutes.post("/users/:id/unban", async (c) => {
   const id = userIdParam(c.req.param("id"));
   const admin = c.var.admin;
   const db = c.env.DB;
-  const del = await db.prepare("DELETE FROM user_bans WHERE user_id = ?").bind(id).run();
+  const del = await db.prepare("DELETE FROM game_master_user_bans WHERE user_id = ?").bind(id).run();
   if (!del.meta.changes) throw new ApiError(409, "not_banned", "Tài khoản không bị khoá.");
   await auditStmt(db, admin, "user.unban", { type: "user", id }, undefined, Date.now()).run();
   return c.json({ ok: true });
@@ -312,11 +312,11 @@ adminRoutes.get("/audit", async (c) => {
   const db = c.env.DB;
   const where = targetId ? "WHERE target_id = ?" : "";
   const binds = targetId ? [targetId] : [];
-  const total = await db.prepare(`SELECT COUNT(*) AS n FROM admin_audit ${where}`).bind(...binds).first<{ n: number }>();
+  const total = await db.prepare(`SELECT COUNT(*) AS n FROM game_master_admin_audit ${where}`).bind(...binds).first<{ n: number }>();
   const { results } = await db
     .prepare(
       `SELECT a.id, a.admin_email, a.action, a.target_type, a.target_id, a.details, a.created_at, u.display_name AS target_name
-       FROM admin_audit a LEFT JOIN users u ON a.target_type = 'user' AND u.id = a.target_id
+       FROM game_master_admin_audit a LEFT JOIN game_master_users u ON a.target_type = 'user' AND u.id = a.target_id
        ${where.replace("target_id", "a.target_id")} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
     )
     .bind(...binds, pageSize, (page - 1) * pageSize)

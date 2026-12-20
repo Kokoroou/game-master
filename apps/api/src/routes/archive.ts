@@ -73,18 +73,18 @@ export async function purgeExpired(
   now = Date.now(),
 ): Promise<{ archived: number; games: number; sessions: number; signups: number }> {
   const [a, g, s, p] = await db.batch([
-    db.prepare("DELETE FROM archived_games WHERE expires_at <= ?").bind(now),
+    db.prepare("DELETE FROM game_master_archived_games WHERE expires_at <= ?").bind(now),
     db
       .prepare(
-        `DELETE FROM games
+        `DELETE FROM game_master_games
          WHERE created_at <= ? AND ranked = 0 AND seats IS NOT NULL
-           AND EXISTS (SELECT 1 FROM json_each(games.seats) WHERE json_extract(value, '$.botLevel') IS NOT NULL)
-           AND id NOT IN (SELECT game_pk FROM matches WHERE game_pk IS NOT NULL)
-           AND id NOT IN (SELECT game_pk FROM rating_events)`,
+           AND EXISTS (SELECT 1 FROM json_each(game_master_games.seats) WHERE json_extract(value, '$.botLevel') IS NOT NULL)
+           AND id NOT IN (SELECT game_pk FROM game_master_matches WHERE game_pk IS NOT NULL)
+           AND id NOT IN (SELECT game_pk FROM game_master_rating_events)`,
       )
       .bind(now - ARCHIVE_TTL_MS),
-    db.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now),
-    db.prepare("DELETE FROM pending_signups WHERE expires_at <= ?").bind(now),
+    db.prepare("DELETE FROM game_master_sessions WHERE expires_at <= ?").bind(now),
+    db.prepare("DELETE FROM game_master_pending_signups WHERE expires_at <= ?").bind(now),
   ]);
   return {
     archived: a?.meta.changes ?? 0,
@@ -96,7 +96,7 @@ export async function purgeExpired(
 
 async function loadOwn(db: D1Database, id: string, userId: string): Promise<ArchiveRow> {
   const row = await db
-    .prepare("SELECT * FROM archived_games WHERE id = ? AND user_id = ? AND expires_at > ?")
+    .prepare("SELECT * FROM game_master_archived_games WHERE id = ? AND user_id = ? AND expires_at > ?")
     .bind(id, userId, Date.now())
     .first<ArchiveRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy ván (có thể đã hết hạn 7 ngày).");
@@ -110,7 +110,7 @@ async function insert(
 ): Promise<{ id: string; createdAt: number; expiresAt: number }> {
   const now = Date.now();
   const count = await db
-    .prepare("SELECT COUNT(*) AS n FROM archived_games WHERE user_id = ? AND expires_at > ?")
+    .prepare("SELECT COUNT(*) AS n FROM game_master_archived_games WHERE user_id = ? AND expires_at > ?")
     .bind(userId, now)
     .first<{ n: number }>();
   if ((count?.n ?? 0) >= ARCHIVE_MAX_ITEMS) {
@@ -119,7 +119,7 @@ async function insert(
   const id = crypto.randomUUID();
   await db
     .prepare(
-      `INSERT INTO archived_games (id, user_id, game_id, variant, players, seats, winner, move_count, notation, favorite, source, created_at, expires_at)
+      `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, seats, winner, move_count, notation, favorite, source, created_at, expires_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?)`,
     )
     .bind(
@@ -159,7 +159,7 @@ export const archiveRoutes = new Hono<AppEnv>();
 archiveRoutes.get("/", async (c) => {
   const user = requireUser(c);
   const { results } = await c.env.DB.prepare(
-    "SELECT * FROM archived_games WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC, id LIMIT ?",
+    "SELECT * FROM game_master_archived_games WHERE user_id = ? AND expires_at > ? ORDER BY created_at DESC, id LIMIT ?",
   )
     .bind(user.id, Date.now(), ARCHIVE_MAX_ITEMS)
     .all<ArchiveRow>();
@@ -259,13 +259,13 @@ archiveRoutes.patch("/:id", async (c) => {
   if (!parsed.success) throw new ApiError(400, "invalid_body", "Cần { favorite: boolean }.");
   const row = await loadOwn(c.env.DB, c.req.param("id"), user.id);
   const favorite = parsed.data.favorite ? 1 : 0;
-  await c.env.DB.prepare("UPDATE archived_games SET favorite = ? WHERE id = ? AND user_id = ?").bind(favorite, row.id, user.id).run();
+  await c.env.DB.prepare("UPDATE game_master_archived_games SET favorite = ? WHERE id = ? AND user_id = ?").bind(favorite, row.id, user.id).run();
   return c.json(summary({ ...row, favorite }));
 });
 
 archiveRoutes.delete("/:id", async (c) => {
   const user = requireUser(c);
   const row = await loadOwn(c.env.DB, c.req.param("id"), user.id);
-  await c.env.DB.prepare("DELETE FROM archived_games WHERE id = ? AND user_id = ?").bind(row.id, user.id).run();
+  await c.env.DB.prepare("DELETE FROM game_master_archived_games WHERE id = ? AND user_id = ?").bind(row.id, user.id).run();
   return c.body(null, 204);
 });

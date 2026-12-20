@@ -48,7 +48,7 @@ describe("/api/archive", () => {
     expect(saved.expiresAt - saved.createdAt).toBe(ARCHIVE_TTL_MS);
     // tictactoe: hàng trên của X; hàng 0 là hàng trên cùng = hàng 3 tính từ dưới.
     expect(saved.notation).toMatch(/^GMN1 mnk @tictactoe #[0-9a-f]{8} P2 S1 W0\na3a2b3b2c3\n$/);
-    const row = await env.DB.prepare("SELECT notation, winner, move_count, user_id FROM archived_games").first();
+    const row = await env.DB.prepare("SELECT notation, winner, move_count, user_id FROM game_master_archived_games").first();
     expect(row).toEqual({ notation: saved.notation, winner: 0, move_count: 5, user_id: "u1" });
 
     const list = (await (await ctx.fetchApp("/api/archive", { headers: cookie })).json()) as {
@@ -90,7 +90,7 @@ describe("/api/archive", () => {
     expect(body.record.moves).toEqual(record.moves);
     expect(body.record.result).toEqual(record.result);
     expect(body.variant.preset).toBe("dan-gian");
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM archived_games WHERE source = 'import'").first<{ n: number }>();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_archived_games WHERE source = 'import'").first<{ n: number }>();
     expect(n?.n).toBe(1);
   });
 
@@ -104,7 +104,7 @@ describe("/api/archive", () => {
     const body = (await res.json()) as { record: ApiRecord; header: { names: Record<string, string> } };
     expect(body.record.moves).toEqual(rec.moves);
     expect(body.header.names["0"]).toBe("Tôi");
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM archived_games").first<{ n: number }>();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_archived_games").first<{ n: number }>();
     expect(n?.n).toBe(0);
   });
 
@@ -149,11 +149,11 @@ describe("/api/archive", () => {
       });
     expect((await patch({ favorite: true }, theirs)).status).toBe(404);
     expect((await patch({ favorite: "yes" }, mine)).status).toBe(400);
-    const before = await env.DB.prepare("SELECT expires_at FROM archived_games WHERE id = ?").bind(id).first<{ expires_at: number }>();
+    const before = await env.DB.prepare("SELECT expires_at FROM game_master_archived_games WHERE id = ?").bind(id).first<{ expires_at: number }>();
     const fav = await patch({ favorite: true }, mine);
     expect(fav.status).toBe(200);
     expect(((await fav.json()) as { favorite: boolean }).favorite).toBe(true);
-    const after = await env.DB.prepare("SELECT favorite, expires_at FROM archived_games WHERE id = ?").bind(id).first();
+    const after = await env.DB.prepare("SELECT favorite, expires_at FROM game_master_archived_games WHERE id = ?").bind(id).first();
     expect(after).toEqual({ favorite: 1, expires_at: before!.expires_at });
     const del = (cookie: Record<string, string>) =>
       ctx.fetchApp(`/api/archive/${id}`, { method: "DELETE", headers: { Origin: ORIGIN, ...cookie } });
@@ -166,14 +166,14 @@ describe("/api/archive", () => {
     const ctx = makeApp();
     const cookie = await login();
     const { id } = (await (await save(ctx, tictactoeRecord(), cookie)).json()) as { id: string };
-    await env.DB.prepare("UPDATE archived_games SET expires_at = ? WHERE id = ?").bind(Date.now() - 1, id).run();
+    await env.DB.prepare("UPDATE game_master_archived_games SET expires_at = ? WHERE id = ?").bind(Date.now() - 1, id).run();
     expect((await ctx.fetchApp(`/api/archive/${id}`, { headers: cookie })).status).toBe(404);
 
     // Ván có bot ở bảng games: cũ (bị xoá) và mới (giữ); ván người-người cũ (giữ).
     const old = Date.now() - ARCHIVE_TTL_MS - 1000;
     const insertGame = (gid: string, createdAt: number, seats: unknown) =>
       env.DB.prepare(
-        `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
+        `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
          VALUES (?, 'mnk', 'h', '1', 2, '[]', '{}', 0, 1, 'u1', ?, ?)`,
       )
         .bind(gid, createdAt, JSON.stringify(seats))
@@ -186,7 +186,7 @@ describe("/api/archive", () => {
 
     const n = await purgeExpired(env.DB);
     expect(n).toEqual({ archived: 1, games: 1, sessions: 1, signups: 0 });
-    const { results } = await env.DB.prepare("SELECT id FROM games ORDER BY id").all<{ id: string }>();
+    const { results } = await env.DB.prepare("SELECT id FROM game_master_games ORDER BY id").all<{ id: string }>();
     expect(results.map((r) => r.id)).toEqual(["g-new-bot", "g-old-human"]);
     expect((await ctx.fetchApp("/api/archive", { headers: cookie })).status).toBe(200);
   });
@@ -197,7 +197,7 @@ describe("/api/archive", () => {
     const now = Date.now();
     const stmts = Array.from({ length: ARCHIVE_MAX_ITEMS }, (_, i) =>
       env.DB.prepare(
-        `INSERT INTO archived_games (id, user_id, game_id, variant, players, winner, move_count, notation, source, created_at, expires_at)
+        `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, winner, move_count, notation, source, created_at, expires_at)
          VALUES (?, 'u1', 'mnk', '{}', 2, 0, 5, 'x', 'play', ?, ?)`,
       ).bind(`a${i}`, now, now + ARCHIVE_TTL_MS),
     );

@@ -22,7 +22,8 @@ crons = ["23 * * * *"]
 
 [[d1_databases]]
 binding = "DB"
-database_name = "game-master"
+database_name = "entertainment"
+migrations_table = "game_master_migrations"
 # Workflow deploy tra id thật bằng `wrangler d1 list` và ghi đè dòng này lúc chạy; khi deploy tay, thay bằng id của bạn.
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"

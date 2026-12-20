@@ -75,7 +75,7 @@ describe("POST /api/games với phát lại thật", () => {
     const res = await post(tictactoeRecord({ result: { winner: 1, returns: [-1, 1] } }));
     expect(res.status).toBe(422);
     expect(((await res.json()) as { error: { code: string } }).error.code).toBe("result_mismatch");
-    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM games").first<{ n: number }>())?.n).toBe(0);
+    expect((await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_games").first<{ n: number }>())?.n).toBe(0);
   });
 
   it("ván với bot hợp lệ: lưu verified=1 nhưng ranked=0", async () => {
