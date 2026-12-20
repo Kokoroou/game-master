@@ -62,9 +62,9 @@ export function aggregateBotStats(rows: readonly Row[]): BotStats {
 export async function loadBotStats(db: D1Database): Promise<{ stats: BotStats; sampled: number }> {
   const { results } = await db
     .prepare(
-      `SELECT game_id, seats, result FROM games
+      `SELECT game_id, seats, result FROM game_master_games
        WHERE seats IS NOT NULL
-         AND EXISTS (SELECT 1 FROM json_each(games.seats) WHERE json_extract(value, '$.botLevel') IS NOT NULL)
+         AND EXISTS (SELECT 1 FROM json_each(game_master_games.seats) WHERE json_extract(value, '$.botLevel') IS NOT NULL)
        ORDER BY created_at DESC LIMIT ?`,
     )
     .bind(STATS_WINDOW)

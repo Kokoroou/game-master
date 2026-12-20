@@ -55,7 +55,7 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
     const auth = c.get("auth");
     if (!auth) return c.json({ user: null });
     const { results } = await c.env.DB.prepare(
-      "SELECT provider FROM oauth_accounts WHERE user_id = ? ORDER BY provider",
+      "SELECT provider FROM game_master_oauth_accounts WHERE user_id = ? ORDER BY provider",
     )
       .bind(auth.id)
       .all<{ provider: string }>();

@@ -25,7 +25,7 @@ export async function createSession(c: Context<AppEnv>, userId: string): Promise
   if (await isBanned(c.env.DB, userId)) throw new ApiError(403, "account_locked", "Tài khoản đã bị khoá.");
   const token = randomToken(32);
   const now = Date.now();
-  await c.env.DB.prepare("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
+  await c.env.DB.prepare("INSERT INTO game_master_sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256Hex(token), userId, now + SESSION_TTL_MS, now)
     .run();
   setCookie(c, SESSION_COOKIE, token, cookieOptions(c.env.APP_ORIGIN));
@@ -34,7 +34,7 @@ export async function createSession(c: Context<AppEnv>, userId: string): Promise
 export async function destroySession(c: Context<AppEnv>): Promise<void> {
   const token = getCookie(c, SESSION_COOKIE);
   if (token) {
-    await c.env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(await sha256Hex(token)).run();
+    await c.env.DB.prepare("DELETE FROM game_master_sessions WHERE id = ?").bind(await sha256Hex(token)).run();
   }
   deleteCookie(c, SESSION_COOKIE, { path: "/", secure: !c.env.APP_ORIGIN.startsWith("http://localhost") });
 }
@@ -56,8 +56,8 @@ export const loadSession: MiddlewareHandler<AppEnv> = async (c, next) => {
     const id = await sha256Hex(token);
     const row = await c.env.DB.prepare(
       `SELECT s.id AS session_id, s.expires_at, u.id AS user_id, u.display_name, u.handle, u.avatar_url
-       FROM sessions s JOIN users u ON u.id = s.user_id
-       WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM user_bans b WHERE b.user_id = u.id)`,
+       FROM game_master_sessions s JOIN game_master_users u ON u.id = s.user_id
+       WHERE s.id = ? AND NOT EXISTS (SELECT 1 FROM game_master_user_bans b WHERE b.user_id = u.id)`,
     )
       .bind(id)
       .first<SessionRow>();
@@ -72,13 +72,13 @@ export const loadSession: MiddlewareHandler<AppEnv> = async (c, next) => {
       };
       c.set("auth", user);
       if (row.expires_at - now < SESSION_TTL_MS - REFRESH_AFTER_MS) {
-        await c.env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE id = ?")
+        await c.env.DB.prepare("UPDATE game_master_sessions SET expires_at = ? WHERE id = ?")
           .bind(now + SESSION_TTL_MS, id)
           .run();
         setCookie(c, SESSION_COOKIE, token, cookieOptions(c.env.APP_ORIGIN));
       }
     } else if (row) {
-      await c.env.DB.prepare("DELETE FROM sessions WHERE id = ?").bind(id).run();
+      await c.env.DB.prepare("DELETE FROM game_master_sessions WHERE id = ?").bind(id).run();
       deleteCookie(c, SESSION_COOKIE, { path: "/" });
     }
   }

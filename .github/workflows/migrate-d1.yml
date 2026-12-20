@@ -1,0 +1,87 @@
+# Dùng một lần: chép dữ liệu từ database D1 cũ "game-master" sang database dùng chung "entertainment", nơi các
+# bảng có tiền tố game_master_. Tạo database và áp migration trước nếu cần. Chỉ thêm dòng (INSERT OR IGNORE), không
+# xoá gì: database cũ còn nguyên đến khi bạn xoá tay. Chạy lại an toàn. Xoá file này khi đã chuyển xong.
+name: Migrate D1 data
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migrate-d1
+  cancel-in-progress: false
+
+env:
+  D1_NAME: entertainment
+  OLD_D1_NAME: game-master
+  TABLES: users oauth_accounts sessions games ratings rating_events matches match_seats pending_signups user_bans admin_audit app_config archived_games
+
+jobs:
+  migrate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Cài wrangler (chưa có token)
+        working-directory: apps/api
+        run: npm ci --ignore-scripts --no-fund --no-audit
+
+      - name: Tạo database dùng chung và áp migration
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          lookup() {
+            npx wrangler d1 list --json | node -e '
+              let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{
+                const db=JSON.parse(s).find(d=>d.name===process.argv[1]);
+                process.stdout.write(db?db.uuid:"");
+              })' "$1"
+          }
+          id=$(lookup "$D1_NAME")
+          if [ -z "$id" ]; then npx wrangler d1 create "$D1_NAME"; id=$(lookup "$D1_NAME"); fi
+          test -n "$id" || { echo "::error::Không tìm được id của $D1_NAME"; exit 1; }
+          sed -i "s/^database_id = \".*\"/database_id = \"$id\"/" wrangler.toml
+          npx wrangler d1 migrations apply "$D1_NAME" --remote
+
+      - name: Chép dữ liệu
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          npx wrangler d1 export "$OLD_D1_NAME" --remote --no-schema --output "$RUNNER_TEMP/old.sql"
+          alt=$(echo "$TABLES" | tr ' ' '|')
+          { echo "PRAGMA defer_foreign_keys=TRUE;"
+            grep -E "^INSERT INTO \"?($alt)\"? " "$RUNNER_TEMP/old.sql" \
+              | sed -E "s/^INSERT INTO \"?($alt)\"? /INSERT OR IGNORE INTO game_master_\1 /" || true
+          } >"$RUNNER_TEMP/new.sql"
+          echo "câu lệnh: $(( $(wc -l <"$RUNNER_TEMP/new.sql") - 1 ))"
+          npx wrangler d1 execute "$D1_NAME" --remote --file "$RUNNER_TEMP/new.sql"
+
+      - name: So số dòng
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          count() { npx wrangler d1 execute "$1" --remote --json --command "SELECT COUNT(*) AS n FROM $2" | jq -r '.[0].results[0].n'; }
+          bad=0
+          for t in $TABLES; do
+            old=$(count "$OLD_D1_NAME" "$t"); new=$(count "$D1_NAME" "game_master_$t")
+            echo "$t: cũ=$old mới=$new"
+            if [ "$new" -lt "$old" ]; then echo "::error::$t: $old dòng ở database cũ, chỉ $new ở database mới"; bad=1; fi
+          done
+          exit $bad

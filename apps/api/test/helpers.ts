@@ -57,18 +57,18 @@ export function cookieJar() {
 
 export async function clearDb() {
   for (const t of ["archived_games", "pending_signups", "match_seats", "matches", "rating_events", "ratings", "games", "sessions", "oauth_accounts", "users"]) {
-    await env.DB.prepare(`DELETE FROM ${t}`).run();
+    await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
   }
 }
 
 export async function insertSession(userId: string, token: string, expiresAt: number) {
-  await env.DB.prepare("INSERT INTO sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
+  await env.DB.prepare("INSERT INTO game_master_sessions (id, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)")
     .bind(await sha256Hex(token), userId, expiresAt, Date.now())
     .run();
 }
 
 export async function insertUser(id: string, name = "Test") {
-  await env.DB.prepare("INSERT INTO users (id, display_name, avatar_url, created_at) VALUES (?, ?, NULL, ?)")
+  await env.DB.prepare("INSERT INTO game_master_users (id, display_name, avatar_url, created_at) VALUES (?, ?, NULL, ?)")
     .bind(id, name, Date.now())
     .run();
 }

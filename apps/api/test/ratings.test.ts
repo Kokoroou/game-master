@@ -20,7 +20,7 @@ async function insertGame(id: string, o: { players: number; returns: number[]; s
   };
   await db()
     .prepare(
-      `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
+      `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
        VALUES (?, ?, ?, '1', ?, '[]', ?, 0, ?, 'u1', ?, ?)`,
     )
     .bind(id, row.game_id, "a".repeat(64), row.players, row.result, row.verified, Date.now(), row.seats)
@@ -31,7 +31,7 @@ async function insertGame(id: string, o: { players: number; returns: number[]; s
 const user = (userId: string) => ({ userId, botLevel: null });
 
 async function rating(userId: string, gameId = "mnk") {
-  return db().prepare("SELECT mu, sigma, games_played, algorithm FROM ratings WHERE user_id = ? AND game_id = ?").bind(userId, gameId).first<{
+  return db().prepare("SELECT mu, sigma, games_played, algorithm FROM game_master_ratings WHERE user_id = ? AND game_id = ?").bind(userId, gameId).first<{
     mu: number;
     sigma: number;
     games_played: number;
@@ -50,12 +50,12 @@ describe("applyRatingsForGame", () => {
     expect(await applyRatingsForGame(db(), row)).toEqual({ status: "applied" });
     expect(await rating("u1")).toEqual({ mu: 1516, sigma: 0, games_played: 1, algorithm: "elo" });
     expect(await rating("u2")).toEqual({ mu: 1484, sigma: 0, games_played: 1, algorithm: "elo" });
-    const ev = await db().prepare("SELECT user_id, place, mu_before, mu_after FROM rating_events ORDER BY seat").all();
+    const ev = await db().prepare("SELECT user_id, place, mu_before, mu_after FROM game_master_rating_events ORDER BY seat").all();
     expect(ev.results).toEqual([
       { user_id: "u1", place: 1, mu_before: 1500, mu_after: 1516 },
       { user_id: "u2", place: 2, mu_before: 1500, mu_after: 1484 },
     ]);
-    expect(await db().prepare("SELECT ranked FROM games WHERE id = 'g1'").first()).toEqual({ ranked: 1 });
+    expect(await db().prepare("SELECT ranked FROM game_master_games WHERE id = 'g1'").first()).toEqual({ ranked: 1 });
   });
 
   it("idempotent: gọi hai lần chỉ cập nhật một lần", async () => {
@@ -64,7 +64,7 @@ describe("applyRatingsForGame", () => {
     await applyRatingsForGame(db(), row);
     expect(await applyRatingsForGame(db(), row)).toEqual({ status: "skipped", reason: "already_applied" });
     expect(await rating("u1")).toMatchObject({ mu: 1516, games_played: 1 });
-    expect((await db().prepare("SELECT COUNT(*) AS n FROM rating_events").first<{ n: number }>())?.n).toBe(2);
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM game_master_rating_events").first<{ n: number }>())?.n).toBe(2);
   });
 
   it("hoà 2 người giữ nguyên điểm nhưng tăng số ván", async () => {
@@ -99,8 +99,8 @@ describe("applyRatingsForGame", () => {
     await setup(2);
     const row = await insertGame("g1", { players: 2, returns: [1, -1], ...(o as { seats: unknown; verified?: number }) });
     expect(await applyRatingsForGame(db(), row)).toEqual({ status: "skipped", reason });
-    expect((await db().prepare("SELECT COUNT(*) AS n FROM ratings").first<{ n: number }>())?.n).toBe(0);
-    expect((await db().prepare("SELECT COUNT(*) AS n FROM rating_events").first<{ n: number }>())?.n).toBe(0);
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM game_master_ratings").first<{ n: number }>())?.n).toBe(0);
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM game_master_rating_events").first<{ n: number }>())?.n).toBe(0);
   });
 
   it("returns sai hình thì bỏ qua", async () => {
@@ -135,8 +135,8 @@ describe("POST /api/games nối xếp hạng", () => {
     const res = await post(ctx, body([user("u1"), user("u2")]));
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ verified: true, ranked: false });
-    expect((await db().prepare("SELECT COUNT(*) AS n FROM ratings").first<{ n: number }>())?.n).toBe(0);
-    const { id } = (await db().prepare("SELECT id FROM games").first<{ id: string }>())!;
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM game_master_ratings").first<{ n: number }>())?.n).toBe(0);
+    const { id } = (await db().prepare("SELECT id FROM game_master_games").first<{ id: string }>())!;
     const got = (await (await ctx.fetchApp(`/api/games/${id}`)).json()) as { seats: unknown };
     expect(got.seats).toEqual([user("u1"), user("u2")]);
   });
@@ -145,7 +145,7 @@ describe("POST /api/games nối xếp hạng", () => {
     const res = await post(makeApp(), body([user("u1"), { userId: null, botLevel: 2 }]));
     expect(res.status).toBe(201);
     expect(await res.json()).toMatchObject({ verified: true, ranked: false });
-    expect((await db().prepare("SELECT COUNT(*) AS n FROM rating_events").first<{ n: number }>())?.n).toBe(0);
+    expect((await db().prepare("SELECT COUNT(*) AS n FROM game_master_rating_events").first<{ n: number }>())?.n).toBe(0);
   });
 
   it("verify được tiêm (giả) vẫn không tính hạng ván tự khai", async () => {
@@ -179,13 +179,13 @@ describe("GET /api/ratings/:game", () => {
   async function seed() {
     await setup(3);
     const ins = (u: string, mu: number, sigma: number, n: number, alg = "weng_lin") =>
-      db().prepare("INSERT INTO ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, 'mnk', ?, ?, ?, 5, ?)").bind(u, mu, sigma, n, alg);
+      db().prepare("INSERT INTO game_master_ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, 'mnk', ?, ?, ?, 5, ?)").bind(u, mu, sigma, n, alg);
     await db().batch([ins("u1", 30, 2, 10), ins("u2", 40, 8, 3), ins("u3", 26, 1, 7)]);
   }
 
   it("xếp theo điểm bảo thủ, có phân trang và không lộ email", async () => {
     await seed();
-    await db().prepare("INSERT INTO oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES ('google','x','u1','a@b.c',1,1)").run();
+    await db().prepare("INSERT INTO game_master_oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES ('google','x','u1','a@b.c',1,1)").run();
     const { fetchApp } = makeApp();
     const res = await fetchApp("/api/ratings/mnk?limit=2");
     expect(res.status).toBe(200);

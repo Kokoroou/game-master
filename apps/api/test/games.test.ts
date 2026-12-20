@@ -46,7 +46,7 @@ describe("POST /api/games", () => {
     const res = await post(ctx, record, await authed());
     expect(res.status).toBe(201);
     const { id } = (await res.json()) as { id: string };
-    const row = await env.DB.prepare("SELECT ranked, verified, created_by FROM games WHERE id = ?").bind(id).first();
+    const row = await env.DB.prepare("SELECT ranked, verified, created_by FROM game_master_games WHERE id = ?").bind(id).first();
     expect(row).toEqual({ ranked: 0, verified: 1, created_by: "u1" });
     const got = await ctx.fetchApp(`/api/games/${id}`);
     expect(got.status).toBe(200);

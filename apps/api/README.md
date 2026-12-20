@@ -53,7 +53,7 @@ tạo tài khoản ở trên (`pending_signups.provider = "email"`).
 cd apps/api
 npm ci
 cp .dev.vars.example .dev.vars            # điền client id/secret thật của app OAuth dev
-npx wrangler d1 migrations apply game-master --local
+npx wrangler d1 migrations apply entertainment --local
 (cd ../web && npm ci && npm run build)   # wrangler cần ../web/dist tồn tại
 npm run dev                               # http://localhost:8787
 ```
@@ -76,8 +76,8 @@ nhà cung cấp OAuth giả; không bao giờ gọi Google thật.
 ```sh
 cd apps/api
 (cd ../web && npm ci && npm run build)   # Worker cần ../web/dist
-npx wrangler d1 create game-master        # chép database_id in ra vào wrangler.toml
-npx wrangler d1 migrations apply game-master --remote
+npx wrangler d1 create entertainment        # chép database_id in ra vào wrangler.toml
+npx wrangler d1 migrations apply entertainment --remote
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
 npx wrangler secret put ADMIN_EMAILS      # ví dụ: a@gmail.com,b@gmail.com

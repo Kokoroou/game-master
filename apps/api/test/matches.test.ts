@@ -58,7 +58,7 @@ function client(ctx = makeApp()) {
 const place = (cell: number): Move => ({ action: "place", args: { cell } });
 
 async function dbSeed(id: string): Promise<string> {
-  return (await env.DB.prepare("SELECT seed FROM matches WHERE id = ?").bind(id).first<{ seed: string }>())!.seed;
+  return (await env.DB.prepare("SELECT seed FROM game_master_matches WHERE id = ?").bind(id).first<{ seed: string }>())!.seed;
 }
 
 async function startTicTacToe(api: ReturnType<typeof client>) {
@@ -119,7 +119,7 @@ describe("PvP tic-tac-toe", () => {
     expect((await api.move(2, m0.id, place(5), 5)).body.error?.code).toBe("match_not_active");
 
     // GameRecord đã ghi: verified, ranked, phát lại được.
-    const g = await env.DB.prepare("SELECT * FROM games WHERE id = ?").bind(done.gameRecordId).first<Record<string, string | number>>();
+    const g = await env.DB.prepare("SELECT * FROM game_master_games WHERE id = ?").bind(done.gameRecordId).first<Record<string, string | number>>();
     expect(g).toMatchObject({ verified: 1, ranked: 1, game_id: "mnk", created_by: "u1" });
     const record = {
       gameId: "mnk",
@@ -132,7 +132,7 @@ describe("PvP tic-tac-toe", () => {
     } as GameRecord;
     await expect(verifyRecord(record)).resolves.toEqual({ verified: true });
 
-    const rating = (u: string) => env.DB.prepare("SELECT mu, games_played FROM ratings WHERE user_id = ? AND game_id = 'mnk'").bind(u).first();
+    const rating = (u: string) => env.DB.prepare("SELECT mu, games_played FROM game_master_ratings WHERE user_id = ? AND game_id = 'mnk'").bind(u).first();
     expect(await rating("u1")).toEqual({ mu: 1516, games_played: 1 });
     expect(await rating("u2")).toEqual({ mu: 1484, games_played: 1 });
     // Gọi lại không tính lần hai.
@@ -219,7 +219,7 @@ describe("PvP cá ngựa 2 người, xúc xắc do máy chủ gieo", () => {
     // Mọi nước may rủi đều do máy chủ chèn; số nước người chơi gửi < tổng số nước.
     expect(requests).toBeLessThan(m.moves.length);
 
-    const g = await env.DB.prepare("SELECT * FROM games WHERE id = ?").bind(m.gameRecordId).first<Record<string, string | number>>();
+    const g = await env.DB.prepare("SELECT * FROM game_master_games WHERE id = ?").bind(m.gameRecordId).first<Record<string, string | number>>();
     expect(g).toMatchObject({ verified: 1, ranked: 1, seed: secret, game_id: "ludo" });
     const record = {
       gameId: "ludo",
@@ -231,7 +231,7 @@ describe("PvP cá ngựa 2 người, xúc xắc do máy chủ gieo", () => {
       result: JSON.parse(g!.result as string),
     } as GameRecord;
     await expect(verifyRecord(record)).resolves.toEqual({ verified: true });
-    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM rating_events WHERE game_pk = ?").bind(m.gameRecordId).first<{ n: number }>();
+    const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_rating_events WHERE game_pk = ?").bind(m.gameRecordId).first<{ n: number }>();
     expect(n?.n).toBe(2);
   });
 });
@@ -242,7 +242,7 @@ describe("cập nhật hạng đồng thời", () => {
     const seats = JSON.stringify([{ userId: "u1", botLevel: null }, { userId: "u2", botLevel: null }]);
     for (const id of ["g1", "g2"]) {
       await env.DB.prepare(
-        `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
+        `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats)
          VALUES (?, 'mnk', ?, '1', 2, '[]', ?, 0, 1, 'u1', 0, ?)`,
       )
         .bind(id, "a".repeat(64), JSON.stringify({ winner: 0, returns: [1, -1] }), seats)
@@ -251,9 +251,9 @@ describe("cập nhật hạng đồng thời", () => {
     const row = (id: string) => ({ id, game_id: "mnk", players: 2, result: JSON.stringify({ returns: [1, -1] }), verified: 1, created_by: "u1", seats });
     const out = await Promise.all([applyRatingsForGame(env.DB, row("g1")), applyRatingsForGame(env.DB, row("g2"))]);
     expect(out).toEqual([{ status: "applied" }, { status: "applied" }]);
-    const r = await env.DB.prepare("SELECT games_played FROM ratings WHERE user_id = 'u1'").first<{ games_played: number }>();
+    const r = await env.DB.prepare("SELECT games_played FROM game_master_ratings WHERE user_id = 'u1'").first<{ games_played: number }>();
     expect(r?.games_played).toBe(2);
-    const ev = await env.DB.prepare("SELECT games_before FROM rating_events WHERE user_id = 'u1' ORDER BY games_before").all();
+    const ev = await env.DB.prepare("SELECT games_before FROM game_master_rating_events WHERE user_id = 'u1' ORDER BY games_before").all();
     expect(ev.results).toEqual([{ games_before: 0 }, { games_before: 1 }]);
   });
 });

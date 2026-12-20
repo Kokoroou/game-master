@@ -21,11 +21,11 @@ accountRoutes.patch("/", async (c) => {
   const handle = "handle" in body ? normalizeHandle(body.handle) : user.handle;
   const db = c.env.DB;
   if (handle && handle !== user.handle) {
-    const taken = await db.prepare("SELECT 1 AS x FROM users WHERE handle = ? AND id <> ?").bind(handle, user.id).first();
+    const taken = await db.prepare("SELECT 1 AS x FROM game_master_users WHERE handle = ? AND id <> ?").bind(handle, user.id).first();
     if (taken) throw new ApiError(409, "handle_taken", "Handle này đã có người dùng.");
   }
   try {
-    await db.prepare("UPDATE users SET display_name = ?, handle = ? WHERE id = ?").bind(displayName, handle, user.id).run();
+    await db.prepare("UPDATE game_master_users SET display_name = ?, handle = ? WHERE id = ?").bind(displayName, handle, user.id).run();
   } catch (e) {
     if (e instanceof Error && e.message.includes("UNIQUE")) throw new ApiError(409, "handle_taken", "Handle này đã có người dùng.");
     throw e;
@@ -44,7 +44,7 @@ accountRoutes.get("/handle-available", async (c) => {
   }
   if (!handle) return c.json({ available: false, reason: "bad_handle", message: "Chưa nhập handle." });
   const auth = c.get("auth");
-  const row = await c.env.DB.prepare("SELECT id FROM users WHERE handle = ?").bind(handle).first<{ id: string }>();
+  const row = await c.env.DB.prepare("SELECT id FROM game_master_users WHERE handle = ?").bind(handle).first<{ id: string }>();
   const available = !row || row.id === auth?.id;
   return c.json({ available, handle, reason: available ? null : "handle_taken", message: available ? null : "Handle này đã có người dùng." });
 });

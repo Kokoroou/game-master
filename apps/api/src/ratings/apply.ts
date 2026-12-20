@@ -137,13 +137,13 @@ export async function applyRatingsForGame(db: D1Database, row: RatedGameRow, now
   if (!returns) return skip("invalid_result");
 
   const marks = userIds.map(() => "?").join(",");
-  const { results: users } = await db.prepare(`SELECT id FROM users WHERE id IN (${marks})`).bind(...userIds).all<{ id: string }>();
+  const { results: users } = await db.prepare(`SELECT id FROM game_master_users WHERE id IN (${marks})`).bind(...userIds).all<{ id: string }>();
   if (users.length !== userIds.length) return skip("unknown_user");
   const places = placesFromReturns(returns);
 
   for (let attempt = 1; ; attempt++) {
     const existingRows = await db
-      .prepare(`SELECT user_id, mu, sigma, games_played, algorithm FROM ratings WHERE game_id = ? AND user_id IN (${marks})`)
+      .prepare(`SELECT user_id, mu, sigma, games_played, algorithm FROM game_master_ratings WHERE game_id = ? AND user_id IN (${marks})`)
       .bind(row.game_id, ...userIds)
       .all<{ user_id: string; mu: number; sigma: number; games_played: number; algorithm: Algorithm }>();
     const existing = new Map(existingRows.results.map((r) => [r.user_id, r]));
@@ -161,9 +161,9 @@ export async function applyRatingsForGame(db: D1Database, row: RatedGameRow, now
       const b = before[i]!;
       const a = after[i]!;
       const had = existing.has(userId);
-      const eventSql = `INSERT INTO rating_events (game_pk, game_id, user_id, algorithm, seat, place, mu_before, sigma_before, mu_after, sigma_after, games_before, created_at)
+      const eventSql = `INSERT INTO game_master_rating_events (game_pk, game_id, user_id, algorithm, seat, place, mu_before, sigma_before, mu_after, sigma_after, games_before, created_at)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${
-             had ? "(SELECT games_played FROM ratings WHERE user_id = ? AND game_id = ? AND games_played = ?)" : "?"
+             had ? "(SELECT games_played FROM game_master_ratings WHERE user_id = ? AND game_id = ? AND games_played = ?)" : "?"
            }, ?)`;
       const eventBinds: unknown[] = [row.id, row.game_id, userId, algorithm, i, places[i]!, b.mu, b.sigma, a.mu, a.sigma];
       if (had) eventBinds.push(userId, row.game_id, b.gamesPlayed);
@@ -174,22 +174,22 @@ export async function applyRatingsForGame(db: D1Database, row: RatedGameRow, now
         had
           ? db
               .prepare(
-                `UPDATE ratings SET mu = ?, sigma = ?, games_played = ?, updated_at = ?
+                `UPDATE game_master_ratings SET mu = ?, sigma = ?, games_played = ?, updated_at = ?
                  WHERE user_id = ? AND game_id = ? AND games_played = ?`,
               )
               .bind(a.mu, a.sigma, a.gamesPlayed, now, userId, row.game_id, b.gamesPlayed)
           : db
-              .prepare("INSERT INTO ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, ?, ?, ?, ?, ?, ?)")
+              .prepare("INSERT INTO game_master_ratings (user_id, game_id, mu, sigma, games_played, updated_at, algorithm) VALUES (?, ?, ?, ?, ?, ?, ?)")
               .bind(userId, row.game_id, a.mu, a.sigma, a.gamesPlayed, now, algorithm),
       );
     });
-    stmts.push(db.prepare("UPDATE games SET ranked = 1 WHERE id = ?").bind(row.id));
+    stmts.push(db.prepare("UPDATE game_master_games SET ranked = 1 WHERE id = ?").bind(row.id));
 
     try {
       await db.batch(stmts);
       return { status: "applied" };
     } catch (err) {
-      const dup = await db.prepare("SELECT 1 AS x FROM rating_events WHERE game_pk = ? LIMIT 1").bind(row.id).first();
+      const dup = await db.prepare("SELECT 1 AS x FROM game_master_rating_events WHERE game_pk = ? LIMIT 1").bind(row.id).first();
       if (dup) return skip("already_applied");
       if (attempt >= MAX_ATTEMPTS) throw err;
       // Xung đột phiên bản với một ván khác: đọc lại và tính lại.

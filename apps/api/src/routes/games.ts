@@ -104,7 +104,7 @@ routes.post("/", async (c) => {
     ? JSON.stringify({ preset: record.preset ?? null, params: record.params ?? {} })
     : null;
   await c.env.DB.prepare(
-    `INSERT INTO games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
+    `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
      VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
   )
     .bind(
@@ -130,7 +130,7 @@ routes.post("/", async (c) => {
 });
 
 routes.get("/:id", async (c) => {
-  const row = await c.env.DB.prepare("SELECT * FROM games WHERE id = ?").bind(c.req.param("id")).first<GameRow>();
+  const row = await c.env.DB.prepare("SELECT * FROM game_master_games WHERE id = ?").bind(c.req.param("id")).first<GameRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy ván.");
   return c.json({
     id: row.id,
