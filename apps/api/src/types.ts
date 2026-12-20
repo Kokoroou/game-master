@@ -3,6 +3,8 @@ export interface Bindings {
   APP_ORIGIN: string;
   GOOGLE_CLIENT_ID?: string;
   GOOGLE_CLIENT_SECRET?: string;
+  /** Email admin, phân tách bằng dấu phẩy (secret). Thiếu = không ai vào được /api/admin. */
+  ADMIN_EMAILS?: string;
 }
 
 export interface SessionUser {

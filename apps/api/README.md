@@ -60,12 +60,34 @@ npx wrangler d1 create game-master        # chép database_id in ra vào wrangle
 npx wrangler d1 migrations apply game-master --remote
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put GOOGLE_CLIENT_SECRET
+npx wrangler secret put ADMIN_EMAILS      # ví dụ: a@gmail.com,b@gmail.com
 npm run deploy
 ```
 
 Thường không cần chạy tay: workflow `deploy` làm đủ các bước trên khi merge vào `main`. `game.kokoroou.com` là custom domain
 của Worker (`custom_domain = true`), wrangler tự tạo bản ghi DNS và chứng chỉ; không được có sẵn bản ghi DNS khác cho `game`.
 Secrets không bao giờ được commit; `.dev.vars` đã bị gitignore.
+
+## Quản trị (`/api/admin/*`)
+
+Quyền admin không lưu trong D1: người dùng là admin khi một email **đã xác minh** trong `oauth_accounts` nằm trong secret
+`ADMIN_EMAILS` (phân tách bằng dấu phẩy, cắt khoảng trắng, không phân biệt hoa thường). Mọi route `/api/admin/*` kiểm tra ở
+server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `ADMIN_EMAILS` thì không ai vào được.
+
+| Route | Việc |
+| --- | --- |
+| `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
+| `GET /api/admin/users?q=&status=all\|active\|banned&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván, xếp hạng, trạng thái khoá |
+| `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
+| `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
+| `POST /api/admin/users/:id/unban` | Mở khoá |
+| `GET /api/admin/audit?targetId=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm) |
+| `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot) |
+
+`GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
+quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
+Hard 5.000). Lần hoạt động gần nhất là ước lượng từ dữ liệu sẵn có (đăng nhập, gia hạn phiên, ván, nước đi trong trận), không
+ghi thêm mỗi request.
 
 ## Phát lại ván bằng WASM
 

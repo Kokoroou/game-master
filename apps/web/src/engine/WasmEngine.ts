@@ -10,6 +10,7 @@ import {
   type GameState,
   type Move,
 } from './EngineClient';
+import { botSpec } from './bots';
 import type { EngineRequest, WasmCore } from './wasmCore';
 
 /** Hình JSON của State do engine sinh (ADR 0002, ADR 0004). Chỉ đọc, không ghi lại. */
@@ -172,7 +173,9 @@ export class WasmEngine implements EngineClient {
 
   async botMove(state: GameState, level: BotLevel): Promise<Move> {
     const seat = Math.max(0, state.currentPlayer);
-    const out = (await this.transport.request({ op: 'botMove', ...this.ref(state), level, seed: state.seed, seat })) as string;
+    // Số mô phỏng theo cấu hình admin (`mcts:N`) nếu khác mặc định của mức.
+    const bot = botSpec(level, state.gameId);
+    const out = (await this.transport.request({ op: 'botMove', ...this.ref(state), level: bot, seed: state.seed, seat })) as string;
     return JSON.parse(out) as Move;
   }
 
