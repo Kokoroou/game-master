@@ -26,15 +26,12 @@ export interface Chip {
   key: ChipKey;
   label: string;
   value: string;
-  /** Chú thích nhỏ: "ước lượng", "đo bằng engine"... */
-  note?: string;
   /** Mức 1..5 để vẽ thanh nhỏ (chỉ thêm tín hiệu thị giác; giá trị đã có chữ). */
   level?: number;
 }
 
 export function summaryChips(meta: GameMeta, locale: Locale = DEFAULT_LOCALE): Chip[] {
   const L = guide[locale];
-  const basis = { measured: L.basisMeasured, published: L.basisPublished, estimate: L.basisEstimate }[meta.balanceBasis];
   const { players: p, duration: d } = meta;
   return [
     {
@@ -46,11 +43,10 @@ export function summaryChips(meta: GameMeta, locale: Locale = DEFAULT_LOCALE): C
       key: 'duration',
       label: L.chipDuration,
       value: fmt(L.durationValue, { min: d.min, max: d.max }),
-      note: L.estimate,
     },
-    { key: 'balance', label: L.chipBalance, value: L.balance[meta.balance], note: basis },
+    { key: 'balance', label: L.chipBalance, value: L.balance[meta.balance] },
     { key: 'luck', label: L.chipLuck, value: L.luck[meta.luck], level: meta.luck },
     { key: 'complexity', label: L.chipComplexity, value: L.complexity[meta.complexity], level: meta.complexity },
-    { key: 'age', label: L.chipAge, value: fmt(L.ageValue, { n: meta.age }), note: L.estimate },
+    { key: 'age', label: L.chipAge, value: fmt(L.ageValue, { n: meta.age }) },
   ];
 }

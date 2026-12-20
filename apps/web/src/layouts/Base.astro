@@ -56,7 +56,6 @@ const favicon =
         <nav class="nav" aria-label={L.navLabel}>
           {nav.map((n) => <a href={n.href} aria-current={n.current}>{n.label}</a>)}
         </nav>
-        <a class="lang-switch" href={switchHref} hreflang={other} lang={other} title={L.switchHint} aria-label={L.switchHint}>{L.switchTo}</a>
         <AuthStatus client:load locale={locale} />
       </div>
     </header>
@@ -64,6 +63,7 @@ const favicon =
     <footer class="site-footer">
       <div class="wrap">
         <p><span translate="no">Game Master Engine</span>, {L.footer}</p>
+        <p class="lang-line"><span class="sr-only">{L.langLabel}: </span><a class="lang-switch" href={switchHref} hreflang={other} lang={other} title={L.switchHint} aria-label={L.switchHint}>{L.switchTo}</a></p>
       </div>
     </footer>
   </body>

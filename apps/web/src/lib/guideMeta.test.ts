@@ -17,14 +17,15 @@ describe('tóm tắt game', () => {
     const vi = summaryChips(meta, 'vi');
     const en = summaryChips(meta, 'en');
     expect(vi.map((c) => c.key)).toEqual(['players', 'duration', 'balance', 'luck', 'complexity', 'age']);
-    expect(vi[0]!.value).toBe('2 đến 4 người');
-    expect(en[0]!.value).toBe('2 to 4 players');
+    expect(vi[0]!.value).toBe('2-4 người');
+    expect(en[0]!.value).toBe('2-4 players');
     expect(en[3]!.value).toBe('Quite a lot of luck');
     for (const c of [...vi, ...en]) expect(c.value.length).toBeGreaterThan(0);
   });
-  it('thời gian luôn ghi là ước lượng; cân bằng ghi nguồn', () => {
-    expect(summaryChips(meta, 'vi')[1]!.note).toBe('ước lượng');
-    expect(summaryChips(meta, 'en')[2]!.note).toBe('measured by the engine');
+  it('giá trị gọn: thời lượng, độ tuổi, không có chú thích phụ', () => {
+    expect(summaryChips(meta, 'vi')[1]!.value).toMatch(/^\d+-\d+ phút\/ván$/);
+    expect(summaryChips(meta, 'vi')[5]!.value).toBe(`${meta.age}+`);
+    expect(summaryChips(meta, 'en')[1]!.value).toMatch(/^\d+-\d+ min\/game$/);
     expect(summaryChips({ ...meta, players: { min: 2, max: 2 } }, 'vi')[0]!.value).toBe('2 người');
   });
 });
