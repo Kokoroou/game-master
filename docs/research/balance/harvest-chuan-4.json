@@ -1,0 +1,160 @@
+{
+  "report_version": 0,
+  "game": {
+    "id": "harvest",
+    "name": "Mùa vụ",
+    "params": {
+      "actions_per_turn": 3,
+      "max_producers": 4,
+      "max_rounds": 30,
+      "target": 10,
+      "trade_rate": 3
+    },
+    "spec_hash": "caebdd7d0ab3ddf6d1363c7ad5dd966e5c8ab582b3a807965c5191d743972d76",
+    "players": 4
+  },
+  "config": {
+    "players": 4,
+    "games": 3000,
+    "skill_games": 200,
+    "seed": 20261219,
+    "max_decisions": 10000,
+    "baseline": {
+      "kind": "random"
+    },
+    "skill_bot": {
+      "kind": "mcts",
+      "iterations": 100,
+      "exploration": 1.0
+    }
+  },
+  "first_player_advantage": {
+    "bot": "random",
+    "games": 3000,
+    "seats": [
+      {
+        "seat": 0,
+        "wins": {
+          "count": 870.0,
+          "n": 3000,
+          "rate": 0.29,
+          "ci95": [
+            0.274,
+            0.3065
+          ]
+        }
+      },
+      {
+        "seat": 1,
+        "wins": {
+          "count": 800.0,
+          "n": 3000,
+          "rate": 0.2667,
+          "ci95": [
+            0.2511,
+            0.2828
+          ]
+        }
+      },
+      {
+        "seat": 2,
+        "wins": {
+          "count": 680.0,
+          "n": 3000,
+          "rate": 0.2267,
+          "ci95": [
+            0.212,
+            0.242
+          ]
+        }
+      },
+      {
+        "seat": 3,
+        "wins": {
+          "count": 650.0,
+          "n": 3000,
+          "rate": 0.2167,
+          "ci95": [
+            0.2023,
+            0.2318
+          ]
+        }
+      }
+    ],
+    "draws": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "first_seat_edge": 0.04
+  },
+  "game_length": {
+    "unit": "player_decisions",
+    "bot": "random",
+    "decisions": {
+      "mean": 82.13,
+      "median": 81.0,
+      "p95": 117,
+      "min": 27,
+      "max": 163
+    },
+    "chance_moves_mean": 22.19
+  },
+  "skill_vs_luck": {
+    "skill_bot": "mcts:100",
+    "baseline": "random",
+    "games": 200,
+    "wins": {
+      "count": 194.0,
+      "n": 200,
+      "rate": 0.97,
+      "ci95": [
+        0.9361,
+        0.9862
+      ]
+    },
+    "draws": {
+      "count": 0.0,
+      "n": 200,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0188
+      ]
+    },
+    "fair_share": 0.25,
+    "elo": null,
+    "decisions": {
+      "mean": 53.32,
+      "median": 53.0,
+      "p95": 74,
+      "min": 29,
+      "max": 90
+    }
+  },
+  "termination": {
+    "max_decisions": 10000,
+    "truncated": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "truncated_skill": {
+      "count": 0.0,
+      "n": 200,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0188
+      ]
+    }
+  }
+}

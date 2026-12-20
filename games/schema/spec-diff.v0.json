@@ -1,0 +1,139 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SpecDiff",
+  "description": "A structural variant: a base spec id plus operations on the base spec's JSON.",
+  "type": "object",
+  "properties": {
+    "base": {
+      "description": "Id of the base spec.",
+      "type": "string"
+    },
+    "base_hash": {
+      "description": "Optional pin: content hash ([`spec_hash`]) of the base spec as written (unresolved). When\nset, applying to a different base is an error.",
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "description": {
+      "description": "Description of the resulting spec; empty keeps the base description.",
+      "type": "string"
+    },
+    "diff_version": {
+      "description": "Diff format version; must be `\"0\"`.",
+      "type": "string"
+    },
+    "id": {
+      "description": "Id of the resulting spec (e.g. `\"mnk-exact\"`).",
+      "type": "string"
+    },
+    "name": {
+      "description": "Human-readable name of the resulting spec.",
+      "type": "string"
+    },
+    "ops": {
+      "description": "Operations, applied in order.",
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiffOp"
+      }
+    },
+    "relation_note": {
+      "description": "Short note on how the variant differs; becomes `lineage.relation_note`.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "diff_version",
+    "id",
+    "name",
+    "base",
+    "ops"
+  ],
+  "$defs": {
+    "DiffOp": {
+      "description": "One operation. `path` is a JSON pointer (`/actions/@place/precondition/0`); in arrays a\nsegment is an index, `-` (end of array, `add` only) or `@key` (id selector).",
+      "oneOf": [
+        {
+          "description": "Insert into an array (at an index, before the element an `@key` selects, or at `-`) or add\na new object key (error if it exists).",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "add"
+            },
+            "path": {
+              "type": "string"
+            },
+            "value": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        },
+        {
+          "description": "Remove an existing array element or object key.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "remove"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path"
+          ]
+        },
+        {
+          "description": "Replace an existing value.",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "replace"
+            },
+            "path": {
+              "type": "string"
+            },
+            "value": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        },
+        {
+          "description": "Fail unless the value at `path` equals `value` (guards against base drift).",
+          "type": "object",
+          "properties": {
+            "op": {
+              "type": "string",
+              "const": "test"
+            },
+            "path": {
+              "type": "string"
+            },
+            "value": true
+          },
+          "additionalProperties": false,
+          "required": [
+            "op",
+            "path",
+            "value"
+          ]
+        }
+      ]
+    }
+  }
+}

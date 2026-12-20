@@ -59,9 +59,12 @@ fn sort_keys(v: &Value) -> Value {
     }
 }
 
-/// SHA-256 of the canonical JSON of `spec`, lowercase hex.
+/// SHA-256 of the canonical JSON of `spec` without its `lineage` metadata, lowercase hex.
 pub fn spec_hash(spec: &RuleSpec) -> String {
-    let value = serde_json::to_value(spec).expect("spec serialization cannot fail");
+    let mut value = serde_json::to_value(spec).expect("spec serialization cannot fail");
+    if let Value::Object(map) = &mut value {
+        map.remove("lineage");
+    }
     let digest = Sha256::digest(canonical_json(&value).as_bytes());
     digest.iter().map(|b| format!("{b:02x}")).collect()
 }

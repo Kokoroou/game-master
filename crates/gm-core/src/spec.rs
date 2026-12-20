@@ -44,6 +44,26 @@ pub struct RuleSpec {
     pub chance: Vec<ChanceEvent>,
     pub termination: Termination,
     pub scoring: Scoring,
+    /// How this game relates to other games (family tree). Metadata only: it does not change
+    /// the rules and is excluded from the content hash.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lineage: Option<Lineage>,
+}
+
+/// Place of a game in the family tree. Ids name other specs (`games/<id>/spec.json`),
+/// structural variants or entries of `games/families.json` (traditional games without a spec).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Lineage {
+    /// Id of the game this one is a variant (child) of.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub variant_of: Option<String>,
+    /// Ids of the games this one combines.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub combines: Vec<String>,
+    /// Short human-readable note on the relation.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub relation_note: String,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -519,7 +539,8 @@ pub struct MulExpr {
     pub mul: Vec<IntExpr>,
 }
 
-/// A seat: `"current"`, `"last_mover"`, `"next"` or `{"seat": n}`.
+/// A seat: `"current"`, `"last_mover"`, `"next"`, `"each"` (inside `for_each_player`) or
+/// `{"seat": n}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum PlayerRef {
@@ -533,6 +554,8 @@ pub enum NamedPlayer {
     Current,
     LastMover,
     Next,
+    /// The seat of the enclosing [`Effect::ForEachPlayer`] loop (only valid inside it).
+    Each,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -644,6 +667,9 @@ pub enum Effect {
     },
     /// Run `then` if `cond` holds, else `else`.
     If(IfEffect),
+    /// Run the effects once for every seat `0..players`, in seat order, with `"each"` naming
+    /// that seat. Loops do not nest.
+    ForEachPlayer(Vec<Effect>),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

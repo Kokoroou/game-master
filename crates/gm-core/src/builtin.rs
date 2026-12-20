@@ -4,6 +4,7 @@
 pub const BUILTIN: &[(&str, &str)] = &[
     ("mnk", include_str!("../../../games/mnk/spec.json")),
     ("ludo", include_str!("../../../games/ludo/spec.json")),
+    ("harvest", include_str!("../../../games/harvest/spec.json")),
 ];
 
 /// Spec JSON of the built-in game `id`.

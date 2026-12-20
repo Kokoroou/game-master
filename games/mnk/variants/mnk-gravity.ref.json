@@ -1,0 +1,166 @@
+{
+  "ref_version": "0",
+  "variant": "mnk-gravity",
+  "base": "mnk",
+  "rule_text": "Chơi như cờ caro m,n,k nhưng quân rơi theo trọng lực: chỉ được đặt quân vào ô ở hàng dưới cùng của bàn, hoặc vào ô nằm ngay trên một ô đã có quân. Có thêm cấu hình bàn 6 hàng × 7 cột, 4 quân liền nhau.",
+  "cases": [
+    {
+      "name": "đầu ván chỉ đặt được hàng dưới cùng",
+      "preset": "tictactoe",
+      "expect": {
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 6
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 7
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 8
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 4
+            }
+          }
+        ],
+        "legal_count": 3
+      }
+    },
+    {
+      "name": "đặt chồng lên quân đã có",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 3
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 7
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 8
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 4
+            }
+          }
+        ],
+        "legal_count": 3
+      }
+    },
+    {
+      "name": "thắng theo cột",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0
+      }
+    },
+    {
+      "name": "cấu hình 6×7 có 7 cột để thả",
+      "preset": "connect-4",
+      "expect": {
+        "legal_count": 7,
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 35
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 41
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

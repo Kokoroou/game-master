@@ -1,0 +1,27 @@
+{
+  "diff_version": "0",
+  "id": "harvest-calm",
+  "name": "Mùa vụ không bão",
+  "description": "Như Mùa vụ nhưng không có bão: tung 5 hoặc 6 đều là mùa cá (mọi người nhận cá theo số ao, người tung được thêm 1).",
+  "base": "harvest",
+  "relation_note": "Bỏ sự kiện bão, mặt 6 thành mùa cá",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/chance/@season/then/2/if/cond",
+      "value": {
+        "compare": {
+          "left": {
+            "var": "roll"
+          },
+          "op": "ge",
+          "right": 5
+        }
+      }
+    },
+    {
+      "op": "remove",
+      "path": "/chance/@season/then/3"
+    }
+  ]
+}

@@ -99,6 +99,7 @@ pub(crate) enum IPlayer {
     Current,
     LastMover,
     Next,
+    Each,
     Seat(u8),
 }
 
@@ -170,6 +171,7 @@ pub(crate) enum IEffect {
     MovePiece(IPiece, IExpr),
     Capture(IExpr, IPlayer),
     If(ICond, Vec<IEffect>, Vec<IEffect>),
+    ForEachPlayer(Vec<IEffect>),
 }
 
 #[derive(Clone, Copy)]
@@ -251,6 +253,8 @@ struct Ctx<'a> {
     /// Argument names in scope (an action's args), `None` where args are not allowed.
     args: Option<&'a [(Name, IDomain)]>,
     max_players: u8,
+    /// Inside a `for_each_player` loop (`"each"` allowed, no nested loop).
+    in_each: bool,
 }
 
 fn compile(
@@ -485,6 +489,7 @@ fn compile(
         chance: &chance_names,
         args: None,
         max_players: spec.players.max,
+        in_each: false,
     };
 
     // Actions.
@@ -683,6 +688,12 @@ fn player(p: &PlayerRef, ctx: &Ctx) -> Result<IPlayer, SpecError> {
         PlayerRef::Named(NamedPlayer::Current) => IPlayer::Current,
         PlayerRef::Named(NamedPlayer::LastMover) => IPlayer::LastMover,
         PlayerRef::Named(NamedPlayer::Next) => IPlayer::Next,
+        PlayerRef::Named(NamedPlayer::Each) => {
+            if !ctx.in_each {
+                return err("`each` is only valid inside `for_each_player`");
+            }
+            IPlayer::Each
+        }
         PlayerRef::Seat(s) => {
             if s.seat >= ctx.max_players {
                 return err(format!("seat {} out of range", s.seat));
@@ -879,6 +890,20 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
                     .collect::<Result<Vec<_>, _>>()
             };
             IEffect::If(cond(&i.cond, ctx)?, list(&i.then)?, list(&i.otherwise)?)
+        }
+        Effect::ForEachPlayer(v) => {
+            if ctx.in_each {
+                return err("`for_each_player` loops do not nest");
+            }
+            let inner = Ctx {
+                in_each: true,
+                ..*ctx
+            };
+            IEffect::ForEachPlayer(
+                v.iter()
+                    .map(|e| effect(e, &inner))
+                    .collect::<Result<_, _>>()?,
+            )
         }
     })
 }

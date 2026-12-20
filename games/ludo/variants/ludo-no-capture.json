@@ -1,0 +1,18 @@
+{
+  "diff_version": "0",
+  "id": "ludo-no-capture",
+  "name": "Cá ngựa không đá quân",
+  "description": "Như cờ cá ngựa nhưng không có đá quân: ngựa dừng ở ô có ngựa đối phương thì hai ngựa đứng chung, không ngựa nào bị đưa về chuồng. Các luật khác giữ nguyên.",
+  "base": "ludo",
+  "relation_note": "Bỏ hiệu ứng đá quân khi ra quân và khi đi",
+  "ops": [
+    {
+      "op": "remove",
+      "path": "/actions/@enter/effects/1"
+    },
+    {
+      "op": "remove",
+      "path": "/actions/@move/effects/1"
+    }
+  ]
+}

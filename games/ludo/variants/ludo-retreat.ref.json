@@ -1,0 +1,301 @@
+{
+  "ref_version": "0",
+  "variant": "ludo-retreat",
+  "base": "ludo",
+  "rule_text": "Chơi như cờ cá ngựa, thêm một lựa chọn khi tung được 1: thay vì cho ngựa tiến 1 ô, người chơi có thể cho một ngựa đang ở trên đường vòng chung (đã rời ô xuất quân và chưa vào đường về đích) lùi lại 1 ô, với điều kiện ô phía sau đang trống. Lùi không đá quân và kết thúc lượt.",
+  "cases": [
+    {
+      "name": "tung 1 được chọn tiến hoặc lùi",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          },
+          {
+            "action": "retreat",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "legal_count": 2
+      }
+    },
+    {
+      "name": "lùi một ô rồi hết lượt",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "retreat",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "progress": 3
+            },
+            {
+              "progress": -1
+            }
+          ],
+          "current_player": 1,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "ở ô xuất quân thì không lùi được",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "illegal": [
+          {
+            "action": "retreat",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "tung số khác 1 thì không lùi",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        }
+      ],
+      "expect": {
+        "illegal": [
+          {
+            "action": "retreat",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    }
+  ]
+}

@@ -17,6 +17,7 @@ Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md
 | `ludo-dan-gian-2/3/4` | `--game ludo --preset dan-gian --players 2/3/4 --skill-bot easy` | 3.000 | 100 |
 | `ludo-nhay-qua-o-an-toan-4` | `--game ludo --preset nhay-qua-o-an-toan --players 4 --skill-bot easy` | 3.000 | 100 |
 | `ludo-nhanh-2-ngua-2` | `--game ludo --preset nhanh-2-ngua --players 2 --skill-bot easy` | 3.000 | 100 |
+| `harvest-chuan-2/3/4` | `--game harvest --preset chuan --players 2/3/4 --skill-bot easy` (GĐ2, game Mùa vụ) | 3.000 | 200 |
 
 Mỗi lệnh đầy đủ có dạng `target/release/gm report --game G --preset P --players N --games A --skill-games B
 --skill-bot BOT --seed 20261219 --format both --out docs/research/balance/<tên>` và ghi ra `<tên>.json` cùng `<tên>.md`.

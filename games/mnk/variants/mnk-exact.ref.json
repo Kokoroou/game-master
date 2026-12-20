@@ -1,0 +1,218 @@
+{
+  "ref_version": "0",
+  "variant": "mnk-exact",
+  "base": "mnk",
+  "rule_text": "Chơi như cờ caro m,n,k, nhưng chỉ thắng khi có đúng k quân liền nhau trên một hàng, cột hoặc đường chéo. Nếu nước vừa đặt tạo ra chuỗi dài hơn k quân thì không được tính là thắng.",
+  "cases": [
+    {
+      "name": "đúng k quân thì thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ]
+      }
+    },
+    {
+      "name": "chuỗi 5 khi k = 3 không thắng",
+      "params": {
+        "m": 3,
+        "n": 5,
+        "k": 3
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "legal_count": 6
+      }
+    },
+    {
+      "name": "nối thành chuỗi 4 khi k = 3 không thắng",
+      "params": {
+        "m": 3,
+        "n": 5,
+        "k": 3
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "legal_count": 8
+      }
+    },
+    {
+      "name": "chuỗi đúng 3 trên bàn rộng vẫn thắng",
+      "params": {
+        "m": 3,
+        "n": 5,
+        "k": 3
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0
+      }
+    }
+  ]
+}

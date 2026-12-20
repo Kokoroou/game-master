@@ -27,6 +27,17 @@
       "description": "Stable machine identifier of the game, e.g. `\"mnk\"`.",
       "type": "string"
     },
+    "lineage": {
+      "description": "How this game relates to other games (family tree). Metadata only: it does not change\nthe rules and is excluded from the content hash.",
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Lineage"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
     "name": {
       "description": "Human-readable name.",
       "type": "string"
@@ -785,6 +796,22 @@
           "required": [
             "if"
           ]
+        },
+        {
+          "description": "Run the effects once for every seat `0..players`, in seat order, with `\"each\"` naming\nthat seat. Loops do not nest.",
+          "type": "object",
+          "properties": {
+            "for_each_player": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/Effect"
+              }
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "for_each_player"
+          ]
         }
       ]
     },
@@ -959,6 +986,31 @@
         "owner"
       ]
     },
+    "Lineage": {
+      "description": "Place of a game in the family tree. Ids name other specs (`games/<id>/spec.json`),\nstructural variants or entries of `games/families.json` (traditional games without a spec).",
+      "type": "object",
+      "properties": {
+        "combines": {
+          "description": "Ids of the games this one combines.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "relation_note": {
+          "description": "Short human-readable note on the relation.",
+          "type": "string"
+        },
+        "variant_of": {
+          "description": "Id of the game this one is a variant (child) of.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "MaxExpr": {
       "description": "Largest of a non-empty list.",
       "type": "object",
@@ -1007,11 +1059,20 @@
       ]
     },
     "NamedPlayer": {
-      "type": "string",
-      "enum": [
-        "current",
-        "last_mover",
-        "next"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "current",
+            "last_mover",
+            "next"
+          ]
+        },
+        {
+          "description": "The seat of the enclosing [`Effect::ForEachPlayer`] loop (only valid inside it).",
+          "type": "string",
+          "const": "each"
+        }
       ]
     },
     "NoMoves": {
@@ -1220,7 +1281,7 @@
       ]
     },
     "PlayerRef": {
-      "description": "A seat: `\"current\"`, `\"last_mover\"`, `\"next\"` or `{\"seat\": n}`.",
+      "description": "A seat: `\"current\"`, `\"last_mover\"`, `\"next\"`, `\"each\"` (inside `for_each_player`) or\n`{\"seat\": n}`.",
       "anyOf": [
         {
           "$ref": "#/$defs/NamedPlayer"

@@ -41,6 +41,8 @@ pub struct State {
     pending_chance: Option<u16>,
     chance_draws: u64,
     outcome: Option<Outcome>,
+    /// Seat of the running `for_each_player` loop (always `None` between moves).
+    each: Option<u8>,
 }
 
 fn eval_err(msg: &str) -> RuleError {
@@ -88,6 +90,7 @@ impl State {
             pending_chance: None,
             chance_draws: 0,
             outcome: None,
+            each: None,
         };
         s.check_end(false)?;
         Ok(s)
@@ -545,6 +548,14 @@ impl State {
                     let branch = if self.cond(c, args)? { then } else { otherwise };
                     self.run_effects(branch, args)?;
                 }
+                IEffect::ForEachPlayer(list) => {
+                    for seat in 0..self.players {
+                        self.each = Some(seat);
+                        let r = self.run_effects(list, args);
+                        self.each = None;
+                        r?;
+                    }
+                }
             }
         }
         Ok(())
@@ -639,6 +650,7 @@ impl State {
             IPlayer::Current => Ok(self.current),
             IPlayer::Next => Ok((self.current + 1) % self.players),
             IPlayer::LastMover => self.last_mover.ok_or_else(|| eval_err("no last mover yet")),
+            IPlayer::Each => self.each.ok_or_else(|| eval_err("`each` outside a loop")),
             IPlayer::Seat(s) if s < self.players => Ok(s),
             IPlayer::Seat(_) => Err(eval_err("seat not in this game")),
         }

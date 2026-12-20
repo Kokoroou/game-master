@@ -1,0 +1,762 @@
+{
+  "ref_version": "0",
+  "variant": "ludo-first-home",
+  "base": "ludo",
+  "rule_text": "Chơi như cờ cá ngựa nhưng không cần đưa hết ngựa về đích: người đầu tiên đưa được một ngựa bất kỳ vào ô đích thì thắng ngay.",
+  "cases": [
+    {
+      "name": "một ngựa về đích là thắng",
+      "params": {
+        "pieces": 2
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0,
+        "returns": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "name": "chưa về đích thì chưa kết thúc",
+      "params": {
+        "pieces": 2
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

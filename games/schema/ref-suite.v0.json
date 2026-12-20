@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RefSuite",
+  "type": "object",
+  "properties": {
+    "base": {
+      "description": "Id of the base game the rule text refers to.",
+      "type": "string"
+    },
+    "cases": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RefCase"
+      }
+    },
+    "ref_version": {
+      "type": "string"
+    },
+    "rule_text": {
+      "description": "The variant's rules in plain Vietnamese, relative to the base game (pipeline input).",
+      "type": "string"
+    },
+    "variant": {
+      "description": "Id of the variant (spec or diff) the suite is for.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "ref_version",
+    "variant",
+    "base",
+    "rule_text",
+    "cases"
+  ],
+  "$defs": {
+    "Expect": {
+      "description": "What must hold after the moves. Every given field is checked.",
+      "type": "object",
+      "properties": {
+        "illegal": {
+          "description": "Moves that must be rejected now.",
+          "type": "array",
+          "items": true
+        },
+        "legal": {
+          "description": "Moves that must be legal now.",
+          "type": "array",
+          "items": true
+        },
+        "legal_count": {
+          "description": "Exact number of legal moves.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint",
+          "minimum": 0
+        },
+        "returns": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "state": {
+          "description": "JSON that must be contained in the state snapshot (`State::to_json`): objects match\nkey by key, arrays element by element (same length), scalars exactly."
+        },
+        "terminal": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "winner": {
+          "description": "Winning seat (`null` = draw); implies `terminal: true`.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "RefCase": {
+      "type": "object",
+      "properties": {
+        "expect": {
+          "$ref": "#/$defs/Expect"
+        },
+        "moves": {
+          "description": "Moves from the start, chance outcomes included; each must be legal.",
+          "type": "array",
+          "default": [],
+          "items": true
+        },
+        "name": {
+          "type": "string"
+        },
+        "params": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "players": {
+          "description": "Number of players (default: the spec's minimum).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "preset": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seed": {
+          "type": "integer",
+          "format": "uint64",
+          "default": 0,
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "expect"
+      ]
+    }
+  }
+}

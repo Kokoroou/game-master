@@ -10,7 +10,10 @@ use gm_bot::sim::{BotSpec, SeriesConfig, run_series};
 use gm_bot::stats::{Proportion, elo_estimate, length_summary};
 use gm_bot::{ReportConfig, balance_report};
 use gm_core::builtin::BUILTIN;
+use gm_core::diff::{SpecDiff, apply_diff, make_diff};
+use gm_core::lineage::LineageSource;
 use gm_core::playout::random_playout;
+use gm_core::reftest::RefSuite;
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant, replay};
 
 #[derive(Parser)]
@@ -112,10 +115,58 @@ enum Cmd {
         #[arg(long, default_value_t = 0)]
         seed: u64,
     },
-    /// Print the Rule Spec JSON Schema (or write it with --out).
+    /// Print a JSON Schema (or write it with --out).
     Schema {
         #[arg(long)]
         out: Option<PathBuf>,
+        /// rule-spec, spec-diff (structural variant) or ref-suite (reference tests).
+        #[arg(long, default_value = "rule-spec")]
+        kind: String,
+    },
+    /// Family tree of the games under `<root>/games` (specs, presets, structural variants,
+    /// `games/families.json`).
+    Lineage {
+        /// json (the format of `games/lineage.json`) or mermaid.
+        #[arg(long, default_value = "json")]
+        format: String,
+        /// Repository root.
+        #[arg(long, default_value = ".")]
+        root: PathBuf,
+        /// Write to this file instead of printing.
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Run a hand-written reference suite (`*.ref.json`) against a spec or variant.
+    Reftest {
+        /// Reference suite file.
+        suite: PathBuf,
+        /// Spec id or path, or diff (default: the suite's `variant`).
+        #[arg(long)]
+        spec: Option<String>,
+    },
+    /// Structural variants (diffs on a spec).
+    #[command(subcommand)]
+    Variant(VariantCmd),
+}
+
+#[derive(Subcommand)]
+enum VariantCmd {
+    /// Apply a diff to its base spec, validate, print the resulting spec (or write it).
+    Apply {
+        /// Diff file (JSON).
+        diff: PathBuf,
+        /// Base spec id or path (default: the diff's `base`).
+        #[arg(long)]
+        base: Option<String>,
+        #[arg(long)]
+        out: Option<PathBuf>,
+    },
+    /// Print the diff that turns spec `from` into spec `to`.
+    Diff {
+        /// Base spec id or path.
+        from: String,
+        /// Target spec id or path.
+        to: String,
     },
 }
 
@@ -152,6 +203,9 @@ fn load_spec_text(name: &str) -> Result<String, AnyErr> {
     if local.exists() {
         return Ok(std::fs::read_to_string(local)?);
     }
+    if let Some(path) = find_variant_file(name)? {
+        return Ok(std::fs::read_to_string(path)?);
+    }
     BUILTIN
         .iter()
         .find(|(id, _)| *id == name)
@@ -159,9 +213,55 @@ fn load_spec_text(name: &str) -> Result<String, AnyErr> {
         .ok_or_else(|| format!("unknown game `{name}`").into())
 }
 
+/// `games/*/variants/<file>.json` whose diff id is `id`.
+fn find_variant_file(id: &str) -> Result<Option<PathBuf>, AnyErr> {
+    let games = Path::new("games");
+    if !games.is_dir() {
+        return Ok(None);
+    }
+    let mut dirs: Vec<PathBuf> = std::fs::read_dir(games)?
+        .filter_map(|e| e.ok().map(|e| e.path().join("variants")))
+        .filter(|p| p.is_dir())
+        .collect();
+    dirs.sort();
+    for d in dirs {
+        let mut files: Vec<PathBuf> = std::fs::read_dir(&d)?
+            .filter_map(|e| e.ok().map(|e| e.path()))
+            .collect();
+        files.sort();
+        for f in files {
+            if f.extension().is_some_and(|e| e == "json")
+                && let Ok(diff) = SpecDiff::from_json(&std::fs::read_to_string(&f)?)
+                && diff.id == id
+            {
+                return Ok(Some(f));
+            }
+        }
+    }
+    Ok(None)
+}
+
+/// Loads a spec by id or path; a structural variant (diff) is applied to its base.
+fn load_spec(name: &str) -> Result<RuleSpec, AnyErr> {
+    let text = load_spec_text(name)?;
+    if SpecDiff::is_diff_json(&text) {
+        let diff = SpecDiff::from_json(&text)?;
+        let base = load_spec(&diff.base)?;
+        return Ok(apply_diff(&base, &diff)?);
+    }
+    Ok(serde_json::from_str(&text)?)
+}
+
 fn load_game(name: &str, variant: &Variant) -> Result<Game, AnyErr> {
-    let spec: RuleSpec = serde_json::from_str(&load_spec_text(name)?)?;
-    Ok(Game::new(&spec, variant)?)
+    Ok(Game::new(&load_spec(name)?, variant)?)
+}
+
+fn write_or_print(out: Option<PathBuf>, s: &str) -> Result<(), AnyErr> {
+    match out {
+        Some(p) => std::fs::write(p, s)?,
+        None => print!("{s}"),
+    }
+    Ok(())
 }
 
 impl GameOpts {
@@ -208,12 +308,58 @@ fn main() -> ExitCode {
 
 fn run(cli: Cli) -> Result<(), AnyErr> {
     match cli.cmd {
-        Cmd::Schema { out } => {
-            let s = gm_core::schema::rule_spec_schema_json();
-            match out {
-                Some(p) => std::fs::write(p, s)?,
-                None => print!("{s}"),
+        Cmd::Schema { out, kind } => {
+            use gm_core::schema::*;
+            let s = match kind.as_str() {
+                "rule-spec" => rule_spec_schema_json(),
+                "spec-diff" => spec_diff_schema_json(),
+                "ref-suite" => ref_suite_schema_json(),
+                k => {
+                    return Err(
+                        format!("unknown schema `{k}` (rule-spec|spec-diff|ref-suite)").into(),
+                    );
+                }
+            };
+            write_or_print(out, &s)?;
+        }
+        Cmd::Lineage { format, root, out } => {
+            let src = LineageSource::load(&root)?;
+            src.variant_specs()?;
+            let graph = gm_core::lineage::build(&src)?;
+            let s = match format.as_str() {
+                "json" => graph.to_json_pretty(),
+                "mermaid" => graph.to_mermaid(),
+                f => return Err(format!("unknown format `{f}` (json|mermaid)").into()),
+            };
+            write_or_print(out, &s)?;
+        }
+        Cmd::Reftest { suite, spec } => {
+            let suite = RefSuite::from_json(&std::fs::read_to_string(&suite)?)?;
+            let name = spec.unwrap_or_else(|| suite.variant.clone());
+            let report = suite.run(&load_spec(&name)?);
+            for (case, why) in &report.failed {
+                println!("FAIL {case}: {why}");
             }
+            println!(
+                "{name}: {}/{} cases passed",
+                report.passed,
+                report.passed + report.failed.len()
+            );
+            if !report.ok() {
+                return Err("reference suite failed".into());
+            }
+        }
+        Cmd::Variant(VariantCmd::Apply { diff, base, out }) => {
+            let d = SpecDiff::from_json(&std::fs::read_to_string(&diff)?)?;
+            let base = load_spec(base.as_deref().unwrap_or(&d.base))?;
+            let spec = apply_diff(&base, &d)?;
+            let game = Game::new(&spec, &Variant::default())?;
+            eprintln!("{}", describe(&game));
+            write_or_print(out, &(serde_json::to_string_pretty(&spec)? + "\n"))?;
+        }
+        Cmd::Variant(VariantCmd::Diff { from, to }) => {
+            let d = make_diff(&load_spec(&from)?, &load_spec(&to)?);
+            println!("{}", serde_json::to_string_pretty(&d)?);
         }
         Cmd::Simulate {
             game,

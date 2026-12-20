@@ -1,0 +1,146 @@
+{
+  "report_version": 0,
+  "game": {
+    "id": "harvest",
+    "name": "Mùa vụ",
+    "params": {
+      "actions_per_turn": 3,
+      "max_producers": 4,
+      "max_rounds": 30,
+      "target": 10,
+      "trade_rate": 3
+    },
+    "spec_hash": "caebdd7d0ab3ddf6d1363c7ad5dd966e5c8ab582b3a807965c5191d743972d76",
+    "players": 2
+  },
+  "config": {
+    "players": 2,
+    "games": 3000,
+    "skill_games": 200,
+    "seed": 20261219,
+    "max_decisions": 10000,
+    "baseline": {
+      "kind": "random"
+    },
+    "skill_bot": {
+      "kind": "mcts",
+      "iterations": 100,
+      "exploration": 1.0
+    }
+  },
+  "first_player_advantage": {
+    "bot": "random",
+    "games": 3000,
+    "seats": [
+      {
+        "seat": 0,
+        "wins": {
+          "count": 1575.0,
+          "n": 3000,
+          "rate": 0.525,
+          "ci95": [
+            0.5071,
+            0.5428
+          ]
+        }
+      },
+      {
+        "seat": 1,
+        "wins": {
+          "count": 1425.0,
+          "n": 3000,
+          "rate": 0.475,
+          "ci95": [
+            0.4572,
+            0.4929
+          ]
+        }
+      }
+    ],
+    "draws": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "first_seat_edge": 0.025
+  },
+  "game_length": {
+    "unit": "player_decisions",
+    "bot": "random",
+    "decisions": {
+      "mean": 57.02,
+      "median": 55.0,
+      "p95": 84,
+      "min": 20,
+      "max": 123
+    },
+    "chance_moves_mean": 16.81
+  },
+  "skill_vs_luck": {
+    "skill_bot": "mcts:100",
+    "baseline": "random",
+    "games": 200,
+    "wins": {
+      "count": 197.0,
+      "n": 200,
+      "rate": 0.985,
+      "ci95": [
+        0.9568,
+        0.9949
+      ]
+    },
+    "draws": {
+      "count": 0.0,
+      "n": 200,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0188
+      ]
+    },
+    "fair_share": 0.5,
+    "elo": {
+      "wins": 197,
+      "draws": 0,
+      "losses": 3,
+      "score": 0.985,
+      "elo_diff": 726.9,
+      "ci95": [
+        538.3,
+        915.6
+      ]
+    },
+    "decisions": {
+      "mean": 37.27,
+      "median": 36.0,
+      "p95": 51,
+      "min": 21,
+      "max": 60
+    }
+  },
+  "termination": {
+    "max_decisions": 10000,
+    "truncated": {
+      "count": 0.0,
+      "n": 3000,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0013
+      ]
+    },
+    "truncated_skill": {
+      "count": 0.0,
+      "n": 200,
+      "rate": 0.0,
+      "ci95": [
+        0.0,
+        0.0188
+      ]
+    }
+  }
+}

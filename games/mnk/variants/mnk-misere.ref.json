@@ -1,0 +1,167 @@
+{
+  "ref_version": "0",
+  "variant": "mnk-misere",
+  "base": "mnk",
+  "rule_text": "Chơi như cờ caro m,n,k nhưng ngược lại: người nào tạo ra k quân liền nhau (hàng, cột hoặc chéo) trước thì người đó thua, đối thủ thắng. Bàn đầy mà không ai tạo được chuỗi thì hoà.",
+  "cases": [
+    {
+      "name": "tạo chuỗi là thua",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "người đi sau tạo chuỗi thì người đi trước thắng",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ]
+      }
+    },
+    {
+      "name": "bàn đầy không có chuỗi thì hoà",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        }
+      ],
+      "expect": {
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

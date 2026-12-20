@@ -1,0 +1,120 @@
+{
+  "ref_version": "0",
+  "variant": "mnk-center-first",
+  "base": "mnk",
+  "rule_text": "Chơi như cờ caro m,n,k, thêm một luật: nước đi đầu tiên của ván phải đặt vào ô chính giữa bàn. Từ nước thứ hai trở đi được đặt vào bất kỳ ô trống nào như bình thường. Luật chỉ dùng cho bàn có số hàng và số cột lẻ.",
+  "cases": [
+    {
+      "name": "nước đầu chỉ có ô giữa",
+      "preset": "tictactoe",
+      "expect": {
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 4
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 8
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "nước thứ hai tự do",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 8
+            }
+          }
+        ],
+        "legal_count": 8
+      }
+    },
+    {
+      "name": "bàn 15×15 nước đầu ở ô 112",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 112
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "thắng như caro thường",
+      "preset": "tictactoe",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0
+      }
+    }
+  ]
+}

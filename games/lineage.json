@@ -1,0 +1,312 @@
+{
+  "nodes": [
+    {
+      "id": "harvest",
+      "name": "Mùa vụ",
+      "kind": "game",
+      "spec": "games/harvest/spec.json",
+      "note": "Tự thiết kế cho dự án: sản xuất tài nguyên theo xúc xắc, xây dựng để đua điểm"
+    },
+    {
+      "id": "harvest-calm",
+      "name": "Mùa vụ không bão",
+      "kind": "variant",
+      "spec": "games/harvest/variants/harvest-calm.json",
+      "note": "Bỏ sự kiện bão, mặt 6 thành mùa cá"
+    },
+    {
+      "id": "harvest-catchup",
+      "name": "Mùa vụ bù lượt",
+      "kind": "variant",
+      "spec": "games/harvest/variants/harvest-catchup.json",
+      "note": "Thêm hiệu ứng bù tài nguyên cho người đi sau ở vòng đầu"
+    },
+    {
+      "id": "harvest/chuan",
+      "name": "Luật chuẩn: 10 điểm, 30 vòng, 3 việc mỗi lượt",
+      "kind": "preset",
+      "spec": "games/harvest/spec.json",
+      "preset": "chuan"
+    },
+    {
+      "id": "harvest/dai",
+      "name": "Ván dài: 15 điểm, mỗi loại tối đa 6 công trình",
+      "kind": "preset",
+      "spec": "games/harvest/spec.json",
+      "preset": "dai"
+    },
+    {
+      "id": "harvest/nhanh",
+      "name": "Ván nhanh: 7 điểm, đổi 2 lấy 1",
+      "kind": "preset",
+      "spec": "games/harvest/spec.json",
+      "preset": "nhanh"
+    },
+    {
+      "id": "ludo",
+      "name": "Cờ cá ngựa",
+      "kind": "game",
+      "spec": "games/ludo/spec.json",
+      "note": "Luật dân gian Việt Nam: ra quân khi tung 6, không nhảy qua đầu ngựa, về đích đúng số chấm"
+    },
+    {
+      "id": "ludo-classic",
+      "name": "Ludo",
+      "kind": "family",
+      "note": "Bản đơn giản hoá của Pachisi, phổ biến ở châu Âu từ cuối thế kỷ 19; cờ cá ngựa là biến thể của nó"
+    },
+    {
+      "id": "ludo-first-home",
+      "name": "Cá ngựa về một là thắng",
+      "kind": "variant",
+      "spec": "games/ludo/variants/ludo-first-home.json",
+      "note": "Đổi điều kiện thắng: một ngựa về đích là đủ"
+    },
+    {
+      "id": "ludo-no-capture",
+      "name": "Cá ngựa không đá quân",
+      "kind": "variant",
+      "spec": "games/ludo/variants/ludo-no-capture.json",
+      "note": "Bỏ hiệu ứng đá quân khi ra quân và khi đi"
+    },
+    {
+      "id": "ludo-retreat",
+      "name": "Cá ngựa lùi một bước",
+      "kind": "variant",
+      "spec": "games/ludo/variants/ludo-retreat.json",
+      "note": "Thêm hành động mới: lùi một ô khi tung 1"
+    },
+    {
+      "id": "ludo/dan-gian",
+      "name": "Luật gốc: ra quân bằng 6, không nhảy qua đầu, về đích đúng số",
+      "kind": "preset",
+      "spec": "games/ludo/spec.json",
+      "preset": "dan-gian"
+    },
+    {
+      "id": "ludo/nhanh-2-ngua",
+      "name": "Mỗi người 2 ngựa, ván ngắn",
+      "kind": "preset",
+      "spec": "games/ludo/spec.json",
+      "preset": "nhanh-2-ngua"
+    },
+    {
+      "id": "ludo/nhay-qua-o-an-toan",
+      "name": "Được đi qua đầu ngựa khác, có ô an toàn, đá được ngựa thì tung thêm",
+      "kind": "preset",
+      "spec": "games/ludo/spec.json",
+      "preset": "nhay-qua-o-an-toan"
+    },
+    {
+      "id": "ludo/ra-quan-1-6",
+      "name": "Như luật gốc nhưng tung 1 hoặc 6 đều được ra quân",
+      "kind": "preset",
+      "spec": "games/ludo/spec.json",
+      "preset": "ra-quan-1-6"
+    },
+    {
+      "id": "ludo/ve-dich-tu-do",
+      "name": "Như luật gốc nhưng dư bước vẫn vào đích",
+      "kind": "preset",
+      "spec": "games/ludo/spec.json",
+      "preset": "ve-dich-tu-do"
+    },
+    {
+      "id": "mnk",
+      "name": "Cờ caro m,n,k",
+      "kind": "game",
+      "spec": "games/mnk/spec.json",
+      "note": "Khái quát hoá tic-tac-toe và caro: bàn m×n, cần k quân liền nhau"
+    },
+    {
+      "id": "mnk-center-first",
+      "name": "Caro mở đầu ở tâm",
+      "kind": "variant",
+      "spec": "games/mnk/variants/mnk-center-first.json",
+      "note": "Thêm điều kiện: nước đầu phải ở ô chính giữa"
+    },
+    {
+      "id": "mnk-exact",
+      "name": "Caro đúng k quân",
+      "kind": "variant",
+      "spec": "games/mnk/variants/mnk-exact.json",
+      "note": "Đổi điều kiện thắng: chuỗi phải dài đúng k (không freestyle)"
+    },
+    {
+      "id": "mnk-gravity",
+      "name": "Caro thả quân (trọng lực)",
+      "kind": "variant",
+      "spec": "games/mnk/variants/mnk-gravity.json",
+      "note": "Thêm điều kiện trọng lực khi đặt quân (kiểu thả quân theo cột)"
+    },
+    {
+      "id": "mnk-misere",
+      "name": "Caro thua (misère)",
+      "kind": "variant",
+      "spec": "games/mnk/variants/mnk-misere.json",
+      "note": "Đảo kết quả: tạo chuỗi k quân là thua"
+    },
+    {
+      "id": "mnk-no-diagonal",
+      "name": "Caro chỉ hàng và cột",
+      "kind": "variant",
+      "spec": "games/mnk/variants/mnk-no-diagonal.json",
+      "note": "Bỏ hai hướng chéo khỏi bàn"
+    },
+    {
+      "id": "mnk/caro-19",
+      "name": "Caro 19×19, 5 quân liền nhau trở lên",
+      "kind": "preset",
+      "spec": "games/mnk/spec.json",
+      "preset": "caro-19"
+    },
+    {
+      "id": "mnk/gomoku-freestyle",
+      "name": "Caro tự do 15×15, 5 quân liền nhau trở lên",
+      "kind": "preset",
+      "spec": "games/mnk/spec.json",
+      "preset": "gomoku-freestyle"
+    },
+    {
+      "id": "mnk/tictactoe",
+      "name": "Tic-tac-toe 3×3, 3 quân liền nhau",
+      "kind": "preset",
+      "spec": "games/mnk/spec.json",
+      "preset": "tictactoe"
+    },
+    {
+      "id": "n-in-a-row",
+      "name": "Họ game xếp hàng",
+      "kind": "family",
+      "note": "Hai người lần lượt đặt quân, ai xếp được một hàng đủ dài trước thì thắng (tic-tac-toe, caro/gomoku, connect-four…)"
+    },
+    {
+      "id": "pachisi",
+      "name": "Pachisi / Chaupar",
+      "kind": "family",
+      "note": "Game đua quân cổ ở Ấn Độ, đi quân theo kết quả gieo vỏ ốc hoặc xúc xắc quanh bàn hình chữ thập"
+    }
+  ],
+  "edges": [
+    {
+      "from": "harvest-calm",
+      "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "harvest-catchup",
+      "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "harvest/chuan",
+      "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "harvest/dai",
+      "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "harvest/nhanh",
+      "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo",
+      "to": "ludo-classic",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo-classic",
+      "to": "pachisi",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo-first-home",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo-no-capture",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo-retreat",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo/dan-gian",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo/nhanh-2-ngua",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo/nhay-qua-o-an-toan",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo/ra-quan-1-6",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "ludo/ve-dich-tu-do",
+      "to": "ludo",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk",
+      "to": "n-in-a-row",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk-center-first",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk-exact",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk-gravity",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk-misere",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk-no-diagonal",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk/caro-19",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk/gomoku-freestyle",
+      "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk/tictactoe",
+      "to": "mnk",
+      "kind": "variant_of"
+    }
+  ]
+}

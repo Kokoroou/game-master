@@ -1,0 +1,293 @@
+{
+  "ref_version": "0",
+  "variant": "ludo-no-capture",
+  "base": "ludo",
+  "rule_text": "Chơi như cờ cá ngựa nhưng bỏ luật đá quân: khi ngựa dừng đúng ô có ngựa đối phương (lúc đi hoặc lúc ra quân), ngựa đối phương không bị đưa về chuồng mà hai ngựa đứng chung ô. Mọi luật khác giữ nguyên.",
+  "cases": [
+    {
+      "name": "dừng trên ngựa đối phương không đá",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 15
+            },
+            {
+              "owner": 1,
+              "progress": 2
+            }
+          ],
+          "phase": "again",
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "đứng chung rồi đi tiếp bình thường",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "enter",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "progress": 16
+            },
+            {
+              "progress": 2
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "ra quân bằng 6 như luật gốc",
+      "seed": 0,
+      "params": {
+        "pieces": 1
+      },
+      "players": 2,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ],
+        "legal_count": 1
+      }
+    }
+  ]
+}
