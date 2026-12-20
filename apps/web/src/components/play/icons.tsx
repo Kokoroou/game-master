@@ -40,4 +40,8 @@ export const ICON = {
   gear: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8',
   list: 'M7 5h10M7 10h10M7 15h10M3 5h.01M3 10h.01M3 15h.01',
   close: 'M5 5l10 10M15 5L5 15',
+  /** Hộp lưu trữ: ván đã lưu. */
+  archive: 'M3 4.5h14v3.5H3zM4.5 8v7.5h11V8M8 11h4',
+  /** Tệp có mũi tên lên: mở tệp ván. */
+  openFile: 'M11.5 2.5H5v15h10V6zM11.5 2.5V6H15M10 15v-5M7.75 12.25L10 10l2.25 2.25',
 } as const;

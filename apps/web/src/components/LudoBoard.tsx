@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import type { Locale } from '../i18n';
 import type { Move } from '../engine/EngineClient';
 import {
   cellRC,
@@ -35,6 +36,7 @@ export interface LudoBoardProps {
   safeCells: boolean;
   /** Ngựa vừa đi (để đánh dấu). */
   lastPiece: { owner: number; index: number } | null;
+  locale?: Locale;
 }
 
 /** Đơn vị vẽ của một ô; SVG co giãn theo `viewBox`. */
@@ -82,15 +84,16 @@ function layout(pieces: readonly PieceSnapshot[]) {
   return out;
 }
 
-export function pieceLabel(p: PieceSnapshot, option: PieceOption | undefined, active: boolean, last: boolean): string {
-  const parts = [`${pieceName(p.owner, p.index)}, ${placeText(p.progress)}`];
-  if (last) parts.push('vừa đi');
-  if (option) parts.push(`đi được ${option.note}`);
-  else if (active && !p.finished) parts.push('không đi được với số này');
+export function pieceLabel(p: PieceSnapshot, option: PieceOption | undefined, active: boolean, last: boolean, locale: Locale = 'vi'): string {
+  const en = locale === 'en';
+  const parts = [`${pieceName(p.owner, p.index, locale)}, ${placeText(p.progress, locale)}`];
+  if (last) parts.push(en ? 'just moved' : 'vừa đi');
+  if (option) parts.push(en ? `can move: ${option.note}` : `đi được ${option.note}`);
+  else if (active && !p.finished) parts.push(en ? 'cannot move with this roll' : 'không đi được với số này');
   return parts.join(', ');
 }
 
-export default function LudoBoard({ snap, options, onChoose, safeCells, lastPiece }: LudoBoardProps) {
+export default function LudoBoard({ snap, options, onChoose, safeCells, lastPiece, locale = 'vi' }: LudoBoardProps) {
   const root = useRef<SVGSVGElement>(null);
   const [preview, setPreview] = useState<PieceOption | null>(null);
   const pieces = snap.pieces ?? [];
@@ -130,7 +133,7 @@ export default function LudoBoard({ snap, options, onChoose, safeCells, lastPiec
         className="board ludo"
         viewBox={`-4 -4 ${GRID * S + 8} ${GRID * S + 8}`}
         role="group"
-        aria-label={`Bàn cờ cá ngựa ${players} người`}
+        aria-label={locale === 'en' ? `Ludo board, ${players} players` : `Bàn cờ cá ngựa ${players} người`}
       >
         <rect className="board-paper" x={0} y={0} width={GRID * S} height={GRID * S} />
         {/* Chuồng */}
@@ -200,7 +203,7 @@ export default function LudoBoard({ snap, options, onChoose, safeCells, lastPiec
               className={`piece${opt ? ' can-move' : ''}${last ? ' is-last' : ''}`}
               role="button"
               tabIndex={opt ? (firstMovable ? 0 : -1) : -1}
-              aria-label={pieceLabel(p, opt, mine && options.length > 0, last)}
+              aria-label={pieceLabel(p, opt, mine && options.length > 0, last, locale)}
               aria-disabled={opt ? undefined : 'true'}
               style={{ ['--seat' as string]: P[p.owner] }}
               onClick={() => opt && onChoose(opt.move)}

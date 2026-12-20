@@ -2,26 +2,34 @@
 import { clampLevel, DEFAULT_LEVEL, defaultLevel, LEVELS, type SeatKind } from '../../engine/bots';
 import type { BotLevel, GameParams } from '../../engine/EngineClient';
 import { mnkParamError } from '../../engine/mnk';
-import { isGameId, SPECS, type GameId } from '../../engine/specs';
+import { effectiveParams, isGameId, SPECS, type GameId } from '../../engine/specs';
+import type { Locale } from '../../i18n';
+import { play } from '../../i18n/play';
+import { parsePlayQuery } from '../../lib/playLink';
 
 export type MnkPreset = '3x3' | '15x15' | 'custom';
 export type Speed = 'normal' | 'fast' | 'instant';
-/** Đối thủ: bot (một mức chung), người cùng máy, hoặc tuỳ chỉnh từng ghế. */
+/** Đối thủ: bot (một mức chung), người cùng máy, hoặc tuỳ chỉnh từng ghế (người với người trực tuyến: chưa có). */
 export type Opponent = 'bot' | 'local' | 'custom';
 
 export const MNK_PRESETS: Record<Exclude<MnkPreset, 'custom'>, { preset: string; label: string }> = {
   '3x3': { preset: 'tictactoe', label: '3×3' },
   '15x15': { preset: 'gomoku-freestyle', label: '15×15' },
 };
-export const LUDO_PRESET_LABEL: Record<string, string> = {
-  'dan-gian': 'Luật gốc (dân gian)',
-  've-dich-tu-do': 'Về đích tự do',
-  'ra-quan-1-6': 'Ra quân bằng 1 hoặc 6',
-  'nhay-qua-o-an-toan': 'Nhảy qua đầu, có ô an toàn',
-  'nhanh-2-ngua': 'Ván nhanh: 2 ngựa',
-};
-export const GAME_TITLE: Record<GameId, string> = { mnk: 'Cờ caro', ludo: 'Cờ cá ngựa' };
-export const SPEED_LABEL: Record<Speed, string> = { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' };
+
+/** Tên game hiển thị cho người chơi ("Cờ caro" / "Caro (Gomoku)"). */
+export function gameTitle(gameId: GameId, locale: Locale = 'vi'): string {
+  return play[locale].gameTitle[gameId];
+}
+
+export function ludoPresetLabel(preset: string, locale: Locale = 'vi'): string {
+  return play[locale].ludoPresetLabel[preset] ?? preset;
+}
+
+/** Mô tả preset cá ngựa: tiếng Việt lấy từ spec, tiếng Anh từ từ điển (thiếu thì về spec). */
+export function ludoPresetDesc(preset: string, locale: Locale = 'vi'): string {
+  return play[locale].ludoPresetDesc[preset] ?? SPECS.ludo.presets[preset]?.description ?? '';
+}
 
 export interface Settings {
   gameId: GameId;
@@ -112,8 +120,8 @@ export function playersOf(s: Settings, gameId: GameId = s.gameId): number {
   return gameId === 'ludo' ? s.ludoPlayers : 2;
 }
 
-export function paramErrorOf(s: Settings, gameId: GameId = s.gameId): string | null {
-  return gameId === 'mnk' && s.mnkPreset === 'custom' ? mnkParamError(s.custom) : null;
+export function paramErrorOf(s: Settings, gameId: GameId = s.gameId, locale: Locale = 'vi'): string | null {
+  return gameId === 'mnk' && s.mnkPreset === 'custom' ? mnkParamError(s.custom, locale) : null;
 }
 
 /** Ghế của ván sắp bày: cắt theo số người, hạ mức bot quá chậm với cỡ bàn. */
@@ -148,10 +156,62 @@ export function withSeats(s: Settings, seats: readonly SeatKind[]): Settings {
   return { ...s, ludoSeats: full };
 }
 
-/** Tóm tắt một dòng cho thanh trong ván, ví dụ "3×3 · Bot Vừa" hoặc "Luật gốc · 4 người". */
-export function variantLabel(gameId: GameId, params: GameParams, players: number): string {
-  if (gameId === 'ludo') return `${LUDO_PRESET_LABEL[String(params.preset)] ?? String(params.preset ?? 'Luật gốc')} · ${players} người`;
+/** Tóm tắt một dòng cho thanh trong ván, ví dụ "3×3" hoặc "Luật gốc (dân gian) · 4 người". */
+export function variantLabel(gameId: GameId, params: GameParams, players: number, locale: Locale = 'vi'): string {
+  const L = play[locale];
+  if (gameId === 'ludo') {
+    const name = params.preset ? ludoPresetLabel(String(params.preset), locale) : L.defaultLudoPreset;
+    return `${name} · ${L.nPlayers(players)}`;
+  }
   const preset = Object.values(MNK_PRESETS).find((p) => p.preset === params.preset);
   if (preset) return preset.label;
-  return `${String(params.m)}×${String(params.n)}, nối ${String(params.k)}`;
+  if (params.preset) {
+    const p = effectiveParams('mnk', params);
+    return L.customSize(p['m']!, p['n']!, p['k']!);
+  }
+  return L.customSize(Number(params.m), Number(params.n), Number(params.k));
+}
+
+/** Khoá `MnkPreset` ứng với preset trong spec (`tictactoe` → `3x3`), hoặc undefined. */
+function mnkPresetKey(preset: string): Exclude<MnkPreset, 'custom'> | undefined {
+  return (Object.keys(MNK_PRESETS) as Exclude<MnkPreset, 'custom'>[]).find((k) => MNK_PRESETS[k].preset === preset);
+}
+
+/**
+ * Áp link sâu `?game=&preset=&players=` (hợp đồng ở `lib/playLink.ts`) lên thiết lập đã lưu. Link thắng giá trị đã lưu;
+ * giá trị lạ bị bỏ qua. Không có `game` thì suy ra từ `preset` (nếu preset chỉ thuộc một game).
+ *  - caro: `tictactoe` → 3×3, `gomoku-freestyle` → 15×15, preset khác (vd `caro-19`) → "Tuỳ chọn" với m,n,k của spec;
+ *    có `game` mà không có preset → mặc định của game (m,n,k mặc định trong spec).
+ *  - cá ngựa: preset có trong spec; `players` 2..4; không có preset → luật gốc.
+ */
+export function applyPlayQuery(base: Settings, search: string): Settings {
+  const q = parsePlayQuery(search);
+  const inMnk = q.preset !== null && q.preset in SPECS.mnk.presets;
+  const inLudo = q.preset !== null && q.preset in SPECS.ludo.presets;
+  const gameId: GameId | null = isGameId(q.game) ? q.game : inMnk !== inLudo ? (inMnk ? 'mnk' : 'ludo') : null;
+  if (!gameId) return base;
+  let s: Settings = { ...base, gameId };
+  if (gameId === 'mnk') {
+    const def = effectiveParams('mnk', {});
+    const preset = inMnk ? q.preset! : q.preset === null ? null : undefined;
+    // preset lạ (undefined) → giữ cỡ bàn đã lưu; không có preset (null) → mặc định của game.
+    if (preset !== undefined) {
+      const p = preset === null ? def : effectiveParams('mnk', { preset });
+      const key = preset === null ? mnkKeyOf(p) : mnkPresetKey(preset);
+      s = key ? { ...s, mnkPreset: key } : { ...s, mnkPreset: 'custom', custom: { m: p['m']!, n: p['n']!, k: p['k']! } };
+    }
+  } else {
+    if (inLudo) s = { ...s, ludoPreset: q.preset! };
+    else if (q.preset === null) s = { ...s, ludoPreset: DEFAULT_SETTINGS.ludoPreset };
+    const { min, max } = SPECS.ludo.players;
+    if (q.players !== null && q.players >= Math.max(2, min) && q.players <= Math.min(4, max)) s = { ...s, ludoPlayers: q.players };
+  }
+  return s;
+}
+
+const sameMnk = (a: Record<string, number>, b: Record<string, number>) => a['m'] === b['m'] && a['n'] === b['n'] && a['k'] === b['k'];
+
+/** Khoá preset caro có cùng m,n,k với `p`, hoặc undefined. */
+function mnkKeyOf(p: Record<string, number>): Exclude<MnkPreset, 'custom'> | undefined {
+  return (Object.keys(MNK_PRESETS) as Exclude<MnkPreset, 'custom'>[]).find((k) => sameMnk(effectiveParams('mnk', { preset: MNK_PRESETS[k].preset }), p));
 }

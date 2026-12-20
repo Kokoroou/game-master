@@ -5,6 +5,7 @@
  * Đánh số ô của spec: vòng chung 0..51 theo chiều kim đồng hồ, ghế s ra quân ở ô 13s; cột về đích của ghế s là
  * ô 52+6s..57+6s (ô cuối là đích). Progress của ngựa: -1 chuồng, 0..50 trên vòng, 51..56 cột về đích, 56 đích.
  */
+import type { Locale } from '../i18n';
 import type { Move } from './EngineClient';
 import type { PieceSnapshot, Snapshot } from './WasmEngine';
 
@@ -13,9 +14,11 @@ export const GOAL = 56;
 export const GRID = 15;
 
 export const COLOR_NAMES = ['đỏ', 'xanh dương', 'xanh lá', 'vàng'] as const;
+export const COLOR_NAMES_EN = ['red', 'blue', 'green', 'yellow'] as const;
 export const SYMBOL_NAMES = ['tròn', 'vuông', 'tam giác', 'thoi'] as const;
 
-export function colorName(seat: number): string {
+export function colorName(seat: number, locale: Locale = 'vi'): string {
+  if (locale === 'en') return COLOR_NAMES_EN[seat] ?? `seat ${seat + 1}`;
   return COLOR_NAMES[seat] ?? `ghế ${seat + 1}`;
 }
 
@@ -98,16 +101,27 @@ export function yardSpot(seat: number, index: number): readonly [number, number]
 export const SAFE_CELLS: readonly number[] = [0, 8, 13, 21, 26, 34, 39, 47];
 export const START_CELLS: readonly number[] = [0, 13, 26, 39];
 
-/** "trong chuồng", "ô 14", "đường về đích, bước 3", "đích". */
-export function placeText(progress: number): string {
+/** "trong chuồng", "ô 14", "đường về đích, bước 3", "đích" (en: "in the yard", "square 14"...). */
+export function placeText(progress: number, locale: Locale = 'vi'): string {
+  if (locale === 'en') {
+    if (progress < 0) return 'in the yard';
+    if (progress <= 50) return `square ${progress + 1}`;
+    if (progress < GOAL) return `home column, step ${progress - 50}`;
+    return 'home';
+  }
   if (progress < 0) return 'trong chuồng';
   if (progress <= 50) return `ô ${progress + 1}`;
   if (progress < GOAL) return `đường về đích, bước ${progress - 50}`;
   return 'đích';
 }
 
-export function pieceName(seat: number, index: number): string {
-  return `Ngựa ${colorName(seat)} số ${index + 1}`;
+/** "ngựa đỏ số 2" / "red piece 2" (viết thường; `pieceName` viết hoa chữ đầu). */
+export function pieceRef(seat: number, index: number, locale: Locale = 'vi'): string {
+  return locale === 'en' ? `${colorName(seat, locale)} piece ${index + 1}` : `ngựa ${colorName(seat)} số ${index + 1}`;
+}
+
+export function pieceName(seat: number, index: number, locale: Locale = 'vi'): string {
+  return capitalize(pieceRef(seat, index, locale));
 }
 
 function pieceOf(snap: Snapshot, owner: number, index: number): PieceSnapshot | undefined {
@@ -139,10 +153,11 @@ export function dieFace(move: Move): number | null {
  * Mô tả một nước (không chủ ngữ), ví dụ "gieo được 6", "ra ngựa số 1, đá ngựa xanh lá số 2 về chuồng".
  * `roll` trả chuỗi rỗng (kết quả nằm ở nước `chance` ngay sau).
  */
-export function describeLudoMove(before: Snapshot, move: Move, after: Snapshot): string {
+export function describeLudoMove(before: Snapshot, move: Move, after: Snapshot, locale: Locale = 'vi'): string {
+  const en = locale === 'en';
   const seat = before.current_player ?? 0;
   const captured = capturedBetween(before, after)
-    .map((p) => `đá ngựa ${colorName(p.owner)} số ${p.index + 1} về chuồng`)
+    .map((p) => (en ? `sent ${pieceRef(p.owner, p.index, locale)} back to the yard` : `đá ${pieceRef(p.owner, p.index)} về chuồng`))
     .join(', ');
   const withCapture = (s: string) => (captured ? `${s}, ${captured}` : s);
   switch (move.action) {
@@ -151,18 +166,25 @@ export function describeLudoMove(before: Snapshot, move: Move, after: Snapshot):
     case 'chance': {
       const face = dieFace(move);
       const lost = !after.terminal && after.current_player !== seat && after.phase === 'start';
+      if (en) return lost ? `rolled ${face}, too many sixes in a row so the turn is lost` : `rolled ${face}`;
       return lost ? `gieo được ${face}, gieo 6 quá số lần cho phép nên mất lượt` : `gieo được ${face}`;
     }
-    case 'enter':
-      return withCapture(`ra ngựa số ${Number(move.args['piece']) + 1}`);
+    case 'enter': {
+      const n = Number(move.args['piece']) + 1;
+      return withCapture(en ? `brought out piece ${n}` : `ra ngựa số ${n}`);
+    }
     case 'move': {
       const i = Number(move.args['piece']);
       const from = pieceOf(before, seat, i)?.progress ?? -1;
       const to = pieceOf(after, seat, i)?.progress ?? -1;
-      return withCapture(`đi ngựa số ${i + 1} từ ${placeText(from)} tới ${placeText(to)}`);
+      return withCapture(
+        en
+          ? `moved piece ${i + 1} from ${placeText(from, locale)} to ${placeText(to, locale)}`
+          : `đi ngựa số ${i + 1} từ ${placeText(from)} tới ${placeText(to)}`,
+      );
     }
     case 'pass':
-      return 'không đi được, bỏ lượt';
+      return en ? 'could not move, turn passed' : 'không đi được, bỏ lượt';
     default:
       return move.action;
   }

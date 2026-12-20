@@ -1,0 +1,62 @@
+/* Màn hình "Ván mới" của /play: căn giữa, thẻ chọn game có hình đại diện, hàng công cụ phụ ở trên. */
+.play-setup h1 { text-align: center; }
+.setup { text-align: center; }
+.setup legend { margin-inline: auto; text-align: center; }
+.setup .seg { justify-content: center; }
+.setup .seats { text-align: left; }
+.setup .seats legend { margin-inline: 0; text-align: left; }
+.setup .hint, .setup .error { text-align: center; }
+.setup .setup-hint { margin: calc(-1 * var(--s-3)) 0 var(--s-5); }
+.setup .field-row { text-align: left; }
+.setup-select { max-width: 22rem; margin-inline: auto; text-align: left; }
+.setup-select > label { text-align: center; }
+
+/* Công cụ phụ: ván đã lưu, mở tệp ván */
+.setup-tools { margin: 0 0 var(--s-5); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.setup-tools .file-actions { justify-content: center; margin-top: 0; }
+.setup-tools .archive-list { text-align: left; }
+.setup-tools .archive > p { text-align: center; }
+
+/* Thẻ chọn game: radio thật (ẩn hình, vẫn nhận focus), hình đại diện ở trên, tên ở dưới */
+.game-pick { border: 0; padding: 0; margin: 0 0 var(--s-5); }
+.game-pick legend { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-2); padding: 0; }
+.game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 9.5rem)); justify-content: center; gap: var(--s-3); }
+.game-card { position: relative; display: block; cursor: pointer; }
+.game-card input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
+.game-card-body {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-2);
+  border: 1px solid var(--grid); border-radius: var(--radius); background: var(--bg); color: var(--muted); height: 100%;
+}
+.game-card-body .th { width: 72px; height: 72px; }
+.game-card-name { font-size: var(--fs-sm); font-weight: var(--w-strong); line-height: 1.25; }
+.game-card input:not(:checked):hover + .game-card-body { border-color: var(--ink); color: var(--ink); }
+.game-card input:checked + .game-card-body { border: 2px solid var(--accent); padding: calc(var(--s-3) - 1px) calc(var(--s-2) - 1px); background: var(--accent-soft); color: var(--ink); }
+.game-card input:focus-visible + .game-card-body { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* Đối thủ: lựa chọn chưa có (người với người trực tuyến) */
+.seg label.is-disabled input { cursor: not-allowed; }
+.seg input:disabled + span { opacity: .55; cursor: not-allowed; border-style: dashed; }
+.soon-badge {
+  margin-left: var(--s-1); padding: 0 6px; border-radius: 999px; border: 1px solid currentColor;
+  font-size: 0.75em; line-height: 1.5; font-weight: var(--w-regular); white-space: nowrap;
+}
+
+/* Hàng cuối: chỉ nút Bắt đầu, giữa và rộng */
+.setup-actions { justify-content: center; margin-top: var(--s-2); }
+.setup-actions .btn { min-width: 12rem; }
+
+/* Màn hẹp: nhóm lựa chọn xuống dòng thành các ô rời (không dính viền khi tràn sang hàng sau) */
+@media (max-width: 30rem) {
+  .setup-actions .btn { width: 100%; }
+  .setup .seg { gap: var(--s-2); }
+  .setup .seg span,
+  .setup .seg label:first-of-type span,
+  .setup .seg label:last-of-type span { margin-left: 0; border-radius: var(--radius-sm); }
+  .setup .seg-opponent { display: grid; grid-template-columns: 1fr 1fr; }
+  .setup .seg-opponent span { width: 100%; justify-content: center; padding: 0 var(--s-2); }
+}
+
+@media (forced-colors: active) {
+  .game-card input:checked + .game-card-body { border-color: Highlight; }
+  .game-card-body .th { forced-color-adjust: none; }
+}
