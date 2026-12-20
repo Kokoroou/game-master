@@ -174,3 +174,77 @@ pub fn replay(spec_json: &str, variant_json: &str, record_json: &str) -> Result<
     }
     .to_string())
 }
+
+// ---------------------------------------------------------------------------------------------
+// Ký hiệu ghi ván GMN1 (ADR 0005)
+// ---------------------------------------------------------------------------------------------
+
+fn parse_spec(spec_json: &str) -> Result<gm_core::RuleSpec, ApiError> {
+    serde_json::from_str(spec_json).map_err(err("bad spec"))
+}
+
+fn notation_failure(e: &gm_core::notation::NotationError) -> serde_json::Value {
+    json!({"ok": false, "code": e.code(), "message": e.to_string()})
+}
+
+/// Ghi `record_json` (GameRecord) thành ký hiệu GMN1. `options_json`: `{"chance":"auto|explicit|seed",
+/// "pretty":bool,"names":{"0":".."},"tags":{"D":".."}}` (rỗng = mặc định). Trả
+/// `{"ok":true,"text":".."}` hoặc `{"ok":false,"code","message"}`; ném lỗi chỉ khi spec/biến thể/JSON hỏng.
+pub fn notation_encode(
+    spec_json: &str,
+    variant_json: &str,
+    record_json: &str,
+    options_json: &str,
+) -> Result<String, ApiError> {
+    let spec = parse_spec(spec_json)?;
+    let variant = parse_variant(variant_json)?;
+    let record: GameRecord = serde_json::from_str(record_json).map_err(err("bad record JSON"))?;
+    let opts: gm_core::notation::EncodeOptions = if options_json.trim().is_empty() {
+        Default::default()
+    } else {
+        serde_json::from_str(options_json).map_err(err("bad options JSON"))?
+    };
+    Ok(
+        match gm_core::notation::encode_with_variant(&spec, &variant, &record, &opts) {
+            Ok(text) => json!({"ok": true, "text": text}),
+            Err(e) => notation_failure(&e),
+        }
+        .to_string(),
+    )
+}
+
+/// Đọc dòng đầu của ký hiệu (để chọn spec). Trả `{"ok":true,"header":{..}}` hoặc lỗi dạng `ok:false`.
+pub fn notation_header(text: &str) -> String {
+    match gm_core::notation::Header::parse(text) {
+        Ok(h) => json!({"ok": true, "header": h}),
+        Err(e) => notation_failure(&e),
+    }
+    .to_string()
+}
+
+/// Đọc ký hiệu bằng spec của game ghi trong header, phát lại toàn bộ bằng engine. Trả
+/// `{"ok":true,"header","variant":{"preset","params"},"spec_hash","moves":[Move],"finished",
+/// "record":GameRecord|null}` hoặc `{"ok":false,"code","message"}`; ném lỗi chỉ khi spec hỏng.
+pub fn notation_decode(spec_json: &str, text: &str) -> Result<String, ApiError> {
+    let spec = parse_spec(spec_json)?;
+    Ok(match gm_core::notation::decode(&spec, text) {
+        Ok(d) => {
+            let moves: Vec<serde_json::Value> = d
+                .moves
+                .iter()
+                .map(|m| serde_json::from_str(&m.to_json()).expect("Move::to_json is valid JSON"))
+                .collect();
+            json!({
+                "ok": true,
+                "header": d.header,
+                "variant": d.header.variant(),
+                "spec_hash": d.game.spec_hash(),
+                "moves": moves,
+                "finished": d.state.is_terminal(),
+                "record": d.record(),
+            })
+        }
+        Err(e) => notation_failure(&e),
+    }
+    .to_string())
+}

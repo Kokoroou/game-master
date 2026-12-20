@@ -26,6 +26,11 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/matches?mine=1` | Các ván mình đang ngồi (50 ván cập nhật gần nhất) |
 | `GET /api/ratings/:gameId` | Bảng xếp hạng, `?limit=` (≤100) `&offset=`; xếp theo `mu - 3·sigma` |
 | `GET /api/ratings/:gameId/me` | Hạng của người đăng nhập (`rating: null` nếu chưa có) |
+| `GET /api/archive` | Cần đăng nhập; ván mình đã lưu còn hạn (lưu dạng ký hiệu GMN1, [ADR 0005](../../docs/adr/0005-game-notation.md)) |
+| `POST /api/archive` | Lưu ván đã xong (body như `POST /api/games`); engine kiểm rồi ghi GMN1 gọn; hết hạn sau 7 ngày, tối đa 200 ván còn hạn/người |
+| `POST /api/archive/import` | Body là tệp `.gmn` (≤ 64 KB); engine kiểm, lưu bản ghi mới 7 ngày; `?save=0` chỉ kiểm và trả record |
+| `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
+| `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
 
@@ -209,3 +214,9 @@ Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. B�
 - Đồng thời: `games_played` làm phiên bản. Batch ghi hạng chỉ thành công khi `games_played` chưa đổi kể từ lúc đọc (truy
   vấn con trả NULL vào cột NOT NULL làm cả batch huỷ; dòng mới dùng INSERT không ON CONFLICT); huỷ thì đọc lại và tính
   lại, tối đa 5 lần.
+
+## Dọn dữ liệu định kỳ
+
+Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá ván trong
+`archived_games` quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match),
+phiên và đăng ký dở dang đã hết hạn. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.

@@ -133,3 +133,31 @@ pub fn bot_seed(game_seed: JsValue, seat: u8) -> Result<String, JsError> {
 pub fn replay(spec_json: &str, variant_json: &str, record_json: &str) -> Result<String, JsError> {
     js(api::replay(spec_json, variant_json, record_json))
 }
+
+/// Ghi GameRecord thành ký hiệu GMN1 (ADR 0005). Trả `{"ok":true,"text"}` hoặc `{"ok":false,"code","message"}`.
+#[wasm_bindgen(js_name = notationEncode)]
+pub fn notation_encode(
+    spec_json: &str,
+    variant_json: &str,
+    record_json: &str,
+    options_json: &str,
+) -> Result<String, JsError> {
+    js(api::notation_encode(
+        spec_json,
+        variant_json,
+        record_json,
+        options_json,
+    ))
+}
+
+/// Header của ký hiệu GMN1: `{"ok":true,"header":{game,preset,params,hash,players,seed,..}}`.
+#[wasm_bindgen(js_name = notationHeader)]
+pub fn notation_header(text: &str) -> String {
+    api::notation_header(text)
+}
+
+/// Đọc và kiểm ký hiệu GMN1 bằng engine; xem `api::notation_decode` cho hình JSON trả về.
+#[wasm_bindgen(js_name = notationDecode)]
+pub fn notation_decode(spec_json: &str, text: &str) -> Result<String, JsError> {
+    js(api::notation_decode(spec_json, text))
+}

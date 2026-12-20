@@ -21,5 +21,8 @@ declare module "*/gm-wasm/pkg/bundler/gm_wasm_bg.js" {
     sampleChance(stateJson: string): string | undefined;
   }
   export function replay(specJson: string, variantJson: string, recordJson: string): string;
+  export function notationEncode(specJson: string, variantJson: string, recordJson: string, optionsJson: string): string;
+  export function notationHeader(text: string): string;
+  export function notationDecode(specJson: string, text: string): string;
   export function __wbg_set_wasm(exports: WebAssembly.Exports): void;
 }
