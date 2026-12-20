@@ -11,8 +11,11 @@ permissions:
 jobs:
   repo-hygiene:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: No merge-conflict markers
         run: |
           if git grep -nE '^(<<<<<<<|>>>>>>>)( |$)' -- . ':!*.lock'; then
@@ -22,4 +25,19 @@ jobs:
         run: |
           if git ls-files | grep -E '(^|/)(\.dev\.vars|\.env)$'; then
             echo "Secret env file committed"; exit 1
+          fi
+
+  pr-title:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Conventional Commit title
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          re='^(feat|fix|perf|refactor|test|docs|build|ci|chore|revert|style)(\([a-z0-9._/-]+\))?!?: .+'
+          if [[ ! "$TITLE" =~ $re ]]; then
+            echo "::error::Tiêu đề PR '$TITLE' không theo Conventional Commits (ví dụ 'feat(api): thêm ...')."
+            exit 1
           fi
