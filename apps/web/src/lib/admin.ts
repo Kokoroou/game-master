@@ -1,5 +1,7 @@
 /** Client gọi `/api/admin/*`. Quyền được kiểm ở server; trang chỉ hiển thị lỗi 401/403 cho dễ hiểu. */
 import type { BotLevel } from '../engine/EngineClient';
+import { fmt, INTL_TAG, type Locale } from '../i18n';
+import { account } from '../i18n/account';
 
 export class AdminApiError extends Error {
   constructor(
@@ -11,7 +13,12 @@ export class AdminApiError extends Error {
   }
 }
 
-export async function adminFetch<T>(path: string, init: { method?: string; body?: unknown } = {}, fetchImpl: typeof fetch = fetch): Promise<T> {
+export async function adminFetch<T>(
+  path: string,
+  init: { method?: string; body?: unknown; locale?: Locale } = {},
+  fetchImpl: typeof fetch = fetch,
+): Promise<T> {
+  const t = account[init.locale ?? 'vi'];
   let res: Response;
   try {
     res = await fetchImpl(path, {
@@ -21,15 +28,15 @@ export async function adminFetch<T>(path: string, init: { method?: string; body?
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
-    throw new AdminApiError(0, 'network', 'Không kết nối được máy chủ.');
+    throw new AdminApiError(0, 'network', t.adminNetwork);
   }
   const type = res.headers.get('content-type') ?? '';
   const body = type.includes('json') ? ((await res.json()) as unknown) : null;
   if (!res.ok) {
     const err = (body as { error?: { code?: string; message?: string } } | null)?.error;
-    throw new AdminApiError(res.status, err?.code ?? 'http_error', err?.message ?? `Lỗi máy chủ (${res.status}).`);
+    throw new AdminApiError(res.status, err?.code ?? 'http_error', err?.message ?? fmt(t.adminHttp, { status: res.status }));
   }
-  if (body === null) throw new AdminApiError(res.status, 'bad_response', 'Máy chủ trả dữ liệu không hợp lệ.');
+  if (body === null) throw new AdminApiError(res.status, 'bad_response', t.adminBadResponse);
   return body as T;
 }
 
@@ -116,14 +123,10 @@ export interface BotsResponse {
   sampledGames: number;
 }
 
-const dateFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' });
-export function formatTime(ms: number | null | undefined): string {
-  return typeof ms === 'number' ? dateFmt.format(new Date(ms)) : '—';
+const dateFmts = new Map<Locale, Intl.DateTimeFormat>();
+export function formatTime(ms: number | null | undefined, locale: Locale = 'vi'): string {
+  if (typeof ms !== 'number') return '—';
+  let f = dateFmts.get(locale);
+  if (!f) dateFmts.set(locale, (f = new Intl.DateTimeFormat(INTL_TAG[locale], { dateStyle: 'short', timeStyle: 'short' })));
+  return f.format(new Date(ms));
 }
-
-export const GAME_LABEL: Record<string, string> = { mnk: 'Cờ caro', ludo: 'Cờ cá ngựa' };
-export const ACTION_LABEL: Record<string, string> = {
-  'user.ban': 'Khoá tài khoản',
-  'user.unban': 'Mở khoá tài khoản',
-  'bots.update': 'Sửa cấu hình bot',
-};
