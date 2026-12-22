@@ -1,0 +1,65 @@
+# Elo của bot
+
+Elo đo bằng cách cho các bot đấu với nhau. Bảng số ở [ratings.md](ratings.md); trang quản trị đọc
+[ratings.json](ratings.json), hoặc bản admin tải lên nếu có.
+
+## Tên, phiên bản, tag
+
+[`games/bots.json`](../../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
+ví dụ "Chess GM Bot 1.2".
+
+- Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
+- Tag cho biết bot đang được dùng ở đâu, và chuyển sang bot khác được: `easy`, `medium`, `hard` là mức trên web, `released`
+  là bot của API. Một bot có thể có nhiều tag. API hiện chỉ gợi ý nước ngẫu nhiên, nên `released` nằm ở 1.0 của các game API
+  hỗ trợ.
+
+## Cách đo
+
+- Mỗi game một thang riêng, bot ngẫu nhiên (1.0) cố định ở 1000. Elo của hai game khác nhau không so được với nhau.
+- Mỗi thang là game hai người với một bộ luật (cột `preset`); Elo không áp dụng cho cỡ bàn hoặc luật khác.
+- [plan.json](plan.json) ghi các cặp đấu và số ván. Hai bot đổi ghế sau mỗi ván. Ngoài các phiên bản đã đặt tên còn có vài
+  bot trung gian (ví dụ `guided:10`) để nối các mức cách nhau quá xa.
+- Elo khớp bằng mô hình Bradley–Terry trên mọi cặp của thang; hoà tính nửa điểm. Mỗi cặp đã đấu được cộng một ván hoà ảo
+  để phép khớp luôn có nghiệm, nên khi ít ván Elo bị kéo nhẹ về gần nhau.
+- Khoảng tin cậy 95% lấy từ thông tin Fisher. Nó chỉ tính sai số do số ván, và giả định Elo cộng dồn được qua các bước.
+- "≥": ở một bước của thang, bot mạnh hơn thắng 100% số ván, nên không có cận trên; con số là cận dưới của khoảng 95%.
+- "chưa đo": chưa nối được bot đó với bot ngẫu nhiên qua các cặp có ít nhất 20 ván. Cặp ít ván hơn vẫn nằm trong bảng kết
+  quả nhưng không dùng để tính.
+
+Thời gian mỗi nước trên trang quản trị không nằm trong các file này. Đó là ước lượng cho trình duyệt trên máy tầm trung, theo
+số đo ở `apps/web/src/engine/bots.ts`.
+
+## Chạy lại hoặc đấu thêm
+
+```sh
+cargo run --release -p gm-cli -- ratings                    # đấu tiếp các ván còn thiếu trong plan.json
+cargo run --release -p gm-cli -- ratings --only chess --time-limit 3600
+cargo run --release -p gm-cli -- ratings --out part1 --shard 1/4       # chia cho 4 máy: 1/4 … 4/4
+cargo run --release -p gm-cli -- ratings --merge part1.json,part2.json,part3.json,part4.json --no-play
+```
+
+Kết quả từng ván được lưu trong `ratings.json` (`results`: `a`/`b` thắng, `d` hoà, `t` chạm giới hạn nước, `-` chưa đấu),
+ghi ra mỗi 30 giây, nên ngắt giữa chừng thì chạy lại lệnh cũ là tiếp tục. Mỗi ván có seed riêng suy từ seed của kế hoạch, thang,
+hai bot và số thứ tự: đấu ở máy nào, theo thứ tự nào, bao nhiêu luồng cũng ra cùng kết quả. Riêng `--time-limit` quyết định
+đấu được bao nhiêu ván.
+
+## Chạy trên Kaggle
+
+Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng notebook CPU (Accelerator: None).
+
+1. Tải [kaggle.ipynb](kaggle.ipynb) lên Kaggle, bật Internet.
+2. Tạo khoá API bằng tài khoản admin, lưu vào Add-ons → Secrets với tên `GM_API_KEY` và gắn vào notebook.
+3. Save Version → Save & Run All. Hết giờ mà chưa xong thì thêm Output của lần trước làm Input rồi chạy lại.
+
+Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust và Python 3 (đặt khoá trong biến môi trường `GM_API_KEY`).
+Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
+
+Thời gian ước tính cho phần còn thiếu, suy từ vài ván đo thử trên máy 4 CPU (Kaggle có thể chậm hơn): khoảng 2 giờ để mọi cặp
+có ít nhất 20 ván, 8 tới 10 giờ để xong cả kế hoạch, trong đó Cờ vua và Cờ tướng chiếm hơn một phần ba. Ván đầu của mọi cặp được
+đấu trước, nên dừng sớm vẫn phủ đều các game. Notebook ngừng nhận ván mới sau 8 giờ rồi tải lên phần đã có.
+
+## Nhận xét từ lần đo đầu
+
+- Nhiều vòng tìm kiếm hơn không luôn mạnh hơn. Ở Cờ Mill, `guided:300` thua `guided:100` 88 trên 100 ván, và mức Trung bình
+  (1.2) đo được thấp hơn mức Dễ (1.1). Ở Ô ăn quan, `guided:1000` thua `guided:300` 138 trên 200 ván.
+- Ở Mùa vụ, 5.000 vòng không hơn 1.000 vòng (67 thắng, 83 thua). Tic-tac-toe gần như luôn hoà từ 1.000 vòng trở lên.
