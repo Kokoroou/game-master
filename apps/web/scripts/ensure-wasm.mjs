@@ -16,7 +16,7 @@ function newest(path) {
   return Math.max(0, ...readdirSync(path).map((n) => newest(join(path, n))));
 }
 
-const sources = ['Cargo.toml', 'Cargo.lock', 'crates/gm-core', 'crates/gm-bot', 'crates/gm-wasm/src', 'crates/gm-wasm/Cargo.toml'];
+const sources = ['Cargo.toml', 'Cargo.lock', 'crates/gm-core', 'crates/gm-bot', 'crates/gm-wasm/src', 'crates/gm-wasm/Cargo.toml', 'games'];
 const have = existsSync(wasm);
 const stale = have && Math.max(...sources.map((p) => newest(join(root, p)))) > statSync(wasm).mtimeMs;
 

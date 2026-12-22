@@ -1,9 +1,10 @@
 import { useId, useState } from 'react';
 import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, LEVELS, seatKindLabel, type SeatKind } from '../../engine/bots';
 import type { BotLevel } from '../../engine/EngineClient';
-import { capitalize, colorName } from '../../engine/ludo';
+import { capitalize } from '../../engine/ludo';
 import { MARK, MNK_LIMITS } from '../../engine/mnk';
 import { effectiveParams, GAME_IDS, hasBots, isBoardGame, isGridGame, SPECS, type GameId } from '../../engine/specs';
+import { symbolOf } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
 import type { Thumb } from '../../lib/lineageDetails';
@@ -81,7 +82,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
   };
   const errId = `${uid}-param-err`;
   const oppHintId = `${uid}-opp-hint`;
-  const colorLabel = (i: number) => capitalize(colorName(i, locale));
+  const colorLabel = (i: number) => `${capitalize(symbolOf(g, i, locale))}${isBoardGame(g) && i === 0 ? L.firstSuffix : ''}`;
   const seatLabel = (i: number) => (isGridGame(g) ? `${MARK[i]}${i === 0 ? L.firstSuffix : ''}` : colorLabel(i));
   const party = isPartyGame(g);
   const presetLabel = (name: string) => (g === 'harvest' ? harvestPresetLabel(name, locale) : ludoPresetLabel(name, locale));

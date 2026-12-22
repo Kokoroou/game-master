@@ -2,16 +2,14 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Kalah, Ô ăn quan, Nối điểm tạo ô: hai người thay lượt trên cùng một máy (giai đoạn này chưa có bot). Mỗi test bày
+ * Kalah, Ô ăn quan, Nối điểm tạo ô: hai người thay lượt trên cùng một máy (chơi với bot: xem `board-bots.spec.ts`). Mỗi test bày
  * ván rồi đi vài nước cho cả hai bên, kiểm lượt đổi đúng người và lịch sử ghi lại các lượt.
  */
 
 async function start(page: Page, game: string) {
   await page.goto('/play');
   await page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: game, exact: true }).check();
-  // Chưa có bot: không có phần chọn đối thủ, chỉ có ghi chú chơi trên máy này.
-  await expect(page.getByRole('group', { name: 'Đối thủ' })).toHaveCount(0);
-  await expect(page.getByText('Hai người thay lượt trên thiết bị này.', { exact: false })).toBeVisible();
+  await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Người với người' }).check();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.getByRole('button', { name: 'Lịch sử' }).click();
 }
