@@ -17,13 +17,11 @@ import { botLotsRoutes } from "./routes/bot-lots";
 import { configRoutes } from "./routes/config";
 import { gameRoutes } from "./routes/games";
 import { matchRoutes } from "./routes/matches";
+import { MAX_REQUEST_BODY_BYTES } from "./limits";
 import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv, Bindings } from "./types";
 import { handleV1, purgeV1 } from "./v1/adapters/cloudflare";
-
-/** Trần chung cho body mọi request /api/* (byte). */
-export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
 
 export interface AppOptions {
   providers?: ProviderRegistry;
