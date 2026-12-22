@@ -31,8 +31,11 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `POST /api/archive/import` | Body là tệp `.gmn` (≤ 64 KB); engine kiểm, lưu bản ghi mới 7 ngày; `?save=0` chỉ kiểm và trả record |
 | `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
+| `GET /api/me/api-keys`, `POST`, `DELETE /api/me/api-keys/:id` | Cần đăng nhập; khoá API của tôi (tối đa 5). Khoá đầy đủ chỉ trả một lần lúc tạo, D1 chỉ lưu SHA-256 |
+| `/api/v1/*` | API tích hợp cho ứng dụng bên ngoài, xác thực bằng khoá API (xem "API tích hợp") |
 
-Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
+Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF),
+trừ `/api/v1/*` (không đọc cookie).
 Request ghi bị giới hạn tần suất (xem "Giới hạn tần suất").
 
 Quy tắc tài khoản: phiên là token ngẫu nhiên 32 byte trong cookie `gm_session` (`HttpOnly; Secure; SameSite=Lax`), D1 chỉ lưu
@@ -152,7 +155,7 @@ instance với glue `gm_wasm_bg.js` của gói bundler. Game đã biên dịch �
 `rustup target add wasm32-unknown-unknown` và `cargo install wasm-bindgen-cli --version 0.2.130 --locked` (khớp bản
 ghim trong `Cargo.toml`). `.wasm` không commit (`crates/gm-wasm/pkg/` bị ignore). `npm run build` là
 `wrangler deploy --dry-run` (với thư mục assets rỗng) ra `.wrangler/dist/`, trong đó phải có `*-gm_wasm_bg.wasm`.
-Kích thước upload đo được: 2,28 MiB, gzip 389 KiB (gói WASM chưa qua `wasm-opt`: 1,41 MB); dưới giới hạn 3 MiB nén
+Kích thước upload đo được: 3,10 MiB, gzip 718 KiB (gói WASM chưa qua `wasm-opt`: 1,92 MB); dưới giới hạn 3 MiB nén
 của gói miễn phí.
 
 ### CPU phát lại (đo trong pool Workers, workerd cục bộ)
@@ -254,8 +257,23 @@ Limiting. Lý do: binding đếm riêng theo từng vị trí Cloudflare, chỉ 
 chính xác, chạy được trong pool test hiện có và không cần thêm dịch vụ. Đổi lại, mỗi request ghi được nhận tốn thêm một
 lần ghi D1 (request bị từ chối không ghi thêm), và ở ranh giới hai cửa sổ có thể lọt tối đa gấp đôi ngưỡng.
 
+## API tích hợp (`/api/v1/*`)
+
+Hợp đồng: [openapi.yaml](../../docs/api/openapi.yaml). Lý do và phân lớp: [ADR 0013](../../docs/adr/0013-integration-api.md).
+Mã ở `src/v1/`, bảng ở migration `0003`:
+
+- `core/` và `ports.ts`: app Hono, luồng phiên, hạn mức, các trần (`core/limits.ts`). Không import gì của Cloudflare.
+- `adapters/wasm/`: engine và danh mục game (`catalog.ts`), dùng chung cho mọi nền tảng. Thêm game vào API bằng một dòng ở
+  đây; đổi spec của game đã có thì giữ bản cũ trong danh mục ít nhất 30 ngày.
+- `adapters/cloudflare/`: kho D1 và chỗ gắn vào Worker. Route này đứng trước phần đọc cookie, kiểm `Origin` và giới hạn tần
+  suất của web.
+
+Test hợp đồng (`test/v1/contract.ts`) đối chiếu mọi phản hồi với `openapi.yaml` và chạy hai lần: trong Node với kho trong
+bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU: `npx vitest run test/v1/cpu.test.ts --silent=false`.
+
 ## Dọn dữ liệu định kỳ
 
 Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá ván trong
 `archived_games` quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match),
-phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua, phiên ván hết hạn và hạn mức cũ hơn 7 ngày của
+API tích hợp. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.

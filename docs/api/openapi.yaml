@@ -11,6 +11,15 @@ info:
     Máy chủ giữ mỗi ván trong một phiên, hết hạn sau 24 giờ không dùng. Ứng dụng gửi các nước mới kèm `ply`, và lưu
     `transcript` để khôi phục ván khi phiên đã hết hạn.
 
+    **Giới hạn kích thước.** Bàn tối đa 400 ô (quá thì `422 bad_variant`, kể cả khi tham số còn trong khoảng `min`–`max`
+    của danh mục). Với `size` là số ô, hoặc số nước hợp lệ nếu nhiều hơn, làm tròn xuống:
+
+    - `transcript` nhận tối đa `5000 / (size + 60)` nước, ví dụ caro 15×15 là 17, cờ vua 40;
+    - mỗi request nhận tối đa `3300 / (size + 40)` nước **mới** trong `moves`, ví dụ caro 15×15 là 12, cờ vua 31.
+
+    Quá thì `413 too_large`. Ván dài hơn thì khôi phục bằng cách tạo phiên từ thế đầu ván rồi gửi lại các nước theo từng
+    lô qua `legal-moves`. Các trần này chỉ có thể được nới trong v1.
+
     Hướng dẫn kèm ví dụ: `docs/api/README.md`. Lý do của các lựa chọn: `docs/adr/0013-integration-api.md`.
 
     **Tương thích trong v1.** Phản hồi có thể có thêm trường mới, và `error.code` có thể có thêm mã mới: hãy bỏ qua trường
@@ -277,6 +286,7 @@ paths:
         "403": { $ref: "#/components/responses/AccountLocked" }
         "404": { $ref: "#/components/responses/SessionNotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
+        "413": { $ref: "#/components/responses/TooLarge" }
         "422": { $ref: "#/components/responses/Unprocessable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
@@ -417,7 +427,7 @@ components:
 
   responses:
     TooLarge:
-      description: Body lớn hơn 128 KiB.
+      description: "Body lớn hơn 128 KiB; hoặc `transcript` dài quá, `moves` có quá nhiều nước mới so với cỡ bàn."
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -580,7 +590,7 @@ components:
         preset: { type: string }
         params: { type: object, additionalProperties: { type: integer } }
         players: { type: integer, minimum: 1 }
-        transcript: { type: string, maxLength: 65536, description: "Ván ở ký hiệu GMN1, thay cho bốn trường trên." }
+        transcript: { type: string, maxLength: 65536, description: "Ván ở ký hiệu GMN1, thay cho bốn trường trên. Số nước có giới hạn theo cỡ bàn." }
       oneOf:
         - required: [game]
         - required: [transcript]

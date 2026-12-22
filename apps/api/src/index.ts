@@ -9,6 +9,7 @@ import { DEFAULT_RATE_LIMITS, rateLimit, type RateLimits } from "./rate-limit";
 import type { verifyRecord } from "./verify";
 import { archiveRoutes, purgeExpired } from "./routes/archive";
 import { accountRoutes } from "./routes/account";
+import { apiKeyRoutes } from "./routes/api-keys";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { configRoutes } from "./routes/config";
@@ -17,6 +18,7 @@ import { matchRoutes } from "./routes/matches";
 import { ratingRoutes } from "./routes/ratings";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv, Bindings } from "./types";
+import { handleV1, purgeV1 } from "./v1/adapters/cloudflare";
 
 /** Trần chung cho body mọi request /api/* (byte). */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
@@ -39,6 +41,8 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     await next();
     c.header("Cache-Control", "no-store");
   });
+  // API tích hợp xác thực bằng khoá và có hạn mức riêng: đặt trước để không đọc cookie, không kiểm Origin.
+  app.all("/api/v1/*", (c) => handleV1(c.req.raw, c.env.DB));
   app.use("/api/*", requireSameOrigin);
   // Chặn body lớn trước khi route đọc cả body vào bộ nhớ (c.req.text()); từng route vẫn có giới hạn riêng nhỏ hơn.
   app.use(
@@ -58,6 +62,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/ratings", ratingRoutes);
   app.route("/api/matches", matchRoutes);
   app.route("/api/archive", archiveRoutes);
+  app.route("/api/me/api-keys", apiKeyRoutes);
   app.route("/api/me", accountRoutes);
   app.route("/api/config", configRoutes);
   app.route("/api/admin", adminRoutes);
@@ -98,8 +103,10 @@ const app = createApp();
 
 export default {
   fetch: app.fetch,
-  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày, phiên hết hạn (ADR 0005) và bộ đếm tần suất cũ.
+  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày, phiên hết hạn (ADR 0005), bộ đếm tần suất cũ,
+  // phiên ván và hạn mức cũ của API tích hợp (ADR 0013).
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(purgeExpired(env.DB).then((n) => console.log("purge", JSON.stringify(n))));
+    ctx.waitUntil(purgeV1(env.DB).then((n) => console.log("purge v1", JSON.stringify(n))));
   },
 } satisfies ExportedHandler<Bindings>;

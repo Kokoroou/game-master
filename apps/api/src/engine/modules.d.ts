@@ -14,6 +14,9 @@ declare module "*/gm-wasm/pkg/bundler/gm_wasm_bg.js" {
     specHash(): string;
     newGame(seed: bigint | number | string, players: number): string;
     legalMoves(stateJson: string): string;
+    codedMoves(stateJson: string): string;
+    moveCode(stateJson: string, moveJson: string): string;
+    moveFromCode(stateJson: string, code: string): string;
     apply(stateJson: string, moveJson: string): string;
     isTerminal(stateJson: string): boolean;
     returns(stateJson: string): string;
@@ -23,6 +26,14 @@ declare module "*/gm-wasm/pkg/bundler/gm_wasm_bg.js" {
   export function applyDiff(baseSpecJson: string, diffJson: string): string;
   export function replay(specJson: string, variantJson: string, recordJson: string): string;
   export function notationEncode(specJson: string, variantJson: string, recordJson: string, optionsJson: string): string;
+  export function notationEncodeMoves(
+    specJson: string,
+    variantJson: string,
+    seed: bigint | number | string,
+    players: number,
+    movesJson: string,
+    optionsJson: string,
+  ): string;
   export function notationHeader(text: string): string;
   export function notationDecode(specJson: string, text: string): string;
   export function __wbg_set_wasm(exports: WebAssembly.Exports): void;
