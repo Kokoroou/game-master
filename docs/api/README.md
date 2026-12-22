@@ -12,7 +12,10 @@ kiểm mọi nước đi, nên bạn không phải viết luật.
 
 ## Cách hoạt động
 
-Máy chủ giữ ván trong một **phiên**. Phiên hết hạn sau 24 giờ không dùng.
+Máy chủ giữ ván trong một **phiên**. Phiên hết hạn sau 24 giờ không dùng. Mỗi tài khoản giữ tối đa **10 phiên**: xong ván thì
+xoá phiên bằng `DELETE`.
+
+API hiện chỉ hỗ trợ game mà mọi người chơi thấy toàn bộ thế cờ. Game có bài úp như poker chưa được hỗ trợ.
 
 | Việc | Gọi | Gửi |
 | --- | --- | --- |
@@ -20,6 +23,7 @@ Máy chủ giữ ván trong một **phiên**. Phiên hết hạn sau 24 giờ kh
 | Tạo phiên | `POST /api/v1/sessions` | `game`, `preset?`, `params?`, `players?`, `dice?`, `seed?`; hoặc `transcript` |
 | Gửi nước, nhận nước hợp lệ | `POST /api/v1/sessions/{id}/legal-moves` | `ply`, `moves` |
 | Gửi nước, nhận gợi ý | `POST /api/v1/sessions/{id}/suggest` | `ply`, `moves`, `tier?`, `top?` |
+| Liệt kê phiên còn hạn | `GET /api/v1/sessions` | |
 | Đọc lại thế cờ | `GET /api/v1/sessions/{id}` | |
 | Lùi lại | `POST /api/v1/sessions/{id}/rewind` | `ply` |
 | Xoá phiên | `DELETE /api/v1/sessions/{id}` | |
@@ -164,7 +168,7 @@ Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. 
 | 409 | `ply_conflict`, `ply_ahead`, `stale_revision` | Đọc lại phiên rồi gửi tiếp |
 | 409 | `game_over` | Dừng |
 | 409 | `awaiting_chance` | Gửi kết quả xúc xắc trước |
-| 409 | `too_many_sessions` | Xoá bớt phiên |
+| 409 | `too_many_sessions` | Xoá bớt phiên bằng `DELETE`; tìm `session_id` bằng `GET /api/v1/sessions` |
 | 413 | `too_large` | Gửi ít dữ liệu hơn |
 | 422 | `illegal_move`, `bad_move_code`, `wrong_seat` | Đối chiếu `legal_moves`; có thể bạn đã sót nước |
 | 422 | `unknown_game`, `bad_variant`, `bad_players`, `bad_transcript` | Đối chiếu danh mục và chuỗi đã lưu |

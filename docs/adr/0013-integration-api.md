@@ -5,6 +5,11 @@
 - Phạm vi: `/api/v1/*` và `/api/me/api-keys` trong `apps/api`; hợp đồng dùng chung với `crates/gm-mcp`
 - Hợp đồng: [openapi.yaml](../api/openapi.yaml). Hướng dẫn: [docs/api/README.md](../api/README.md)
 
+## Phạm vi
+
+v1 chỉ phục vụ game **thông tin đầy đủ**: mọi người chơi thấy toàn bộ thế cờ (có thể có xúc xắc). Game có thông tin ẩn như
+bài poker chưa được hỗ trợ: engine chưa biểu diễn được, và phản hồi của API trả cả thế cờ cho chủ khoá.
+
 ## Bối cảnh
 
 Người làm ứng dụng muốn đưa engine vào sản phẩm của họ: giữ ván, hỏi nước hợp lệ, xin gợi ý nước đi. API này **không liên
@@ -25,6 +30,7 @@ Ràng buộc:
 | --- | --- |
 | `GET /api/v1/games` | danh mục game |
 | `POST /api/v1/sessions` | tạo phiên từ thế đầu ván hoặc từ `transcript` |
+| `GET /api/v1/sessions` | liệt kê phiên còn hạn |
 | `GET /api/v1/sessions/{id}` | đọc thế cờ hiện tại |
 | `POST /api/v1/sessions/{id}/legal-moves` | gửi các nước mới, nhận nước hợp lệ |
 | `POST /api/v1/sessions/{id}/suggest` | gửi các nước mới, nhận top nước gợi ý |
@@ -33,7 +39,8 @@ Ràng buộc:
 
 - Phiên hết hạn sau 24 giờ kể từ lần gọi thành công gần nhất (`expires_at` trong phản hồi). Phiên hết hạn, không tồn tại hay
   của tài khoản khác đều trả `404 session_not_found`.
-- Mỗi tài khoản giữ tối đa 100 phiên còn hạn.
+- Mỗi tài khoản giữ tối đa 10 phiên còn hạn; tạo thêm trả `409 too_many_sessions`. Người dùng tự giải phóng chỗ bằng
+  `DELETE /api/v1/sessions/{id}`; danh sách phiên cho biết `session_id` khi ứng dụng làm mất.
 - Phiên thuộc tài khoản, không thuộc khoá: đổi khoá không mất ván.
 
 ### 2. Khôi phục bằng `transcript`

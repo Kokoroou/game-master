@@ -98,6 +98,22 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
 
   /api/v1/sessions:
+    get:
+      operationId: listSessions
+      tags: [Phiên ván]
+      summary: Liệt kê phiên còn hạn
+      description: Tối đa 10 phiên. Dùng để tìm `session_id` cần xoá. Không gia hạn phiên.
+      responses:
+        "200":
+          description: Các phiên còn hạn của tài khoản.
+          headers: *quota
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/SessionList" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/AccountLocked" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
     post:
       operationId: createSession
       tags: [Phiên ván]
@@ -468,7 +484,7 @@ components:
             stale_revision: { value: { error: { code: stale_revision, message: "Ván đã được lùi; hãy đọc lại phiên." } } }
             game_over: { value: { error: { code: game_over, message: "Ván đã kết thúc." } } }
             awaiting_chance: { value: { error: { code: awaiting_chance, message: "Đang chờ kết quả xúc xắc." } } }
-            too_many_sessions: { value: { error: { code: too_many_sessions, message: "Đã đủ số phiên còn hạn." } } }
+            too_many_sessions: { value: { error: { code: too_many_sessions, message: "Đã đủ 10 phiên còn hạn. Xoá bớt rồi tạo lại." } } }
     Unprocessable:
       description: Nội dung không dùng được. `error.index` chỉ mục sai trong `moves`.
       content:
@@ -621,6 +637,24 @@ components:
             properties: { event: { type: string }, outcome: { type: integer }, value: { type: integer } }
         board: { type: object, description: "`board`, `pieces`, `vars` như State ở ADR 0002, để vẽ bàn." }
         transcript: { type: string, description: Lưu lại để khôi phục ván sau khi phiên hết hạn. }
+
+    SessionList:
+      type: object
+      required: [sessions]
+      properties:
+        sessions:
+          type: array
+          maxItems: 10
+          items:
+            type: object
+            required: [session_id, game, ply, terminal, created_at, expires_at]
+            properties:
+              session_id: { type: string }
+              game: { type: string }
+              ply: { type: integer, minimum: 0 }
+              terminal: { type: boolean }
+              created_at: { type: string, format: date-time }
+              expires_at: { type: string, format: date-time }
 
     SuggestResponse:
       type: object
