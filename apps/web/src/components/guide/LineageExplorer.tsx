@@ -6,12 +6,23 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { fmt } from '../../i18n';
 import type { PanelUi } from '../../i18n/lineage';
-import { edgeKey, LAYOUT, openHash, parseOpenHash, type Layout, type LayoutBlock, type LayoutEdge, type LayoutNode } from '../../lib/lineage';
+import {
+  edgeKey,
+  LAYOUT,
+  layoutLineage,
+  openHash,
+  parseOpenHash,
+  type LayoutBlock,
+  type LayoutEdge,
+  type LayoutNode,
+  type Lineage,
+} from '../../lib/lineage';
 import type { EdgeDetail, LineageView, NodeDetail } from '../../lib/lineageDetails';
 import LineageThumb from './LineageThumb';
 
 interface Props {
-  layout: Layout;
+  /** Phả hệ đã dịch; bố cục tính trong island theo bề rộng màn hình. */
+  lineage: Lineage;
   view: LineageView;
   ui: PanelUi;
   /** Chữ trên hình đại diện ("thua"/"lose"). */
@@ -30,6 +41,10 @@ type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | n
 
 const PANEL_ID = 'lineage-panel';
 
+/** Số thẻ tối đa trên một hàng con theo bề rộng vùng sơ đồ. */
+const columnsFor = (width: number) =>
+  Math.max(2, Math.min(5, Math.floor((width - 2 * LAYOUT.margin + LAYOUT.gapSibling) / (LAYOUT.cardWidth + LAYOUT.gapSibling))));
+
 /** Thứ tự duyệt (Tab) trong một khối: gốc trước, rồi tới từng con theo chiều sâu; cạnh đi ngay trước nút con. */
 function blockOrder(block: LayoutBlock): (LayoutNode | LayoutEdge)[] {
   const out: (LayoutNode | LayoutEdge)[] = [];
@@ -39,16 +54,18 @@ function blockOrder(block: LayoutBlock): (LayoutNode | LayoutEdge)[] {
     if (seen.has(n.id)) return;
     seen.add(n.id);
     out.push(n);
-    for (const e of block.edges.filter((x) => x.to === n.id)) {
+    for (const e of block.edges.filter((x) => x.to === n.id && x.kind !== 'related')) {
       const child = byId.get(e.from);
       if (!child || seen.has(child.id)) continue;
       // Cạnh tới các cha khác của con (game kết hợp) cũng đặt ngay trước con.
-      for (const other of block.edges.filter((x) => x.from === child.id)) out.push(other);
+      for (const other of block.edges.filter((x) => x.from === child.id && x.kind !== 'related')) out.push(other);
       visit(child);
     }
   };
   for (const n of block.nodes.filter((x) => x.root)) visit(n);
   for (const n of block.nodes) visit(n);
+  // Đường "liên quan" duyệt sau cùng của khối.
+  out.push(...block.edges.filter((x) => x.kind === 'related'));
   return out;
 }
 
@@ -56,8 +73,23 @@ const isEdge = (x: LayoutNode | LayoutEdge): x is LayoutEdge => 'path' in x;
 
 const px = (v: number) => `${v}px`;
 
-export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
+export default function LineageExplorer({ lineage, view, ui, loseText }: Props) {
   const [sel, setSel] = useState<Selection>(null);
+  const [hover, setHover] = useState<Selection>(null);
+  const [columns, setColumns] = useState<number>(LAYOUT.columns);
+  const blocksRef = useRef<HTMLDivElement>(null);
+  const layout = useMemo(() => {
+    const playable = new Set(Object.values(view.nodes).filter((n) => n.play?.href).map((n) => n.id));
+    return layoutLineage(lineage, { columns, playable });
+  }, [lineage, view, columns]);
+
+  useEffect(() => {
+    const el = blocksRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([entry]) => entry && setColumns(columnsFor(entry.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const [openFams, setOpenFams] = useState<Set<string>>(() => new Set());
   const ctx = useMemo<Ctx>(() => {
     const vi = new Set(view.fallback);
@@ -171,9 +203,33 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   const edge = sel?.type === 'edge' ? view.edges[sel.id] : undefined;
   const isSel = (type: 'node' | 'edge', id: string) => sel?.type === type && sel.id === id;
 
+  // Nút đang rê chuột/focus (ưu tiên) hoặc đang chọn: làm nổi các đường nối của nó và nút ở đầu kia.
+  const focus = hover ?? sel;
+  const { litEdges, litNodes } = useMemo(() => {
+    const litEdges = new Set<string>();
+    const litNodes = new Set<string>();
+    if (focus) {
+      for (const e of lineage.edges) {
+        const key = edgeKey(e);
+        if (focus.type === 'edge' ? key === focus.id : e.from === focus.id || e.to === focus.id) {
+          litEdges.add(key);
+          litNodes.add(e.from).add(e.to);
+        }
+      }
+    }
+    return { litEdges, litNodes };
+  }, [focus, lineage]);
+  const hoverProps = (next: NonNullable<Selection>) => ({
+    onPointerEnter: () => setHover(next),
+    onPointerLeave: () => setHover(null),
+    onFocus: () => setHover(next),
+    onBlur: () => setHover(null),
+  });
+
   const hiddenText = (b: LayoutBlock) => {
     const parts: string[] = [];
     const { variant, preset, game, family } = b.hidden;
+    if (b.linked) parts.push(fmt(ui.hiddenLinked, { n: b.linked }));
     if (variant) parts.push(fmt(variant === 1 ? ui.hiddenVariant : ui.hiddenVariants, { n: variant }));
     if (preset) parts.push(fmt(preset === 1 ? ui.hiddenPreset : ui.hiddenPresets, { n: preset }));
     if (!parts.length) parts.push(fmt(ui.hiddenOther, { n: game + family }));
@@ -183,7 +239,7 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
   return (
     <UiContext.Provider value={ctx}>
     <div className={sel ? 'lt lt-has-sel' : 'lt'}>
-      <div className="lt-blocks">
+      <div className="lt-blocks" ref={blocksRef}>
         {layout.blocks.map((block) => {
           const collapsible = block.nodes.length > 1;
           const expanded = !collapsible || openFams.has(block.primary);
@@ -201,15 +257,18 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
             className={expanded ? 'lt-block' : 'lt-block is-collapsed'}
             aria-label={fmt(ui.familyLabel, { name: primaryName })}
           >
-          <div className="lt-canvas" id={canvasId} style={vars}>
+          <div className="lt-scroll">
+          <div className={block.edges.some((e) => litEdges.has(edgeKey(e))) ? 'lt-canvas has-focus' : 'lt-canvas'} id={canvasId} style={vars}>
             {blockOrder(block).map((item) => {
               if (isEdge(item)) {
                 const key = edgeKey(item);
                 const d = view.edges[key];
-                const label = d ? fmt(ui.edgeLabel, { from: d.fromName, to: d.toName }) : key;
+                const label = d
+                  ? fmt(item.kind === 'related' ? ui.relatedLabel : ui.edgeLabel, { from: d.fromName, to: d.toName })
+                  : key;
                 const active = isSel('edge', key);
                 return (
-                  <svg key={key} className="lt-edge-layer lt-collapsible" width={block.width} height={block.height} aria-hidden={false}>
+                  <svg key={key} className={`lt-edge-layer lt-collapsible${litEdges.has(key) ? ' is-linked' : ''}`} width={block.width} height={block.height} aria-hidden={false}>
                     <g
                       className={`lt-edge lt-edge-${item.kind}${active ? ' is-active' : ''}`}
                       role="button"
@@ -220,9 +279,11 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                       aria-controls={PANEL_ID}
                       onClick={(e) => open({ type: 'edge', id: key }, e.currentTarget)}
                       onKeyDown={(e) => onEdgeKey(e, key)}
+                      {...hoverProps({ type: 'edge', id: key })}
                     >
                       <title>{label}</title>
                       <path className="lt-edge-line" d={item.path} />
+                      {item.arrow && <path className="lt-edge-arrow" d={item.arrow} />}
                       <path className="lt-edge-hit" d={item.hit} />
                       <circle className="lt-edge-halo" cx={item.handle.x} cy={item.handle.y} r="11" />
                       <circle className="lt-edge-handle" cx={item.handle.x} cy={item.handle.y} r="5.5" />
@@ -241,6 +302,7 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                 isPrimary ? 'is-primary' : 'lt-collapsible',
                 off ? 'is-off' : '',
                 active ? 'is-active' : '',
+                litNodes.has(item.id) ? 'is-linked' : '',
               ]
                 .filter(Boolean)
                 .join(' ');
@@ -264,11 +326,13 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                   aria-expanded={active}
                   aria-controls={PANEL_ID}
                   onClick={(e) => open({ type: 'node', id: item.id }, e.currentTarget)}
+                  {...hoverProps({ type: 'node', id: item.id })}
                 >
                   <span className="lt-thumb" style={{ width: LAYOUT.thumb, height: LAYOUT.thumb }}>
                     {d && <LineageThumb thumb={d.thumb} size={LAYOUT.thumb} loseText={loseText} />}
                   </span>
                   <span className="lt-name">{d?.shortName ?? item.name}</span>
+                  {d?.type === 'game' && <span className="lt-tag">{ui.baseTag}</span>}
                   {d?.play?.href && (
                     <span className="lt-badge is-playable">
                       <PlayIcon />
@@ -280,6 +344,7 @@ export default function LineageExplorer({ layout, view, ui, loseText }: Props) {
                 </button>
               );
             })}
+          </div>
           </div>
           {collapsible && (
             <button
@@ -469,6 +534,22 @@ function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObje
           </ul>
         </>
       )}
+      {d.links.length > 0 && (
+        <>
+          <h3>{ui.links}</h3>
+          <ul className="lt-changes lt-links">
+            {d.links.map((l) => (
+              <li key={l.url}>
+                <a href={l.url} target="_blank" rel="noopener noreferrer" lang={l.lang}>
+                  {l.title}
+                </a>{' '}
+                <span className="lt-lang">{l.lang.toUpperCase()}</span>
+                <span className="sr-only">{ui.newTabSr}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {d.guide && (
         <p className="lt-guide">
           <a className="btn lt-wide" href={d.guide.href} lang={lang(d.guide.label)}>
@@ -493,10 +574,11 @@ function EdgePanel({
 }) {
   const { ui, lang, loseText } = useContext(UiContext);
   const [parent, child] = thumbs;
+  const related = d.kind === 'related';
   const childRole = d.kind === 'combines' ? ui.roleCombined : d.childKind === 'preset' ? ui.rolePreset : ui.roleVariant;
   return (
     <div className="lt-panel-body">
-      <p className="lt-kicker">{ui.edgeKicker}</p>
+      <p className="lt-kicker">{related ? ui.relatedKicker : ui.edgeKicker}</p>
       <h2 id="lineage-panel-title" ref={headingRef} tabIndex={-1} lang={lang(d.fromName)}>
         {d.fromName}
       </h2>
@@ -510,7 +592,7 @@ function EdgePanel({
               <button key={n.id} type="button" className="lt-pair-item" onClick={() => onPick(n.id)}>
                 <LineageThumb thumb={n.thumb} size={56} loseText={loseText} />
                 <span>
-                  <span className="lt-pair-role">{i === 0 ? ui.roleRoot : childRole}</span>
+                  <span className="lt-pair-role">{related ? ui.roleRelated : i === 0 ? ui.roleRoot : childRole}</span>
                   <span lang={lang(n.name)}>{n.name}</span>
                 </span>
               </button>

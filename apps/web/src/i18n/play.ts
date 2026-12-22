@@ -200,8 +200,8 @@ export const play = defineDict({
     } as Record<string, string>,
     ludoPresetDesc: {
       'dan-gian': 'Classic rules: enter on a 6, no jumping over pieces, exact roll to finish',
-      've-dich-tu-do': 'Like the classic rules, but overshooting still reaches home',
-      'ra-quan-1-6': 'Like the classic rules, but a 1 or a 6 brings a piece out',
+      've-dich-tu-do': 'Overshooting the finish still reaches home',
+      'ra-quan-1-6': 'A 1 or a 6 brings a piece out',
       'nhay-qua-o-an-toan': 'Pieces may jump over others, safe squares, a capture earns an extra roll',
       'nhanh-2-ngua': 'Two pieces each, a short game',
     } as Record<string, string>,

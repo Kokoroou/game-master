@@ -1,0 +1,348 @@
+{
+  "n-in-a-row": [
+    {
+      "title": "m,n,k-game – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/M,n,k-game",
+      "lang": "en"
+    }
+  ],
+  "mnk": [
+    {
+      "title": "m,n,k-game – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/M,n,k-game",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
+    }
+  ],
+  "mnk/tictactoe": [
+    {
+      "title": "Tic-tac-toe – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tic-tac-toe",
+      "lang": "en",
+      "vi": {
+        "title": "Tic-tac-toe – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Tic-tac-toe"
+      }
+    }
+  ],
+  "mnk/gomoku-freestyle": [
+    {
+      "title": "Gomoku – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gomoku",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
+    }
+  ],
+  "mnk/caro-19": [
+    {
+      "title": "Gomoku – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gomoku",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
+    }
+  ],
+  "mnk-gravity": [
+    {
+      "title": "Connect Four – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Connect_Four",
+      "lang": "en"
+    }
+  ],
+  "mnk-misere": [
+    {
+      "title": "Tic-tac-toe variants (misère) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tic-tac-toe_variants",
+      "lang": "en"
+    }
+  ],
+  "mnk-exact": [
+    {
+      "title": "Gomoku – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gomoku",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
+    }
+  ],
+  "mnk-center-first": [
+    {
+      "title": "Renju (nước đầu ở tâm) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Renju",
+      "lang": "en",
+      "vi": {
+        "title": "Liên Châu (cờ) – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Li%C3%AAn_Ch%C3%A2u_(c%E1%BB%9D)"
+      }
+    },
+    {
+      "title": "Gomoku (luật mở đầu Pro) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Gomoku",
+      "lang": "en"
+    }
+  ],
+  "pachisi": [
+    {
+      "title": "Pachisi – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Pachisi",
+      "lang": "en"
+    },
+    {
+      "title": "Chaupar – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chaupar",
+      "lang": "en"
+    }
+  ],
+  "ludo-classic": [
+    {
+      "title": "Ludo – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ludo",
+      "lang": "en"
+    },
+    {
+      "title": "Ludo rules – Masters of Games",
+      "url": "https://www.mastersofgames.com/rules/ludo-rules-instructions-guide.htm",
+      "lang": "en"
+    }
+  ],
+  "ludo": [
+    {
+      "title": "Ludo – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ludo",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ cá ngựa – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_c%C3%A1_ng%E1%BB%B1a"
+      }
+    }
+  ],
+  "ludo/ra-quan-1-6": [
+    {
+      "title": "Ludo (biến thể ra quân bằng 1 hoặc 6) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ludo",
+      "lang": "en"
+    }
+  ],
+  "ludo/nhay-qua-o-an-toan": [
+    {
+      "title": "Ludo (ô an toàn, thưởng lượt khi đá) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Ludo",
+      "lang": "en"
+    }
+  ],
+  "ludo/ve-dich-tu-do": [
+    {
+      "title": "Ludo trên Board Game Arena (tuỳ chọn Easier finish)",
+      "url": "https://en.boardgamearena.com/gamepanel?game=ludo",
+      "lang": "en"
+    }
+  ],
+  "ludo/nhanh-2-ngua": [
+    {
+      "title": "Ludo Pass and Play (tuỳ chọn 2 quân)",
+      "url": "https://passandplaygames.itch.io/ludo-pass-and-play",
+      "lang": "en"
+    }
+  ],
+  "ludo-first-home": [
+    {
+      "title": "Ludo Online – My MP Games (tuỳ chọn 1 quân về đích)",
+      "url": "https://mympgames.com/play/ludo",
+      "lang": "en"
+    }
+  ],
+  "reversi": [
+    {
+      "title": "Reversi – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Reversi",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ Othello – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_Othello"
+      }
+    },
+    {
+      "title": "Reversi and Othello rules – Masters of Games",
+      "url": "https://www.mastersofgames.com/rules/reversi-othello-rules.htm",
+      "lang": "en"
+    }
+  ],
+  "dots-and-boxes": [
+    {
+      "title": "Dots and boxes – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Dots_and_boxes",
+      "lang": "en"
+    }
+  ],
+  "mancala": [
+    {
+      "title": "Mancala – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Mancala",
+      "lang": "en",
+      "vi": {
+        "title": "Mancala – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Mancala"
+      }
+    }
+  ],
+  "kalah": [
+    {
+      "title": "Kalah – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Kalah",
+      "lang": "en"
+    }
+  ],
+  "o-an-quan": [
+    {
+      "title": "Ô ăn quan – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/%C3%94_%C4%83n_quan",
+      "lang": "en",
+      "vi": {
+        "title": "Ô ăn quan – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/%C3%94_%C4%83n_quan"
+      }
+    }
+  ],
+  "draughts": [
+    {
+      "title": "Draughts (checkers) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Draughts",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ đam – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C4%91am"
+      }
+    }
+  ],
+  "backgammon": [
+    {
+      "title": "Backgammon – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Backgammon",
+      "lang": "en",
+      "vi": {
+        "title": "Backgammon – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Backgammon"
+      }
+    }
+  ],
+  "battleship": [
+    {
+      "title": "Battleship (game) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Battleship_(game)",
+      "lang": "en"
+    }
+  ],
+  "catan": [
+    {
+      "title": "Catan – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Catan",
+      "lang": "en",
+      "vi": {
+        "title": "Catan – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Catan"
+      }
+    }
+  ],
+  "carcassonne": [
+    {
+      "title": "Carcassonne (board game) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Carcassonne_(board_game)",
+      "lang": "en",
+      "vi": {
+        "title": "Carcassonne (trò chơi trên bàn) – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Carcassonne_(tr%C3%B2_ch%C6%A1i_tr%C3%AAn_b%C3%A0n)"
+      }
+    }
+  ],
+  "stratego": [
+    {
+      "title": "Stratego – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Stratego",
+      "lang": "en"
+    }
+  ],
+  "cluedo": [
+    {
+      "title": "Cluedo – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Cluedo",
+      "lang": "en"
+    }
+  ],
+  "chaturanga": [
+    {
+      "title": "Chaturanga – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chaturanga",
+      "lang": "en",
+      "vi": {
+        "title": "Saturanga – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Saturanga"
+      }
+    }
+  ],
+  "chess": [
+    {
+      "title": "Rules of chess – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Rules_of_chess",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ vua – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_vua"
+      }
+    }
+  ],
+  "xiangqi": [
+    {
+      "title": "Xiangqi – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Xiangqi",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ tướng – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_t%C6%B0%E1%BB%9Bng"
+      }
+    }
+  ],
+  "shogi": [
+    {
+      "title": "Shogi – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Shogi",
+      "lang": "en",
+      "vi": {
+        "title": "Shogi – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Shogi"
+      }
+    }
+  ],
+  "nine-mens-morris": [
+    {
+      "title": "Nine men's morris – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nine_men's_morris",
+      "lang": "en"
+    },
+    {
+      "title": "Nine Men's Morris rules – Masters of Games",
+      "url": "https://www.mastersofgames.com/rules/morris-rules.htm",
+      "lang": "en"
+    }
+  ],
+  "go": [
+    {
+      "title": "Go (game) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Go_(game)",
+      "lang": "en",
+      "vi": {
+        "title": "Cờ vây – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_v%C3%A2y"
+      }
+    }
+  ]
+}
