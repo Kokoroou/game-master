@@ -24,6 +24,8 @@ import { ParamsSchema, PresetSchema } from "./games";
 /** Game mở cho chơi trực tuyến. Các game khác mà engine nhận (`getSpec`) chỉ chơi ngoại tuyến. */
 const MATCH_GAME_IDS: ReadonlySet<string> = new Set(["mnk", "ludo"]);
 const MAX_MATCH_MOVES = 10_000;
+/** Số ván chưa kết thúc tối đa do một người tạo. Giới hạn tần suất chỉ chặn tốc độ, hạn mức này chặn tổng dung lượng D1. */
+export const MAX_OPEN_MATCHES = 50;
 const MAX_AUTO_STEPS = 64;
 const INVITE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // 32 ký tự (Crockford), không có I, L, O, U
 const GAME_ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -233,6 +235,12 @@ matchRoutes.post("/", async (c) => {
   } catch (e) {
     if (e instanceof SpecLoadError) throw new ApiError(422, "bad_variant", `Biến thể không hợp lệ: ${e.message}`);
     throw e;
+  }
+  const open = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_matches WHERE created_by = ? AND status <> 'finished'")
+    .bind(user.id)
+    .first<{ n: number }>();
+  if ((open?.n ?? 0) >= MAX_OPEN_MATCHES) {
+    throw new ApiError(409, "too_many_matches", `Bạn đang có ${MAX_OPEN_MATCHES} ván chưa kết thúc; hãy chơi xong bớt rồi tạo ván mới.`);
   }
   const seed = randomSeed();
   let state: string;

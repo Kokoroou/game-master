@@ -8,6 +8,9 @@ import { verifyRecord } from "../verify";
 // Cá ngựa 4 người chơi ngẫu nhiên có thể gần 2.000 nước (kể cả nước may rủi); giữ dư.
 const MAX_MOVES = 5000;
 const MAX_BODY_BYTES = 256 * 1024;
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Số ván tự khai tối đa mỗi người trong 24 giờ gần nhất (ván ở đây không tự hết hạn nếu không có bot). */
+export const MAX_GAMES_PER_DAY = 200;
 const U64_MAX = 18446744073709551615n;
 
 /** Ghế i = người chơi i. `userId` là người dùng thật; `botLevel` là bot; cả hai null = ghế khách. */
@@ -96,6 +99,12 @@ routes.post("/", async (c) => {
   // Người gửi ván phải là một trong các người chơi được khai; không ai được ghi ván thay tên người khác.
   if (seatUserIds.length > 0 && !seatUserIds.includes(user.id)) {
     throw new ApiError(403, "forbidden_seat", "Người gửi ván phải chiếm một trong các ghế.");
+  }
+  const recent = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_games WHERE created_by = ? AND created_at > ?")
+    .bind(user.id, Date.now() - DAY_MS)
+    .first<{ n: number }>();
+  if ((recent?.n ?? 0) >= MAX_GAMES_PER_DAY) {
+    throw new ApiError(409, "too_many_games", `Đã ghi tối đa ${MAX_GAMES_PER_DAY} ván trong 24 giờ; hãy thử lại sau.`);
   }
   // Phát lại bằng engine; ván sai bị từ chối (422) trước khi ghi.
   const { verified } = await verify(record);
