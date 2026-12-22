@@ -1,6 +1,6 @@
 /**
- * Danh mục game của API v1: spec nhúng lúc build. Tách khỏi `src/engine/specs.ts` vì thêm game ở đó làm `/api/games` và
- * `/api/archive` nhận thêm game.
+ * Danh mục game của API v1 và của ván đã lưu (`src/notation.ts`): spec nhúng lúc build. Tách khỏi `src/engine/specs.ts`
+ * vì thêm game ở đó làm `/api/games` nhận thêm game.
  */
 import breakthrough from "../../../../../../games/breakthrough/spec.json";
 import chess from "../../../../../../games/chess/spec.json";
@@ -24,7 +24,7 @@ export type SpecSource = object | { base: object; diff: object };
 
 /**
  * Các bản luật của từng game, bản hiện hành đứng đầu. Khi sửa một spec, thêm bản cũ vào sau và giữ ít nhất 30 ngày để
- * phiên và transcript đang ghim nó còn dùng được (ADR 0013, mục 9).
+ * phiên, transcript và ván đã lưu đang ghim nó còn dùng được (ADR 0013, mục 9).
  */
 export const CATALOG: ReadonlyMap<string, readonly [SpecSource, ...SpecSource[]]> = new Map([
   ["mnk", [mnk]],

@@ -351,10 +351,7 @@ fn percent_decode(s: &str) -> Result<String, String> {
 #[derive(Clone, Copy)]
 enum ArgFmt {
     /// Grid cell: column letters (`a`..`z`, `aa`..) + row number counted from the bottom (`h8`).
-    Coord {
-        rows: u32,
-        cols: u32,
-    },
+    Coord,
     /// Range with constant bounds spanning at most 26 values: one letter, `a` = `min`.
     Letter {
         min: i64,
@@ -367,6 +364,117 @@ struct Alphabet {
     args: Vec<Vec<ArgFmt>>,
     /// Per chance event: label of each outcome.
     chance: Vec<Vec<String>>,
+    /// Name of each grid cell (`h8`); empty when the board is not a grid.
+    cells: Vec<String>,
+}
+
+/// The ways to write one legal move, from shortest to longest: arguments (`a`), initial of the action and
+/// arguments (`Ea`), full action name and arguments (`[enter]a`).
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Form {
+    Args,
+    Initial,
+    Full,
+}
+
+struct Candidate<'a> {
+    /// `None` for a chance outcome, which is written as its label only.
+    action: Option<&'a str>,
+    args: std::ops::Range<usize>,
+}
+
+/// The legal moves of one position as they can be written. Arguments start with a lower-case letter, a digit or
+/// `-`, so two moves can only be confused, or one be the start of another, within the same [`Form`].
+struct Candidates<'a> {
+    list: Vec<Candidate<'a>>,
+    /// Arguments of all moves, back to back.
+    text: String,
+}
+
+impl Candidates<'_> {
+    fn args(&self, k: usize) -> &str {
+        &self.text[self.list[k].args.clone()]
+    }
+
+    fn initial(&self, k: usize) -> Option<char> {
+        let first = self.list[k].action?.chars().next()?;
+        first
+            .is_ascii_alphabetic()
+            .then(|| first.to_ascii_uppercase())
+    }
+
+    fn forms(&self, k: usize) -> impl Iterator<Item = Form> {
+        let args = !self.args(k).is_empty();
+        let (initial, full) = (self.initial(k).is_some(), self.list[k].action.is_some());
+        [
+            (args, Form::Args),
+            (initial, Form::Initial),
+            (full, Form::Full),
+        ]
+        .into_iter()
+        .filter_map(|(has, form)| has.then_some(form))
+    }
+
+    fn write(&self, k: usize, form: Form) -> String {
+        let args = self.args(k);
+        match form {
+            Form::Args => args.to_string(),
+            Form::Initial => format!("{}{args}", self.initial(k).unwrap_or_default()),
+            Form::Full => format!("[{}]{args}", self.list[k].action.unwrap_or_default()),
+        }
+    }
+
+    /// Whether moves `a` and `b` read the same up to their arguments when written as `form`.
+    fn same_head(&self, a: usize, b: usize, form: Form) -> bool {
+        match form {
+            Form::Args => true,
+            Form::Initial => self.initial(a) == self.initial(b),
+            Form::Full => self.list[a].action == self.list[b].action,
+        }
+    }
+
+    /// Shortest form of move `k` that names no other move, and whether it is the start of a longer one.
+    fn token(&self, k: usize) -> Option<(String, bool)> {
+        let args = self.args(k);
+        'forms: for form in self.forms(k) {
+            let mut prefix = false;
+            for other in (0..self.list.len()).filter(|&o| o != k && self.same_head(k, o, form)) {
+                if let Some(rest) = self.args(other).strip_prefix(args) {
+                    if rest.is_empty() {
+                        continue 'forms;
+                    }
+                    prefix = true;
+                }
+            }
+            return Some((self.write(k, form), prefix));
+        }
+        None
+    }
+
+    /// The longest form that `text` starts with: its length and its move, `None` if it names several.
+    fn read(&self, text: &str) -> Option<(usize, Option<usize>)> {
+        let mut best: Option<(usize, Option<usize>)> = None;
+        for k in 0..self.list.len() {
+            let args = self.args(k);
+            let rest = match text.chars().next()? {
+                '[' => self.list[k]
+                    .action
+                    .and_then(|name| text[1..].strip_prefix(name)?.strip_prefix(']')),
+                c if c.is_ascii_uppercase() => (self.initial(k) == Some(c)).then(|| &text[1..]),
+                _ => (!args.is_empty()).then_some(text),
+            };
+            let Some(rest) = rest.and_then(|r| r.strip_prefix(args)) else {
+                continue;
+            };
+            let len = text.len() - rest.len();
+            best = match best {
+                Some((n, _)) if n > len => best,
+                Some((n, _)) if n == len => Some((n, None)),
+                _ => Some((len, Some(k))),
+            };
+        }
+        best
+    }
 }
 
 fn const_eval(e: &IExpr) -> Option<i64> {
@@ -393,10 +501,7 @@ impl Alphabet {
                 a.args
                     .iter()
                     .map(|(_, d)| match d {
-                        IDomain::Cell | IDomain::Reach(_) if grid => ArgFmt::Coord {
-                            rows: def.rows,
-                            cols: def.cols,
-                        },
+                        IDomain::Cell | IDomain::Reach(_) if grid => ArgFmt::Coord,
                         IDomain::Cell | IDomain::Reach(_) => ArgFmt::Decimal,
                         IDomain::Range(lo, hi) => match (const_eval(lo), const_eval(hi)) {
                             (Some(lo), Some(hi)) if hi >= lo && hi - lo < 26 => {
@@ -440,23 +545,38 @@ impl Alphabet {
                 }
             })
             .collect();
-        Alphabet { args, chance }
+        let cells = if grid {
+            (0..def.rows * def.cols)
+                .map(|v| Self::cell_name(def.rows, def.cols, v))
+                .collect()
+        } else {
+            Vec::new()
+        };
+        Alphabet {
+            args,
+            chance,
+            cells,
+        }
     }
 
-    fn render_arg(fmt: ArgFmt, v: i64, out: &mut String) {
+    fn cell_name(rows: u32, cols: u32, cell: u32) -> String {
+        // Bijective base 26: a..z, aa..az, ...
+        let mut n = cell % cols + 1;
+        let mut letters = Vec::new();
+        while n > 0 {
+            n -= 1;
+            letters.push((b'a' + (n % 26) as u8) as char);
+            n /= 26;
+        }
+        let mut out: String = letters.iter().rev().collect();
+        let _ = write!(out, "{}", rows - cell / cols);
+        out
+    }
+
+    fn render_arg(&self, fmt: ArgFmt, v: i64, out: &mut String) {
         match fmt {
-            ArgFmt::Coord { rows, cols } if v >= 0 && (v as u64) < rows as u64 * cols as u64 => {
-                let (r, c) = (v as u32 / cols, v as u32 % cols);
-                // Bijective base 26: a..z, aa..az, ...
-                let mut n = c + 1;
-                let mut letters = Vec::new();
-                while n > 0 {
-                    n -= 1;
-                    letters.push((b'a' + (n % 26) as u8) as char);
-                    n /= 26;
-                }
-                out.extend(letters.iter().rev());
-                let _ = write!(out, "{}", rows - r);
+            ArgFmt::Coord if usize::try_from(v).is_ok_and(|v| v < self.cells.len()) => {
+                out.push_str(&self.cells[v as usize]);
             }
             ArgFmt::Letter { min } if (0..26).contains(&(v - min)) => {
                 out.push((b'a' + (v - min) as u8) as char);
@@ -467,75 +587,52 @@ impl Alphabet {
         }
     }
 
-    /// Candidate tokens of each legal move at `state`, from shortest to longest form.
-    fn candidates(&self, state: &State, legal: &[Move]) -> Vec<Vec<String>> {
+    /// How each legal move at `state` can be written.
+    fn candidates<'a>(&self, state: &State, legal: &'a [Move]) -> Candidates<'a> {
+        let mut list = Vec::with_capacity(legal.len());
+        let mut text = String::new();
         if let Some(ev) = state.pending_chance_event() {
             let labels = &self.chance[ev as usize];
-            return legal
-                .iter()
-                .map(|m| {
-                    let i = m.args.iter().next().map(|(_, v)| v).unwrap_or(0);
-                    vec![
-                        labels
-                            .get(i as usize)
-                            .cloned()
-                            .unwrap_or_else(|| i.to_string()),
-                    ]
-                })
-                .collect();
-        }
-        let def = &state.game().0;
-        legal
-            .iter()
-            .map(|m| {
-                let fmts = def
-                    .actions
-                    .iter()
-                    .position(|a| a.name == m.action)
-                    .map(|i| self.args[i].as_slice())
-                    .unwrap_or(&[]);
-                let mut args = String::new();
-                for (k, (_, v)) in m.args.iter().enumerate() {
-                    let fmt = fmts.get(k).copied().unwrap_or(ArgFmt::Decimal);
-                    let mut piece = String::new();
-                    Self::render_arg(fmt, v, &mut piece);
-                    // Two numbers in a row need a separator to stay unambiguous.
-                    let digit_end = args.ends_with(|c: char| c.is_ascii_digit());
-                    if digit_end && piece.starts_with(|c: char| c.is_ascii_digit() || c == '-') {
-                        args.push(',');
+            for m in legal {
+                let start = text.len();
+                let i = m.args.iter().next().map(|(_, v)| v).unwrap_or(0);
+                match labels.get(i as usize) {
+                    Some(label) => text.push_str(label),
+                    None => {
+                        let _ = write!(text, "{i}");
                     }
-                    args.push_str(&piece);
                 }
-                let name = m.action.as_str();
-                let mut forms = Vec::with_capacity(3);
-                if !args.is_empty() {
-                    forms.push(args.clone());
+                list.push(Candidate {
+                    action: None,
+                    args: start..text.len(),
+                });
+            }
+            return Candidates { list, text };
+        }
+        let actions = &state.game().0.actions;
+        for m in legal {
+            let start = text.len();
+            let fmts = actions
+                .iter()
+                .position(|a| a.name == m.action)
+                .map_or(&[][..], |i| self.args[i].as_slice());
+            for (k, (_, v)) in m.args.iter().enumerate() {
+                let fmt = fmts.get(k).copied().unwrap_or(ArgFmt::Decimal);
+                let here = text.len();
+                let digit_end = text[start..].ends_with(|c: char| c.is_ascii_digit());
+                self.render_arg(fmt, v, &mut text);
+                // Two numbers in a row need a separator to stay unambiguous.
+                if digit_end && text[here..].starts_with(|c: char| c.is_ascii_digit() || c == '-') {
+                    text.insert(here, ',');
                 }
-                if let Some(c) = name.chars().next().filter(char::is_ascii_alphabetic) {
-                    forms.push(format!("{}{args}", c.to_ascii_uppercase()));
-                }
-                forms.push(format!("[{name}]{args}"));
-                forms
-            })
-            .collect()
+            }
+            list.push(Candidate {
+                action: Some(m.action.as_str()),
+                args: start..text.len(),
+            });
+        }
+        Candidates { list, text }
     }
-}
-
-/// How often each form occurs among `cands`; a form names a move only when it occurs once.
-fn form_counts(cands: &[Vec<String>]) -> BTreeMap<&str, usize> {
-    let mut count = BTreeMap::new();
-    for f in cands.iter().flatten() {
-        *count.entry(f.as_str()).or_default() += 1;
-    }
-    count
-}
-
-/// Shortest of `forms` that names one legal move only.
-fn shortest_form<'a>(forms: &'a [String], count: &BTreeMap<&str, usize>) -> Option<&'a str> {
-    forms
-        .iter()
-        .map(String::as_str)
-        .find(|f| count.get(f) == Some(&1))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -555,17 +652,27 @@ pub struct CodedMove {
 pub fn coded_moves(state: &State) -> Result<Vec<CodedMove>, NotationError> {
     let legal = state.legal_moves();
     let cands = Alphabet::new(state.game()).candidates(state, &legal);
-    let count = form_counts(&cands);
+    let forms: Vec<Vec<String>> = (0..legal.len())
+        .map(|k| cands.forms(k).map(|form| cands.write(k, form)).collect())
+        .collect();
+    // Counting all forms once beats `Candidates::token` when every move needs its code.
+    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+    for f in forms.iter().flatten() {
+        *count.entry(f.as_str()).or_default() += 1;
+    }
     legal
         .iter()
-        .zip(&cands)
+        .zip(&forms)
         .map(|(mv, forms)| {
-            let code = shortest_form(forms, &count).ok_or_else(|| NotationError::Move {
-                index: state.move_count() as usize,
-                message: format!("{mv} cannot be told apart"),
-            })?;
+            let code = forms
+                .iter()
+                .find(|f| count.get(f.as_str()) == Some(&1))
+                .ok_or_else(|| NotationError::Move {
+                    index: state.move_count() as usize,
+                    message: format!("{mv} cannot be told apart"),
+                })?;
             Ok(CodedMove {
-                code: code.to_string(),
+                code: code.clone(),
                 mv: *mv,
             })
         })
@@ -590,19 +697,14 @@ pub fn move_code(state: &State, mv: &Move) -> Result<String, NotationError> {
 pub fn move_from_code(state: &State, code: &str) -> Result<Move, NotationError> {
     let legal = state.legal_moves();
     let cands = Alphabet::new(state.game()).candidates(state, &legal);
-    let mut hits = legal
-        .iter()
-        .zip(&cands)
-        .filter(|(_, forms)| forms.iter().any(|f| f == code))
-        .map(|(mv, _)| *mv);
     let bad = |what: &str| NotationError::Token {
         pos: 0,
         message: format!("`{}` {what}", code.chars().take(64).collect::<String>()),
     };
-    match (hits.next(), hits.next()) {
-        (Some(mv), None) => Ok(mv),
-        (Some(_), Some(_)) => Err(bad("is ambiguous here")),
-        (None, _) => Err(bad("is not a legal move here")),
+    match cands.read(code) {
+        Some((len, Some(k))) if len == code.len() => Ok(legal[k]),
+        Some((len, None)) if len == code.len() => Err(bad("is ambiguous here")),
+        _ => Err(bad("is not a legal move here")),
     }
 }
 
@@ -830,15 +932,11 @@ fn movetext(
             used_seed = true;
             None
         } else {
-            let cands = alphabet.candidates(&state, &legal);
-            let token = shortest_form(&cands[pos], &form_counts(&cands))
-                .ok_or_else(|| reject("move cannot be told apart".into()))?
-                .to_string();
-            let prefix = cands
-                .iter()
-                .flatten()
-                .any(|f| f.len() > token.len() && f.starts_with(token.as_str()));
-            Some((token, prefix))
+            let token = alphabet
+                .candidates(&state, &legal)
+                .token(pos)
+                .ok_or_else(|| reject("move cannot be told apart".into()))?;
+            Some(token)
         };
         if let Some((token, prefix)) = token {
             let player = state.current_player();
@@ -932,33 +1030,23 @@ pub fn decode(spec: &RuleSpec, text: &str) -> Result<Decoded, NotationError> {
                 if i >= body.len() {
                     break;
                 }
-                let cands = alphabet.candidates(&state, &legal);
-                let mut by_form: BTreeMap<&str, Option<usize>> = BTreeMap::new();
-                for (k, forms) in cands.iter().enumerate() {
-                    for f in forms {
-                        by_form
-                            .entry(f.as_str())
-                            .and_modify(|e| *e = None)
-                            .or_insert(Some(k));
-                    }
-                }
                 let rest = &body[i..];
-                let (form, hit) = by_form
-                    .iter()
-                    .filter(|(f, _)| rest.starts_with(*f))
-                    .max_by_key(|(f, _)| f.len())
-                    .ok_or_else(|| NotationError::Token {
-                        pos: body_start + i,
-                        message: format!(
-                            "`{}` is not a legal move here",
-                            rest.chars().take(8).collect::<String>()
-                        ),
-                    })?;
+                let (len, hit) =
+                    alphabet
+                        .candidates(&state, &legal)
+                        .read(rest)
+                        .ok_or_else(|| NotationError::Token {
+                            pos: body_start + i,
+                            message: format!(
+                                "`{}` is not a legal move here",
+                                rest.chars().take(8).collect::<String>()
+                            ),
+                        })?;
                 let k = hit.ok_or_else(|| NotationError::Token {
                     pos: body_start + i,
-                    message: format!("`{form}` is ambiguous here"),
+                    message: format!("`{}` is ambiguous here", &rest[..len]),
                 })?;
-                i += form.len();
+                i += len;
                 legal[k]
             }
         };

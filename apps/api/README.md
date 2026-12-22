@@ -27,7 +27,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/ratings/:gameId` | Bảng xếp hạng, `?limit=` (≤100) `&offset=`; xếp theo `mu - 3·sigma` |
 | `GET /api/ratings/:gameId/me` | Hạng của người đăng nhập (`rating: null` nếu chưa có) |
 | `GET /api/archive` | Cần đăng nhập; ván mình đã lưu còn hạn (lưu dạng ký hiệu GMN1, [ADR 0005](../../docs/adr/0005-game-notation.md)) |
-| `POST /api/archive` | Lưu ván đã xong (body như `POST /api/games`); engine kiểm rồi ghi GMN1 gọn; hết hạn sau 7 ngày, tối đa 200 ván còn hạn/người |
+| `POST /api/archive` | Lưu ván (web tự gọi); engine kiểm rồi ghi GMN1 gọn; hết hạn sau 7 ngày, tối đa 200 ván còn hạn/người (xem "Ván đã lưu") |
 | `POST /api/archive/import` | Body là tệp `.gmn` (≤ 64 KB); engine kiểm, lưu bản ghi mới 7 ngày; `?save=0` chỉ kiểm và trả record |
 | `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
@@ -131,7 +131,8 @@ Game được nhận:
 | `harvest` | `games/harvest/spec.json` | `chuan`, `nhanh`, `dai` | 2–4 | không |
 
 Biến thể cấu trúc được dựng lúc dùng lần đầu bằng `applyDiff` của engine (ADR 0006), không viết lại phép áp diff bằng
-TypeScript. Hai game chơi ngoại tuyến vẫn dùng được `POST /api/games` và `/api/archive`.
+TypeScript. Hai game chơi ngoại tuyến vẫn dùng được `POST /api/games`.
+Riêng `/api/archive` nhận mọi game trong `src/v1/adapters/wasm/catalog.ts`.
 
 `GameRecord` gửi lên (camelCase; `seed` là chuỗi thập phân u64, ghi sang engine dạng số JSON nên không mất chính xác):
 
@@ -270,6 +271,19 @@ Mã ở `src/v1/`, bảng ở migration `0003`:
 
 Test hợp đồng (`test/v1/contract.ts`) đối chiếu mọi phản hồi với `openapi.yaml` và chạy hai lần: trong Node với kho trong
 bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU: `npx vitest run test/v1/cpu.test.ts --silent=false`.
+
+## Ván đã lưu
+
+`POST /api/archive` nhận body như `POST /api/games` (mọi game trong `src/v1/adapters/wasm/catalog.ts`), thêm:
+
+- `id` (UUID do client sinh, tuỳ chọn): gửi lại cùng `id` thì cập nhật bản ghi, miễn là ván đã có thêm nước; bản ít nước
+  hơn đến muộn bị bỏ qua. Cập nhật giữ dấu yêu thích và tính lại hạn 7 ngày.
+- `result: null`: ván chưa xong, lưu bằng `M<n>` của GMN1. Phản hồi liệt kê có `finished`.
+- `seats[].botVersion` (thiếu thì suy từ `botLevel`: 0 → 1.0, 1 → 1.1, 2 → 1.2, 3 → 1.3) và `seats[].thinkMs` (tổng thời
+  gian nghĩ, ms). Hai trường này do client tự khai, chỉ để hiển thị.
+
+Đủ 200 ván thì ván cũ nhất chưa yêu thích bị bỏ để nhường chỗ; chỉ khi cả 200 ván đều yêu thích mới báo `archive_full`.
+Đo thời gian lưu và mở ván dài: `npx vitest run test/archive-cpu.test.ts --silent=false`.
 
 ## Dọn dữ liệu định kỳ
 

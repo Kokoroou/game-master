@@ -1,8 +1,10 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { wasmApplyDiff, wasmFromSpec } from "../src/engine/wasm";
 import { ARCHIVE_MAX_ITEMS, ARCHIVE_TTL_MS, purgeExpired } from "../src/routes/archive";
+import { CATALOG } from "../src/v1/adapters/wasm/catalog";
 import { clearDb, insertSession, insertUser, makeApp, ORIGIN } from "./helpers";
-import { randomRecord, tictactoeRecord, type ApiRecord } from "./records";
+import { playRandom, randomRecord, tictactoeRecord, type ApiRecord } from "./records";
 
 beforeEach(clearDb);
 
@@ -70,7 +72,7 @@ describe("/api/archive", () => {
     expect(exp.status).toBe(200);
     expect(exp.headers.get("Content-Disposition")).toMatch(/attachment; filename="mnk-\d{4}-\d\d-\d\d-[0-9a-f]{8}\.gmn"/);
     const text = await exp.text();
-    expect(text.split("\n")[0]).toContain("N0=Lan%20Anh N1=Bot%20vừa D=");
+    expect(text.split("\n")[0]).toContain("N0=Lan%20Anh N1=TicTacToe%20GM%20Bot%201.2%20(Medium) D=");
     expect(text.split("\n")[1]).toBe("a3 a2 b3 b2 c3");
   });
 
@@ -110,7 +112,7 @@ describe("/api/archive", () => {
 
   it.each([
     ["không phải GMN1", "hello", "bad_header"],
-    ["game lạ", "GMN1 chess P2\ne4", "unknown_game"],
+    ["game lạ", "GMN1 shogi P2\ne4", "unknown_game"],
     ["nước sai", "GMN1 mnk @tictactoe P2\na3a3", "bad_token"],
     ["chưa xong", "GMN1 mnk @tictactoe P2\na3", "not_terminal"],
     ["kết quả sai", "GMN1 mnk @tictactoe P2 W1\na3a2b3b2c3", "result_mismatch"],
@@ -191,19 +193,118 @@ describe("/api/archive", () => {
     expect((await ctx.fetchApp("/api/archive", { headers: cookie })).status).toBe(200);
   });
 
-  it("giới hạn số ván còn hạn mỗi người", async () => {
+  const fill = (favorite: (i: number) => number) => {
+    const now = Date.now();
+    return env.DB.batch(
+      Array.from({ length: ARCHIVE_MAX_ITEMS }, (_, i) =>
+        env.DB.prepare(
+          `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, winner, move_count, notation, favorite, source, created_at, expires_at)
+           VALUES (?, 'u1', 'mnk', '{}', 2, 0, 5, 'x', ?, 'play', ?, ?)`,
+        ).bind(`a${i}`, favorite(i), now - ARCHIVE_MAX_ITEMS + i, now + ARCHIVE_TTL_MS),
+      ),
+    );
+  };
+  const ids = async () =>
+    (await env.DB.prepare("SELECT id FROM game_master_archived_games ORDER BY created_at, id").all<{ id: string }>()).results.map((r) => r.id);
+
+  it("đủ trần thì bỏ ván cũ nhất chưa yêu thích", async () => {
     const ctx = makeApp();
     const cookie = await login();
-    const now = Date.now();
-    const stmts = Array.from({ length: ARCHIVE_MAX_ITEMS }, (_, i) =>
-      env.DB.prepare(
-        `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, winner, move_count, notation, source, created_at, expires_at)
-         VALUES (?, 'u1', 'mnk', '{}', 2, 0, 5, 'x', 'play', ?, ?)`,
-      ).bind(`a${i}`, now, now + ARCHIVE_TTL_MS),
-    );
-    await env.DB.batch(stmts);
+    await fill((i) => (i < 2 ? 1 : 0));
+    const res = await save(ctx, tictactoeRecord(), cookie);
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const left = await ids();
+    expect(left).toHaveLength(ARCHIVE_MAX_ITEMS);
+    expect(left.slice(0, 3)).toEqual(["a0", "a1", "a3"]);
+    expect(left.at(-1)).toBe(id);
+  });
+
+  it("không bỏ ván yêu thích: mọi ván đều yêu thích thì báo đầy", async () => {
+    const ctx = makeApp();
+    const cookie = await login();
+    await fill(() => 1);
     const res = await save(ctx, tictactoeRecord(), cookie);
     expect(res.status).toBe(409);
     expect(await errorCode(res)).toBe("archive_full");
+    expect(await ids()).toHaveLength(ARCHIVE_MAX_ITEMS);
+  });
+
+  it("ván dở dang: lưu, chơi tiếp thì cập nhật cùng bản ghi, bản đến muộn không đè", async () => {
+    const ctx = makeApp();
+    const cookie = await login();
+    const id = crypto.randomUUID();
+    const full = tictactoeRecord({ seats: [{ userId: "u1", botLevel: null }, { userId: null, botLevel: 1 }] });
+    const part = { ...full, id, moves: full.moves.slice(0, 3), result: null };
+    const first = await save(ctx, part, cookie);
+    expect(first.status).toBe(201);
+    expect(((await first.json()) as { notation: string }).notation).toMatch(/ M3\na3a2b3\n$/);
+
+    const detail = async () =>
+      (await (await ctx.fetchApp(`/api/archive/${id}`, { headers: cookie })).json()) as Record<string, unknown> & { record: ApiRecord };
+    const d = await detail();
+    expect(d).toMatchObject({ finished: false, winner: null, moveCount: 3 });
+    expect(d.record).toMatchObject({ moves: part.moves, result: null });
+
+    // Tệp tải về của ván dở nhập lại được.
+    const text = await (await ctx.fetchApp(`/api/archive/${id}/export`, { headers: cookie })).text();
+    const imp = await importText(ctx, text, cookie, "?save=0");
+    expect(imp.status).toBe(200);
+    expect(((await imp.json()) as { record: ApiRecord }).record.moves).toEqual(part.moves);
+
+    await env.DB.prepare("UPDATE game_master_archived_games SET favorite = 1 WHERE id = ?").bind(id).run();
+    expect((await save(ctx, { ...full, id }, cookie)).status).toBe(201);
+    expect((await save(ctx, part, cookie)).status).toBe(201);
+    expect(await detail()).toMatchObject({ finished: true, winner: 0, moveCount: 5, favorite: true });
+    expect(await ids()).toEqual([id]);
+  });
+
+  it("không ghi đè được ván của người khác qua id", async () => {
+    const ctx = makeApp();
+    const id = crypto.randomUUID();
+    const full = tictactoeRecord();
+    await save(ctx, { ...full, id, moves: full.moves.slice(0, 3), result: null }, await login("u1"));
+    expect((await save(ctx, { ...full, id }, await login("u2"))).status).toBe(409);
+    const row = await env.DB.prepare("SELECT user_id, move_count FROM game_master_archived_games").all();
+    expect(row.results).toEqual([{ user_id: "u1", move_count: 3 }]);
+  });
+
+  it("ván dở vẫn được engine kiểm luật và mã băm", async () => {
+    const ctx = makeApp();
+    const cookie = await login();
+    const rec = tictactoeRecord({ result: null as never });
+    const move = (cell: number) => ({ action: "place", args: { cell } });
+    const bad = await save(ctx, { ...rec, moves: [move(0), move(0)] }, cookie);
+    expect([bad.status, await errorCode(bad)]).toEqual([422, "illegal_move"]);
+    const hash = await save(ctx, { ...rec, moves: [move(0)], specHash: "b".repeat(64) }, cookie);
+    expect([hash.status, await errorCode(hash)]).toEqual([422, "spec_hash_mismatch"]);
+    const claim = await save(ctx, tictactoeRecord({ moves: [move(0)] }), cookie);
+    expect([claim.status, await errorCode(claim)]).toEqual([422, "not_terminal"]);
+  });
+
+  it("ghi mức, phiên bản bot và thời gian nghĩ của từng ghế", async () => {
+    const ctx = makeApp();
+    const cookie = await login();
+    const seats = [{ userId: "u1", botLevel: null, thinkMs: 5200 }, { userId: null, botLevel: 3, botVersion: "2.0" }];
+    await save(ctx, { ...tictactoeRecord(), seats }, cookie);
+    await save(ctx, tictactoeRecord({ seats: [{ userId: null, botLevel: 1 }, { userId: "u1", botLevel: null }] }), cookie);
+    const { games } = (await (await ctx.fetchApp("/api/archive", { headers: cookie })).json()) as { games: { seats: unknown }[] };
+    expect(games.map((g) => g.seats)).toEqual(
+      expect.arrayContaining([seats, [{ userId: null, botLevel: 1, botVersion: "1.1" }, { userId: "u1", botLevel: null }]]),
+    );
+  });
+
+  it.each([...CATALOG.keys()])("lưu và mở lại được ván %s", async (gameId) => {
+    const ctx = makeApp();
+    const cookie = await login();
+    const [spec] = CATALOG.get(gameId)!;
+    const json = "diff" in spec ? wasmApplyDiff(JSON.stringify(spec.base), JSON.stringify(spec.diff)) : JSON.stringify(spec);
+    const { min } = (JSON.parse(json) as { players: { min: number } }).players;
+    const record = playRandom(wasmFromSpec(json, "{}"), gameId, {}, min, 5n);
+    const res = await save(ctx, record, cookie);
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    const detail = (await (await ctx.fetchApp(`/api/archive/${id}`, { headers: cookie })).json()) as { record: ApiRecord };
+    expect(detail.record).toMatchObject({ moves: record.moves, result: record.result, specHash: record.specHash });
   });
 });

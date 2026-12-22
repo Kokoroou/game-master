@@ -134,8 +134,8 @@ bcaaabbacddddbacdcccbcbbcddbdbbcddbbdcaaaccbabbcccddabbdbcabbdaddada...
 - Ván ở đây không tính hạng (giống `POST /api/games`).
 - "Ván của tôi" lọc theo người gửi đã đăng nhập (`user_id`), không theo `seats[].userId` tự khai; khi lưu, ghế người
   dùng chỉ được là chính người gửi.
-- Hạn mức: tối đa 200 ván còn hạn mỗi người (vì hạn 7 ngày nên cũng là hạn mức mỗi tuần); tệp nhập ≤ 64 KB (dưới trần
-  1 MiB chung của API).
+- Hạn mức: tối đa 200 ván còn hạn mỗi người; đủ trần thì bỏ ván cũ nhất chưa yêu thích. Tệp nhập ≤ 64 KB (dưới trần 1 MiB
+  chung của API).
 - Cron cũng xoá ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match), phiên và đăng
   ký dở dang đã hết hạn.
 - Web: `apps/web/src/components/GameArchive.tsx` gắn cuối bảng lịch sử và ở bước "Ván mới": ván xong tự lưu, danh
@@ -166,6 +166,22 @@ h8i9
   chỉ tới nước hợp lệ nào, kể cả ô đã có quân, báo `bad_token`; nước (object) không hợp lệ báo `illegal_move`.
 - `gm_core::notation`: `coded_moves`, `move_code`, `move_from_code`. `gm-wasm`: `notationEncodeMoves`,
   `WasmGame.codedMoves`, `moveCode`, `moveFromCode`.
+
+### 6. Tự ghi ván (bổ sung 2026-12-22)
+
+- Web tự gửi ván khi kết thúc, và gửi ván dở khi người chơi mở ván khác hoặc rời trang (nếu người đã đi ít nhất một
+  nước). Mỗi ván có một `id` do web sinh, nên gửi lại hay chơi tiếp thì cập nhật cùng bản ghi. Không cần cột mới: ván dở
+  nhận ra từ header (không có `W`), mức và phiên bản bot nằm trong JSON `seats`.
+- Máy chủ nhận mọi game trong danh mục của API v1, thử lần lượt các bản spec còn giữ tới bản khớp mã băm.
+- Máy chủ phát lại cả ván khi lưu, nên việc ghi và đọc GMN1 không được tạo chuỗi cho mọi nước hợp lệ: `gm-core` chỉ dựng
+  phần đối số trong một bộ đệm chung rồi so khớp. Văn bản ghi ra không đổi. Đo trong Node với ván ngẫu nhiên dài (ms):
+
+  | Ván | Ghi: trước → sau | Đọc: trước → sau |
+  | --- | --- | --- |
+  | Caro 15×15, 162 nước | 17,5 → 1,6 | 17,4 → 1,8 |
+  | Caro 19×19, 174 nước | 36,9 → 3,4 | 37,3 → 3,5 |
+  | Cờ vua, 380 nước | 13,7 → 9,1 | 14,2 → 8,4 |
+  | Cờ tướng, 565 nước | 21,2 → 9,3 | 20,9 → 10,5 |
 
 ## Phương án đã loại
 
