@@ -1,6 +1,66 @@
 {
   "nodes": [
     {
+      "id": "backgammon",
+      "name": "Backgammon",
+      "kind": "family",
+      "note": "Game đua quân cho hai người trên bàn 24 điểm với hai xúc xắc; thuộc dòng game đua rất cổ, dạng gần với ngày nay được ghi nhận ở Anh thế kỷ 17"
+    },
+    {
+      "id": "battleship",
+      "name": "Battleship (Bắn tàu)",
+      "kind": "family",
+      "note": "Mỗi người giấu đội tàu trên lưới toạ độ rồi lần lượt đoán ô để bắn. Thường được cho là bắt nguồn từ trò chơi giấy bút đầu thế kỷ 20"
+    },
+    {
+      "id": "carcassonne",
+      "name": "Carcassonne",
+      "kind": "family",
+      "note": "Lần lượt ghép mảnh bản đồ và đặt người để tính điểm thành, đường, tu viện, đồng ruộng; Klaus-Jürgen Wrede thiết kế, phát hành năm 2000"
+    },
+    {
+      "id": "catan",
+      "name": "Catan",
+      "kind": "family",
+      "note": "Thu tài nguyên theo xúc xắc trên bản đồ ô lục giác, trao đổi và xây dựng để đua điểm; Klaus Teuber thiết kế, phát hành năm 1995"
+    },
+    {
+      "id": "chaturanga",
+      "name": "Chaturanga",
+      "kind": "family",
+      "note": "Game chiến thuật cổ của Ấn Độ (khoảng thế kỷ 6), thường được cho là tổ tiên của cờ vua, cờ tướng và shogi; luật ban đầu không còn biết đầy đủ"
+    },
+    {
+      "id": "chess",
+      "name": "Cờ vua",
+      "kind": "family",
+      "note": "Thường được cho là phát triển từ chaturanga qua shatranj của Ba Tư và thế giới Ả Rập; luật hiện đại định hình ở châu Âu cuối thế kỷ 15"
+    },
+    {
+      "id": "cluedo",
+      "name": "Cluedo / Clue",
+      "kind": "family",
+      "note": "Suy luận tìm thủ phạm, hung khí và hiện trường qua việc hỏi các lá bài; Anthony E. Pratt thiết kế ở Anh những năm 1940, ở Bắc Mỹ gọi là Clue"
+    },
+    {
+      "id": "dots-and-boxes",
+      "name": "Dots and Boxes (Nối điểm tạo ô)",
+      "kind": "family",
+      "note": "Lần lượt nối hai điểm kề nhau, ai khép được ô thì giành ô và đi tiếp. Thường được cho là do Édouard Lucas giới thiệu cuối thế kỷ 19"
+    },
+    {
+      "id": "draughts",
+      "name": "Cờ đam (Draughts / Checkers)",
+      "kind": "family",
+      "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ"
+    },
+    {
+      "id": "go",
+      "name": "Cờ vây",
+      "kind": "family",
+      "note": "Đặt quân lên giao điểm để vây đất và bắt quân; thường được cho là ra đời ở Trung Quốc hơn 2.500 năm trước"
+    },
+    {
       "id": "harvest",
       "name": "Mùa vụ",
       "kind": "game",
@@ -22,13 +82,6 @@
       "note": "Thêm hiệu ứng bù tài nguyên cho người đi sau ở vòng đầu"
     },
     {
-      "id": "harvest/chuan",
-      "name": "Luật chuẩn: 10 điểm, 30 vòng, 3 việc mỗi lượt",
-      "kind": "preset",
-      "spec": "games/harvest/spec.json",
-      "preset": "chuan"
-    },
-    {
       "id": "harvest/dai",
       "name": "Ván dài: 15 điểm, mỗi loại tối đa 6 công trình",
       "kind": "preset",
@@ -41,6 +94,12 @@
       "kind": "preset",
       "spec": "games/harvest/spec.json",
       "preset": "nhanh"
+    },
+    {
+      "id": "kalah",
+      "name": "Kalah",
+      "kind": "family",
+      "note": "Bản mancala hiện đại có một kho ở mỗi đầu bàn, do William Julius Champion Jr. tạo ra và phổ biến ở Mỹ từ giữa thế kỷ 20"
     },
     {
       "id": "ludo",
@@ -77,13 +136,6 @@
       "note": "Thêm hành động mới: lùi một ô khi tung 1"
     },
     {
-      "id": "ludo/dan-gian",
-      "name": "Luật gốc: ra quân bằng 6, không nhảy qua đầu, về đích đúng số",
-      "kind": "preset",
-      "spec": "games/ludo/spec.json",
-      "preset": "dan-gian"
-    },
-    {
       "id": "ludo/nhanh-2-ngua",
       "name": "Mỗi người 2 ngựa, ván ngắn",
       "kind": "preset",
@@ -99,17 +151,23 @@
     },
     {
       "id": "ludo/ra-quan-1-6",
-      "name": "Như luật gốc nhưng tung 1 hoặc 6 đều được ra quân",
+      "name": "Tung 1 hoặc 6 đều được ra quân",
       "kind": "preset",
       "spec": "games/ludo/spec.json",
       "preset": "ra-quan-1-6"
     },
     {
       "id": "ludo/ve-dich-tu-do",
-      "name": "Như luật gốc nhưng dư bước vẫn vào đích",
+      "name": "Dư bước vẫn vào đích",
       "kind": "preset",
       "spec": "games/ludo/spec.json",
       "preset": "ve-dich-tu-do"
+    },
+    {
+      "id": "mancala",
+      "name": "Mancala",
+      "kind": "family",
+      "note": "Họ game rải hạt qua các hố, rất cổ, phổ biến ở châu Phi, Trung Đông và châu Á; nguồn gốc chính xác còn tranh luận"
     },
     {
       "id": "mnk",
@@ -181,13 +239,60 @@
       "note": "Hai người lần lượt đặt quân, ai xếp được một hàng đủ dài trước thì thắng (tic-tac-toe, caro/gomoku, connect-four…)"
     },
     {
+      "id": "nine-mens-morris",
+      "name": "Cờ Mill (Nine Men's Morris)",
+      "kind": "family",
+      "note": "Đặt rồi di chuyển quân để xếp ba quân thẳng hàng và loại quân đối phương; rất cổ, thường được cho là đã có từ thời La Mã"
+    },
+    {
+      "id": "o-an-quan",
+      "name": "Ô ăn quan",
+      "kind": "family",
+      "note": "Game dân gian Việt Nam thuộc họ mancala: rải quân quanh bàn gồm các ô dân và hai ô quan, ăn quân để tính điểm. Đây không phải Kalah: bàn, cách ăn quân và cách kết thúc đều khác"
+    },
+    {
       "id": "pachisi",
       "name": "Pachisi / Chaupar",
       "kind": "family",
       "note": "Game đua quân cổ ở Ấn Độ, đi quân theo kết quả gieo vỏ ốc hoặc xúc xắc quanh bàn hình chữ thập"
+    },
+    {
+      "id": "reversi",
+      "name": "Reversi / Othello",
+      "kind": "family",
+      "note": "Đặt quân hai mặt, kẹp quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; Othello là bản chuẩn hoá phổ biến từ Nhật Bản đầu thập niên 1970"
+    },
+    {
+      "id": "shogi",
+      "name": "Cờ Nhật (Shogi)",
+      "kind": "family",
+      "note": "Quân bắt được có thể thả lại làm quân mình. Thường được cho là bắt nguồn từ chaturanga qua các nước châu Á; đường du nhập còn tranh luận"
+    },
+    {
+      "id": "stratego",
+      "name": "Stratego",
+      "kind": "family",
+      "note": "Hai bên giấu cấp bậc quân, tiến công để chiếm cờ đối phương; thường được cho là phát triển từ game L'Attaque của Pháp đầu thế kỷ 20"
+    },
+    {
+      "id": "xiangqi",
+      "name": "Cờ tướng",
+      "kind": "family",
+      "note": "Cờ Trung Quốc, rất phổ biến ở Việt Nam: quân đặt trên giao điểm, có sông và cung tướng. Thường được cho là cùng gốc với chaturanga, nhưng còn tranh luận"
     }
   ],
   "edges": [
+    {
+      "from": "chess",
+      "to": "chaturanga",
+      "kind": "variant_of"
+    },
+    {
+      "from": "harvest",
+      "to": "catan",
+      "kind": "related",
+      "note": "Cùng kiểu: xúc xắc sinh tài nguyên cho mọi người, dùng tài nguyên xây dựng để đua tới điểm đích. Mùa vụ chỉ tung một xúc xắc, không có bản đồ lục giác, kẻ cướp hay trao đổi giữa người chơi"
+    },
     {
       "from": "harvest-calm",
       "to": "harvest",
@@ -199,11 +304,6 @@
       "kind": "variant_of"
     },
     {
-      "from": "harvest/chuan",
-      "to": "harvest",
-      "kind": "variant_of"
-    },
-    {
       "from": "harvest/dai",
       "to": "harvest",
       "kind": "variant_of"
@@ -211,6 +311,11 @@
     {
       "from": "harvest/nhanh",
       "to": "harvest",
+      "kind": "variant_of"
+    },
+    {
+      "from": "kalah",
+      "to": "mancala",
       "kind": "variant_of"
     },
     {
@@ -229,17 +334,18 @@
       "kind": "variant_of"
     },
     {
+      "from": "ludo-first-home",
+      "to": "ludo/nhanh-2-ngua",
+      "kind": "related",
+      "note": "Đều rút ngắn ván: một bên giữ 4 ngựa nhưng chỉ cần một ngựa về đích, bên kia mỗi người 2 ngựa và phải đưa đủ cả hai về"
+    },
+    {
       "from": "ludo-no-capture",
       "to": "ludo",
       "kind": "variant_of"
     },
     {
       "from": "ludo-retreat",
-      "to": "ludo",
-      "kind": "variant_of"
-    },
-    {
-      "from": "ludo/dan-gian",
       "to": "ludo",
       "kind": "variant_of"
     },
@@ -252,6 +358,12 @@
       "from": "ludo/nhay-qua-o-an-toan",
       "to": "ludo",
       "kind": "variant_of"
+    },
+    {
+      "from": "ludo/nhay-qua-o-an-toan",
+      "to": "ludo-classic",
+      "kind": "related",
+      "note": "Gần với Ludo phương Tây: được đi qua quân khác, có ô an toàn; thưởng lượt khi đá quân tuỳ bản Ludo. Preset này không có khối chặn bằng hai quân cùng màu như nhiều bản Ludo"
     },
     {
       "from": "ludo/ra-quan-1-6",
@@ -304,8 +416,41 @@
       "kind": "variant_of"
     },
     {
+      "from": "mnk/gomoku-freestyle",
+      "to": "mnk-exact",
+      "kind": "related",
+      "note": "Cùng xếp 5 quân trên bàn 15×15; caro tự do tính cả chuỗi dài hơn 5, bản đúng k quân thì không"
+    },
+    {
+      "from": "mnk/gomoku-freestyle",
+      "to": "mnk/caro-19",
+      "kind": "related",
+      "note": "Cùng luật: 5 quân liền nhau trở lên là thắng; chỉ khác bàn 15×15 và 19×19"
+    },
+    {
       "from": "mnk/tictactoe",
       "to": "mnk",
+      "kind": "variant_of"
+    },
+    {
+      "from": "mnk/tictactoe",
+      "to": "mnk-misere",
+      "kind": "related",
+      "note": "Cùng cách đặt quân xếp hàng; misère đảo kết quả, ai tạo đủ k quân liền nhau trước thì thua (trên bàn 3×3 là tic-tac-toe ngược)"
+    },
+    {
+      "from": "o-an-quan",
+      "to": "mancala",
+      "kind": "variant_of"
+    },
+    {
+      "from": "shogi",
+      "to": "chaturanga",
+      "kind": "variant_of"
+    },
+    {
+      "from": "xiangqi",
+      "to": "chaturanga",
       "kind": "variant_of"
     }
   ]
