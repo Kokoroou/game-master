@@ -241,7 +241,7 @@ describe("cấu hình bot", () => {
     const tok = await makeUser("a1", "Sếp", "boss@example.com");
     const next = defaultBotConfig();
     next.games.mnk.levels.hard.enabled = false;
-    next.games.mnk.levels.medium.iterations = 800;
+    next.games.mnk.levels.medium.version = "1.3";
     next.games.ludo.defaultLevel = "easy";
     const put = await fetchApp("/api/admin/bots", { method: "PUT", token: tok, body: JSON.stringify(next) });
     expect(put.status).toBe(200);
@@ -254,7 +254,7 @@ describe("cấu hình bot", () => {
     expect(audit.items.map((a) => a.action)).toEqual(["bots.update"]);
   });
 
-  it("từ chối cấu hình sai: mức mặc định đang tắt, số mô phỏng ngoài khoảng, random có mô phỏng, thiếu game", async () => {
+  it("từ chối cấu hình sai: mức mặc định đang tắt, phiên bản không có ở game đó, thiếu game", async () => {
     const { fetchApp } = setup();
     const tok = await makeUser("a1", "Sếp", "boss@example.com");
     const put = (body: unknown) => fetchApp("/api/admin/bots", { method: "PUT", token: tok, body: JSON.stringify(body) });
@@ -263,17 +263,13 @@ describe("cấu hình bot", () => {
     offDefault.games.mnk.levels.medium.enabled = false;
     expect((await put(offDefault)).status).toBe(400);
 
-    const tooMany = defaultBotConfig();
-    tooMany.games.ludo.levels.hard.iterations = 1_000_000;
-    expect((await put(tooMany)).status).toBe(400);
+    const unknown = defaultBotConfig();
+    unknown.games.ludo.levels.hard.version = "9.9";
+    expect((await put(unknown)).status).toBe(400);
 
-    const tooFew = defaultBotConfig();
-    tooFew.games.ludo.levels.easy.iterations = 0;
-    expect((await put(tooFew)).status).toBe(400);
-
-    const randomIters = defaultBotConfig();
-    randomIters.games.mnk.levels.random.iterations = 5;
-    expect((await put(randomIters)).status).toBe(400);
+    const otherAlgorithm = defaultBotConfig();
+    otherAlgorithm.games.chess.levels.hard.version = "1.3";
+    expect((await put(otherAlgorithm)).status).toBe(400);
 
     expect((await put({ games: { mnk: defaultBotConfig().games.mnk } })).status).toBe(400);
     expect((await fetchApp("/api/admin/bots", { method: "PUT", token: tok, body: "not json" })).status).toBe(400);
@@ -288,12 +284,21 @@ describe("cấu hình bot", () => {
     expect(pub.config).toEqual(defaultBotConfig());
   });
 
-  it("cấu hình đã lưu từ trước (chỉ mnk, ludo) vẫn giữ; game mới nhận mặc định", async () => {
-    const { games } = defaultBotConfig();
-    games.mnk.levels.medium.iterations = 800;
-    const old = JSON.stringify({ games: { mnk: games.mnk, ludo: games.ludo } });
+  it("cấu hình đã lưu theo số mô phỏng được đổi sang phiên bản cùng số; số lạ về mặc định của mức", async () => {
+    const lv = (iterations: number) => ({ enabled: true, iterations });
+    const saved = {
+      defaultLevel: "random",
+      levels: { random: lv(0), easy: lv(1000), medium: { enabled: false, iterations: 800 }, hard: lv(5000) },
+    };
+    const old = JSON.stringify({ games: { mnk: saved, ludo: saved } });
     await env.DB.prepare("INSERT INTO game_master_app_config (key, value, updated_at) VALUES ('bots', ?, 1)").bind(old).run();
     const pub = await json<{ config: unknown }>(await setup().fetchApp("/api/config/bots"));
+    const { games } = defaultBotConfig();
+    games.mnk.defaultLevel = games.ludo.defaultLevel = "easy";
+    for (const g of [games.mnk, games.ludo]) {
+      g.levels.easy.version = "1.2";
+      g.levels.medium.enabled = false;
+    }
     expect(pub.config).toEqual({ games });
   });
 

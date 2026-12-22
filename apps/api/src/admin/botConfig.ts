@@ -3,13 +3,12 @@
  * `GET /api/config/bots`: mức nào bật, số mô phỏng MCTS mỗi mức, mức mặc định theo game.
  */
 import { z } from "zod";
+import { botsOf, CONFIG_LEVELS, defaultVersion, type ConfigLevel } from "../botRegistry";
 
 export const BOT_LEVELS = ["random", "easy", "medium", "hard"] as const;
 export type BotLevelName = (typeof BOT_LEVELS)[number];
 /** Mã số mức trong `games.seats[].botLevel` (khớp `LEVEL_NUMBER` của web). */
 export const LEVEL_NUMBER: Record<BotLevelName, number> = { random: 0, easy: 1, medium: 2, hard: 3 };
-/** Khớp `gm_bot::Level::iterations`. */
-export const DEFAULT_ITERATIONS: Record<BotLevelName, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Game có bot trên web. Thêm game mới vào đây khi web có bot cho game đó. */
 export const BOT_GAME_IDS = [
   "mnk",
@@ -30,58 +29,72 @@ export const BOT_GAME_IDS = [
   "xiangqi",
 ] as const;
 type BotGameId = (typeof BOT_GAME_IDS)[number];
-export const MAX_ITERATIONS = 20_000;
-
 const LevelSchema = z.object({
   enabled: z.boolean(),
-  iterations: z.number().int().min(0).max(MAX_ITERATIONS),
+  version: z.string().max(8),
 });
 
-const GameBotSchema = z
-  .object({
-    defaultLevel: z.enum(BOT_LEVELS),
-    levels: z.object({ random: LevelSchema, easy: LevelSchema, medium: LevelSchema, hard: LevelSchema }),
-  })
-  .superRefine((g, ctx) => {
-    if (g.levels.random.iterations !== 0) {
-      ctx.addIssue({ code: "custom", path: ["levels", "random", "iterations"], message: "bot ngẫu nhiên không mô phỏng (phải là 0)" });
-    }
-    for (const l of BOT_LEVELS) {
-      if (l !== "random" && g.levels[l].iterations < 10) {
-        ctx.addIssue({ code: "custom", path: ["levels", l, "iterations"], message: "tối thiểu 10 mô phỏng" });
+function gameBotSchema(gameId: string) {
+  return z
+    .object({
+      defaultLevel: z.enum(CONFIG_LEVELS),
+      levels: z.object({ easy: LevelSchema, medium: LevelSchema, hard: LevelSchema }),
+    })
+    .superRefine((g, ctx) => {
+      for (const l of CONFIG_LEVELS) {
+        if (!botsOf(gameId).some((b) => b.version === g.levels[l].version)) {
+          ctx.addIssue({ code: "custom", path: ["levels", l, "version"], message: "game này không có phiên bản bot đó" });
+        }
       }
-    }
-    if (!g.levels[g.defaultLevel].enabled) {
-      ctx.addIssue({ code: "custom", path: ["defaultLevel"], message: "mức mặc định phải đang bật" });
-    }
-  });
+      if (!g.levels[g.defaultLevel].enabled) {
+        ctx.addIssue({ code: "custom", path: ["defaultLevel"], message: "mức mặc định phải đang bật" });
+      }
+    });
+}
+type GameBot = z.infer<ReturnType<typeof gameBotSchema>>;
 
-function defaultGameBot(): z.infer<typeof GameBotSchema> {
-  return {
-    defaultLevel: "medium",
-    levels: {
-      random: { enabled: true, iterations: DEFAULT_ITERATIONS.random },
-      easy: { enabled: true, iterations: DEFAULT_ITERATIONS.easy },
-      medium: { enabled: true, iterations: DEFAULT_ITERATIONS.medium },
-      hard: { enabled: true, iterations: DEFAULT_ITERATIONS.hard },
-    },
-  };
+function defaultGameBot(gameId: string): GameBot {
+  const level = (l: ConfigLevel) => ({ enabled: true, version: defaultVersion(gameId, l)! });
+  return { defaultLevel: "medium", levels: { easy: level("easy"), medium: level("medium"), hard: level("hard") } };
 }
 
 // Game thêm sau `mnk`, `ludo` có mặc định để cấu hình đã lưu trước đó không bị coi là hỏng.
-type LaterGameId = Exclude<BotGameId, "mnk" | "ludo">;
-const withDefault = GameBotSchema.default(defaultGameBot);
-const laterGames = Object.fromEntries(
-  BOT_GAME_IDS.filter((id): id is LaterGameId => id !== "mnk" && id !== "ludo").map((id) => [id, withDefault]),
-) as Record<LaterGameId, typeof withDefault>;
+const games = Object.fromEntries(
+  BOT_GAME_IDS.map((id) => {
+    const schema = gameBotSchema(id);
+    return [id, id === "mnk" || id === "ludo" ? schema : schema.default(() => defaultGameBot(id))];
+  }),
+) as unknown as Record<BotGameId, z.ZodType<GameBot>>;
 
-export const BotConfigSchema = z.object({
-  games: z.object({ mnk: GameBotSchema, ludo: GameBotSchema, ...laterGames }),
-});
+export const BotConfigSchema = z.object({ games: z.object(games) });
 export type BotConfig = z.infer<typeof BotConfigSchema>;
 
 export function defaultBotConfig(): BotConfig {
-  return { games: Object.fromEntries(BOT_GAME_IDS.map((id) => [id, defaultGameBot()])) as BotConfig["games"] };
+  return { games: Object.fromEntries(BOT_GAME_IDS.map((id) => [id, defaultGameBot(id)])) as BotConfig["games"] };
+}
+
+interface SavedGame {
+  defaultLevel?: string;
+  levels?: Partial<Record<string, { enabled?: boolean; version?: string; iterations?: number }>>;
+}
+
+/**
+ * Cấu hình lưu trước khi chọn theo phiên bản ghi số mô phỏng: đổi sang phiên bản cùng số vòng, không có thì lấy mặc định
+ * của mức. Mức "random" không còn trong cấu hình.
+ */
+function upgradeSaved(raw: unknown): unknown {
+  const saved = (raw as { games?: Record<string, SavedGame> } | null)?.games;
+  if (!saved) return raw;
+  for (const [gameId, g] of Object.entries(saved)) {
+    for (const l of CONFIG_LEVELS) {
+      const lv = g.levels?.[l];
+      if (!lv || lv.version !== undefined) continue;
+      const same = botsOf(gameId).find((b) => Number(b.bot.split(":")[1]) === lv.iterations);
+      lv.version = same?.version ?? defaultVersion(gameId, l);
+    }
+    if (g.defaultLevel === "random") g.defaultLevel = CONFIG_LEVELS.find((l) => g.levels?.[l]?.enabled) ?? "easy";
+  }
+  return raw;
 }
 
 export const BOTS_KEY = "bots";
@@ -99,7 +112,7 @@ export async function loadBotConfig(db: D1Database): Promise<StoredBotConfig> {
     .first<{ value: string; updated_at: number }>();
   if (!row) return { config: defaultBotConfig(), updatedAt: null };
   try {
-    const parsed = BotConfigSchema.safeParse(JSON.parse(row.value));
+    const parsed = BotConfigSchema.safeParse(upgradeSaved(JSON.parse(row.value)));
     if (parsed.success) return { config: parsed.data, updatedAt: row.updated_at };
   } catch {
     // rơi xuống mặc định
