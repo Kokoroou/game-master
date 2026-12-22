@@ -11,7 +11,7 @@ export const LEVEL_NUMBER: Record<BotLevelName, number> = { random: 0, easy: 1, 
 /** Khớp `gm_bot::Level::iterations`. */
 export const DEFAULT_ITERATIONS: Record<BotLevelName, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Game có bot trên web. Thêm game mới vào đây khi web có bot cho game đó. */
-export const BOT_GAME_IDS = ["mnk", "ludo"] as const;
+export const BOT_GAME_IDS = ["mnk", "ludo", "mnk-gravity", "harvest"] as const;
 export const MAX_ITERATIONS = 20_000;
 
 const LevelSchema = z.object({
@@ -38,22 +38,33 @@ const GameBotSchema = z
     }
   });
 
-export const BotConfigSchema = z.object({
-  games: z.object({ mnk: GameBotSchema, ludo: GameBotSchema }),
-});
-export type BotConfig = z.infer<typeof BotConfigSchema>;
-
-export function defaultBotConfig(): BotConfig {
-  const game = () => ({
-    defaultLevel: "medium" as const,
+function defaultGameBot(): z.infer<typeof GameBotSchema> {
+  return {
+    defaultLevel: "medium",
     levels: {
       random: { enabled: true, iterations: DEFAULT_ITERATIONS.random },
       easy: { enabled: true, iterations: DEFAULT_ITERATIONS.easy },
       medium: { enabled: true, iterations: DEFAULT_ITERATIONS.medium },
       hard: { enabled: true, iterations: DEFAULT_ITERATIONS.hard },
     },
-  });
-  return { games: { mnk: game(), ludo: game() } };
+  };
+}
+
+// Game thêm sau (`mnk-gravity`, `harvest`) có mặc định để cấu hình đã lưu trước đó không bị coi là hỏng.
+export const BotConfigSchema = z.object({
+  games: z.object({
+    mnk: GameBotSchema,
+    ludo: GameBotSchema,
+    "mnk-gravity": GameBotSchema.default(defaultGameBot),
+    harvest: GameBotSchema.default(defaultGameBot),
+  }),
+});
+export type BotConfig = z.infer<typeof BotConfigSchema>;
+
+export function defaultBotConfig(): BotConfig {
+  return {
+    games: { mnk: defaultGameBot(), ludo: defaultGameBot(), "mnk-gravity": defaultGameBot(), harvest: defaultGameBot() },
+  };
 }
 
 export const BOTS_KEY = "bots";

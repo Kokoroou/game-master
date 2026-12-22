@@ -21,6 +21,8 @@ import { ParamsSchema, PresetSchema } from "./games";
  * (`WHERE move_count = ?`), ngược lại trả 409 `version_conflict`.
  */
 
+/** Game mở cho chơi trực tuyến. Các game khác mà engine nhận (`getSpec`) chỉ chơi ngoại tuyến. */
+const MATCH_GAME_IDS: ReadonlySet<string> = new Set(["mnk", "ludo"]);
 const MAX_MATCH_MOVES = 10_000;
 const MAX_AUTO_STEPS = 64;
 const INVITE_ALPHABET = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"; // 32 ký tự (Crockford), không có I, L, O, U
@@ -219,7 +221,7 @@ export const matchRoutes = new Hono<AppEnv>();
 matchRoutes.post("/", async (c) => {
   const user = requireUser(c);
   const body = await readBody(c, CreateSchema);
-  const spec = getSpec(body.gameId);
+  const spec = MATCH_GAME_IDS.has(body.gameId) ? getSpec(body.gameId) : null;
   if (!spec) throw new ApiError(422, "unknown_game", `Không có game "${body.gameId}".`);
   if (body.players < spec.minPlayers || body.players > spec.maxPlayers) {
     throw new ApiError(422, "bad_players", `Game này cho ${spec.minPlayers}–${spec.maxPlayers} người.`);

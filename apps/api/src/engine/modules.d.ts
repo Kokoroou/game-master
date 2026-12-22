@@ -20,6 +20,7 @@ declare module "*/gm-wasm/pkg/bundler/gm_wasm_bg.js" {
     isChanceNode(stateJson: string): boolean;
     sampleChance(stateJson: string): string | undefined;
   }
+  export function applyDiff(baseSpecJson: string, diffJson: string): string;
   export function replay(specJson: string, variantJson: string, recordJson: string): string;
   export function notationEncode(specJson: string, variantJson: string, recordJson: string, optionsJson: string): string;
   export function notationHeader(text: string): string;

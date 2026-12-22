@@ -1,10 +1,14 @@
 /**
  * Rule Spec nhúng lúc build từ `games/<id>/spec.json`. Engine chuẩn hoá spec trước khi băm, nên `JSON.stringify` lại
  * đối tượng đã import cho cùng `spec_hash` với file gốc (spec chỉ chứa số nguyên nhỏ, chuỗi, bool).
+ *
+ * Biến thể cấu trúc (ADR 0006) được dựng khi dùng lần đầu từ spec gốc + diff bằng `applyDiff` của engine.
  */
+import harvest from "../../../../games/harvest/spec.json";
 import ludo from "../../../../games/ludo/spec.json";
 import mnk from "../../../../games/mnk/spec.json";
-import { wasmFromSpec, type WasmGame } from "./wasm";
+import mnkGravity from "../../../../games/mnk/variants/mnk-gravity.json";
+import { wasmApplyDiff, wasmFromSpec, type WasmGame } from "./wasm";
 
 interface SpecInfo {
   json: string;
@@ -22,13 +26,26 @@ function info(spec: { players: { min: number; max: number }; presets?: Record<st
   };
 }
 
-const SPECS: Record<string, SpecInfo> = {
-  mnk: info(mnk),
-  ludo: info(ludo),
+// Khởi tạo lười: dựng biến thể cấu trúc cần engine WASM, không chạy lúc nạp module.
+const SPECS: Record<string, () => SpecInfo> = {
+  mnk: once(() => info(mnk)),
+  ludo: once(() => info(ludo)),
+  harvest: once(() => info(harvest)),
+  "mnk-gravity": once(() => derived(mnk, mnkGravity)),
 };
 
+function once<T>(make: () => T): () => T {
+  let value: T | undefined;
+  return () => (value ??= make());
+}
+
+function derived(base: object, diff: object): SpecInfo {
+  const json = wasmApplyDiff(JSON.stringify(base), JSON.stringify(diff));
+  return { ...info(JSON.parse(json) as Parameters<typeof info>[0]), json };
+}
+
 export function getSpec(gameId: string): SpecInfo | null {
-  return Object.hasOwn(SPECS, gameId) ? SPECS[gameId]! : null;
+  return Object.hasOwn(SPECS, gameId) ? SPECS[gameId]!() : null;
 }
 
 export interface Variant {
