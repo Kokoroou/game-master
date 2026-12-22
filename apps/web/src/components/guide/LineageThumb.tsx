@@ -439,7 +439,7 @@ function Glyph({ id }: { id: GlyphId }) {
           {checker(6, 9, 9)}
           <path className="th-line" d="M9 9h54v54H9z" />
           {[22.5, 40.5, 58.5].map((x) => disc(x, 13.5, 3.6, 'th-fill-ink'))}
-          {[13.5, 31.5, 49.5].map((x) => disc(x, 58.5, 3.6, 'th-fill-1'))}
+          {[13.5, 31.5, 49.5].map((x) => disc(x, 58.5, 3.6, 'th-fill-paper'))}
         </g>
       );
     case 'backgammon':
@@ -541,7 +541,8 @@ function Glyph({ id }: { id: GlyphId }) {
       return (
         <g>
           <path className="th-line" d="M10 10h52v52H10zM19 19h34v34H19zM28 28h16v16H28zM36 10v18M36 44v18M10 36h18M44 36h18" />
-          {[[10, 10], [36, 10], [62, 10]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-1'))}
+          <path className="th-win" d="M10 10H62" />
+          {[[10, 10], [36, 10], [62, 10]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-paper'))}
           {[[19, 53], [53, 36], [28, 28]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-ink'))}
         </g>
       );

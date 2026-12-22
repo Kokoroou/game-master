@@ -40,9 +40,9 @@ async function playUntil(gameId: string, seed: number, stop: (before: GameState,
   return null;
 }
 
-describe('danh mục: ba game mới chỉ chơi người với người', () => {
+describe('danh mục: game bàn cờ chỉ chơi người với người', () => {
   it('có trong GAME_IDS, tắt bot, không chơi trực tuyến, không lưu máy chủ', () => {
-    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes']);
+    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts']);
     for (const g of BOARD_GAME_IDS) {
       expect(GAME_IDS).toContain(g);
       expect(isBoardGame(g)).toBe(true);

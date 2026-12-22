@@ -12,18 +12,35 @@ import harvestSpec from '../../../../games/harvest/spec.json';
 import kalahSpec from '../../../../games/kalah/spec.json';
 import oAnQuanSpec from '../../../../games/o-an-quan/spec.json';
 import dotsSpec from '../../../../games/dots-and-boxes/spec.json';
+import morrisSpec from '../../../../games/nine-mens-morris/spec.json';
+import reversiSpec from '../../../../games/reversi/spec.json';
+import draughtsSpec from '../../../../games/draughts/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
 export { variantOf };
 
 /** `mnk-gravity` là biến thể cấu trúc của `mnk` (quân rơi theo cột); trên web chơi preset `connect-4`. */
-export type GameId = 'mnk' | 'mnk-gravity' | 'ludo' | 'harvest' | 'kalah' | 'o-an-quan' | 'dots-and-boxes';
-export const GAME_IDS: readonly GameId[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes'];
+export type GameId = 'mnk' | 'mnk-gravity' | 'ludo' | 'harvest' | BoardGameId;
+export const GAME_IDS: readonly GameId[] = [
+  'mnk',
+  'mnk-gravity',
+  'ludo',
+  'harvest',
+  'kalah',
+  'o-an-quan',
+  'dots-and-boxes',
+  'nine-mens-morris',
+  'reversi',
+  'draughts',
+];
 
-/** Game hai người chọn luật theo preset của spec, vẽ trên bàn riêng: Kalah, Ô ăn quan, Nối điểm tạo ô. */
-export type BoardGameId = 'kalah' | 'o-an-quan' | 'dots-and-boxes';
-export const BOARD_GAME_IDS: readonly BoardGameId[] = ['kalah', 'o-an-quan', 'dots-and-boxes'];
+/**
+ * Game hai người chọn luật theo preset của spec (Cờ đam không có preset), vẽ trên bàn riêng: Kalah, Ô ăn quan, Nối điểm
+ * tạo ô, Cờ Mill, Cờ lật, Cờ đam.
+ */
+export type BoardGameId = 'kalah' | 'o-an-quan' | 'dots-and-boxes' | 'nine-mens-morris' | 'reversi' | 'draughts';
+export const BOARD_GAME_IDS: readonly BoardGameId[] = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts'];
 export function isBoardGame(g: GameId): g is BoardGameId {
   return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
 }
@@ -41,6 +58,9 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   kalah: { bots: false },
   'o-an-quan': { bots: false },
   'dots-and-boxes': { bots: false },
+  'nine-mens-morris': { bots: false },
+  reversi: { bots: false },
+  draughts: { bots: false },
 };
 
 export function hasBots(g: GameId): boolean {
@@ -87,6 +107,10 @@ export const SPECS: Record<GameId, SpecMeta> = {
   kalah: kalahSpec as unknown as SpecMeta,
   'o-an-quan': oAnQuanSpec as unknown as SpecMeta,
   'dots-and-boxes': dotsSpec as unknown as SpecMeta,
+  'nine-mens-morris': morrisSpec as unknown as SpecMeta,
+  reversi: reversiSpec as unknown as SpecMeta,
+  // Cờ đam không khai báo preset.
+  draughts: { presets: {}, ...(draughtsSpec as unknown as Omit<SpecMeta, 'presets'>) },
 };
 
 /**
@@ -102,6 +126,9 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     kalah: JSON.stringify(kalahSpec),
     'o-an-quan': JSON.stringify(oAnQuanSpec),
     'dots-and-boxes': JSON.stringify(dotsSpec),
+    'nine-mens-morris': JSON.stringify(morrisSpec),
+    reversi: JSON.stringify(reversiSpec),
+    draughts: JSON.stringify(draughtsSpec),
   };
 }
 

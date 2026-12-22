@@ -26,6 +26,8 @@ export interface Snapshot {
   /** `arrays`: biến mảng (ADR 0008), chỉ có ở game khai báo mảng (Kalah, Ô ăn quan, Nối điểm tạo ô). */
   vars: { global: Record<string, number>; per_player: Record<string, number[]>; arrays?: Record<string, number[]> };
   pieces?: PieceSnapshot[];
+  /** Khoá các thế cờ đã qua (ADR 0009), chỉ có ở game hoà do lặp thế cờ (Cờ Mill, Cờ đam). Engine đọc lại từ JSON gốc. */
+  history?: string[];
   move_count: number;
   last_cell: number | null;
   last_mover: number | null;

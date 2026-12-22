@@ -49,6 +49,9 @@ const GAME_THUMB: Record<GameId, Thumb> = {
   kalah: { kind: 'glyph', glyph: 'kalah' },
   'o-an-quan': { kind: 'glyph', glyph: 'o-an-quan' },
   'dots-and-boxes': { kind: 'glyph', glyph: 'dots-and-boxes' },
+  'nine-mens-morris': { kind: 'glyph', glyph: 'nine-mens-morris' },
+  reversi: { kind: 'glyph', glyph: 'reversi' },
+  draughts: { kind: 'glyph', glyph: 'draughts' },
 };
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */
@@ -187,7 +190,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
             <p id={`${uid}-variant-desc`} className="hint">{presetDesc(partyPreset)}</p>
           </div>
         </>
-      ) : isBoardGame(g) ? (
+      ) : isBoardGame(g) && Object.keys(SPECS[g].presets).length > 0 ? (
         <div className="field setup-block setup-select">
           <label htmlFor={`${uid}-variant`}>{L.rules}</label>
           <select

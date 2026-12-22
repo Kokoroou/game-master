@@ -10,7 +10,7 @@ const presets: Record<string, object> = { mnk: SPECS.mnk.presets, ludo: SPECS.lu
 const search = (href: string) => href.slice(href.indexOf('?'));
 /**
  * Game chọn luật bằng mã trong link. Caro thả quân chỉ có một cấu hình trên web (bàn 6×7) nên chưa cần mã luật.
- * Kalah, Ô ăn quan, Nối điểm tạo ô chưa có mã trong `games/rule-codes.json` (dữ liệu, thêm ở PR riêng): link ghi khoá
+ * Các game bàn cờ (`BOARD_GAME_IDS`) chưa có mã trong `games/rule-codes.json` (dữ liệu, thêm ở PR riêng): link ghi khoá
  * preset như preset chưa có mã.
  */
 const CODED = GAME_IDS.filter((g) => g !== 'mnk-gravity' && !isBoardGame(g));
@@ -54,6 +54,10 @@ describe('mã luật (games/rule-codes.json)', () => {
     });
     expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=dots-and-boxes&rule=5x5').boardPresets['dots-and-boxes']).toBe('5x5');
     expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=kalah&rule=khong-co').boardPresets.kalah).toBe('chuan');
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=reversi&rule=6x6').boardPresets.reversi).toBe('6x6');
+    // Cờ đam không có preset: link chỉ ghi game, luật lạ bị bỏ qua.
+    expect(playHref('vi', { game: 'draughts' })).toBe('/play?game=draughts');
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=draughts&rule=chuan')).toMatchObject({ gameId: 'draughts', boardPresets: { draughts: '' } });
   });
 
   it('thiếu game thì suy từ mã; mã của game khác bị bỏ qua', () => {
