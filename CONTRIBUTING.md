@@ -29,6 +29,8 @@ cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings
 
 # Web
 cd apps/web && npm ci && npm run check && npm test && npm run build
+# Web E2E, sau build (lần đầu: npx playwright install --with-deps chromium)
+cd apps/web && npm run test:e2e -- --trace off
 
 # API
 cd apps/api && npm ci && npm run check && npm test

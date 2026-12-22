@@ -21,11 +21,26 @@ npm run dev      # http://localhost:4321, proxy /api -> http://localhost:8787 (W
 npm run check    # astro check + tsc --noEmit
 npm test         # vitest run
 npm run build    # ra dist/
+npm run test:e2e # Playwright trên dist/ (chạy sau npm run build)
 ```
 
 Lệnh `npm` tự build gói WASM (`crates/gm-wasm/pkg/web`) khi thiếu hoặc khi mã Rust mới hơn; cần công cụ ở
 [CONTRIBUTING.md](../../CONTRIBUTING.md#chuẩn-bị-môi-trường). Khi chưa chạy API, `/login` báo máy chủ đăng nhập
 chưa dùng được và `/play` không vào được (trang chơi bắt buộc đăng nhập).
+
+## Test E2E (Playwright)
+
+Test ở `e2e/`, chạy trên bản build tĩnh (`playwright.config.ts` tự mở `astro preview`) bằng Chromium. `/api/*` được giả
+lập trong `e2e/fixtures.ts` nên không cần Worker hay tài khoản; trang gọi API mới thì thêm phản hồi giả ở đó.
+
+```bash
+npx playwright install --with-deps chromium   # một lần trên máy
+npm run build
+npm run test:e2e -- --trace off
+```
+
+Máy đã có sẵn Chromium khác bản Playwright cần: đặt `PW_CHROMIUM_PATH` trỏ tới file chạy của trình duyệt. CI
+(`.github/workflows/web.yml`) chạy các test này sau bước build và tải báo cáo lên khi hỏng.
 
 ## Link vào trang chơi
 
