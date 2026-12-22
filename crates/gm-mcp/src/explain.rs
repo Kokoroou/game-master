@@ -507,11 +507,15 @@ fn effect(e: &Effect) -> Vec<String> {
             cell_at(&p.cell)
         ),
         Effect::ClearCell(x) => format!("bỏ quân ở {}", cell_at(x)),
-        Effect::SetVar(a) => format!("đặt {} = {}", var(&a.var, a.player.as_ref()), int(&a.value)),
+        Effect::SetVar(a) => format!(
+            "đặt {} = {}",
+            var_at(&a.var, a.player.as_ref(), a.index.as_ref()),
+            int(&a.value)
+        ),
         Effect::AddVar(a) => format!(
             "cộng {} vào {}",
             int(&a.value),
-            var(&a.var, a.player.as_ref())
+            var_at(&a.var, a.player.as_ref(), a.index.as_ref())
         ),
         Effect::Chance(id) => format!("gieo sự kiện may rủi `{id}`"),
         Effect::SetPhase(p) => format!("chuyển sang pha `{p}`"),
@@ -538,6 +542,23 @@ fn effect(e: &Effect) -> Vec<String> {
             }
         },
         Effect::ForEachPlayer(xs) => format!("với từng người chơi: [{}]", join_effects(xs)),
+        Effect::Repeat(r) => format!("lặp {} lần: [{}]", int(&r.times), join_effects(&r.body)),
+        Effect::ForRange(f) => format!(
+            "với `{}` chạy từ {} tới {}: [{}]",
+            f.var,
+            int(&f.from),
+            int(&f.to),
+            join_effects(&f.body)
+        ),
+        Effect::While(w) => match cond(&w.cond) {
+            Folded::Const(false) => return Vec::new(),
+            Folded::Const(true) => format!("lặp tối đa {} lần: [{}]", w.max, join_effects(&w.body)),
+            Folded::Text(c) => format!(
+                "khi {c} thì lặp (tối đa {} lần): [{}]",
+                w.max,
+                join_effects(&w.body)
+            ),
+        },
     };
     vec![one]
 }
@@ -556,6 +577,13 @@ fn player(p: &PlayerRef) -> String {
         PlayerRef::Named(NamedPlayer::Next) => "người kế tiếp".to_string(),
         PlayerRef::Named(NamedPlayer::Each) => "người đang xét".to_string(),
         PlayerRef::Seat(s) => format!("ghế {}", s.seat),
+    }
+}
+
+fn var_at(name: &str, owner: Option<&PlayerRef>, index: Option<&IntExpr>) -> String {
+    match index {
+        Some(i) => format!("{}[{}]", var(name, owner), int(i)),
+        None => var(name, owner),
     }
 }
 
@@ -631,12 +659,24 @@ fn int(e: &IntExpr) -> String {
         .to_string(),
         IntExpr::Param(p) => format!("tham số `{}`", p.param),
         IntExpr::Arg(a) => format!("`{}`", a.arg),
-        IntExpr::Var(v) => var(&v.var, v.player.as_ref()),
+        IntExpr::Var(v) => var_at(&v.var, v.player.as_ref(), v.index.as_deref()),
         IntExpr::Add(a) => list(&a.add, " + "),
         IntExpr::Sub(s) => format!("{} - {}", operand(&s.sub.0), operand(&s.sub.1)),
         IntExpr::Mul(m) => list(&m.mul, " × "),
         IntExpr::Min(m) => format!("min({})", list(&m.min, ", ")),
         IntExpr::Max(m) => format!("max({})", list(&m.max, ", ")),
+        IntExpr::Div(d) => format!(
+            "{} chia nguyên cho {}",
+            operand(&d.div.0),
+            operand(&d.div.1)
+        ),
+        IntExpr::Mod(m) => format!("{} mod {}", operand(&m.modulo.0), operand(&m.modulo.1)),
+        IntExpr::Sum(x) => format!(
+            "tổng `{}`[{}..{}]",
+            x.sum.var,
+            int(&x.sum.from),
+            int(&x.sum.to)
+        ),
         IntExpr::Progress(p) => format!("bước hiện tại của {}", piece(&p.progress)),
         IntExpr::TrackCell(t) => format!(
             "ô ở bước {} trên đường của {}",

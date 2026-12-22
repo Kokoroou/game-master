@@ -488,3 +488,31 @@ fn bad_variants_are_rejected() {
         .unwrap_err();
     assert!(err.contains("available: place"), "{err}");
 }
+
+#[test]
+fn sowing_games_explain_arrays_and_loops() {
+    let e = Engine::new();
+    for game in ["kalah", "o-an-quan", "dots-and-boxes"] {
+        let out = e
+            .explain_rules(ExplainInput {
+                game: Some(game.into()),
+                topic: Some(Topic::Actions),
+                ..Default::default()
+            })
+            .unwrap();
+        let t = texts(&out);
+        assert!(!out.clauses.is_empty(), "{game}: no clauses");
+        assert!(t.contains('['), "{game}: array elements are not named\n{t}");
+    }
+    let kalah = texts(
+        &e.explain_rules(ExplainInput {
+            game: Some("kalah".into()),
+            ..Default::default()
+        })
+        .unwrap(),
+    );
+    assert!(
+        kalah.contains("lặp") || kalah.contains("chạy từ"),
+        "{kalah}"
+    );
+}
