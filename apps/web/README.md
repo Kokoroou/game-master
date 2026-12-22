@@ -5,7 +5,7 @@ Web của Game Master Engine: Astro (trang tĩnh) + React (đảo `/play`), Type
 | Đường dẫn | Nội dung |
 | --- | --- |
 | `/` | Landing page |
-| `/guide`, `/guide/mnk`, `/guide/ludo` | Luật chơi và hướng dẫn (MDX trong `src/content/guide/`), số liệu cân bằng từ `docs/research/balance` |
+| `/guide`, `/guide/caro`, `/guide/tha-4-quan`, `/guide/ludo`, `/guide/mua-vu` | Luật chơi và hướng dẫn (MDX trong `src/content/guide/`), số liệu cân bằng từ `docs/research/balance` |
 | `/guide/tree` | Phả hệ game: sơ đồ SVG vẽ lúc build từ `games/lineage.json`, hoặc suy từ `games/*/spec.json` khi chưa có file (`src/lib/lineage.ts`) |
 | `/play` | Cần đăng nhập. Bước trước ván (chọn game, biến thể, đối thủ, ai đi trước) rồi trong ván: bàn cờ ở giữa, nút ẩn/hiện Cài đặt và Lịch sử, nút Ván mới mở hộp thoại cấu hình. Bot chạy WASM trong Web Worker |
 | `/login` | Đăng nhập bằng Google (đăng nhập bằng email sẽ thêm sau) và bước tạo tài khoản khi đăng nhập lần đầu (`?step=signup`); `?next=` để quay lại trang cũ |
@@ -21,11 +21,26 @@ npm run dev      # http://localhost:4321, proxy /api -> http://localhost:8787 (W
 npm run check    # astro check + tsc --noEmit
 npm test         # vitest run
 npm run build    # ra dist/
+npm run test:e2e # Playwright trên dist/ (chạy sau npm run build)
 ```
 
 Lệnh `npm` tự build gói WASM (`crates/gm-wasm/pkg/web`) khi thiếu hoặc khi mã Rust mới hơn; cần công cụ ở
 [CONTRIBUTING.md](../../CONTRIBUTING.md#chuẩn-bị-môi-trường). Khi chưa chạy API, `/login` báo máy chủ đăng nhập
 chưa dùng được và `/play` không vào được (trang chơi bắt buộc đăng nhập).
+
+## Test E2E (Playwright)
+
+Test ở `e2e/`, chạy trên bản build tĩnh (`playwright.config.ts` tự mở `astro preview`) bằng Chromium. `/api/*` được giả
+lập trong `e2e/fixtures.ts` nên không cần Worker hay tài khoản; trang gọi API mới thì thêm phản hồi giả ở đó.
+
+```bash
+npx playwright install --with-deps chromium   # một lần trên máy
+npm run build
+npm run test:e2e -- --trace off
+```
+
+Máy đã có sẵn Chromium khác bản Playwright cần: đặt `PW_CHROMIUM_PATH` trỏ tới file chạy của trình duyệt. CI
+(`.github/workflows/web.yml`) chạy các test này sau bước build và tải báo cáo lên khi hỏng.
 
 ## Link vào trang chơi
 

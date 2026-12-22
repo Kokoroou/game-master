@@ -17,6 +17,7 @@ import {
   listArchive,
   recordKey,
   saveToArchive,
+  serverCanSave,
   setFavorite,
   type ArchivedGame,
 } from '../lib/archive';
@@ -91,7 +92,8 @@ export default function GameArchive({ userId, record = null, finished = false, s
     }
   }
 
-  const recKey = record && finished ? recordKey(record) : null;
+  const unsupported = !!record && !serverCanSave(record.game);
+  const recKey = record && finished && !unsupported ? recordKey(record) : null;
 
   function saveCurrent(key: string) {
     if (!record) return;
@@ -166,6 +168,7 @@ export default function GameArchive({ userId, record = null, finished = false, s
 
   return (
     <div className="archive">
+      {unsupported && finished && <p className="hint">{L.archiveUnsupported}</p>}
       {current && (
         <p className={current.state === 'error' ? 'error' : 'hint'} role="status">
           {current.text}{' '}

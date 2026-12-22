@@ -8,15 +8,18 @@ use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
 
 use crate::engine::{
-    Engine, GameIdInput, GameView, LegalMovesOutput, ListGamesOutput, NewGameInput, PlayInput,
-    RecordOutput, SuggestInput, SuggestOutput,
+    Engine, ExplainInput, ExplainOutput, GameIdInput, GameView, LegalMovesOutput, ListGamesOutput,
+    LoadVariantInput, NewGameInput, PlayInput, RecordOutput, SuggestInput, SuggestOutput,
+    VariantOutput,
 };
 
 const INSTRUCTIONS: &str = "Game Master: play board games (caro/tic-tac-toe, ludo) with exact rules. \
 Workflow: list_games -> new_game -> repeat { legal_moves or get_state, play } until `terminal` is true -> get_record. \
 You control every seat; `to_move` says whose turn it is. Moves are JSON objects like \
 {\"action\":\"place\",\"args\":{\"cell\":4}} or {\"action\":\"roll\"}; always copy one from `legal_moves`. \
-Dice are rolled automatically after a move and reported in `chance`. suggest_move asks a bot for advice.";
+Dice are rolled automatically after a move and reported in `chance`. suggest_move asks a bot for advice. \
+For a variant, call load_variant and pass its variant_id to new_game. explain_rules returns the exact rule \
+clauses (in Vietnamese); answer rule questions from them.";
 
 /// MCP server holding all games of this process.
 #[derive(Clone)]
@@ -51,6 +54,26 @@ impl GmServer {
     )]
     fn list_games(&self) -> Result<Json<ListGamesOutput>, String> {
         self.engine().list_games().map(Json)
+    }
+
+    #[tool(
+        description = "Load a variant: preset/params of a game, or a structural diff on its rules. Checks it and returns variant_id (for new_game and explain_rules), spec_hash and a short description. Example: {\"game\":\"mnk\",\"params\":{\"m\":6,\"n\":7,\"k\":4}} or {\"diff\":{\"diff_version\":\"0\",\"id\":\"mnk-misere\",\"name\":\"Misere\",\"base\":\"mnk\",\"ops\":[{\"op\":\"replace\",\"path\":\"/termination/rules/0/outcome\",\"value\":{\"winner\":\"current\"}}]}}."
+    )]
+    fn load_variant(
+        &self,
+        Parameters(input): Parameters<LoadVariantInput>,
+    ) -> Result<Json<VariantOutput>, String> {
+        self.engine().load_variant(input).map(Json)
+    }
+
+    #[tool(
+        description = "Look up the rules of a game or loaded variant: clauses generated from the spec (Vietnamese), filtered by topic (overview, setup, turn, actions, chance, end, changes), action id and/or keywords. Example: {\"game\":\"ludo\",\"action\":\"enter\"} or {\"variant_id\":\"v-0123456789abcdef\",\"query\":\"thắng\"}."
+    )]
+    fn explain_rules(
+        &self,
+        Parameters(input): Parameters<ExplainInput>,
+    ) -> Result<Json<ExplainOutput>, String> {
+        self.engine().explain_rules(input).map(Json)
     }
 
     #[tool(

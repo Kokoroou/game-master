@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { getSpec, variantJson } from "../src/engine/specs";
 import { wasmFromSpec, wasmReplay } from "../src/engine/wasm";
 import { ApiError } from "../src/errors";
+import { decodeNotation, encodeRecord } from "../src/notation";
 import { engineRecordJson, verifyRecord } from "../src/verify";
 import type { GameRecord } from "../src/routes/games";
 import { clearDb, insertSession, insertUser, makeApp, ORIGIN } from "./helpers";
@@ -124,5 +125,39 @@ describe("đo CPU phát lại", () => {
     await env.DB.prepare("SELECT 1").first();
     console.log(`[bench] nạp spec cá ngựa: ${((performance.now() - t0) / 50).toFixed(3)} ms`);
     expect(caroMs).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe.each([
+  { gameId: "mnk-gravity", variant: { preset: "connect-4" }, players: 2 },
+  { gameId: "harvest", variant: { preset: "nhanh" }, players: 3 },
+])("game mới: $gameId", ({ gameId, variant, players }) => {
+  it("phát lại ván hợp lệ", async () => {
+    expect(await codeOf(randomRecord(gameId, variant, players, 2026n))).toBe("ok");
+  });
+
+  it("từ chối ván sai", async () => {
+    const rec = randomRecord(gameId, variant, players, 2026n);
+    expect(await codeOf({ ...rec, specHash: "b".repeat(64) })).toBe("spec_hash_mismatch");
+    expect(await codeOf({ ...rec, moves: rec.moves.slice(0, -1) })).toBe("not_terminal");
+    const bad: ApiRecord["moves"][number] = gameId === "harvest" ? { action: "khong-co", args: {} } : { action: "place", args: { cell: 0 } };
+    expect(await codeOf({ ...rec, moves: [bad, ...rec.moves] })).toBe("illegal_move");
+  });
+
+  it("ghi và đọc lại ký hiệu GMN1 (dùng cho /api/archive)", () => {
+    const rec = randomRecord(gameId, variant, players, 2026n) as GameRecord;
+    const decoded = decodeNotation(encodeRecord(rec));
+    expect(decoded.record).toMatchObject({ gameId, specHash: rec.specHash, moves: rec.moves, result: rec.result });
+  });
+});
+
+describe("mnk-gravity", () => {
+  it("cùng mã băm với biến thể do engine native áp (chỉ đặt được hàng đáy)", () => {
+    const spec = getSpec("mnk-gravity")!;
+    expect(spec.presets).toContain("connect-4");
+    const game = wasmFromSpec(spec.json, variantJson({ preset: "connect-4" }));
+    const state = game.newGame(1n, 2);
+    const cells = (JSON.parse(game.legalMoves(state)) as { args: { cell: number } }[]).map((m) => m.args.cell);
+    expect(cells).toEqual([35, 36, 37, 38, 39, 40, 41]);
   });
 });

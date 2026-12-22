@@ -2,7 +2,7 @@
 
 use std::fmt::Write;
 
-use gm_core::spec::ChanceSource;
+use gm_core::spec::{ActionSpec, ChanceSource};
 use gm_core::{Game, State};
 
 /// Letters used for seats on grid boards.
@@ -123,19 +123,29 @@ fn move_help(game: &Game, phase: &str) -> String {
     let mut lines = Vec::new();
     for id in &ph.actions {
         if let Some(a) = spec.actions.iter().find(|a| &a.id == id) {
-            let args: Vec<String> = a.args.iter().map(|x| x.name.clone()).collect();
-            let example = if args.is_empty() {
-                format!("{{\"action\":\"{}\"}}", a.id)
-            } else {
-                let kv: Vec<String> = args.iter().map(|n| format!("\"{n}\":0")).collect();
-                format!("{{\"action\":\"{}\",\"args\":{{{}}}}}", a.id, kv.join(","))
-            };
-            lines.push(format!("  {example}  - {}", a.description));
+            lines.push(format!("  {}  - {}", move_example(a), a.description));
         }
     }
     format!(
         "Moves in this phase (use only moves from `legal_moves`):\n{}\n",
         lines.join("\n")
+    )
+}
+
+/// JSON shape of a move of `action`, with every argument shown as `0`.
+pub(crate) fn move_example(action: &ActionSpec) -> String {
+    if action.args.is_empty() {
+        return format!("{{\"action\":\"{}\"}}", action.id);
+    }
+    let kv: Vec<String> = action
+        .args
+        .iter()
+        .map(|x| format!("\"{}\":0", x.name))
+        .collect();
+    format!(
+        "{{\"action\":\"{}\",\"args\":{{{}}}}}",
+        action.id,
+        kv.join(",")
     )
 }
 

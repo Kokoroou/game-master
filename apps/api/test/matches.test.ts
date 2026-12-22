@@ -168,6 +168,9 @@ describe("PvP tic-tac-toe", () => {
     await users(1);
     const api = client();
     expect((await api.create(1, { gameId: "chess", players: 2 })).body.error?.code).toBe("unknown_game");
+    for (const gameId of ["mnk-gravity", "harvest"]) {
+      expect((await api.create(1, { gameId, players: 2 })).body.error?.code).toBe("unknown_game");
+    }
     expect((await api.create(1, { gameId: "mnk", players: 3 })).body.error?.code).toBe("bad_players");
     expect((await api.create(1, { gameId: "mnk", players: 2, preset: "nope" })).body.error?.code).toBe("bad_variant");
     expect((await api.create(1, { gameId: "mnk", players: 2, params: { k: 0 } })).body.error?.code).toBe("bad_variant");

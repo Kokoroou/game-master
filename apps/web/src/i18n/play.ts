@@ -8,7 +8,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro và cờ cá ngựa với bot ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -20,11 +20,11 @@ export const play = defineDict({
     serverUnavailable: 'Không kiểm tra được đăng nhập: máy chủ tạm chưa dùng được.',
     retry: 'Thử lại',
     loginPitch:
-      'Chơi cờ caro và cờ cá ngựa với bot hoặc với người. Cần có tài khoản để lưu ván và tính xếp hạng; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
+      'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot hoặc với người. Cần có tài khoản để lưu ván và tính xếp hạng; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', ludo: 'Cờ cá ngựa' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -35,6 +35,13 @@ export const play = defineDict({
     /** Mô tả preset cá ngựa; tiếng Việt lấy từ spec nên để trống ở đây. */
     ludoPresetDesc: {} as Record<string, string>,
     defaultLudoPreset: 'Luật gốc',
+    harvestPresetLabel: {
+      chuan: 'Luật chuẩn',
+      nhanh: 'Ván nhanh',
+      dai: 'Ván dài',
+    } as Record<string, string>,
+    /** Mô tả preset Mùa vụ; tiếng Việt lấy từ spec nên để trống ở đây. */
+    harvestPresetDesc: {} as Record<string, string>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -51,6 +58,7 @@ export const play = defineDict({
     colsLabel: 'Cột (n)',
     inRowLabel: 'Nối (k)',
     sizeHint: (min: number, max: number, minK: number) => `Cạnh bàn từ ${min} đến ${max}; k từ ${minK} đến cạnh lớn nhất.`,
+    gravityBoard: (m: number, n: number, k: number) => `Bàn ${m} hàng × ${n} cột. Quân thả vào cột sẽ rơi xuống ô trống thấp nhất; ai nối được ${k} quân trước thì thắng.`,
     playersLegend: 'Số người',
     rules: 'Luật',
     opponent: 'Đối thủ',
@@ -117,6 +125,25 @@ export const play = defineDict({
     hintMnk: (k: number | string) =>
       `Nối ${k} quân để thắng. Bàn phím: mũi tên, Home, End để di chuyển; Enter hoặc phím cách để đặt quân.`,
     hintLudo: 'Gieo xúc xắc rồi chọn ngựa được tô viền. Bàn phím: Tab tới ngựa, mũi tên đổi ngựa, Enter hoặc phím cách để đi.',
+    hintGravity: (k: number | string) =>
+      `Nối ${k} quân để thắng. Bấm vào một cột để thả quân, quân rơi xuống ô trống thấp nhất của cột. Bàn phím: mũi tên để chọn cột, Enter hoặc phím cách để thả.`,
+    hintHarvest: 'Tung xúc xắc để thu hoạch, rồi xây công trình hoặc đổi tài nguyên; bấm "Kết thúc lượt" khi xong. Bàn phím: Tab tới nút, Enter hoặc phím cách để chọn.',
+    harvestTurnRoll: (who: string) => `Lượt của ${who}: tung xúc xắc`,
+    harvestTurnBuild: (who: string) => `Lượt của ${who}: xây, đổi hoặc kết thúc lượt`,
+    harvestRolled: (n: number) => `Tung được ${n}`,
+    harvestChoose: (who: string, left: number) => `${who} còn ${left} việc trong lượt: xây, đổi hoặc kết thúc lượt.`,
+    harvestRound: (r: number, max: number) => `Vòng ${r}/${max}`,
+    harvestTarget: (n: number) => `Cần ${n} điểm để thắng`,
+    harvestActions: (used: number, max: number) => `Việc trong lượt: ${used}/${max}`,
+    harvestStore: 'Kho',
+    harvestBuildings: 'Công trình',
+    harvestPoints: (n: number) => `${n} điểm`,
+    harvestPlayersLabel: 'Làng của từng người',
+    harvestActionsLabel: 'Việc có thể làm',
+    harvestBuild: 'Xây',
+    harvestTrade: 'Đổi',
+    harvestNothing: 'Chưa đủ tài nguyên để xây hay đổi.',
+    harvestEnd: 'Kết thúc lượt',
     playerN: (n: number) => `Người ${n}`,
     pausedStatus: 'Đã tạm dừng ván.',
     continuedFrom: (n: number) => `Chơi tiếp từ sau nước thứ ${n}.`,
@@ -126,6 +153,7 @@ export const play = defineDict({
     engineError: (msg: string) => `Lỗi engine: ${msg}`,
     gameOver: (text: string) => `Ván kết thúc. ${text}`,
     drawFull: 'Hoà: bàn đã đầy.',
+    archiveUnsupported: 'Máy chủ chưa lưu được ván của game này; ván vẫn xem lại được trong bảng lịch sử.',
     noWinner: 'Ván kết thúc, không ai thắng.',
     youWin: 'Bạn thắng!',
     wins: (who: string) => `${who} thắng.`,
@@ -169,7 +197,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku) and Ludo against a bot right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -187,10 +215,10 @@ export const play = defineDict({
     serverUnavailable: 'Could not check sign-in: the server is temporarily unavailable.',
     retry: 'Try again',
     loginPitch:
-      'Play Caro (Gomoku) and Ludo against a bot or other people. You need an account to save games and get a rating; creating one takes a single step after signing in with Google.',
+      'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or other people. You need an account to save games and get a rating; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', ludo: 'Ludo' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -206,6 +234,16 @@ export const play = defineDict({
       'nhanh-2-ngua': 'Two pieces each, a short game',
     } as Record<string, string>,
     defaultLudoPreset: 'Classic',
+    harvestPresetLabel: {
+      chuan: 'Standard',
+      nhanh: 'Quick game',
+      dai: 'Long game',
+    } as Record<string, string>,
+    harvestPresetDesc: {
+      chuan: 'Standard rules: 10 points to win, 30 rounds, 3 actions per turn',
+      nhanh: 'Quick game: 7 points to win, trade 2 for 1',
+      dai: 'Long game: 15 points to win, up to 6 buildings of each kind',
+    } as Record<string, string>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
     speed: { normal: 'Normal', fast: 'Fast', instant: 'Instant' },
@@ -221,6 +259,7 @@ export const play = defineDict({
     colsLabel: 'Columns (n)',
     inRowLabel: 'In a row (k)',
     sizeHint: (min: number, max: number, minK: number) => `Sides from ${min} to ${max}; k from ${minK} up to the longest side.`,
+    gravityBoard: (m: number, n: number, k: number) => `${m} rows × ${n} columns. A piece dropped into a column falls to the lowest empty cell; the first to get ${k} in a row wins.`,
     playersLegend: 'Players',
     rules: 'Rules',
     opponent: 'Opponent',
@@ -286,6 +325,25 @@ export const play = defineDict({
     seed: 'Game seed:',
     hintMnk: (k: number | string) => `Get ${k} in a row to win. Keyboard: arrows, Home, End to move; Enter or Space to place a mark.`,
     hintLudo: 'Roll the die, then choose an outlined piece. Keyboard: Tab to a piece, arrows to switch pieces, Enter or Space to move.',
+    hintGravity: (k: number | string) =>
+      `Get ${k} in a row to win. Click a column to drop a piece; it falls to the lowest empty cell. Keyboard: arrows to pick a column, Enter or Space to drop.`,
+    hintHarvest: 'Roll the die to harvest, then build or trade; press "End turn" when you are done. Keyboard: Tab to a button, Enter or Space to choose.',
+    harvestTurnRoll: (who: string) => `Turn: ${who}, roll the die`,
+    harvestTurnBuild: (who: string) => `Turn: ${who}, build, trade or end the turn`,
+    harvestRolled: (n: number) => `Rolled ${n}`,
+    harvestChoose: (who: string, left: number) => `${who} has ${left} ${left === 1 ? 'action' : 'actions'} left: build, trade or end the turn.`,
+    harvestRound: (r: number, max: number) => `Round ${r}/${max}`,
+    harvestTarget: (n: number) => `${n} points to win`,
+    harvestActions: (used: number, max: number) => `Actions this turn: ${used}/${max}`,
+    harvestStore: 'Store',
+    harvestBuildings: 'Buildings',
+    harvestPoints: (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`,
+    harvestPlayersLabel: 'Each player\'s village',
+    harvestActionsLabel: 'Available actions',
+    harvestBuild: 'Build',
+    harvestTrade: 'Trade',
+    harvestNothing: 'Not enough resources to build or trade.',
+    harvestEnd: 'End turn',
     playerN: (n: number) => `Player ${n}`,
     pausedStatus: 'Game paused.',
     continuedFrom: (n: number) => `Continuing from after move ${n}.`,
@@ -295,6 +353,7 @@ export const play = defineDict({
     engineError: (msg: string) => `Engine error: ${msg}`,
     gameOver: (text: string) => `Game over. ${text}`,
     drawFull: 'Draw: the board is full.',
+    archiveUnsupported: 'The server cannot save games of this kind yet; you can still review the game in the history panel.',
     noWinner: 'Game over, nobody won.',
     youWin: 'You win!',
     wins: (who: string) => `${who} wins.`,

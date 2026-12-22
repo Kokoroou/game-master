@@ -8,6 +8,9 @@ import ludo3 from '../../../../docs/research/balance/ludo-dan-gian-3.json';
 import ludo4 from '../../../../docs/research/balance/ludo-dan-gian-4.json';
 import ludoSafe4 from '../../../../docs/research/balance/ludo-nhay-qua-o-an-toan-4.json';
 import ludoShort2 from '../../../../docs/research/balance/ludo-nhanh-2-ngua-2.json';
+import harvest2 from '../../../../docs/research/balance/harvest-chuan-2.json';
+import harvest3 from '../../../../docs/research/balance/harvest-chuan-3.json';
+import harvest4 from '../../../../docs/research/balance/harvest-chuan-4.json';
 
 export interface Proportion {
   count: number;
@@ -52,7 +55,10 @@ export type ReportId =
   | 'ludo-3'
   | 'ludo-4'
   | 'ludo-safe-4'
-  | 'ludo-short-2';
+  | 'ludo-short-2'
+  | 'harvest-2'
+  | 'harvest-3'
+  | 'harvest-4';
 
 export const reports: Record<ReportId, Report> = {
   tictactoe: tictactoe as unknown as Report,
@@ -63,6 +69,9 @@ export const reports: Record<ReportId, Report> = {
   'ludo-4': ludo4 as unknown as Report,
   'ludo-safe-4': ludoSafe4 as unknown as Report,
   'ludo-short-2': ludoShort2 as unknown as Report,
+  'harvest-2': harvest2 as unknown as Report,
+  'harvest-3': harvest3 as unknown as Report,
+  'harvest-4': harvest4 as unknown as Report,
 };
 
 export const reportTitles = (locale: Locale = DEFAULT_LOCALE): Record<ReportId, string> => guide[locale].reportTitles;

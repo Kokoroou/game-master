@@ -16,7 +16,8 @@
     "precheck": "node scripts/ensure-wasm.mjs",
     "check": "astro check && tsc --noEmit",
     "pretest": "node scripts/ensure-wasm.mjs",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
@@ -27,6 +28,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "typescript": "^6.0.3",

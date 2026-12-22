@@ -134,6 +134,19 @@ pub fn replay(spec_json: &str, variant_json: &str, record_json: &str) -> Result<
     js(api::replay(spec_json, variant_json, record_json))
 }
 
+/// Áp diff của biến thể cấu trúc (`games/<gốc>/variants/<id>.json`, ADR 0006) lên spec gốc, trả JSON spec
+/// đầy đủ để nạp bằng `WasmGame.fromSpec`. Ném lỗi JS nếu JSON hỏng, sai spec gốc hoặc kết quả không hợp lệ.
+#[wasm_bindgen(js_name = applyDiff)]
+pub fn apply_diff(base_spec_json: &str, diff_json: &str) -> Result<String, JsError> {
+    js(api::apply_diff(base_spec_json, diff_json))
+}
+
+/// Mã băm của spec như đã viết (giá trị `base_hash` của diff ghim); khác `WasmGame.specHash()` (đã giải biến thể).
+#[wasm_bindgen(js_name = specHash)]
+pub fn spec_hash(spec_json: &str) -> Result<String, JsError> {
+    js(api::spec_hash(spec_json))
+}
+
 /// Ghi GameRecord thành ký hiệu GMN1 (ADR 0005). Trả `{"ok":true,"text"}` hoặc `{"ok":false,"code","message"}`.
 #[wasm_bindgen(js_name = notationEncode)]
 pub fn notation_encode(

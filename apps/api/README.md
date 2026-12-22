@@ -33,6 +33,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
+Request ghi bị giới hạn tần suất (xem "Giới hạn tần suất").
 
 Quy tắc tài khoản: phiên là token ngẫu nhiên 32 byte trong cookie `gm_session` (`HttpOnly; Secure; SameSite=Lax`), D1 chỉ lưu
 SHA-256 của token, hạn 30 ngày và gia hạn trượt. Hiện chỉ có Google. Mã tách nhà cung cấp sau interface `OAuthProvider` và có sẵn logic liên kết nhiều nhà cung cấp vào một người
@@ -105,16 +106,29 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot) |
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
-quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
+quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho `mnk`, `ludo`, `mnk-gravity`, `harvest`
+(`BOT_GAME_IDS`); cấu hình đã lưu thiếu game mới thì game đó nhận mặc định. Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
 Hard 5.000). Lần hoạt động gần nhất là ước lượng từ dữ liệu sẵn có (đăng nhập, gia hạn phiên, ván, nước đi trong trận), không
 ghi thêm mỗi request.
 
 ## Phát lại ván bằng WASM
 
-`src/verify.ts` gọi `replay` của `crates/gm-wasm` (gói `pkg/bundler`) với spec `games/<gameId>/spec.json` (import lúc
-build, `src/engine/specs.ts`) và biến thể `preset`/`params` trong record. Engine so `specHash` với mã băm của spec đã
+`src/verify.ts` gọi `replay` của `crates/gm-wasm` (gói `pkg/bundler`) với spec của `gameId` (import lúc build,
+`src/engine/specs.ts`) và biến thể `preset`/`params` trong record. Engine so `specHash` với mã băm của spec đã
 giải, phát lại từng nước và so `result`. Sai → `422` với `error.code` là mã của engine: `spec_hash_mismatch`,
 `illegal_move`, `not_terminal`, `setup_failed`, `result_mismatch`, `bad_record`; hoặc `unknown_game`, `bad_variant`.
+
+Game được nhận:
+
+| `gameId` | Nguồn spec | Preset | Số người | Trực tuyến (`/api/matches`) |
+| --- | --- | --- | --- | --- |
+| `mnk` | `games/mnk/spec.json` | theo spec | 2 | có |
+| `ludo` | `games/ludo/spec.json` | theo spec | 2–4 | có |
+| `mnk-gravity` | `games/mnk/spec.json` + `games/mnk/variants/mnk-gravity.json` | của `mnk`, thêm `connect-4` (6×7, k = 4) | 2 | không |
+| `harvest` | `games/harvest/spec.json` | `chuan`, `nhanh`, `dai` | 2–4 | không |
+
+Biến thể cấu trúc được dựng lúc dùng lần đầu bằng `applyDiff` của engine (ADR 0006), không viết lại phép áp diff bằng
+TypeScript. Hai game chơi ngoại tuyến vẫn dùng được `POST /api/games` và `/api/archive`.
 
 `GameRecord` gửi lên (camelCase; `seed` là chuỗi thập phân u64, ghi sang engine dạng số JSON nên không mất chính xác):
 
@@ -162,7 +176,7 @@ chứng ván tự khai sang hàng đợi (Queues) hoặc lô ngoài Cloudflare.
 Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. Bảng `matches` + `match_seats` (migration `0003`).
 
 **Tạo** `POST /api/matches` — `{ "gameId": "ludo", "players": 2, "preset": "nhanh-2-ngua", "params": {} }` →
-`201 { "match": Match }`. Lỗi: `unknown_game`, `bad_players`, `bad_variant` (422).
+`201 { "match": Match }`. Chỉ nhận `mnk` và `ludo`. Lỗi: `unknown_game`, `bad_players`, `bad_variant` (422).
 
 **Tham gia** `POST /api/matches/:id/join` — `{ "inviteCode": "7K2M9QXA" }` (không phân biệt hoa thường) →
 `200 { "match": Match }`. Đã ngồi thì trả lại ván (idempotent). Lỗi: `bad_invite` (403), `match_full` (409).
@@ -215,8 +229,30 @@ Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. B�
   vấn con trả NULL vào cột NOT NULL làm cả batch huỷ; dòng mới dùng INSERT không ON CONFLICT); huỷ thì đọc lại và tính
   lại, tối đa 5 lần.
 
+## Giới hạn tần suất
+
+Mọi request ghi (`POST`, `PUT`, `PATCH`, `DELETE`) dưới `/api/*` được đếm theo user id, chưa đăng nhập thì theo IP
+(`CF-Connecting-IP`; D1 chỉ lưu SHA-256). `GET` không bị chặn. Vượt ngưỡng → `429` với `error.code = "rate_limited"` và
+header `Retry-After` (số giây tới cửa sổ kế tiếp).
+
+| Nhóm | Route | Ngưỡng mỗi 60 giây |
+| --- | --- | --- |
+| `moves` | `/api/matches/:id/moves` | 120 |
+| `matches` | tạo, tham gia ván | 20 |
+| `games` | `/api/games` | 20 |
+| `archive` | `/api/archive/*` | 30 |
+| `auth` | `/api/auth/*` | 20 |
+| `default` | còn lại (`/api/me`, `/api/admin/*`…) | 60 |
+
+Đổi ngưỡng ở `DEFAULT_RATE_LIMITS` (`src/rate-limit.ts`) hoặc qua `createApp({ rateLimits })`.
+
+**Cách làm:** cửa sổ cố định trong D1 (bảng `game_master_rate_limits`, migration `0002`), không dùng binding Workers Rate
+Limiting. Lý do: binding đếm riêng theo từng vị trí Cloudflare, chỉ xấp xỉ và chỉ có chu kỳ 10 hoặc 60 giây; bộ đếm D1
+chính xác, chạy được trong pool test hiện có và không cần thêm dịch vụ. Đổi lại, mỗi request ghi được nhận tốn thêm một
+lần ghi D1 (request bị từ chối không ghi thêm), và ở ranh giới hai cửa sổ có thể lọt tối đa gấp đôi ngưỡng.
+
 ## Dọn dữ liệu định kỳ
 
 Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá ván trong
 `archived_games` quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match),
-phiên và đăng ký dở dang đã hết hạn. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.

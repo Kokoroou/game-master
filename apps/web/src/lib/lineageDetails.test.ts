@@ -19,6 +19,7 @@ import {
   describeExpr,
   describePresetChanges,
   edgeKey,
+  isPlayableNode,
   loadDetailSources,
   loadLineageView,
   localizeLineage,
@@ -140,6 +141,16 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
   ];
   const view = loadLineageView(lineage, guides, ['mnk', 'ludo']);
 
+  it('chỉ nút có nút Chơi mới hiện màu; họ game và game chưa thi công hiện xám', () => {
+    const colored = lineage.nodes.filter((n) => isPlayableNode(view.nodes[n.id]));
+    expect(colored.length).toBeGreaterThan(0);
+    for (const n of colored) expect(view.nodes[n.id]!.play?.href).toMatch(/\/play/);
+    for (const n of lineage.nodes.filter((x) => x.kind === 'family')) expect(isPlayableNode(view.nodes[n.id])).toBe(false);
+    expect(isPlayableNode(view.nodes['harvest'])).toBe(false);
+    expect(isPlayableNode(view.nodes['mnk'])).toBe(true);
+    expect(isPlayableNode(undefined)).toBe(false);
+  });
+
   it('mỗi nút và mỗi cạnh đều có chi tiết', () => {
     expect(Object.keys(view.nodes).sort()).toEqual(lineage.nodes.map((n) => n.id).sort());
     expect(Object.keys(view.edges)).toHaveLength(lineage.edges.length);
@@ -210,13 +221,15 @@ describe('nút Chơi suy từ dữ liệu', () => {
       const t = playTargetOf(n, lineage, src);
       const game = n.id.split('/')[0]!;
       if (n.kind === 'family') expect(t, n.id).toBeUndefined();
-      else if (n.kind === 'variant') expect(t, n.id).toBeNull();
+      else if (n.kind === 'variant') expect(t, n.id).toEqual((GAME_IDS as readonly string[]).includes(n.id) ? { game: n.id } : null);
       else if (!(GAME_IDS as readonly string[]).includes(game)) expect(t, n.id).toBeNull();
       else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
       else expect(t, n.id).toEqual({ game, rule: n.preset });
     }
-    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/nhanh')!, lineage, src)).toBeNull();
-    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/nhanh')!, lineage, src)).toEqual({ game: 'harvest', rule: 'nhanh' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toEqual({ game: 'harvest' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'mnk-gravity')!, lineage, src)).toEqual({ game: 'mnk-gravity' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'mnk-exact')!, lineage, src)).toBeNull();
   });
 
   it('preset không có trong spec thì xám', () => {

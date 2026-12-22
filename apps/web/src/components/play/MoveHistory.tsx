@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import type { SeatKind } from '../../engine/bots';
 import type { GameState } from '../../engine/EngineClient';
 import { capitalize } from '../../engine/ludo';
-import { cellText } from '../../engine/mnk';
-import type { GameId } from '../../engine/specs';
+import { cellText, columnText } from '../../engine/mnk';
+import { isGridGame, type GameId } from '../../engine/specs';
 import { turnSentence, whoName, type Turn } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
@@ -18,7 +18,8 @@ interface Props {
   view: number;
   cols: number;
   onView: (v: number) => void;
-  onContinue: () => void;
+  /** Rẽ nhánh từ vị trí đang xem; không truyền thì ẩn nút (ván trực tuyến). */
+  onContinue?: () => void;
   children?: React.ReactNode;
   locale?: Locale;
 }
@@ -71,7 +72,7 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
         <button type="button" className="btn btn-sm" aria-label={L.forward} onClick={() => step(1)} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
         <button type="button" className="btn btn-sm" aria-label={L.toNow} onClick={() => step('last')} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
       </div>
-      {!isLatest && (
+      {!isLatest && onContinue && (
         <button type="button" className="btn btn-sm branch-btn" onClick={onContinue}>
           {L.continueHere}
         </button>
@@ -79,13 +80,13 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
       {turns.length === 0 ? (
         <p className="hint">{L.noMoves}</p>
       ) : (
-        <ol ref={listRef} className={`movelist${gameId === 'ludo' ? ' is-long' : ''}`} aria-label={L.moveListLabel} onKeyDown={onListKey}>
+        <ol ref={listRef} className={`movelist${isGridGame(gameId) ? '' : ' is-long'}`} aria-label={L.moveListLabel} onKeyDown={onListKey}>
           {turns.map((t, i) => (
             <li key={i}>
               <button type="button" aria-current={viewTurnIndex === i ? 'true' : undefined} onClick={() => onView(t.end)}>
                 {i + 1}.{' '}
-                {gameId === 'mnk'
-                  ? `${capitalize(whoName(gameId, t.seat, seats, locale))}: ${cellText(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
+                {isGridGame(gameId)
+                  ? `${capitalize(whoName(gameId, t.seat, seats, locale))}: ${(gameId === 'mnk' ? cellText : columnText)(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
                   : turnSentence(gameId, t, seats, locale)}
               </button>
             </li>

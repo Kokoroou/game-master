@@ -2,9 +2,10 @@
 import type { Locale } from '../i18n';
 import type { SeatKind } from './bots';
 import type { GameState } from './EngineClient';
+import { describeHarvestMove } from './harvest';
 import { capitalize, colorName, describeLudoMove, joinTurnParts } from './ludo';
-import { cellText, MARK } from './mnk';
-import type { GameId } from './specs';
+import { cellText, dropText, MARK } from './mnk';
+import { isGridGame, type GameId } from './specs';
 import { snapshotOf } from './WasmEngine';
 
 export interface Turn {
@@ -17,7 +18,7 @@ export interface Turn {
 }
 
 export function symbolOf(gameId: GameId, seat: number, locale: Locale = 'vi'): string {
-  return gameId === 'mnk' ? (MARK[seat] ?? '?') : colorName(seat, locale);
+  return isGridGame(gameId) ? (MARK[seat] ?? '?') : colorName(seat, locale);
 }
 
 /** "Bạn (X)", "Bot (O)", "Người chơi đỏ", "Bot xanh lá"… (viết thường chữ đầu nếu là "bot"/"người"). */
@@ -25,11 +26,11 @@ export function whoName(gameId: GameId, seat: number, seats: readonly SeatKind[]
   const humans = seats.filter((k) => k === 'human').length;
   const sym = symbolOf(gameId, seat, locale);
   if (locale === 'en') {
-    if (seats[seat] === 'human') return humans === 1 ? `you (${sym})` : gameId === 'mnk' ? `player ${sym}` : `${sym} player`;
-    return gameId === 'mnk' ? `bot (${sym})` : `${sym} bot`;
+    if (seats[seat] === 'human') return humans === 1 ? `you (${sym})` : isGridGame(gameId) ? `player ${sym}` : `${sym} player`;
+    return isGridGame(gameId) ? `bot (${sym})` : `${sym} bot`;
   }
   if (seats[seat] === 'human') return humans === 1 ? `bạn (${sym})` : `người chơi ${sym}`;
-  return gameId === 'mnk' ? `bot (${sym})` : `bot ${sym}`;
+  return isGridGame(gameId) ? `bot (${sym})` : `bot ${sym}`;
 }
 
 /** Người được nhắc là chính người chơi ("bạn"/"you") hay không. */
@@ -45,6 +46,8 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
     const where = cellText(Number(move.args['cell']), before.board.cols, locale);
     return locale === 'en' ? `placed at ${where}` : `đặt quân ở ${where}`;
   }
+  if (gameId === 'mnk-gravity') return dropText(Number(move.args['cell']), before.board.cols, locale);
+  if (gameId === 'harvest') return describeHarvestMove(before, move, after, locale);
   return describeLudoMove(before, move, after, locale);
 }
 

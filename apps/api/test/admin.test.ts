@@ -288,6 +288,15 @@ describe("cấu hình bot", () => {
     expect(pub.config).toEqual(defaultBotConfig());
   });
 
+  it("cấu hình đã lưu từ trước (chỉ mnk, ludo) vẫn giữ; game mới nhận mặc định", async () => {
+    const { games } = defaultBotConfig();
+    games.mnk.levels.medium.iterations = 800;
+    const old = JSON.stringify({ games: { mnk: games.mnk, ludo: games.ludo } });
+    await env.DB.prepare("INSERT INTO game_master_app_config (key, value, updated_at) VALUES ('bots', ?, 1)").bind(old).run();
+    const pub = await json<{ config: unknown }>(await setup().fetchApp("/api/config/bots"));
+    expect(pub.config).toEqual({ games });
+  });
+
   it("thống kê thắng/thua người–bot theo mức", async () => {
     const { fetchApp } = setup();
     const tok = await makeUser("a1", "Sếp", "boss@example.com");

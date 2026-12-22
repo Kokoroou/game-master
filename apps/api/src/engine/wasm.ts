@@ -29,6 +29,12 @@ export function wasmFromSpec(specJson: string, variantJson: string): WasmGame {
   return glue.WasmGame.fromSpec(specJson, variantJson);
 }
 
+/** Spec đầy đủ (JSON) của một biến thể cấu trúc: áp diff lên spec gốc bằng `gm_core::diff::apply_diff`. */
+export function wasmApplyDiff(baseSpecJson: string, diffJson: string): string {
+  ensureInit();
+  return glue.applyDiff(baseSpecJson, diffJson);
+}
+
 export function wasmReplay(specJson: string, variantJson: string, recordJson: string): string {
   ensureInit();
   return glue.replay(specJson, variantJson, recordJson);

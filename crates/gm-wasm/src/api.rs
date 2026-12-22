@@ -176,6 +176,25 @@ pub fn replay(spec_json: &str, variant_json: &str, record_json: &str) -> Result<
 }
 
 // ---------------------------------------------------------------------------------------------
+// Biến thể cấu trúc (ADR 0006)
+// ---------------------------------------------------------------------------------------------
+
+/// Áp diff lên spec gốc bằng `gm_core::diff::apply_diff` (kiểm `base`, `base_hash`, schema, biên dịch mọi
+/// preset) và trả JSON của spec kết quả, nạp được bằng [`GameHandle::from_spec`].
+pub fn apply_diff(base_spec_json: &str, diff_json: &str) -> Result<String, ApiError> {
+    let base = parse_spec(base_spec_json)?;
+    let diff = gm_core::diff::SpecDiff::from_json(diff_json).map_err(err("bad diff"))?;
+    let spec = gm_core::diff::apply_diff(&base, &diff).map_err(err("apply_diff"))?;
+    serde_json::to_string(&spec).map_err(err("spec"))
+}
+
+/// Mã băm của spec *như đã viết* (chưa giải tham số), tức giá trị mà `base_hash` của diff ghim.
+/// Khác [`GameHandle::spec_hash`] (mã băm sau khi giải biến thể, dùng trong GameRecord).
+pub fn spec_hash(spec_json: &str) -> Result<String, ApiError> {
+    Ok(gm_core::variant::spec_hash(&parse_spec(spec_json)?))
+}
+
+// ---------------------------------------------------------------------------------------------
 // Ký hiệu ghi ván GMN1 (ADR 0005)
 // ---------------------------------------------------------------------------------------------
 

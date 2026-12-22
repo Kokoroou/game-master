@@ -51,7 +51,59 @@
   .setup .seg-opponent span { width: 100%; justify-content: center; padding: 0 var(--s-2); }
 }
 
+/* Mùa vụ: làng của từng người, việc có thể làm */
+.harvest { display: flex; flex-direction: column; gap: var(--s-4); width: 100%; max-width: 44rem; margin-inline: auto; }
+.hv-villages { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: var(--s-3); }
+.hv-village { border: 1px solid var(--line); border-left: 4px solid var(--seat); border-radius: var(--radius-sm); padding: var(--s-3); background: var(--bg); }
+.hv-village.is-active { border-color: var(--seat); box-shadow: 0 0 0 1px var(--seat); }
+.hv-head { display: flex; align-items: center; gap: var(--s-2); }
+.hv-name { font-weight: var(--w-strong); flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.hv-points { font-variant-numeric: tabular-nums; }
+.hv-meter { height: 6px; border-radius: 3px; background: var(--line); margin: var(--s-2) 0; overflow: hidden; }
+.hv-meter span { display: block; height: 100%; background: var(--seat); }
+.hv-stats { margin: 0; display: grid; gap: var(--s-1); font-size: var(--fs-sm); }
+.hv-stats div { display: flex; gap: var(--s-2); align-items: baseline; flex-wrap: wrap; }
+.hv-stats dt { color: var(--muted); min-width: 5.5rem; }
+.hv-stats dd { margin: 0; display: flex; gap: var(--s-1) var(--s-3); flex-wrap: wrap; }
+.hv-chip .num { font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.hv-actions { display: flex; flex-direction: column; gap: var(--s-3); }
+.hv-group { display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; }
+.hv-group h3 { margin: 0; font-size: var(--fs-sm); color: var(--muted); min-width: 3rem; }
+.hv-option { flex-direction: column; align-items: flex-start; gap: 0; padding-block: var(--s-1); height: auto; }
+.hv-effect { font-size: var(--fs-sm); color: var(--muted); font-weight: normal; }
+.hv-end { display: flex; justify-content: flex-end; }
+
 @media (forced-colors: active) {
   .game-card input:checked + .game-card-body { border-color: Highlight; }
   .game-card-body .th { forced-color-adjust: none; }
 }
+
+/* Chuyển chế độ: với bot / trên máy này ↔ chơi với người trực tuyến */
+.mode-tabs { justify-content: center; border: 0; padding: 0; margin: 0 0 var(--s-4); }
+
+/* Hộp thoại "Ván mới": lối sang chơi trực tuyến */
+.dialog-alt { text-align: center; margin: var(--s-4) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
+
+/* Sảnh chơi trực tuyến */
+.online-intro { text-align: center; margin: 0 0 var(--s-5); }
+.online-h { font-size: var(--fs-md, 1.05rem); margin: 0 0 var(--s-3); text-align: center; }
+.online-join, .online-mine { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.online-join-row { display: flex; gap: var(--s-2); align-items: stretch; flex-wrap: wrap; }
+.online-join-row input { flex: 1 1 14rem; min-width: 0; }
+.online-mine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.online-mine-head .online-h { margin: 0; }
+.online-list { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: grid; gap: var(--s-2); }
+.online-list li {
+  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm);
+}
+.online-list-name { flex: 1 1 12rem; min-width: 0; }
+.online-badge { font-size: var(--fs-sm); padding: 0 var(--s-2); border-radius: var(--radius-sm); border: 1px solid var(--grid); color: var(--muted); }
+.online-badge.is-turn { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: var(--w-strong); }
+
+/* Trong ván trực tuyến */
+.online-invite { margin: var(--s-3) 0; padding: var(--s-3); border: 1px dashed var(--accent); border-radius: var(--radius); }
+.online-invite p { margin: 0 0 var(--s-2); }
+.online-invite .hint { margin: var(--s-2) 0 0; }
+.seat.is-empty { opacity: .6; font-style: italic; }
+.online-sync { margin-top: var(--s-3); }

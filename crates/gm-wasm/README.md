@@ -19,6 +19,8 @@ class WasmGame {
   botMove(stateJson: string, bot: string, seed: bigint | number | string): string;   // Move JSON
   botSearch(stateJson: string, bot: string, seed: bigint | number | string): string; // kèm thống kê MCTS
 }
+function applyDiff(baseSpecJson: string, diffJson: string): string; // spec đầy đủ của biến thể cấu trúc (ADR 0006)
+function specHash(specJson: string): string; // mã băm spec như đã viết (`base_hash`), khác game.specHash()
 function botSeed(gameSeed: bigint | number | string, seat: number): string; // u64 thập phân
 function replay(specJson: string, variantJson: string, recordJson: string): string;
 // {"ok":true,"spec_hash":"..","result":{"winner":0,"returns":[1,-1]}}

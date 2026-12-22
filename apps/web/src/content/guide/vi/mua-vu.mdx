@@ -1,0 +1,99 @@
+---
+title: Mùa vụ
+game: harvest
+summary: "Game xúc xắc thu thập tài nguyên do Game Master tự thiết kế, cho 2 đến 4 người: tung xúc xắc để thu hoạch lúa, gỗ, cá, rồi xây ruộng, rừng, ao và nhà để đua tới 10 điểm."
+order: 4
+status: available
+meta:
+  players: { min: 2, max: 4 }
+  duration: { min: 10, max: 30 }
+  balance: slight-first
+  balanceBasis: measured
+  luck: 3
+  complexity: 2
+  age: 8
+---
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
+
+> Mùa vụ là game do dự án tự thiết kế để thử engine với xúc xắc, tài nguyên và nhiều người chơi. Trang này mô tả luật **như engine đang chạy** với cấu hình chuẩn; các cấu hình khác đổi một vài con số (xem mục “Cấu hình”).
+
+## Luật chơi
+
+### Chuẩn bị
+
+Mỗi người có một làng gồm **1 ruộng** (ra lúa), **1 rừng** (ra gỗ) và **1 ao** (ra cá), trong kho có sẵn **1 lúa, 1 gỗ, 1 cá**, và bắt đầu với **3 điểm**. Người chơi đi lần lượt theo thứ tự ghế (đỏ đi trước).
+
+### Đầu lượt: tung xúc xắc mùa vụ
+
+Người tới lượt tung một xúc xắc sáu mặt. Kết quả áp dụng cho **mọi người**:
+
+| Xúc xắc | Mùa | Ai được gì |
+| --- | --- | --- |
+| 1–2 | Mùa lúa | Mỗi người nhận số lúa bằng số ruộng của mình; người tung được thêm 1 lúa |
+| 3–4 | Mùa gỗ | Mỗi người nhận số gỗ bằng số rừng; người tung được thêm 1 gỗ |
+| 5 | Mùa cá | Mỗi người nhận số cá bằng số ao; người tung được thêm 1 cá |
+| 6 | Bão | Mỗi người mất 1 lúa và 1 gỗ (nếu có); người tung được 1 cá |
+
+### Sau khi tung: tối đa 3 việc
+
+Người tới lượt làm **tối đa 3 việc**, theo thứ tự tuỳ ý, rồi kết thúc lượt (có thể kết thúc sớm). Mỗi việc là một trong:
+
+- **Xây ruộng:** trả 1 gỗ + 1 cá, được thêm 1 ruộng và **1 điểm**.
+- **Xây rừng:** trả 1 lúa + 1 cá, được thêm 1 rừng và **1 điểm**.
+- **Xây ao:** trả 1 lúa + 1 gỗ, được thêm 1 ao và **1 điểm**.
+- **Xây nhà:** trả 2 lúa + 2 gỗ + 2 cá, được **2 điểm**. Nhà không sản xuất gì.
+- **Đổi:** đưa 3 tài nguyên cùng loại để lấy 1 tài nguyên loại khác.
+
+Mỗi loại ruộng, rừng, ao tối đa **4 cái** một người. Nhà không giới hạn.
+
+### Kết thúc
+
+Ai đạt **10 điểm** trước thì thắng ngay. Nếu sau **30 vòng** (mỗi người 30 lượt) chưa ai đạt, ván **hoà**.
+
+### Cấu hình
+
+| Tên | Thay đổi so với luật chuẩn |
+| --- | --- |
+| Luật chuẩn | 10 điểm, 30 vòng, 3 việc mỗi lượt |
+| Ván nhanh | Cần 7 điểm; đổi 2 tài nguyên cùng loại lấy 1 |
+| Ván dài | Cần 15 điểm, tối đa 60 vòng, mỗi loại công trình tối đa 6 cái |
+
+### Trên trang chơi
+
+Bấm “Gieo xúc xắc” để tung, rồi chọn việc trong danh sách “Xây” và “Đổi”: mỗi nút ghi rõ việc đó lấy đi và đem lại gì (do engine tính), chỉ những việc hợp lệ mới hiện ra. Bấm “Kết thúc lượt” khi xong. Bảng làng của từng người cho thấy kho, công trình và điểm.
+
+## Số liệu cân bằng
+
+<p class="method">
+  Số liệu đo bằng engine: cho các <strong>bot ngẫu nhiên</strong> đấu nhau hàng nghìn ván với seed cố định, rồi tính tỉ lệ thắng kèm <strong>khoảng tin cậy 95%</strong>. Phần “kỹ năng” cho bot MCTS 100 mô phỏng đấu với bot ngẫu nhiên.
+</p>
+
+Người đi trước có lợi một chút: được tung xúc xắc và xây trước nên thường chạm 10 điểm sớm hơn một lượt. Mức lợi nhỏ, vài điểm phần trăm. Kỹ năng quan trọng hơn nhiều so với may rủi: bot biết tính trước thắng bot đánh bừa gần như mọi ván, dù xúc xắc quyết định ai nhận tài nguyên gì.
+
+<BalanceStats id="harvest-2" level={4} locale="vi" />
+<BalanceStats id="harvest-3" level={4} locale="vi" />
+<BalanceStats id="harvest-4" level={4} locale="vi" />
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là gợi ý rút từ cách luật vận hành, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Xây công trình sản xuất sớm
+
+Mỗi ruộng, rừng, ao vừa cho 1 điểm vừa cho thêm tài nguyên ở mọi mùa trúng loại đó, kể cả mùa do người khác tung. Xây sớm thì được hưởng lâu.
+
+### 2. Cân đối ba loại
+
+Mỗi công trình cần hai loại tài nguyên khác nhau, nhà cần cả ba. Thiếu hẳn một loại thì gần như không xây được gì; khi đó đổi 3 lấy 1 là cách thoát, dù đắt.
+
+### 3. Lúa và gỗ nhiều mặt hơn cá
+
+Xúc xắc ra lúa ở hai mặt, gỗ ở hai mặt, cá chỉ ở một mặt (và thêm 1 cá cho người tung khi gặp bão). Cá vì thế thường khan; một cái ao thêm có giá trị hơn vẻ ngoài.
+
+### 4. Tiêu trước bão
+
+Bão lấy đi 1 lúa và 1 gỗ của mọi người. Giữ quá nhiều lúa, gỗ trong kho mà không xây là chịu rủi ro; nếu đã đủ để xây, hãy xây ngay trong lượt.
+
+### 5. Nhà để về đích
+
+Nhà cho 2 điểm mà không cần chỗ, rất hợp để bứt lên ở cuối ván khi các công trình sản xuất đã đầy hoặc khi chỉ còn thiếu vài điểm.
