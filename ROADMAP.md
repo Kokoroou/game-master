@@ -114,8 +114,8 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 | Suy nghĩ kỹ | Trên 10 giây, dưới 1 phút |
 
 - ⬜ Web chỉ còn ba mức Dễ, Trung bình, Khó: bỏ mức Ngẫu nhiên khỏi lựa chọn, đổi tên "Vừa" thành "Trung bình"
-- ⬜ Trên web, một mức bot chỉ bị tắt khi thời gian đi nước **trung bình** trên 10 giây, coi như thời gian người chơi quyết
-  định nước tiếp theo (hiện tắt khi ước tính quá 2 giây, nên Khó đang tắt ở Cờ lật, Nối điểm 5×5, Cờ gánh, Đột phá…)
+- ✅ Trên web, một mức bot chỉ bị tắt khi p90 thời gian đi nước trên 10 giây (90% số nước không lâu hơn), coi như thời
+  gian người chơi quyết định nước tiếp theo. Còn tắt: Khó ở Cờ lật 10×10
 - ⬜ Ghi kết quả ván người với bot cho mọi game trên web, kèm mức, phiên bản bot và thời gian nghĩ (hiện máy chủ chỉ nhận
   ván của caro, thả 4 quân, cá ngựa, Mùa vụ)
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
