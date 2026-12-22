@@ -50,6 +50,19 @@ export function cellText(cell: number, cols: number, locale: Locale = 'vi'): str
   return locale === 'en' ? `row ${r}, column ${c}` : `hàng ${r}, cột ${c}`;
 }
 
+/** "thả quân vào cột 4 (rơi xuống hàng 6)" — mô tả nước của caro thả quân. */
+export function dropText(cell: number, cols: number, locale: Locale = 'vi'): string {
+  const r = Math.floor(cell / cols) + 1;
+  const c = (cell % cols) + 1;
+  return locale === 'en' ? `dropped into column ${c} (landed on row ${r})` : `thả quân vào cột ${c} (rơi xuống hàng ${r})`;
+}
+
+/** Ngắn gọn cho danh sách nước: "cột 4" / "column 4". */
+export function columnText(cell: number, cols: number, locale: Locale = 'vi'): string {
+  const c = (cell % cols) + 1;
+  return locale === 'en' ? `column ${c}` : `cột ${c}`;
+}
+
 /** Dữ liệu ô hợp lệ cho thiết lập tuỳ chọn. */
 export function mnkParamError(p: { m: number; n: number; k: number }, locale: Locale = 'vi'): string | null {
   const en = locale === 'en';

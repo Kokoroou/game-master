@@ -104,16 +104,24 @@ export const THINK_BUDGET_MS = 2000;
 
 /**
  * Thời gian một mô phỏng MCTS (ms), đo trong Node với gói wasm (opt-level 3), xem `crates/gm-wasm/README.md`:
- * caro tỉ lệ với số ô (15×15 Vừa ≈ 0,6 s/nước), cá ngựa theo số người (4 người Vừa ≈ 0,85 s/nước có lựa chọn).
+ * caro tỉ lệ với số ô (15×15 Vừa ≈ 0,6 s/nước; caro thả quân dùng cùng công thức), cá ngựa theo số người
+ * (4 người Vừa ≈ 0,85 s/nước có lựa chọn), Mùa vụ theo số người và số vòng tối đa (ván mô phỏng dài).
  */
 export function msPerIteration(gameId: GameId, params: GameParams, players: number): number {
-  if (gameId === 'mnk') {
-    const p = effectiveParams('mnk', params);
+  if (gameId === 'mnk' || gameId === 'mnk-gravity') {
+    const p = effectiveParams(gameId, params);
     return p['m']! * p['n']! * 0.0027;
+  }
+  if (gameId === 'harvest') {
+    const p = effectiveParams('harvest', params);
+    return HARVEST_MS_PER_ROUND_PLAYER * players * p['max_rounds']!;
   }
   const pieces = effectiveParams('ludo', params)['pieces']!;
   return 0.28 * (players - 1) * (pieces / 4);
 }
+
+/** Mùa vụ: ms mỗi mô phỏng chia cho (số người × số vòng tối đa), đo bằng gói wasm trong Node. */
+export const HARVEST_MS_PER_ROUND_PLAYER = 0.0015;
 
 export function estimateMs(level: BotLevel, gameId: GameId, params: GameParams, players: number): number {
   return levelIterations(level, gameId) * msPerIteration(gameId, params, players);

@@ -6,8 +6,8 @@ const scale = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z
 
 const schema = z.object({
   title: z.string(),
-  /** Id game trong engine (`mnk`, `ludo`), khác với slug của trang hướng dẫn (`caro`, `ludo`). */
-  game: z.enum(['mnk', 'ludo']).optional(),
+  /** Id game trong engine (`mnk`, `mnk-gravity`, `ludo`, `harvest`), khác với slug của trang hướng dẫn (`caro`, `ludo`…). */
+  game: z.enum(['mnk', 'mnk-gravity', 'ludo', 'harvest']).optional(),
   summary: z.string(),
   order: z.number(),
   status: z.enum(['available', 'soon']).default('available'),

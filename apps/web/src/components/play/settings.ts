@@ -31,14 +31,36 @@ export function ludoPresetDesc(preset: string, locale: Locale = 'vi'): string {
   return play[locale].ludoPresetDesc[preset] ?? SPECS.ludo.presets[preset]?.description ?? '';
 }
 
+export function harvestPresetLabel(preset: string, locale: Locale = 'vi'): string {
+  return play[locale].harvestPresetLabel[preset] ?? preset;
+}
+
+/** Mô tả preset Mùa vụ: tiếng Việt lấy từ spec, tiếng Anh từ từ điển (thiếu thì về spec). */
+export function harvestPresetDesc(preset: string, locale: Locale = 'vi'): string {
+  return play[locale].harvestPresetDesc[preset] ?? SPECS.harvest.presets[preset]?.description ?? '';
+}
+
+/** Preset của caro thả quân chơi trên web (bàn 6×7, nối 4). */
+export const GRAVITY_PRESET = 'connect-4';
+
+/** Game có nhiều người (2–4) và chọn luật theo preset: cá ngựa, Mùa vụ. */
+export type PartyGameId = 'ludo' | 'harvest';
+export function isPartyGame(g: GameId): g is PartyGameId {
+  return g === 'ludo' || g === 'harvest';
+}
+
 export interface Settings {
   gameId: GameId;
   mnkPreset: MnkPreset;
   custom: { m: number; n: number; k: number };
   ludoPlayers: number;
   ludoPreset: string;
+  harvestPlayers: number;
+  harvestPreset: string;
   mnkSeats: SeatKind[];
+  gravitySeats: SeatKind[];
   ludoSeats: SeatKind[];
+  harvestSeats: SeatKind[];
   speed: Speed;
   showSettings: boolean;
   showHistory: boolean;
@@ -50,8 +72,12 @@ export const DEFAULT_SETTINGS: Settings = {
   custom: { m: 10, n: 10, k: 5 },
   ludoPlayers: 4,
   ludoPreset: 'dan-gian',
+  harvestPlayers: 2,
+  harvestPreset: 'chuan',
   mnkSeats: ['human', DEFAULT_LEVEL],
+  gravitySeats: ['human', DEFAULT_LEVEL],
   ludoSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
+  harvestSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   speed: 'normal',
   showSettings: false,
   showHistory: false,
@@ -75,8 +101,12 @@ export function parseSettings(raw: string | null, legacy: string | null = null):
       custom,
       ludoPlayers: r.ludoPlayers === 2 || r.ludoPlayers === 3 || r.ludoPlayers === 4 ? r.ludoPlayers : DEFAULT_SETTINGS.ludoPlayers,
       ludoPreset: r.ludoPreset && r.ludoPreset in SPECS.ludo.presets ? r.ludoPreset : DEFAULT_SETTINGS.ludoPreset,
+      harvestPlayers: r.harvestPlayers === 2 || r.harvestPlayers === 3 || r.harvestPlayers === 4 ? r.harvestPlayers : DEFAULT_SETTINGS.harvestPlayers,
+      harvestPreset: r.harvestPreset && r.harvestPreset in SPECS.harvest.presets ? r.harvestPreset : DEFAULT_SETTINGS.harvestPreset,
       mnkSeats: kinds(r.mnkSeats, 2, DEFAULT_SETTINGS.mnkSeats),
+      gravitySeats: kinds(r.gravitySeats, 2, DEFAULT_SETTINGS.gravitySeats),
       ludoSeats: kinds(r.ludoSeats, 4, DEFAULT_SETTINGS.ludoSeats),
+      harvestSeats: kinds(r.harvestSeats, 4, DEFAULT_SETTINGS.harvestSeats),
       speed: r.speed === 'normal' || r.speed === 'fast' || r.speed === 'instant' ? r.speed : DEFAULT_SETTINGS.speed,
       showSettings: r.showSettings === true,
       showHistory: r.showHistory === true,
@@ -89,8 +119,10 @@ export function parseSettings(raw: string | null, legacy: string | null = null):
 /** Thiết lập ban đầu khi chưa lưu gì: bot theo mức mặc định của từng game (admin cấu hình ở server). */
 export function freshSettings(): Settings {
   const m = defaultLevel('mnk');
+  const g = defaultLevel('mnk-gravity');
   const l = defaultLevel('ludo');
-  return { ...DEFAULT_SETTINGS, mnkSeats: ['human', m], ludoSeats: ['human', l, l, l] };
+  const h = defaultLevel('harvest');
+  return { ...DEFAULT_SETTINGS, mnkSeats: ['human', m], gravitySeats: ['human', g], ludoSeats: ['human', l, l, l], harvestSeats: ['human', h, h, h] };
 }
 
 export function loadSettings(): Settings {
@@ -113,21 +145,34 @@ export function saveSettings(s: Settings): void {
 
 export function setupParams(s: Settings, gameId: GameId = s.gameId): GameParams {
   if (gameId === 'ludo') return { preset: s.ludoPreset };
+  if (gameId === 'harvest') return { preset: s.harvestPreset };
+  if (gameId === 'mnk-gravity') return { preset: GRAVITY_PRESET };
   return s.mnkPreset === 'custom' ? { ...s.custom } : { preset: MNK_PRESETS[s.mnkPreset].preset };
 }
 
 export function playersOf(s: Settings, gameId: GameId = s.gameId): number {
-  return gameId === 'ludo' ? s.ludoPlayers : 2;
+  if (gameId === 'ludo') return s.ludoPlayers;
+  if (gameId === 'harvest') return s.harvestPlayers;
+  return 2;
+}
+
+/** Khoá ghế đã lưu của từng game. */
+const SEAT_KEY = { mnk: 'mnkSeats', 'mnk-gravity': 'gravitySeats', ludo: 'ludoSeats', harvest: 'harvestSeats' } as const satisfies Record<GameId, keyof Settings>;
+
+/** Ghế đã lưu (chưa cắt theo số người, chưa hạ mức) của game. */
+export function savedSeats(s: Settings, gameId: GameId = s.gameId): SeatKind[] {
+  return s[SEAT_KEY[gameId]];
 }
 
 export function paramErrorOf(s: Settings, gameId: GameId = s.gameId, locale: Locale = 'vi'): string | null {
+  // Chỉ caro "Tuỳ chọn" có tham số do người chơi nhập; các game khác chọn theo preset của spec.
   return gameId === 'mnk' && s.mnkPreset === 'custom' ? mnkParamError(s.custom, locale) : null;
 }
 
 /** Ghế của ván sắp bày: cắt theo số người, hạ mức bot quá chậm với cỡ bàn. */
 export function seatsOf(s: Settings, gameId: GameId = s.gameId): SeatKind[] {
   const players = playersOf(s, gameId);
-  const raw = (gameId === 'ludo' ? s.ludoSeats : s.mnkSeats).slice(0, players);
+  const raw = savedSeats(s, gameId).slice(0, players);
   if (paramErrorOf(s, gameId)) return raw;
   const params = setupParams(s, gameId);
   return raw.map((k) => (k === 'human' ? k : clampLevel(k, gameId, params, players)));
@@ -148,12 +193,13 @@ export function quickSeats(n: number, opponent: Exclude<Opponent, 'custom'>, lev
   return Array.from({ length: n }, (_, i) => (opponent === 'local' || i === humanSeat ? 'human' : level));
 }
 
-/** Cập nhật ghế (đủ 4 phần tử cho cá ngựa) của game đang chọn. */
+/** Cập nhật ghế (đủ 4 phần tử cho cá ngựa, Mùa vụ) của game đang chọn. */
 export function withSeats(s: Settings, seats: readonly SeatKind[]): Settings {
-  if (s.gameId === 'mnk') return { ...s, mnkSeats: seats.slice(0, 2) };
-  const full = s.ludoSeats.slice();
+  const key = SEAT_KEY[s.gameId];
+  if (!isPartyGame(s.gameId)) return { ...s, [key]: seats.slice(0, 2) };
+  const full = s[key].slice();
   seats.forEach((k, i) => (full[i] = k));
-  return { ...s, ludoSeats: full };
+  return { ...s, [key]: full };
 }
 
 /** Tóm tắt một dòng cho thanh trong ván, ví dụ "3×3" hoặc "Luật gốc (dân gian) · 4 người". */
@@ -162,6 +208,14 @@ export function variantLabel(gameId: GameId, params: GameParams, players: number
   if (gameId === 'ludo') {
     const name = params.preset ? ludoPresetLabel(String(params.preset), locale) : L.defaultLudoPreset;
     return `${name} · ${L.nPlayers(players)}`;
+  }
+  if (gameId === 'harvest') {
+    const name = params.preset ? harvestPresetLabel(String(params.preset), locale) : harvestPresetLabel(DEFAULT_SETTINGS.harvestPreset, locale);
+    return `${name} · ${L.nPlayers(players)}`;
+  }
+  if (gameId === 'mnk-gravity') {
+    const p = effectiveParams('mnk-gravity', params);
+    return L.customSize(p['m']!, p['n']!, p['k']!);
   }
   const preset = Object.values(MNK_PRESETS).find((p) => p.preset === params.preset);
   if (preset) return preset.label;
@@ -191,10 +245,20 @@ export function applyPlayQuery(base: Settings, search: string): Settings {
   const q = parsePlayQuery(search);
   const inMnk = q.rule !== null && q.rule in SPECS.mnk.presets;
   const inLudo = q.rule !== null && q.rule in SPECS.ludo.presets;
-  const gameId: GameId | null = isGameId(q.game) ? q.game : inMnk !== inLudo ? (inMnk ? 'mnk' : 'ludo') : null;
+  const inHarvest = q.rule !== null && q.rule in SPECS.harvest.presets;
+  // Không có `game`: suy từ mã luật nếu nó chỉ thuộc một game (preset riêng của caro thả quân không suy ra).
+  const owners = (['mnk', 'ludo', 'harvest'] as const).filter((_, i) => [inMnk, inLudo, inHarvest][i]);
+  const gameId: GameId | null = isGameId(q.game) ? q.game : owners.length === 1 ? owners[0]! : null;
   if (!gameId) return base;
   let s: Settings = { ...base, gameId };
-  if (gameId === 'mnk') {
+  if (gameId === 'mnk-gravity') {
+    // Web chỉ có một cấu hình (bàn 6×7, nối 4); mã luật và cỡ bàn trong link được bỏ qua.
+  } else if (gameId === 'harvest') {
+    if (inHarvest) s = { ...s, harvestPreset: q.rule! };
+    else if (q.rule === null) s = { ...s, harvestPreset: DEFAULT_SETTINGS.harvestPreset };
+    const { min, max } = SPECS.harvest.players;
+    if (q.players !== null && q.players >= Math.max(2, min) && q.players <= Math.min(4, max)) s = { ...s, harvestPlayers: q.players };
+  } else if (gameId === 'mnk') {
     const def = effectiveParams('mnk', {});
     let p: Record<string, number> | null = null;
     if (inMnk) p = effectiveParams('mnk', { preset: q.rule! });
@@ -220,7 +284,7 @@ export function applyPlayQuery(base: Settings, search: string): Settings {
   if (q.vs === 'pvp') return withSeats(s, quickSeats(players, 'local', defaultLevel(gameId), 0));
   if (q.vs === 'bot' || level || side !== null) {
     // Lấy mức và ghế từ thiết lập đã lưu (chưa hạ mức) cho phần link không nói tới.
-    const raw = (gameId === 'ludo' ? s.ludoSeats : s.mnkSeats).slice(0, players);
+    const raw = savedSeats(s, gameId).slice(0, players);
     const cur = describeSeats(raw, gameId);
     const curLevel = cur.opponent === 'local' ? defaultLevel(gameId) : cur.level;
     s = withSeats(s, quickSeats(players, 'bot', level ?? curLevel, side ?? cur.humanSeat));

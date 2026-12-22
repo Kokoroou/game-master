@@ -221,13 +221,15 @@ describe('nút Chơi suy từ dữ liệu', () => {
       const t = playTargetOf(n, lineage, src);
       const game = n.id.split('/')[0]!;
       if (n.kind === 'family') expect(t, n.id).toBeUndefined();
-      else if (n.kind === 'variant') expect(t, n.id).toBeNull();
+      else if (n.kind === 'variant') expect(t, n.id).toEqual((GAME_IDS as readonly string[]).includes(n.id) ? { game: n.id } : null);
       else if (!(GAME_IDS as readonly string[]).includes(game)) expect(t, n.id).toBeNull();
       else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
       else expect(t, n.id).toEqual({ game, rule: n.preset });
     }
-    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/nhanh')!, lineage, src)).toBeNull();
-    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/nhanh')!, lineage, src)).toEqual({ game: 'harvest', rule: 'nhanh' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toEqual({ game: 'harvest' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'mnk-gravity')!, lineage, src)).toEqual({ game: 'mnk-gravity' });
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'mnk-exact')!, lineage, src)).toBeNull();
   });
 
   it('preset không có trong spec thì xám', () => {

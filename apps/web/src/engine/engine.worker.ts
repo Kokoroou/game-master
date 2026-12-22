@@ -2,8 +2,7 @@
  * Web Worker chạy engine WASM: UI không đứng khi bot nghĩ. Giao thức: `{id, req}` → `{id, ok, value | error}`.
  */
 import init, * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
-import mnkSpec from '../../../../games/mnk/spec.json?raw';
-import ludoSpec from '../../../../games/ludo/spec.json?raw';
+import { specStrings } from './specs';
 import { WasmCore, type EngineRequest } from './wasmCore';
 
 interface WorkerScope {
@@ -11,7 +10,7 @@ interface WorkerScope {
   postMessage(message: unknown): void;
 }
 const scope = self as unknown as WorkerScope;
-const ready = init().then(() => new WasmCore(wasm, { mnk: mnkSpec, ludo: ludoSpec }));
+const ready = init().then(() => new WasmCore(wasm, specStrings()));
 
 scope.onmessage = async (e: MessageEvent<{ id: number; req: EngineRequest }>) => {
   const { id, req } = e.data;

@@ -1,16 +1,27 @@
 /**
- * Danh mục game: spec JSON lấy thẳng từ `games/<id>/spec.json` lúc build (luật là dữ liệu).
+ * Danh mục game: spec JSON lấy thẳng từ `games/<id>/spec.json` lúc build (luật là dữ liệu). Biến thể cấu trúc
+ * (`games/<gốc>/variants/<id>.json`) được dựng thành spec đầy đủ bằng `applyDiff` rồi nạp vào engine như game riêng.
  * Chỉ đọc siêu dữ liệu (tham số, preset) để dựng giao diện và ghi `GameRecord`; luật do engine chạy.
  */
 import mnkSpec from '../../../../games/mnk/spec.json';
+import mnkGravityDiff from '../../../../games/mnk/variants/mnk-gravity.json';
 import ludoSpec from '../../../../games/ludo/spec.json';
+import harvestSpec from '../../../../games/harvest/spec.json';
+import { applyDiff, type SpecDiff } from './diff';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
 export { variantOf };
 
-export type GameId = 'mnk' | 'ludo';
-export const GAME_IDS: readonly GameId[] = ['mnk', 'ludo'];
+/** `mnk-gravity` là biến thể cấu trúc của `mnk` (quân rơi theo cột); trên web chơi preset `connect-4`. */
+export type GameId = 'mnk' | 'mnk-gravity' | 'ludo' | 'harvest';
+export const GAME_IDS: readonly GameId[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest'];
+
+/** Game vẽ trên bàn lưới X/O (`Board`): caro và caro thả quân. */
+export type GridGameId = 'mnk' | 'mnk-gravity';
+export function isGridGame(g: GameId): g is GridGameId {
+  return g === 'mnk' || g === 'mnk-gravity';
+}
 
 interface SpecParam {
   name: string;
@@ -19,7 +30,7 @@ interface SpecParam {
   min: number;
   max: number;
 }
-interface SpecMeta {
+export interface SpecMeta {
   id: string;
   name: string;
   players: { min: number; max: number };
@@ -27,13 +38,30 @@ interface SpecMeta {
   presets: Record<string, { description: string; params: Record<string, number> }>;
 }
 
+const mnkGravitySpec = applyDiff(mnkSpec, mnkGravityDiff as unknown as SpecDiff);
+
+/** Spec đầy đủ (đối tượng JSON) theo id game, để gửi cho engine. */
+export const SPEC_JSON: Record<GameId, object> = {
+  mnk: mnkSpec,
+  'mnk-gravity': mnkGravitySpec,
+  ludo: ludoSpec,
+  harvest: harvestSpec,
+};
+
+/** Chuỗi spec cho `WasmCore` (engine chuẩn hoá trước khi băm nên `JSON.stringify` cho cùng `spec_hash`). */
+export function specStrings(): Record<GameId, string> {
+  return Object.fromEntries(GAME_IDS.map((g) => [g, JSON.stringify(SPEC_JSON[g])])) as Record<GameId, string>;
+}
+
 export const SPECS: Record<GameId, SpecMeta> = {
   mnk: mnkSpec as unknown as SpecMeta,
+  'mnk-gravity': mnkGravitySpec as unknown as SpecMeta,
   ludo: ludoSpec as unknown as SpecMeta,
+  harvest: harvestSpec as unknown as SpecMeta,
 };
 
 export function isGameId(v: unknown): v is GameId {
-  return v === 'mnk' || v === 'ludo';
+  return typeof v === 'string' && (GAME_IDS as readonly string[]).includes(v);
 }
 
 /** Giá trị đầy đủ của mọi tham số: mặc định ← preset ← ghi đè. Ném lỗi nếu ngoài khoảng của spec. */

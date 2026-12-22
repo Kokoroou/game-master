@@ -8,10 +8,12 @@ import { parsePlayQuery, playHref } from './playLink';
 const codes: Record<string, Record<string, string>> = ruleCodes;
 const presets: Record<string, object> = { mnk: SPECS.mnk.presets, ludo: SPECS.ludo.presets, harvest: harvest.presets };
 const search = (href: string) => href.slice(href.indexOf('?'));
+/** Game chọn luật bằng mã trong link. Caro thả quân chỉ có một cấu hình trên web (bàn 6×7) nên chưa cần mã luật. */
+const CODED = GAME_IDS.filter((g) => g !== 'mnk-gravity');
 
 describe('mã luật (games/rule-codes.json)', () => {
   it('mọi preset của game chơi được có đúng một mã', () => {
-    for (const game of GAME_IDS) {
+    for (const game of CODED) {
       expect(Object.values(codes[game]!).sort()).toEqual(Object.keys(SPECS[game].presets).sort());
     }
   });
@@ -25,7 +27,7 @@ describe('mã luật (games/rule-codes.json)', () => {
   });
 
   it('link tạo ra luôn ghi mã, nhận cả khoá preset lẫn mã', () => {
-    for (const game of GAME_IDS) {
+    for (const game of CODED) {
       for (const [code, preset] of Object.entries(codes[game]!)) {
         const href = `/play?game=${game}&rule=${code}`;
         expect(playHref('vi', { game, rule: preset })).toBe(href);
@@ -43,7 +45,8 @@ describe('mã luật (games/rule-codes.json)', () => {
   it('thiếu game thì suy từ mã; mã của game khác bị bỏ qua', () => {
     expect(applyPlayQuery(DEFAULT_SETTINGS, '?rule=ludo04')).toMatchObject({ gameId: 'ludo', ludoPreset: 'nhay-qua-o-an-toan' });
     expect(applyPlayQuery(DEFAULT_SETTINGS, '?rule=mnk01')).toMatchObject({ gameId: 'mnk', mnkPreset: '3x3' });
-    expect(applyPlayQuery(DEFAULT_SETTINGS, '?rule=harvest01')).toBe(DEFAULT_SETTINGS);
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?rule=harvest01')).toMatchObject({ gameId: 'harvest', harvestPreset: 'chuan' });
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?rule=khong-co')).toBe(DEFAULT_SETTINGS);
     expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=mnk&rule=ludo04')).toMatchObject({ gameId: 'mnk', mnkPreset: DEFAULT_SETTINGS.mnkPreset });
   });
 

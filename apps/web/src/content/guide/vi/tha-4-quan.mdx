@@ -1,0 +1,67 @@
+---
+title: Thả 4 quân
+game: mnk-gravity
+summary: "Hai người lần lượt thả quân vào các cột của một bàn dựng đứng 6 hàng × 7 cột; quân rơi xuống ô trống thấp nhất. Ai nối được 4 quân liền nhau trước thì thắng."
+order: 3
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Thả 4 quân là tên Game Master dùng cho kiểu chơi “thả quân theo cột” quen thuộc. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine đang chạy.
+
+## Luật chơi
+
+- Bàn dựng đứng có **6 hàng** và **7 cột**, ban đầu trống. Hai người chơi, quy ước X và O; X đi trước.
+- Mỗi lượt, người chơi chọn một **cột còn chỗ** và thả một quân vào đó. Quân rơi xuống **ô trống thấp nhất** của cột: nằm ở hàng dưới cùng, hoặc ngay trên quân đã có.
+- Không được đặt quân lơ lửng giữa chừng. Cột đã đầy 6 quân thì không thả vào được nữa.
+- Ai tạo được **4 quân của mình liền nhau** theo hàng ngang, cột dọc hoặc đường chéo trước thì thắng ngay.
+- Nếu cả 42 ô đều đã có quân mà chưa ai nối được 4, ván **hoà**.
+
+### Quan hệ với cờ caro
+
+Về luật, Thả 4 quân chính là cờ caro m,n,k (xem [Cờ caro](/guide/caro)) với m = 6, n = 7, k = 4, cộng thêm một điều kiện: ô được đặt phải nằm ở hàng dưới cùng hoặc ngay trên một ô đã có quân. Engine của Game Master biểu diễn điều kiện đó bằng một **biến thể cấu trúc** của spec caro (thêm một điều kiện vào hành động đặt quân), không viết code riêng cho game này.
+
+### Trên trang chơi
+
+Bấm vào bất kỳ ô nào của một cột để thả quân vào cột đó. Ô mà quân sẽ rơi vào được tô mờ ở mỗi cột còn chỗ. Với bàn phím: dùng phím mũi tên để chọn cột, Enter hoặc phím cách để thả.
+
+## Số liệu cân bằng
+
+Bàn 6×7 nối 4 đã được **giải trọn vẹn** từ cuối thập niên 1980 (James D. Allen và Victor Allis, độc lập với nhau): nếu cả hai chơi hoàn hảo thì **người đi trước thắng**, và nước đầu đúng là thả vào **cột giữa**. Kết quả này chỉ nói về chơi hoàn hảo; với người chơi bình thường, ván đấu vẫn rất mở.
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Thả 4 quân.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi và từ kết quả đã công bố, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Giữ cột giữa
+
+Cột giữa nằm trên nhiều đường nối 4 hơn các cột ở mép: mọi hàng ngang đi qua nó, và nhiều đường chéo hơn. Quân ở giữa vừa giúp mình tấn công vừa cản được nhiều đường của đối phương.
+
+### 2. Nhìn ô ngay phía trên
+
+Trước khi thả, hãy tự hỏi: quân này có tạo **bệ đỡ** cho đối phương không? Nếu ô ngay trên quân bạn sắp thả là ô đối phương đang cần để nối 4, bạn vừa mở đường cho họ thắng.
+
+### 3. Đe doạ chồng lên nhau
+
+Hai ô thắng của bạn nằm chồng lên nhau trong cùng một cột (ô dưới và ô ngay trên) là thế rất mạnh: đối phương chặn ô dưới thì chính quân chặn đó đỡ cho bạn thả vào ô trên.
+
+### 4. Đếm lượt khi bàn gần đầy
+
+Khi chỉ còn vài cột, ai buộc phải thả vào cột “xấu” trước thường thua. Đếm số ô còn trống trong các cột để biết lượt cuối rơi vào ai, và giữ lại những nước an toàn cho mình.
+
+### 5. Thứ tự ưu tiên mỗi lượt
+
+1. Mình có nước thắng ngay không?
+2. Đối phương có nước thắng ngay không? Nếu có, chặn.
+3. Nước này có tạo bệ đỡ cho đối phương thắng ở lượt sau không? Nếu có, tránh.
+4. Tạo hai đe doạ cùng lúc, hoặc đe doạ chồng lên nhau.
+5. Còn lại, ưu tiên các cột gần giữa.

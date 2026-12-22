@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Board from './Board';
 import Dice from './Dice';
+import HarvestBoard, { type HarvestChoices, type HarvestOption } from './HarvestBoard';
 import LudoBoard, { type PieceOption } from './LudoBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
@@ -25,9 +26,11 @@ import {
 import { createEngine, snapshotOf, type GameParams, type GameState, type Move, type Snapshot } from '../engine';
 import { levelLabel, loadBotConfig, type SeatKind } from '../engine/bots';
 import { capitalize, capturedBetween, dieFace, finishedCounts, pieceRef, piecesPerPlayer, placeText } from '../engine/ludo';
+import { dropTargets } from '../engine/drop';
+import { deltaOf, deltaText, harvestView, moveLabel } from '../engine/harvest';
 import { boardOf, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
-import { effectiveParams, type GameId } from '../engine/specs';
+import { effectiveParams, isGridGame, type GameId } from '../engine/specs';
 import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
@@ -58,6 +61,10 @@ interface Session {
 
 type HumanStep =
   | { kind: 'place' }
+  /** Caro thả quân: cột → ô đích, từ nước hợp lệ của engine. */
+  | { kind: 'drop'; targets: Map<number, number> }
+  /** Mùa vụ: tung xúc xắc, hoặc xây/đổi/kết thúc lượt. */
+  | { kind: 'harvest'; choices: HarvestChoices }
   | { kind: 'roll'; move: Move }
   | { kind: 'pieces'; options: PieceOption[] }
   | { kind: 'pass' };
@@ -76,7 +83,7 @@ function isAbort(e: unknown): boolean {
 
 function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
   const L = play[locale];
-  if (snap.winner === null) return gameId === 'mnk' ? L.drawFull : L.noWinner;
+  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : L.noWinner;
   if (isYou(snap.winner, seats)) return L.youWin;
   return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
@@ -315,6 +322,34 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       }
       const legal = await engine.legalMoves(st);
       if (!ok()) return;
+      if (session.gameId === 'mnk-gravity') {
+        setHuman({ kind: 'drop', targets: dropTargets(legal, snap.board.cols) });
+        return;
+      }
+      if (session.gameId === 'harvest') {
+        const who = capitalize(whoName('harvest', seat, session.seats, locale));
+        const roll = legal.find((m) => m.action === 'roll') ?? null;
+        const end = legal.find((m) => m.action === 'end') ?? null;
+        const options: HarvestOption[] = [];
+        for (const mv of legal) {
+          if (mv.action !== 'build' && mv.action !== 'trade') continue;
+          // Tác dụng của nước do engine tính: áp thử rồi so State.
+          const ds = deltaOf(snap, snapshotOf(await engine.apply(st, mv)), seat);
+          options.push({ move: mv, label: moveLabel(mv, locale, ds), effect: deltaText(ds, locale), group: mv.action === 'build' ? 'build' : 'trade' });
+        }
+        if (!ok()) return;
+        setHuman({ kind: 'harvest', choices: { roll, end, options } });
+        if (roll) {
+          const active = document.activeElement;
+          if (!active || active === document.body || stageRef.current?.contains(active)) {
+            requestAnimationFrame(() => stageRef.current?.querySelector<HTMLButtonElement>('.harvest .dice-row .btn-primary')?.focus());
+          }
+        } else {
+          const perTurn = effectiveParams('harvest', session.params)['actions_per_turn']!;
+          setStatus(L.harvestChoose(who, Math.max(0, perTurn - harvestView(snap).actions)));
+        }
+        return;
+      }
       const who = capitalize(whoName('ludo', seat, session.seats, locale));
       const lastMove = st.moves[st.moves.length - 1];
       const face = lastMove ? dieFace(lastMove) : null;
@@ -556,7 +591,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     else if (human?.kind === 'roll') turnText = L.turnRoll(name);
     else if (human?.kind === 'pieces') turnText = L.rolledChoose(who, snap.vars.global['roll'] ?? '');
     else if (human?.kind === 'pass') turnText = L.noMoveTurn(who);
-    else turnText = sg === 'mnk' ? L.turnMnk(name) : L.turnLudo(name);
+    else if (sg === 'harvest') turnText = snap.phase === 'roll' ? L.harvestTurnRoll(name) : L.harvestTurnBuild(name);
+    else turnText = isGridGame(sg) ? L.turnMnk(name) : L.turnLudo(name);
   }
   const bannerCls = session.terminal && isLatest && snap.winner !== null && session.seats[snap.winner] === 'human' ? 'win' : '';
 
@@ -570,8 +606,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     return null;
   })();
   const mnkView = (() => {
-    if (sg !== 'mnk') return null;
-    const k = effectiveParams('mnk', session.params)['k']!;
+    if (!isGridGame(sg)) return null;
+    const k = effectiveParams(sg, session.params)['k']!;
     return { rows: snap.board.rows, cols: snap.board.cols, k, cells: boardOf(snap), winLine: winLineOf(snap, k) };
   })();
   const ludoFace = (() => {
@@ -588,7 +624,14 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const perPlayer = sg === 'ludo' ? piecesPerPlayer(snap) : 0;
   const ludoParams = sg === 'ludo' ? effectiveParams('ludo', session.params) : null;
   const hasBot = shownSeats.some((k) => k !== 'human');
-  const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : L.hintLudo;
+  const boardHint =
+    sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : sg === 'harvest' ? L.hintHarvest : L.hintLudo;
+  const harvestParams = sg === 'harvest' ? effectiveParams('harvest', session.params) : null;
+  const harvestPoints = sg === 'harvest' ? harvestView(snap).players.map((p) => p.points) : [];
+  const seatName = (p: number) => {
+    const k = shownSeats[p]!;
+    return k === 'human' ? (humans > 1 ? L.playerN(p + 1) : user.displayName) : L.botName(levelLabel(k, locale));
+  };
   const { showSettings, showHistory } = settings;
   const toggle = (key: 'showSettings' | 'showHistory') => setSettings((s) => ({ ...s, [key]: !s[key] }));
 
@@ -616,11 +659,12 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       <div className={`play-layout${showSettings || showHistory ? ' has-side' : ''}`}>
         <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
           <div className="turn" aria-hidden="true">
-            {shownSeats.map((k, p) => (
+            {shownSeats.map((_, p) => (
               <span key={p} className={`seat p${p + 1}${activeSeat === p ? ' is-active' : ''}`}>
                 {seatSymbol(sg, p)}
-                {k === 'human' ? (humans > 1 ? L.playerN(p + 1) : user.displayName) : L.botName(levelLabel(k, locale))}
+                {seatName(p)}
                 {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
+                {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
               </span>
             ))}
           </div>
@@ -661,9 +705,21 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               cells={mnkView.cells}
               winLine={mnkView.winLine}
               lastCell={lastMoveOfView ? Number(lastMoveOfView.args['cell']) : null}
-              interactive={humanTurn && human?.kind === 'place'}
+              interactive={humanTurn && (human?.kind === 'place' || human?.kind === 'drop')}
               onPlace={(cell) => onHumanMove({ action: 'place', args: { cell } })}
-              turnMark={humanTurn && human?.kind === 'place' ? activeSeat : null}
+              turnMark={humanTurn && (human?.kind === 'place' || human?.kind === 'drop') ? activeSeat : null}
+              dropTargets={sg === 'mnk-gravity' ? (humanTurn && human?.kind === 'drop' ? human.targets : new Map<number, number>()) : null}
+              locale={locale}
+            />
+          )}
+          {sg === 'harvest' && harvestParams && (
+            <HarvestBoard
+              snap={snap}
+              params={harvestParams}
+              names={shownSeats.map((_, p) => seatName(p))}
+              choices={humanTurn && human?.kind === 'harvest' ? human.choices : null}
+              onChoose={onHumanMove}
+              rolling={rolling && isLatest}
               locale={locale}
             />
           )}

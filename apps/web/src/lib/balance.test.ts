@@ -2,13 +2,15 @@ import caroSrc from '../content/guide/vi/caro.mdx?raw';
 import ludoSrc from '../content/guide/vi/ludo.mdx?raw';
 import caroEnSrc from '../content/guide/en/caro.mdx?raw';
 import ludoEnSrc from '../content/guide/en/ludo.mdx?raw';
+import harvestSrc from '../content/guide/vi/mua-vu.mdx?raw';
+import harvestEnSrc from '../content/guide/en/mua-vu.mdx?raw';
 import { describe, expect, it } from 'vitest';
 import { ci, firstPlayerSentence, pct, reports, skillSentence, type ReportId } from './balance';
 
 describe('số liệu cân bằng', () => {
-  it('đủ 8 báo cáo, tất cả có đủ phần cần cho trang guide', () => {
+  it('đủ 11 báo cáo, tất cả có đủ phần cần cho trang guide', () => {
     const ids = Object.keys(reports) as ReportId[];
-    expect(ids).toHaveLength(8);
+    expect(ids).toHaveLength(11);
     for (const id of ids) {
       const r = reports[id];
       expect(r.first_player_advantage.seats.length).toBe(r.game.players);
@@ -55,6 +57,12 @@ describe('trang guide dùng số liệu từ JSON', () => {
     for (const id of ['ludo-2', 'ludo-3', 'ludo-4']) expect(ludoEnSrc).toContain(`<BalanceStats id="${id}" level={4} locale="en" />`);
     expect(ludoEnSrc).toContain('<LudoBoard locale="en" />');
     expect(caroEnSrc).toContain('## Playing well');
+  });
+  it('mua-vu.mdx nhúng báo cáo Mùa vụ 2, 3, 4 người ở cả hai ngôn ngữ', () => {
+    for (const id of ['harvest-2', 'harvest-3', 'harvest-4']) {
+      expect(harvestSrc).toContain(`<BalanceStats id="${id}" level={4} locale="vi" />`);
+      expect(harvestEnSrc).toContain(`<BalanceStats id="${id}" level={4} locale="en" />`);
+    }
   });
 });
 

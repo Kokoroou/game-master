@@ -14,6 +14,11 @@ export interface BoardProps {
   onPlace: (cell: number) => void;
   /** Quân của người đang tới lượt, để vẽ bóng mờ khi rê chuột/focus vào ô trống. */
   turnMark?: number | null;
+  /**
+   * Chế độ thả quân theo cột (caro thả quân): cột → ô đích, lấy từ nước hợp lệ của engine (`engine/drop.ts`).
+   * Bấm ô nào trong cột cũng đặt vào ô đích của cột đó; cột không có trong map là cột đã đầy.
+   */
+  dropTargets?: ReadonlyMap<number, number> | null;
   locale?: Locale;
 }
 
@@ -36,6 +41,11 @@ export function cellLabel(cell: number, cols: number, value: number, extra: { la
   return `Hàng ${row}, cột ${col}, ${state}${notes.length ? ', ' + notes.join(', ') : ''}`;
 }
 
+/** Câu đọc thêm cho ô bấm được ở chế độ thả quân. */
+export function dropHint(col: number, locale: Locale = 'vi'): string {
+  return locale === 'en' ? `Drop into column ${col + 1}` : `Thả quân vào cột ${col + 1}`;
+}
+
 /** Cỡ ô tự nhiên theo cỡ bàn: bàn nhỏ ô to, bàn lớn ô nhỏ nhưng không dưới MIN_CELL. */
 export function cellSize(rows: number, cols: number): number {
   return Math.max(MIN_CELL, Math.min(MAX_CELL, Math.floor(600 / Math.max(rows, cols))));
@@ -51,8 +61,14 @@ function Mark({ value, x, y, size, className }: { value: number; x: number; y: n
   return <circle className={`${className} mark-o`} strokeWidth={w} cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />;
 }
 
-export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null, locale = 'vi' }: BoardProps) {
+export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null, dropTargets = null, locale = 'vi' }: BoardProps) {
   const size = cellSize(rows, cols);
+  /** Ô thực sự được đặt khi chọn `cell` (null nếu không chơi được ô đó). */
+  const targetOf = (cell: number): number | null => {
+    if (!interactive) return null;
+    if (dropTargets) return dropTargets.get(cell % cols) ?? null;
+    return cells[cell] === -1 ? cell : null;
+  };
   const root = useRef<SVGSVGElement>(null);
   const win = useMemo(() => new Set(winLine ?? []), [winLine]);
   const tabCell = lastCell ?? Math.floor((rows * cols) / 2);
@@ -76,7 +92,10 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
       case 'Enter':
       case ' ':
         e.preventDefault();
-        if (interactive && cells[cell] === -1) onPlace(cell);
+        {
+          const t = targetOf(cell);
+          if (t !== null) onPlace(t);
+        }
         return;
       default:
         return;
@@ -94,7 +113,7 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
     <div className="board-wrap">
       <svg
         ref={root}
-        className="board"
+        className={`board${dropTargets ? ' is-drop' : ''}`}
         viewBox={`0 0 ${width} ${height}`}
         width={width}
         style={{ maxWidth: '100%', minWidth: cols * MIN_CELL + PAD * 2 }}
@@ -107,7 +126,11 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
             const x = (cell % cols) * size;
             const y = Math.floor(cell / cols) * size;
             const free = v === -1;
-            const canPlay = interactive && free;
+            const target = targetOf(cell);
+            const canPlay = target !== null;
+            const ghost = canPlay && target === cell && turnMark !== null;
+            const base = cellLabel(cell, cols, v, { last: cell === lastCell, win: win.has(cell) }, locale);
+            const label = dropTargets && canPlay ? `${base}. ${dropHint(cell % cols, locale)}` : base;
             return (
               <g
                 key={cell}
@@ -115,14 +138,14 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
                 data-cell={cell}
                 role="button"
                 tabIndex={cell === tabCell ? 0 : -1}
-                aria-label={cellLabel(cell, cols, v, { last: cell === lastCell, win: win.has(cell) }, locale)}
+                aria-label={label}
                 aria-disabled={canPlay ? undefined : 'true'}
-                onClick={() => canPlay && onPlace(cell)}
+                onClick={() => target !== null && onPlace(target)}
                 onKeyDown={(e) => onKey(e, cell)}
               >
                 <rect className={`board-cell${win.has(cell) ? ' win' : ''}`} x={x} y={y} width={size} height={size} />
                 {!free && <Mark value={v} x={x} y={y} size={size} className="mark" />}
-                {canPlay && turnMark !== null && <Mark value={turnMark} x={x} y={y} size={size} className="ghost" />}
+                {ghost && <Mark value={turnMark} x={x} y={y} size={size} className="ghost" />}
                 {cell === lastCell && <circle className="last-move" cx={x + size - size * 0.14} cy={y + size * 0.14} r={Math.max(3, size * 0.065)} />}
               </g>
             );
