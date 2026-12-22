@@ -85,14 +85,31 @@ Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng
 
 1. Tải [kaggle.ipynb](kaggle.ipynb) lên Kaggle, bật Internet.
 2. Tạo khoá API bằng tài khoản admin, lưu vào Add-ons → Secrets với tên `GM_API_KEY` và gắn vào notebook.
-3. Save Version → Save & Run All. Hết giờ mà chưa xong thì thêm Output của lần trước làm Input rồi chạy lại.
+3. Save Version → Save & Run All. Chưa xong thì thêm Output của lần trước làm Input rồi chạy lại.
 
 Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust và Python 3 (đặt khoá trong biến môi trường `GM_API_KEY`).
 Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
 
-Thời gian ước tính cho phần còn thiếu, suy từ vài ván đo thử trên máy 4 CPU (Kaggle có thể chậm hơn): khoảng 2 giờ để mọi cặp
-có ít nhất 20 ván, 8 tới 10 giờ để xong cả kế hoạch, trong đó Cờ vua và Cờ tướng chiếm hơn một phần ba. Ván đầu của mọi cặp được
-đấu trước, nên dừng sớm vẫn phủ đều các game. Notebook ngừng nhận ván mới sau 8 giờ rồi tải lên phần đã có.
+```sh
+python3 docs/research/bot-ratings/run.py --line tictactoe --hours 10 --upload
+```
+
+Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
+
+| File | Nội dung |
+| --- | --- |
+| `bot-ratings.json`, `.md` | Xếp hạng và kết quả từng ván; chép đè lên `ratings.json`, `ratings.md` ở đây để công bố |
+| `balance/<game>-<preset>.json`, `.md` | Báo cáo cân bằng; chép vào [docs/research/balance](../balance/) để công bố |
+| `run.txt` | Commit và số CPU của lần chạy |
+
+- Ước tính cho dòng `tictactoe`: khoảng 26 giờ CPU, tức 6 tới 7 giờ trên 4 CPU nhanh; Kaggle có thể chậm hơn và cần lần chạy
+  thứ hai. Phần lớn là gomoku và caro 19×19. Ván đầu của mọi cặp được đấu trước, nên dừng sớm vẫn phủ đều.
+- Dừng giữa chừng không mất ván đã đấu: file được ghi mỗi 30 giây. Riêng phiên Kaggle bị ngắt đột ngột thì không có Output,
+  nên để `HOURS` thấp hơn trần phiên.
+- Tải lên lỗi không làm hỏng lần chạy; gửi lại bằng cùng lệnh với `--hours 0`.
+- Mã engine hoặc bot đổi giữa hai lần chạy thì cùng seed có thể ra ván khác. Nối tiếp bằng cùng một commit; nếu khác, ván
+  đã có được giữ nguyên, chỉ ván còn thiếu được đấu bằng bản mới.
+- Toàn bộ kế hoạch (bỏ `--line`): thêm khoảng 8 tới 10 giờ cho các game còn lại, Cờ vua và Cờ tướng chiếm hơn một phần ba.
 
 ## Nhận xét từ lần đo đầu
 

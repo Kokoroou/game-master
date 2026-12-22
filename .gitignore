@@ -33,3 +33,4 @@ __pycache__/
 
 # Worktree tạm của agent
 .claude/worktrees/
+/bot-ratings-out*
