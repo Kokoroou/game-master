@@ -1,0 +1,39 @@
+---
+title: "Nim"
+summary: "Two players take turns removing counters from heaps; a classic mathematical game with a computable winning strategy."
+order: 115
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 2, max: 10 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 1
+  age: 6
+---
+
+> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. This page describes the common 3, 5, 7 setup; any number of heaps works.
+
+## Rules
+
+### Setup
+
+Lay out a few heaps of stones (or matches, or coins), for example **3, 5 and 7**.
+
+### A turn
+
+Choose **one heap** and take **at least one** item, as many as you like, up to the whole heap.
+
+### Winning
+
+- **Normal play:** whoever takes the last item **wins**.
+- **Misère play:** whoever takes the last item **loses**.
+
+## Playing well
+
+Write each heap size in binary and **XOR** them (add column by column without carrying). The result is the nim-sum.
+
+- If the nim-sum is not 0, some move makes it 0. Make it and keep doing so to win.
+- Example 3, 5, 7: 011, 101, 111 give 001, so the first player wins with correct play (for instance by taking 1 from the 3 heap).
+- Misère: play the same way until your move would leave every heap with at most 1; then leave an **odd** number of single-item heaps.

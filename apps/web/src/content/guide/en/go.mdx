@@ -1,0 +1,55 @@
+---
+title: "Go"
+summary: "Two players place black and white stones on intersections to surround territory and capture; whoever controls more wins."
+order: 101
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 20, max: 90 }
+  balance: fair
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 7
+---
+
+> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. Several rule sets (Chinese, Japanese, AGA and others) differ mainly in scoring.
+
+## Rules
+
+### Board and stones
+
+- The standard board has **19×19 lines**; beginners often use **9×9** or **13×13**.
+- Stones go on **intersections**. Black moves first; a placed stone never moves.
+
+### Liberties and capture
+
+- A stone's **liberties** are the empty points next to it along a row or column (not diagonally).
+- Same-coloured stones connected along rows and columns form a **group** that shares liberties.
+- If your move leaves an opposing group with **no liberties**, remove that group.
+- **No suicide:** you may not leave your own group without liberties, unless the move captures and so frees a liberty.
+
+### Ko
+
+You may not make a move that recreates the position as it was just before your opponent's last move. This typically happens after a single-stone capture: you must play elsewhere for a turn before retaking.
+
+### Passing and the end
+
+- On your turn you may **pass**.
+- The game stops after **two passes in a row**. Players agree which stones are dead and remove them; if they disagree, play resumes to settle it.
+- A player may resign at any time.
+
+### Scoring
+
+| Method | Each side scores |
+| --- | --- |
+| Area (Chinese rules) | Its living stones plus the empty points it surrounds |
+| Territory (Japanese rules) | The empty points it surrounds plus the stones it captured |
+
+White receives compensation for moving second (**komi**), usually **6.5** (Japanese) or **7.5** (Chinese). Between players of different strength, the weaker one takes Black and starts with extra handicap stones.
+
+## Playing well
+
+- **Corners first, then sides, centre last:** corner territory costs the fewest stones.
+- A group with **two separate eyes** (enclosed empty points) can never be captured.
+- Don't try to save every stone; giving some up for something bigger often pays.

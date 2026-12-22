@@ -1,0 +1,52 @@
+---
+title: "Cờ vua 960"
+summary: "Cờ vua với hàng quân sau được xếp ngẫu nhiên theo một trong 960 thế, giảm lợi thế học thuộc khai cuộc."
+order: 108
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 8
+---
+
+> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Còn gọi là Chess960 hay Fischer Random; ngoài cách xếp quân và nhập thành, luật giống cờ vua.
+
+## Luật chơi
+
+### Xếp quân
+
+- Tốt đứng ở hàng hai như cờ vua.
+- Các quân ở hàng sau của trắng được xáo ngẫu nhiên với hai điều kiện: **hai tượng ở hai màu ô khác nhau**, và **vua đứng giữa hai xe**.
+- Đen xếp **đối xứng** với trắng (cùng quân trên cùng cột).
+
+Có đúng 960 thế xuất phát; thế cờ vua thường là một trong số đó.
+
+### Nhập thành
+
+Dù vua và xe xuất phát ở đâu, **sau khi nhập thành** chúng đứng đúng chỗ như cờ vua thường:
+
+| Phía | Vua tới | Xe tới |
+| --- | --- | --- |
+| Cánh hậu (phía cột a) | cột c | cột d |
+| Cánh vua (phía cột h) | cột g | cột f |
+
+Điều kiện:
+
+- Vua và xe tham gia chưa di chuyển.
+- Mọi ô trên đường đi của vua và của xe (kể cả ô đích) phải trống, không tính chính vua và xe đó.
+- Vua không đang bị chiếu, không đi qua và không dừng ở ô bị đối phương khống chế.
+
+Có thế mà chỉ vua hoặc chỉ xe cần di chuyển.
+
+### Còn lại
+
+Cách đi quân, phong cấp, bắt tốt qua đường, chiếu hết, hết nước đi và các kiểu hoà giống cờ vua.
+
+## Chơi sao cho tốt
+
+- Trước nước đầu, tìm tốt nào không có quân bảo vệ và đường chéo nào mở sớm cho tượng.
+- Nguyên tắc chung vẫn đúng: chiếm trung tâm, phát triển quân, giữ vua an toàn.

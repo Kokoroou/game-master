@@ -1,0 +1,39 @@
+---
+title: "Nim (bốc sỏi)"
+summary: "Hai người lần lượt lấy sỏi từ một đống; game toán học kinh điển có chiến thuật thắng tính được."
+order: 115
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 2, max: 10 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 1
+  age: 6
+---
+
+> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Trang mô tả cách chơi phổ biến với ba đống 3, 5 và 7 viên; số đống và số viên tuỳ chọn.
+
+## Luật chơi
+
+### Chuẩn bị
+
+Xếp vài đống sỏi (hoặc diêm, đồng xu), ví dụ **3, 5 và 7** viên.
+
+### Lượt chơi
+
+Đến lượt, chọn **một đống** và lấy **ít nhất một viên**, muốn lấy bao nhiêu cũng được, kể cả cả đống.
+
+### Thắng thua
+
+- **Luật thường:** ai lấy viên cuối cùng thì **thắng**.
+- **Luật ngược (misère):** ai lấy viên cuối cùng thì **thua**.
+
+## Chơi sao cho tốt
+
+Viết số viên mỗi đống ở hệ nhị phân rồi **XOR** (cộng từng cột không nhớ). Kết quả gọi là tổng nim.
+
+- Tổng nim khác 0: luôn có nước đưa nó về 0. Đi nước đó và giữ như vậy thì bạn thắng.
+- Ví dụ 3, 5, 7: 011, 101, 111 cho tổng 001, nên người đi trước thắng nếu chơi đúng (chẳng hạn lấy 1 viên ở đống 3).
+- Luật ngược: chơi y như trên, cho tới khi nước của bạn sẽ khiến mọi đống còn tối đa 1 viên; lúc đó để lại **số lẻ** đống một viên.

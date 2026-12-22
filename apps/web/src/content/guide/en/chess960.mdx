@@ -1,0 +1,52 @@
+---
+title: "Chess960"
+summary: "Chess with the back rank shuffled into one of 960 positions, so memorised openings matter less."
+order: 108
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 8
+---
+
+> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. Also called Fischer Random; apart from the setup and castling, the rules are those of chess.
+
+## Rules
+
+### Setup
+
+- Pawns stand on the second rank as usual.
+- White's back-rank pieces are shuffled with two conditions: the **bishops are on opposite colours** and the **king stands between the rooks**.
+- Black **mirrors** White (same piece on the same file).
+
+There are exactly 960 starting positions; the normal chess setup is one of them.
+
+### Castling
+
+Wherever king and rook start, **after castling** they stand exactly where they would in chess:
+
+| Side | King goes to | Rook goes to |
+| --- | --- | --- |
+| Queenside (towards the a-file) | c-file | d-file |
+| Kingside (towards the h-file) | g-file | f-file |
+
+Conditions:
+
+- Neither the king nor that rook has moved.
+- All squares the king and rook travel over (including destinations) are empty, apart from those two pieces themselves.
+- The king is not in check and does not pass through or land on an attacked square.
+
+In some positions only the king or only the rook actually moves.
+
+### Everything else
+
+Movement, promotion, en passant, checkmate, stalemate and draws are as in chess.
+
+## Playing well
+
+- Before your first move, find undefended pawns and the diagonals your bishops can use early.
+- The usual principles still apply: control the centre, develop, keep the king safe.

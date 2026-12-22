@@ -1,0 +1,59 @@
+---
+title: "Cờ Nhật (Shogi)"
+summary: "Cờ chiếu vua trên bàn 9×9, nơi quân bắt được có thể thả lại làm quân mình."
+order: 106
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 20, max: 120 }
+  balance: slight-first
+  balanceBasis: published
+  luck: 1
+  complexity: 5
+  age: 8
+---
+
+> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi.
+
+## Luật chơi
+
+### Bàn và xếp quân
+
+Bàn 9×9; mỗi bên 20 quân. Nhìn từ phía mình: hàng sát mép là **hương xa, mã, bạc, vàng, vua, vàng, bạc, mã, hương xa**; hàng hai có **tượng** (ô thứ hai từ trái) và **xe** (ô thứ hai từ phải); hàng ba là **9 tốt**. Bên tiên (sente) đi trước.
+
+### Cách đi
+
+| Quân | Đi | Khi phong cấp |
+| --- | --- | --- |
+| Vua | 1 ô mọi hướng | không phong |
+| Xe | dọc, ngang bao xa cũng được | thêm 1 ô chéo |
+| Tượng | chéo bao xa cũng được | thêm 1 ô dọc, ngang |
+| Vàng | 1 ô dọc, ngang hoặc chéo lên trước | không phong |
+| Bạc | 1 ô chéo hoặc thẳng lên trước | như vàng |
+| Mã | tiến 2 rồi ngang 1, được nhảy qua quân | như vàng |
+| Hương xa | thẳng lên trước bao xa cũng được | như vàng |
+| Tốt | 1 ô thẳng trước, ăn cũng vậy | như vàng |
+
+### Phong cấp
+
+Ba hàng xa nhất là vùng phong. Nước đi **vào, trong hoặc ra khỏi** vùng đó được chọn phong cấp. Bắt buộc phong khi quân sẽ không còn đi được nữa: tốt, hương xa tới hàng cuối; mã tới hai hàng cuối.
+
+### Thả quân
+
+Quân bắt được về **tay** bạn (trở lại dạng chưa phong). Thay vì đi quân, bạn thả một quân trong tay vào ô trống. Giới hạn:
+
+- Quân thả chưa được phong ngay.
+- Không thả vào ô khiến quân không bao giờ đi được.
+- Không có **hai tốt chưa phong** của mình trên cùng một cột.
+- Không **thả tốt để chiếu hết ngay** (đẩy tốt trên bàn chiếu hết thì được).
+
+### Kết thúc
+
+- **Chiếu hết** thì thắng; đi nước phạm luật thì thua.
+- Cùng thế cờ (kể cả quân trong tay và lượt đi) lặp **lần thứ tư** thì hoà và đấu lại; nếu do một bên chiếu liên tục thì bên chiếu thua.
+- Hai vua cùng lọt sang vùng đối phương và không chiếu hết được thì tính điểm quân theo quy định riêng.
+
+## Chơi sao cho tốt
+
+- Dựng "lâu đài" che vua trước khi tấn công.
+- Quân trong tay rất mạnh: tính cả nước thả khi đổi quân.

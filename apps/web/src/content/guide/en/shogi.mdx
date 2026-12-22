@@ -1,0 +1,59 @@
+---
+title: "Shogi"
+summary: "Japanese chess on a 9×9 board where captured pieces can be dropped back as your own."
+order: 106
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 20, max: 120 }
+  balance: slight-first
+  balanceBasis: published
+  luck: 1
+  complexity: 5
+  age: 8
+---
+
+> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words.
+
+## Rules
+
+### Board and setup
+
+A 9×9 board, 20 pieces each. From your own side: the back rank is **lance, knight, silver, gold, king, gold, silver, knight, lance**; the second rank holds the **bishop** (second square from the left) and **rook** (second from the right); the third rank has **9 pawns**. Sente moves first.
+
+### Movement
+
+| Piece | Moves | Promoted |
+| --- | --- | --- |
+| King | 1 square any direction | cannot promote |
+| Rook | any distance orthogonally | adds 1 diagonal step |
+| Bishop | any distance diagonally | adds 1 orthogonal step |
+| Gold | 1 orthogonally, or diagonally forward | cannot promote |
+| Silver | 1 diagonally, or straight forward | as gold |
+| Knight | 2 forward then 1 sideways, jumping | as gold |
+| Lance | any distance straight forward | as gold |
+| Pawn | 1 straight forward, also to capture | as gold |
+
+### Promotion
+
+The three farthest ranks are the promotion zone. A move **into, within or out of** it may promote. Promotion is compulsory when the piece could never move again: pawns and lances on the last rank, knights on the last two.
+
+### Drops
+
+Captured pieces go to your **hand**, unpromoted. Instead of moving, you may drop one on an empty square. Restrictions:
+
+- A dropped piece is not promoted on the drop.
+- No dropping where the piece could never move.
+- You may not have **two unpromoted pawns** on one file.
+- You may not **drop a pawn to give immediate checkmate** (mating by advancing a pawn is fine).
+
+### End of the game
+
+- **Checkmate** wins; an illegal move loses.
+- The **fourth** occurrence of a position (including hands and side to move) is a draw and replayed; if caused by perpetual check, the checking side loses.
+- If both kings enter the far camps and mate is impossible, a separate piece-point count decides.
+
+## Playing well
+
+- Build a castle around your king before attacking.
+- Pieces in hand are powerful: count possible drops when trading.
