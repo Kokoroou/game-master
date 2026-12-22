@@ -1,5 +1,5 @@
 /*
-  Bàn Kalah, Ô ăn quan, Nối điểm tạo ô: nét mực trên giấy kẻ ô như phần còn lại của site. Hạt là chấm mực đen, quan
+  Bàn Kalah, Ô ăn quan, Nối điểm tạo ô (và Cờ Mill, Cờ lật, Cờ đam ở cuối tệp): nét mực trên giấy kẻ ô như phần còn lại của site. Hạt là chấm mực đen, quan
   là giọt mực tím (màu nhấn); màu người chơi chỉ dùng cho viền hàng, kho, nét đã nối và ô đã khép — luôn đi kèm con
   số hoặc ký hiệu, không chỉ dựa vào màu.
 */
@@ -96,4 +96,98 @@
   .sow-pit.can-sow .sow-pit-body, .oaq-cell.can-sow .oaq-cell-bg, .oaq-cell.is-selected .oaq-cell-bg { stroke: Highlight; }
   .dots-edge.is-drawn .dots-line { forced-color-adjust: none; }
   .dots-box rect { forced-color-adjust: none; }
+}
+
+/*
+  Cờ Mill, Cờ lật, Cờ đam: quân đen và quân trắng giữ nguyên màu ở cả chế độ sáng và tối (tên bên gọi theo màu quân),
+  chỉ đổi màu viền để luôn nổi trên giấy. Mực tím dành cho việc cần làm: quân chọn được, ô đích, cối vừa xếp.
+*/
+:root { --disc-black: #1d2027; --disc-black-line: #9aa1ae; --disc-white: #ffffff; --disc-white-line: #15171c; --disc-edge: #15171c; }
+@media (prefers-color-scheme: dark) {
+  :root { --disc-black: #050608; --disc-black-line: #8b93a1; --disc-white: #eceef2; --disc-white-line: #15171c; --disc-edge: #a3aab6; }
+}
+.disc-body { stroke: var(--disc-edge); stroke-width: 2; }
+.disc-black .disc-body { fill: var(--disc-black); }
+.disc-white .disc-body { fill: var(--disc-white); }
+.disc-ring { fill: none; stroke: var(--disc-black-line); stroke-width: 1.5; }
+.disc-black .disc-mark { fill: var(--disc-white); }
+.disc-white .disc-mark { fill: var(--disc-white-line); }
+.side-icon .disc-body { stroke-width: 1.5; }
+.side-icon .disc-ring { stroke-width: 1; }
+.turn-text { text-wrap: balance; }
+.seat.is-side.is-active { border-bottom-color: var(--accent); }
+
+.pc-board { width: 100%; max-width: 560px; -webkit-tap-highlight-color: transparent; }
+.pc-coords text { fill: var(--muted); font: 13px var(--font); font-variant-numeric: tabular-nums; }
+.pc-cell { cursor: default; }
+.pc-cell.is-active { cursor: pointer; }
+.pc-cell:focus { outline: none; }
+.pc-hit { fill: transparent; }
+.pc-cell:focus-visible .pc-hit { stroke: var(--accent); stroke-width: 3; }
+.pc-ring { fill: none; stroke: var(--accent); stroke-width: 2; pointer-events: none; }
+.pc-cell.is-active:hover .pc-ring { stroke-width: 4; }
+.pc-cell.is-selected .pc-ring { stroke-width: 5; }
+.pc-ring.is-remove { stroke-dasharray: 5 4; }
+.pc-goal { fill: var(--accent); pointer-events: none; }
+.pc-ghost { opacity: 0; pointer-events: none; }
+.pc-cell.is-active:hover .pc-ghost, .pc-cell.is-active:focus-visible .pc-ghost { opacity: .45; }
+.pc-last { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; }
+.pc-from { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 4; }
+.pc-from-square { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
+.pc-cross { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; pointer-events: none; }
+.pc-badge { pointer-events: none; }
+.pc-badge circle { fill: var(--surface); }
+
+/* Cờ Mill */
+.mm-lines { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.mm-point { fill: var(--ink); }
+.mm-point.is-open { fill: var(--accent); }
+.mm-mill { fill: none; stroke: var(--accent); stroke-width: 10; stroke-linecap: round; }
+.mm-trays { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); max-width: 508px; margin: var(--s-2) auto 0; }
+.mm-tray { display: flex; flex-wrap: wrap; gap: 2px; min-height: 26px; align-content: flex-start; padding-top: var(--s-1); border-top: 2px solid var(--line); }
+.mm-tray:last-child { justify-content: flex-end; }
+.mm-tray.is-turn { border-top-color: var(--accent); }
+
+/* Cờ lật */
+.rv { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
+.rv-grid { fill: none; stroke: var(--grid); stroke-width: 1; }
+.rv-back { display: none; }
+.rv-pass { touch-action: manipulation; }
+
+/* Cờ đam: ô tối gạch chéo như tô bút chì */
+.dr-dark { fill: color-mix(in srgb, var(--grid) 22%, var(--surface)); }
+.dr-hatch { fill: none; stroke: var(--grid); stroke-width: 1.5; opacity: .55; }
+.dr-taken { opacity: 0; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pc-slide { animation: pc-slide 260ms var(--ease) both; }
+  .pc-drop { animation: sow-fade 180ms var(--ease) both; }
+  .mm-mill { stroke-dasharray: 1; animation: pc-draw 320ms var(--ease) 120ms both; }
+  .dr-taken { animation: pc-gone 260ms ease-in 120ms both; }
+  .rv-turned .rv-back { display: inline; }
+  .rv-back, .rv-face { transform-box: fill-box; transform-origin: center; }
+  .rv-turned .rv-back { animation: pc-close 130ms ease-in both; animation-delay: calc(var(--d, 1) * 50ms); }
+  .rv-turned .rv-face { animation: pc-open 150ms ease-out both; animation-delay: calc(var(--d, 1) * 50ms + 130ms); }
+}
+@keyframes pc-slide { from { transform: translate(var(--dx), var(--dy)); } }
+@keyframes pc-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pc-gone { from { opacity: 1; } to { opacity: 0; } }
+@keyframes pc-close { to { transform: scaleX(0); } }
+@keyframes pc-open { from { transform: scaleX(0); } }
+
+@media (max-width: 30rem) {
+  .pc-coords text { font-size: 17px; }
+  /* Tên, số quân của hai bên vừa một hàng */
+  .turn:has(.is-side) { gap: var(--s-2); }
+  .seat.is-side { padding-inline: var(--s-1); gap: var(--s-1); }
+}
+
+@media (forced-colors: active) {
+  .disc { forced-color-adjust: none; --disc-black: #000; --disc-black-line: #fff; --disc-white: #fff; --disc-white-line: #000; }
+  .disc-body { stroke: CanvasText; }
+  .mm-lines, .rv-grid, .dr-hatch { stroke: CanvasText; }
+  .dr-dark, .pc-badge circle { fill: Canvas; }
+  .mm-point { fill: CanvasText; }
+  .mm-point.is-open, .pc-goal, .pc-last { fill: Highlight; }
+  .pc-ring, .pc-cross, .pc-from, .pc-from-square, .mm-mill, .pc-cell:focus-visible .pc-hit { stroke: Highlight; }
 }

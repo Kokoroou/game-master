@@ -1,0 +1,83 @@
+---
+title: Nine Men's Morris
+game: nine-mens-morris
+summary: "A very old two-player game on three nested squares: place your pieces, then move them along the lines to get three in a row; each time you do, remove one of your opponent's pieces."
+order: 8
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 30 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Nine Men's Morris is also called Mill, and several slightly different rule sets exist. The rules below are written in our own words and describe exactly what Game Master's engine runs.
+
+## Rules
+
+### Board and pieces
+
+- The board has **24 points** on three nested squares, with four lines joining the midpoints of their sides. There are no diagonals.
+- Each player has **9 pieces**, all off the board at the start. **White moves first.**
+- A **mill** is three pieces of one colour on three consecutive points of the same straight line.
+
+### Placing
+
+Take turns placing one of your pieces on any **empty point** until both players have placed everything in their hand.
+
+### Moving
+
+- Once your hand is empty, each turn you slide **one piece** along a line to an **empty neighbouring point**.
+- With only **3 pieces** left on the board you may **fly**: move a piece to any empty point.
+
+### Mills and removing pieces
+
+- When the piece you just placed or moved completes a mill, **remove one opposing piece** from the board at once.
+- **You may not remove a piece that is in a mill**, unless all your opponent's pieces on the board are in mills.
+- Completing two mills with one move still removes only **one** piece.
+- You may move a piece out of a mill and back again on a later turn to complete it once more.
+
+### End of the game
+
+- You **lose** when you have **fewer than 3 pieces** (counting those not placed yet), or when it is your turn and you **cannot move**.
+- The game is a **draw** when the same position occurs for the **third time**, or after **100 moves in a row** (both sides together) without a piece being removed.
+
+### Setups
+
+| Setup | Pieces each | With 3 pieces left |
+| --- | --- | --- |
+| Standard | 9 | May fly |
+| No flying | 9 | Still moves to a neighbouring point only |
+
+### On the play page
+
+Two players take turns on the same device. While placing, empty points are purple and the pieces still to be placed sit below the board. While moving, click a piece with a purple outline, then a destination with a purple dot. When you make a mill, a purple stroke runs through the three pieces and the pieces you may remove are crossed. Keyboard: arrows to move along rows and columns, Enter or Space to choose, Esc to deselect. There is no bot for this game yet.
+
+## Balance
+
+The game with flying has been **solved by computer** (Ralph Gasser, 1993): with perfect play on both sides it is a **draw**. That result is for the rule set he used, which may differ from this one in small details.
+
+This page does not have an engine-measured report for Nine Men's Morris yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Hold the crossroads
+
+The four midpoints of the middle square connect in four directions. Pieces there are hard to trap and take part in the most mills. Don't crowd your pieces into the corners.
+
+### 2. Don't think only about mills while placing
+
+An early mill removes a piece, but if your own pieces are bunched together you can run out of moves later. Spread them over all three squares.
+
+### 3. Build a double mill
+
+Set up two mills side by side so that one piece can shuttle between them: leaving one completes the other, so you remove a piece every turn.
+
+### 4. Take care when your opponent is down to 3 pieces
+
+They can now fly, so blocking single points is not enough. Before you remove the sixth piece, prepare two ways to complete a mill so they cannot stop both.

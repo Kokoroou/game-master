@@ -155,6 +155,7 @@ export type GlyphId = (typeof GLYPHS)[number];
 
 /** Mô tả hình đại diện; island vẽ SVG từ đây. `family`: vẽ kiểu họ game (đơn sắc, xếp chồng). */
 export type Thumb =
+  /** `line`: số quân cần xếp thẳng hàng, 0 nếu luật không xét. */
   | { kind: 'grid'; rows: number; cols: number; line: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'race'; seats: number; pieces: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'dice'; badge?: number; mark?: ThumbMark; family?: boolean }
@@ -732,6 +733,8 @@ export function thumbFromSpec(spec: SpecDoc, params: Record<string, number>): Th
     const rows = resolveNum(grid.rows, params) ?? 3;
     const cols = resolveNum(grid.cols, params) ?? 3;
     const line = findDeep(spec.termination, 'line');
+    // Thắng thua không xét quân thẳng hàng (Cờ lật, Cờ đam).
+    if (!line) return { kind: 'grid', rows, cols, line: 0 };
     const len = line && isRecord(line.line) ? resolveNum(line.line.length, params) : undefined;
     return { kind: 'grid', rows, cols, line: Math.min(len ?? 3, rows, cols) };
   }
@@ -808,7 +811,7 @@ function specFacts(spec: SpecDoc, params: Record<string, number>, ctx: TextCtx):
   const t = thumbFromSpec(spec, params);
   if (t.kind === 'grid') {
     facts.push({ label: T.board, value: fmt(T.grid, { rows: t.rows, cols: t.cols }) });
-    facts.push({ label: T.winWhen, value: fmt(T.inRow, { n: t.line }) });
+    if (t.line > 0) facts.push({ label: T.winWhen, value: fmt(T.inRow, { n: t.line }) });
   } else if (t.kind === 'race') {
     const board = spec.components?.board;
     const cells = isRecord(board) && isRecord(board.graph) && typeof board.graph.cells === 'number' ? board.graph.cells : undefined;
@@ -901,8 +904,9 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
     const r = resolved.get(n.id)!;
     if (!r.base) continue;
     const spec = thumbFromSpec(r.base, r.params);
-    // Spec không cho hình (bàn kiểu `graph` chỉ ghi số ô, như Kalah, Ô ăn quan): dùng hình vẽ riêng theo id nếu có.
-    const glyph = spec.kind === 'none' ? (GLYPHS as readonly string[]).find((g) => g === n.id || g === r.base!.id) : undefined;
+    // Spec không cho hình (bàn kiểu `graph` chỉ ghi số ô, như Kalah, Ô ăn quan; bàn lưới không xếp hàng, như Cờ lật):
+    // dùng hình vẽ riêng theo id nếu có.
+    const glyph = spec.kind === 'none' || (spec.kind === 'grid' && spec.line === 0) ? (GLYPHS as readonly string[]).find((g) => g === n.id || g === r.base!.id) : undefined;
     const t: Thumb = glyph ? { kind: 'glyph', glyph: glyph as GlyphId } : spec;
     const mark = THUMB_MARKS[n.id];
     thumbs.set(n.id, mark && t.kind !== 'none' && t.kind !== 'glyph' ? { ...t, mark } : t);

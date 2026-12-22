@@ -1,0 +1,75 @@
+---
+title: Cờ đam
+game: draughts
+summary: "Game hai người trên các ô tối của bàn 8×8: đi chéo, nhảy qua quân đối thủ để ăn, tới hàng cuối thì phong vua. Có nước ăn là phải ăn."
+order: 10
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 40 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Cờ đam có nhiều bộ luật: 8×8 kiểu Anh/Mỹ, 10×10 quốc tế và nhiều luật địa phương. Game Master chọn **luật 8×8 kiểu Anh/Mỹ**: bắt buộc ăn, vua chỉ đi một ô. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine đang chạy.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Chỉ chơi trên **32 ô tối** của bàn 8×8.
+- Mỗi người có **12 quân** xếp kín ba hàng ô tối gần mình. Đen ở phía trên, Trắng ở phía dưới. **Đen đi trước.**
+
+### Đi quân
+
+- **Quân thường** đi chéo **về phía trước** một ô, sang ô trống.
+- **Vua** đi chéo một ô theo **cả bốn hướng**, kể cả lùi.
+
+### Ăn quân
+
+- Quân đối thủ đứng chéo ngay cạnh, ô **ngay sau nó** còn trống: nhảy qua sang ô trống đó và bắt quân bị nhảy qua.
+- Quân thường chỉ ăn về phía trước; vua ăn được cả bốn hướng.
+- **Bắt buộc ăn**: còn nước ăn thì không được đi nước thường. Có nhiều nước ăn thì được **chọn nước nào cũng được**, không cần chọn đường ăn nhiều quân nhất.
+- **Ăn tiếp**: nhảy xong mà quân đó còn ăn được nữa thì phải ăn tiếp bằng chính quân đó, tới khi hết ăn được.
+
+### Phong vua
+
+Quân thường tới **hàng cuối** phía đối thủ thì thành vua và **lượt kết thúc ngay**, kể cả khi vua mới còn ăn tiếp được.
+
+### Kết thúc
+
+- Tới lượt mà **hết quân** hoặc **không đi được** thì thua.
+- Ván **hoà** khi cùng một thế cờ xuất hiện **lần thứ ba**, hoặc khi hai bên đã đi **80 nước liền** (40 nước mỗi bên) mà không ai ăn quân và không quân thường nào di chuyển.
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Quân đi được có viền tím: bấm quân, rồi bấm ô đích có chấm tím; quân sẽ bị ăn có dấu chéo. Khi bắt buộc ăn, dòng chữ trên bàn nói rõ và chỉ những quân ăn được mới có viền. Khi phải ăn tiếp, quân đó được chọn sẵn. Vua có hình vương miện. Bàn phím: mũi tên, Home, End để đi qua các ô tối, Enter hoặc phím cách để chọn, Esc để bỏ chọn. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Cờ đam 8×8 kiểu Anh/Mỹ đã được **giải bằng máy tính** (Jonathan Schaeffer và cộng sự, 2007): nếu cả hai bên chơi hoàn hảo thì ván **hoà**.
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Cờ đam.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Nhìn nước ăn trước khi đi
+
+Ăn là bắt buộc với cả hai bên. Trước mỗi nước, hãy xem đối thủ sẽ phải ăn thế nào, và sau đó bạn có ăn lại được không.
+
+### 2. Thí quân có tính toán
+
+Vì đối thủ buộc phải ăn, bạn có thể đưa một quân ra để kéo quân họ vào chỗ bạn ăn lại hai quân.
+
+### 3. Giữ hàng sau một thời gian
+
+Quân ở hàng cuối phía mình chặn đối thủ phong vua. Đừng đưa hết chúng lên quá sớm.
+
+### 4. Chiếm giữa bàn, đi theo cụm
+
+Quân ở giữa có nhiều đường đi hơn quân sát mép. Quân đứng sau đỡ quân đứng trước thì đối thủ không có ô trống để nhảy qua.

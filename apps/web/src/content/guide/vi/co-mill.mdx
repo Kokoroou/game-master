@@ -1,0 +1,83 @@
+---
+title: Cờ Mill
+game: nine-mens-morris
+summary: "Game hai người rất cổ trên bàn ba hình vuông lồng nhau: đặt quân, rồi đi quân theo đường kẻ để xếp ba quân thẳng hàng; mỗi lần xếp được thì bắt một quân của đối thủ."
+order: 8
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 30 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Cờ Mill còn được gọi là Nine Men's Morris và có nhiều bộ luật hơi khác nhau. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn có **24 điểm** nằm trên ba hình vuông lồng nhau; bốn đường kẻ nối điểm giữa cạnh của các hình vuông. Không có đường chéo.
+- Mỗi người có **9 quân**, lúc đầu đều ở ngoài bàn. **Trắng đi trước.**
+- **Cối** là ba quân cùng màu nằm trên ba điểm liền nhau của cùng một đường kẻ thẳng.
+
+### Giai đoạn đặt quân
+
+Hai người lần lượt đặt một quân của mình vào một **điểm trống** bất kỳ, cho đến khi ai cũng đặt hết quân trong tay.
+
+### Giai đoạn đi quân
+
+- Hết quân trong tay, mỗi lượt bạn đưa **một quân** theo đường kẻ sang **điểm trống kề bên**.
+- Khi chỉ còn **3 quân** trên bàn, bạn được **bay**: đưa quân tới bất kỳ điểm trống nào.
+
+### Xếp cối và bắt quân
+
+- Nước vừa đặt hoặc vừa đi mà tạo thành cối thì bạn **bắt ngay một quân** của đối thủ ra khỏi bàn.
+- **Không được bắt quân đang nằm trong cối**, trừ khi mọi quân của đối thủ trên bàn đều nằm trong cối.
+- Một nước tạo hai cối cùng lúc vẫn chỉ bắt **một** quân.
+- Bạn có thể đi một quân ra khỏi cối rồi đưa về lại ở lượt sau để tạo cối lần nữa.
+
+### Kết thúc
+
+- Bạn **thua** khi còn **ít hơn 3 quân** (tính cả quân chưa đặt), hoặc khi tới lượt mà **không đi được**.
+- Ván **hoà** khi cùng một thế cờ xuất hiện **lần thứ ba**, hoặc khi hai bên đã đi **100 nước liền** (tính chung) mà không ai bắt được quân.
+
+### Cấu hình
+
+| Cấu hình | Quân mỗi người | Còn 3 quân |
+| --- | --- | --- |
+| Luật chuẩn | 9 | Được bay |
+| Không có luật bay | 9 | Vẫn chỉ đi sang điểm kề |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Lúc đặt quân, điểm còn trống có màu tím; quân chưa đặt xếp ở hàng dưới bàn. Lúc đi quân, bấm quân có viền tím rồi bấm điểm đích có chấm tím. Khi có cối, một nét tím gạch qua ba quân và các quân bắt được có dấu chéo. Bàn phím: mũi tên để đi theo hàng và cột, Enter hoặc phím cách để chọn, Esc để bỏ chọn. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Cờ Mill với luật bay đã được **giải bằng máy tính** (Ralph Gasser, 1993): nếu cả hai bên chơi hoàn hảo thì ván **hoà**. Kết quả đó dành cho bộ luật ông dùng, có thể khác chi tiết nhỏ so với luật ở đây.
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Cờ Mill.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Giữ các ngã tư
+
+Bốn điểm giữa cạnh của hình vuông giữa nối ra bốn phía. Quân ở đó khó bị nhốt và góp được vào nhiều cối nhất. Đừng dồn hết quân vào các góc.
+
+### 2. Đừng chỉ lo tạo cối lúc đặt quân
+
+Tạo cối sớm được bắt một quân, nhưng nếu các quân của bạn dính chùm thì sang giai đoạn sau dễ hết đường đi. Hãy rải quân ở cả ba hình vuông.
+
+### 3. Dựng cối đôi
+
+Xếp hai cối cạnh nhau sao cho một quân đi qua lại giữa chúng: mỗi lần rời cối này là vào cối kia, nên lượt nào cũng bắt được quân.
+
+### 4. Cẩn thận khi đối thủ còn 3 quân
+
+Lúc đó họ được bay nên chặn từng điểm không còn đủ. Trước khi bắt quân thứ sáu, hãy chuẩn bị sẵn hai hướng tạo cối để họ không chặn kịp cả hai.

@@ -1,5 +1,7 @@
 import { SeatSymbol } from '../LudoBoard';
+import { sideOf } from '../../engine/sides';
 import { isGridGame, type GameId } from '../../engine/specs';
+import { SideIcon } from './Disc';
 
 export function MarkIcon({ value }: { value: number }) {
   return (
@@ -23,6 +25,8 @@ export function SeatIcon({ seat }: { seat: number }) {
 }
 
 export function seatSymbol(g: GameId, p: number) {
+  const side = sideOf(g, p);
+  if (side) return <SideIcon side={side} />;
   return isGridGame(g) ? <MarkIcon value={p} /> : <SeatIcon seat={p} />;
 }
 

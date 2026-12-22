@@ -1,4 +1,5 @@
 import { AUTH_ERROR_TEXT } from '../lib/auth';
+import type { BoardGameId } from '../engine/specs';
 import { defineDict } from './index';
 
 /**
@@ -8,7 +9,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan và Nối điểm tạo ô ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật và Cờ đam ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -24,7 +25,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -46,9 +47,12 @@ export const play = defineDict({
       kalah: { chuan: 'Luật chuẩn (4 hạt)', '3-hat': 'Ván ngắn (3 hạt)', '6-hat': 'Ván dài (6 hạt)' },
       'o-an-quan': { chuan: 'Luật chuẩn', 'khong-quan-non': 'Bỏ luật quan non' },
       'dots-and-boxes': { chuan: '3×3 ô', '2x2': '2×2 ô', '5x5': '5×5 ô' },
-    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+      'nine-mens-morris': { chuan: 'Luật chuẩn (được bay)', 'khong-bay': 'Không có luật bay' },
+      reversi: { chuan: 'Bàn 8×8', '6x6': 'Bàn 6×6', '10x10': 'Bàn 10×10' },
+      draughts: {},
+    } as Record<BoardGameId, Record<string, string>>,
     /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
-    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {} } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {} } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -188,6 +192,41 @@ export const play = defineDict({
     dotsDrawnBy: (who: string) => `${who} đã nối`,
     dotsLast: 'nét vừa nối',
     dotsBoxes: (n: number) => `${n} ô`,
+    // Cờ Mill, Cờ lật, Cờ đam
+    pieceLast: 'nước vừa đi',
+    pieceEmpty: 'trống',
+    pieceSelected: 'đang chọn',
+    pieceOf: (side: string) => `quân ${side}`,
+    kingOf: (side: string) => `vua ${side}`,
+    pieceCanPlace: 'bấm để đặt quân',
+    pieceCanSelect: 'bấm để chọn',
+    pieceCanGo: 'bấm để đi tới đây',
+    pieceCanCapture: 'bấm để nhảy ăn tới đây',
+    pieceCanRemove: 'bấm để bắt',
+    pieces: (n: number) => `${n} quân`,
+    morrisPlace: (who: string) => `Lượt của ${who}: đặt một quân`,
+    morrisMove: (who: string) => `Lượt của ${who}: đi một quân`,
+    morrisRemove: (who: string) => `${who} xếp được cối: bắt một quân đối thủ`,
+    morrisBoard: 'Bàn Cờ Mill: ba hình vuông lồng nhau, 24 điểm',
+    morrisHand: (hand: number, board: number) => (hand > 0 ? `${hand} chờ đặt` : `${board} quân`),
+    hintMorris:
+      'Đặt hết quân trong tay rồi đi quân theo đường kẻ; xếp được ba quân thẳng hàng thì bắt một quân đối thủ. Bàn phím: mũi tên để chọn điểm, Enter hoặc phím cách để đặt, chọn quân, đi hoặc bắt; Esc để bỏ chọn.',
+    reversiTurn: (who: string) => `Lượt của ${who}: đặt một quân`,
+    reversiMustPass: (who: string) => `${who} không có ô nào đặt được, phải bỏ lượt`,
+    reversiPass: 'Bỏ lượt',
+    reversiBoard: (n: number) => `Bàn Cờ lật ${n}×${n}`,
+    hintReversi:
+      'Đặt quân vào ô có chấm để kẹp và lật quân đối thủ. Không có ô nào đặt được thì bấm “Bỏ lượt”. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để đặt.',
+    draughtsTurn: (who: string) => `Lượt của ${who}: đi một quân`,
+    draughtsMust: (who: string) => `Lượt của ${who}: bắt buộc ăn quân`,
+    draughtsChain: (who: string, where: string) => `${who} phải ăn tiếp bằng quân ở ${where}`,
+    draughtsBoard: 'Bàn Cờ đam 8×8',
+    draughtsCount: (men: number, kings: number) => (kings > 0 ? `${men} quân, ${kings} vua` : `${men} quân`),
+    hintDraughts:
+      'Chọn quân có viền rồi chọn ô đích. Có nước ăn thì phải ăn. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    drawEqualPieces: 'Hoà: hai bên bằng số quân.',
+    drawRepetition: 'Hoà: thế cờ lặp lại lần thứ ba.',
+    drawQuiet: (n: number) => `Hoà: đã ${n} nước liền không có tiến triển.`,
     playerN: (n: number) => `Người ${n}`,
     pausedStatus: 'Đã tạm dừng ván.',
     continuedFrom: (n: number) => `Chơi tiếp từ sau nước thứ ${n}.`,
@@ -241,7 +280,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan and Dots and Boxes right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi and Checkers right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -262,7 +301,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -292,7 +331,10 @@ export const play = defineDict({
       kalah: { chuan: 'Standard (4 seeds)', '3-hat': 'Short game (3 seeds)', '6-hat': 'Long game (6 seeds)' },
       'o-an-quan': { chuan: 'Standard rules', 'khong-quan-non': 'No young-mandarin rule' },
       'dots-and-boxes': { chuan: '3×3 boxes', '2x2': '2×2 boxes', '5x5': '5×5 boxes' },
-    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+      'nine-mens-morris': { chuan: 'Standard (with flying)', 'khong-bay': 'No flying' },
+      reversi: { chuan: '8×8 board', '6x6': '6×6 board', '10x10': '10×10 board' },
+      draughts: {},
+    } as Record<BoardGameId, Record<string, string>>,
     boardPresetDesc: {
       kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
       'o-an-quan': {
@@ -300,7 +342,10 @@ export const play = defineDict({
         'khong-quan-non': 'No young-mandarin rule: a mandarin square can be captured at any time',
       },
       'dots-and-boxes': { chuan: '3×3 boxes (4×4 dots)', '2x2': '2×2 boxes (3×3 dots), a very short game', '5x5': '5×5 boxes (6×6 dots)' },
-    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+      'nine-mens-morris': { chuan: '9 pieces, flying with 3 pieces left', 'khong-bay': 'No flying: with 3 pieces left you still move only to a neighbouring point' },
+      reversi: { chuan: '8×8 board', '6x6': '6×6 board, short game', '10x10': '10×10 board, long game' },
+      draughts: {},
+    } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
     speed: { normal: 'Normal', fast: 'Fast', instant: 'Instant' },
@@ -437,6 +482,43 @@ export const play = defineDict({
     dotsDrawnBy: (who: string) => `drawn by ${who}`,
     dotsLast: 'last line',
     dotsBoxes: (n: number) => `${n} ${n === 1 ? 'box' : 'boxes'}`,
+    pieceLast: 'last move',
+    pieceEmpty: 'empty',
+    pieceSelected: 'selected',
+    pieceOf: (side: string) => `${side} piece`,
+    kingOf: (side: string) => `${side} king`,
+    pieceCanPlace: 'press to place',
+    pieceCanSelect: 'press to select',
+    pieceCanGo: 'press to move here',
+    pieceCanCapture: 'press to jump here',
+    pieceCanRemove: 'press to remove',
+    pieces: (n: number) => `${n} ${n === 1 ? 'piece' : 'pieces'}`,
+    morrisPlace: (who: string) => `Turn: ${who}, place a piece`,
+    morrisMove: (who: string) => `Turn: ${who}, move a piece`,
+    morrisRemove: (who: string) => `${who} made a mill: remove an opposing piece`,
+    morrisBoard: "Nine Men's Morris board: three nested squares, 24 points",
+    morrisHand: (hand: number, board: number) => (hand > 0 ? `${hand} to place` : `${board} ${board === 1 ? 'piece' : 'pieces'}`),
+    hintMorris:
+      'Place all the pieces in your hand, then move them along the lines; three in a row lets you remove an opposing piece. Keyboard: arrows to pick a point, Enter or Space to place, select, move or remove; Esc to deselect.',
+    reversiTurn: (who: string) => `Turn: ${who}, place a disc`,
+    reversiMustPass: (who: string) => `${who} has no legal square and must pass`,
+    reversiPass: 'Pass',
+    reversiBoard: (n: number) => `Reversi board, ${n}×${n}`,
+    hintReversi:
+      'Place a disc on a dotted square to trap and flip opposing discs. If no square is available, press “Pass”. Keyboard: arrows, Home, End to pick a square; Enter or Space to place.',
+    draughtsTurn: (who: string) => `Turn: ${who}, move a piece`,
+    draughtsMust: (who: string) => `Turn: ${who}, you must capture`,
+    draughtsChain: (who: string, where: string) => `${who} must keep capturing with the piece at ${where}`,
+    draughtsBoard: 'Checkers board, 8×8',
+    draughtsCount: (men: number, kings: number) => {
+      const m = `${men} ${men === 1 ? 'man' : 'men'}`;
+      return kings > 0 ? `${m}, ${kings} ${kings === 1 ? 'king' : 'kings'}` : m;
+    },
+    hintDraughts:
+      'Select an outlined piece, then its destination. If you can capture, you must. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    drawEqualPieces: 'Draw: both sides have the same number of discs.',
+    drawRepetition: 'Draw: the same position occurred for the third time.',
+    drawQuiet: (n: number) => `Draw: ${n} moves in a row without progress.`,
     playerN: (n: number) => `Player ${n}`,
     pausedStatus: 'Game paused.',
     continuedFrom: (n: number) => `Continuing from after move ${n}.`,

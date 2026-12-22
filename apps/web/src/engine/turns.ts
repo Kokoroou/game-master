@@ -3,11 +3,15 @@ import type { Locale } from '../i18n';
 import type { SeatKind } from './bots';
 import type { GameState } from './EngineClient';
 import { describeDotsMove } from './dots';
+import { describeDraughtsMove } from './draughts';
 import { describeHarvestMove } from './harvest';
 import { describeKalahMove } from './kalah';
 import { capitalize, colorName, describeLudoMove, joinTurnParts } from './ludo';
 import { cellText, dropText, MARK } from './mnk';
+import { describeMorrisMove } from './morris';
 import { describeOAnQuanMove } from './oAnQuan';
+import { describeReversiMove } from './reversi';
+import { sideName, sideOf } from './sides';
 import { effectiveParams, isGridGame, type GameId } from './specs';
 import { snapshotOf } from './WasmEngine';
 
@@ -21,6 +25,8 @@ export interface Turn {
 }
 
 export function symbolOf(gameId: GameId, seat: number, locale: Locale = 'vi'): string {
+  const side = sideOf(gameId, seat);
+  if (side) return sideName(side, locale);
   return isGridGame(gameId) ? (MARK[seat] ?? '?') : colorName(seat, locale);
 }
 
@@ -53,6 +59,9 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
   if (gameId === 'harvest') return describeHarvestMove(before, move, after, locale);
   if (gameId === 'kalah') return describeKalahMove(before, move, after, locale);
   if (gameId === 'o-an-quan') return describeOAnQuanMove(before, move, after, locale);
+  if (gameId === 'nine-mens-morris') return describeMorrisMove(move, after, locale);
+  if (gameId === 'reversi') return describeReversiMove(before, move, after, locale);
+  if (gameId === 'draughts') return describeDraughtsMove(before, move, after, locale);
   if (gameId === 'dots-and-boxes') {
     const p = effectiveParams('dots-and-boxes', states[i]!.params);
     return describeDotsMove(before, move, after, p['rows']!, p['cols']!, locale);

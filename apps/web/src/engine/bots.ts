@@ -122,7 +122,7 @@ export function msPerIteration(gameId: GameId, params: GameParams, players: numb
 }
 
 /**
- * Kalah, Ô ăn quan, Nối điểm tạo ô: ước lượng thô (chưa đo trong trình duyệt). Giai đoạn này các game đó chỉ chơi
+ * Các game bàn cờ (`BOARD_GAME_IDS`): ước lượng thô (chưa đo trong trình duyệt). Giai đoạn này các game đó chỉ chơi
  * người với người (`GAME_FEATURES`), nên giá trị chỉ dùng khi bật bot; đo lại trước khi bật.
  */
 export const BOARD_MS_PER_ITERATION = 0.01;

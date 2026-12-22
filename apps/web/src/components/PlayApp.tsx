@@ -6,6 +6,9 @@ import LudoBoard, { type PieceOption } from './LudoBoard';
 import KalahBoard from './KalahBoard';
 import OAnQuanBoard from './OAnQuanBoard';
 import DotsBoard from './DotsBoard';
+import MorrisBoard from './MorrisBoard';
+import ReversiBoard from './ReversiBoard';
+import DraughtsBoard from './DraughtsBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
@@ -31,12 +34,16 @@ import { levelLabel, loadBotConfig, type SeatKind } from '../engine/bots';
 import { capitalize, capturedBetween, dieFace, finishedCounts, pieceRef, piecesPerPlayer, placeText } from '../engine/ludo';
 import { dropTargets } from '../engine/drop';
 import { deltaOf, deltaText, harvestView, moveLabel } from '../engine/harvest';
-import { boardOf, winLineOf } from '../engine/mnk';
+import { boardOf, cellText, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
 import { effectiveParams, isBoardGame, isGridGame, type GameId } from '../engine/specs';
 import { kalahTargets, kalahView } from '../engine/kalah';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
 import { dotsTargets, dotsView } from '../engine/dots';
+import { DRAUGHTS_SIZE, draughtsTargets, draughtsView } from '../engine/draughts';
+import { morrisTargets, morrisView } from '../engine/morris';
+import { reversiTargets, reversiView } from '../engine/reversi';
+import { sideOf } from '../engine/sides';
 import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
@@ -72,7 +79,7 @@ type HumanStep =
   | { kind: 'drop'; targets: Map<number, number> }
   /** Mùa vụ: tung xúc xắc, hoặc xây/đổi/kết thúc lượt. */
   | { kind: 'harvest'; choices: HarvestChoices }
-  /** Kalah, Ô ăn quan, Nối điểm tạo ô: nước hợp lệ của engine; bàn tự ánh xạ hố/ô/cạnh → nước đi. */
+  /** Game bàn cờ (`BOARD_GAME_IDS`): nước hợp lệ của engine; bàn tự ánh xạ hố/ô/cạnh/quân → nước đi. */
   | { kind: 'board'; legal: Move[] }
   | { kind: 'roll'; move: Move }
   | { kind: 'pieces'; options: PieceOption[] }
@@ -90,9 +97,36 @@ function isAbort(e: unknown): boolean {
   return e instanceof DOMException && e.name === 'AbortError';
 }
 
+/** Lý do hoà của game bàn cờ. */
+function boardDrawText(gameId: GameId, snap: Snapshot, L: PlayDict): string {
+  if (gameId === 'reversi') return L.drawEqualPieces;
+  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts') return L.drawScore;
+  const seen = snap.history ?? [];
+  const now = seen[seen.length - 1];
+  return seen.filter((k) => k === now).length >= 3 ? L.drawRepetition : L.drawQuiet(snap.vars.global['quiet'] ?? 0);
+}
+
+/** Dòng nhắc việc cần làm của Cờ Mill, Cờ lật, Cờ đam; `must`: việc bắt buộc cần báo cả cho trình đọc màn hình. */
+function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], who: string, locale: Locale): { text: string; must: boolean } | null {
+  const L = play[locale];
+  if (gameId === 'nine-mens-morris') {
+    if (snap.phase === 'remove') return { text: capitalize(L.morrisRemove(who)), must: true };
+    return { text: morrisView(snap).hand[(snap.current_player ?? 0) as 0 | 1] > 0 ? L.morrisPlace(who) : L.morrisMove(who), must: false };
+  }
+  if (gameId === 'reversi') {
+    return reversiTargets(legal).pass ? { text: capitalize(L.reversiMustPass(who)), must: true } : { text: L.reversiTurn(who), must: false };
+  }
+  if (gameId === 'draughts') {
+    const { chain } = draughtsView(snap);
+    if (chain !== null) return { text: capitalize(L.draughtsChain(who, cellText(chain, DRAUGHTS_SIZE, locale))), must: true };
+    return draughtsTargets(legal).mustCapture ? { text: L.draughtsMust(who), must: true } : { text: L.draughtsTurn(who), must: false };
+  }
+  return null;
+}
+
 function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
   const L = play[locale];
-  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : isBoardGame(gameId) ? L.drawScore : L.noWinner;
+  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : isBoardGame(gameId) ? boardDrawText(gameId, snap, L) : L.noWinner;
   if (isYou(snap.winner, seats)) return L.youWin;
   return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
@@ -338,6 +372,9 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       }
       if (isBoardGame(session.gameId)) {
         setHuman({ kind: 'board', legal });
+        const note = pieceTurnText(session.gameId, snap, legal, whoName(session.gameId, seat, session.seats, locale), locale);
+        // Việc bắt buộc (bắt quân, ăn, bỏ lượt): đọc lên; vẫn là người vừa đi thì chưa có câu tả lượt nào để nối vào.
+        if (note?.must) setStatus((s) => (snap.last_mover === seat ? `${note.text}.` : `${s} ${note.text}.`));
         return;
       }
       if (session.gameId === 'harvest') {
@@ -611,7 +648,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     else if (sg === 'kalah') turnText = L.kalahTurn(name);
     else if (sg === 'o-an-quan') turnText = L.oaqTurn(name);
     else if (sg === 'dots-and-boxes') turnText = L.dotsTurn(name);
-    else turnText = isGridGame(sg) ? L.turnMnk(name) : L.turnLudo(name);
+    else turnText = isGridGame(sg) ? L.turnMnk(name) : (pieceTurnText(sg, snap, human?.kind === 'board' ? human.legal : [], name, locale)?.text ?? L.turnLudo(name));
   }
   const bannerCls = session.terminal && isLatest && snap.winner !== null && session.seats[snap.winner] === 'human' ? 'win' : '';
 
@@ -649,9 +686,12 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     kalah: L.hintKalah,
     'o-an-quan': L.hintOAnQuan,
     'dots-and-boxes': L.hintDots,
+    'nine-mens-morris': L.hintMorris,
+    reversi: L.hintReversi,
+    draughts: L.hintDraughts,
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
-  // Kalah, Ô ăn quan, Nối điểm tạo ô: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
+  // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
   const prevSnap = view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
   const boardLegal = humanTurn && human?.kind === 'board' ? human.legal : null;
   const owners = shownSeats.map((_, p) => whoName(sg, p, session.seats, locale));
@@ -663,6 +703,15 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       return snap.terminal ? L.oaqScore(o.score[p as 0 | 1]) : `${L.oaqDan(o.dan[p as 0 | 1])}, ${L.oaqQuan(o.quanWon[p as 0 | 1])}`;
     }
     if (sg === 'dots-and-boxes' && dotsSize) return L.dotsBoxes(dotsView(snap, dotsSize['rows']!, dotsSize['cols']!).score[p as 0 | 1]);
+    if (sg === 'nine-mens-morris') {
+      const m = morrisView(snap);
+      return L.morrisHand(m.hand[p as 0 | 1], m.onBoard[p as 0 | 1]);
+    }
+    if (sg === 'reversi') return L.pieces(reversiView(snap).count[p as 0 | 1]);
+    if (sg === 'draughts') {
+      const d = draughtsView(snap);
+      return L.draughtsCount(d.men[p as 0 | 1], d.kings[p as 0 | 1]);
+    }
     return null;
   };
   const harvestParams = sg === 'harvest' ? effectiveParams('harvest', session.params) : null;
@@ -699,7 +748,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
           <div className="turn" aria-hidden="true">
             {shownSeats.map((_, p) => (
-              <span key={p} className={`seat p${p + 1}${activeSeat === p ? ' is-active' : ''}`}>
+              <span key={p} className={`seat p${p + 1}${sideOf(sg, p) ? ' is-side' : ''}${activeSeat === p ? ' is-active' : ''}`}>
                 {seatSymbol(sg, p)}
                 {seatName(p)}
                 {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
@@ -796,6 +845,35 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               targets={boardLegal ? dotsTargets(boardLegal) : null}
               onMove={onHumanMove}
               owners={owners}
+              locale={locale}
+            />
+          )}
+          {sg === 'nine-mens-morris' && (
+            <MorrisBoard
+              snap={snap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? morrisTargets(boardLegal) : null}
+              onMove={onHumanMove}
+              locale={locale}
+            />
+          )}
+          {sg === 'reversi' && (
+            <ReversiBoard
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? reversiTargets(boardLegal) : null}
+              onMove={onHumanMove}
+              locale={locale}
+            />
+          )}
+          {sg === 'draughts' && (
+            <DraughtsBoard
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? draughtsTargets(boardLegal) : null}
+              onMove={onHumanMove}
               locale={locale}
             />
           )}

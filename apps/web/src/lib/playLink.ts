@@ -2,7 +2,7 @@
  * Hợp đồng link vào trang chơi. Mọi nơi (landing, hướng dẫn, sơ đồ phả hệ) tạo link bằng `playHref`;
  * `/play` đọc bằng `parsePlayQuery` rồi `applyPlayQuery` (components/play/settings.ts) điền sẵn form "trước ván"
  * để người chơi bấm Bắt đầu luôn. Truy vấn (mọi tham số đều tuỳ chọn, thứ tự khi tạo link cố định như dưới):
- *   ?game=<id game>       mnk | mnk-gravity | ludo | harvest (`GAME_IDS`); game cần chơi (thiếu thì suy từ `rule`: mã luật, hoặc khoá preset chỉ thuộc một game)
+ *   ?game=<id game>       một id trong `GAME_IDS`, vd mnk, ludo, reversi; game cần chơi (thiếu thì suy từ `rule`: mã luật, hoặc khoá preset chỉ thuộc một game)
  *   &rule=<mã luật>       mã ngắn trong `games/rule-codes.json` (`{ game: { mã: khoá preset } }`, nguồn duy nhất),
  *                         vd `mnk01`, `ludo04`. Mã đã công bố thì giữ vĩnh viễn: không đổi, không dùng lại.
  *                         Link cũ ghi khoá preset (`rule=nhanh-2-ngua`) hoặc bí danh `preset=` vẫn nhận.
