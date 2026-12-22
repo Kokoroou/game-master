@@ -17,7 +17,7 @@ type ReplayOutcome =
   | { ok: false; code: string; message: string };
 
 /**
- * Phát lại ván bằng engine Rust (WASM) với spec `games/<gameId>/spec.json` và biến thể (`preset`/`params`) trong record.
+ * Phát lại ván bằng engine Rust (WASM) với spec của `gameId` (`getSpec`) và biến thể (`preset`/`params`) trong record.
  * Hợp lệ → `{ verified: true }`. Sai → ném ApiError 422 với mã lỗi của engine:
  * `spec_hash_mismatch | illegal_move | not_terminal | setup_failed | result_mismatch | bad_record`,
  * hoặc `unknown_game` (không có spec) / `bad_variant` (preset/params không hợp lệ).

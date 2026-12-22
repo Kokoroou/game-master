@@ -106,16 +106,29 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot) |
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
-quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
+quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho `mnk`, `ludo`, `mnk-gravity`, `harvest`
+(`BOT_GAME_IDS`); cấu hình đã lưu thiếu game mới thì game đó nhận mặc định. Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
 Hard 5.000). Lần hoạt động gần nhất là ước lượng từ dữ liệu sẵn có (đăng nhập, gia hạn phiên, ván, nước đi trong trận), không
 ghi thêm mỗi request.
 
 ## Phát lại ván bằng WASM
 
-`src/verify.ts` gọi `replay` của `crates/gm-wasm` (gói `pkg/bundler`) với spec `games/<gameId>/spec.json` (import lúc
-build, `src/engine/specs.ts`) và biến thể `preset`/`params` trong record. Engine so `specHash` với mã băm của spec đã
+`src/verify.ts` gọi `replay` của `crates/gm-wasm` (gói `pkg/bundler`) với spec của `gameId` (import lúc build,
+`src/engine/specs.ts`) và biến thể `preset`/`params` trong record. Engine so `specHash` với mã băm của spec đã
 giải, phát lại từng nước và so `result`. Sai → `422` với `error.code` là mã của engine: `spec_hash_mismatch`,
 `illegal_move`, `not_terminal`, `setup_failed`, `result_mismatch`, `bad_record`; hoặc `unknown_game`, `bad_variant`.
+
+Game được nhận:
+
+| `gameId` | Nguồn spec | Preset | Số người | Trực tuyến (`/api/matches`) |
+| --- | --- | --- | --- | --- |
+| `mnk` | `games/mnk/spec.json` | theo spec | 2 | có |
+| `ludo` | `games/ludo/spec.json` | theo spec | 2–4 | có |
+| `mnk-gravity` | `games/mnk/spec.json` + `games/mnk/variants/mnk-gravity.json` | của `mnk`, thêm `connect-4` (6×7, k = 4) | 2 | không |
+| `harvest` | `games/harvest/spec.json` | `chuan`, `nhanh`, `dai` | 2–4 | không |
+
+Biến thể cấu trúc được dựng lúc dùng lần đầu bằng `applyDiff` của engine (ADR 0006), không viết lại phép áp diff bằng
+TypeScript. Hai game chơi ngoại tuyến vẫn dùng được `POST /api/games` và `/api/archive`.
 
 `GameRecord` gửi lên (camelCase; `seed` là chuỗi thập phân u64, ghi sang engine dạng số JSON nên không mất chính xác):
 
@@ -163,7 +176,7 @@ chứng ván tự khai sang hàng đợi (Queues) hoặc lô ngoài Cloudflare.
 Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. Bảng `matches` + `match_seats` (migration `0003`).
 
 **Tạo** `POST /api/matches` — `{ "gameId": "ludo", "players": 2, "preset": "nhanh-2-ngua", "params": {} }` →
-`201 { "match": Match }`. Lỗi: `unknown_game`, `bad_players`, `bad_variant` (422).
+`201 { "match": Match }`. Chỉ nhận `mnk` và `ludo`. Lỗi: `unknown_game`, `bad_players`, `bad_variant` (422).
 
 **Tham gia** `POST /api/matches/:id/join` — `{ "inviteCode": "7K2M9QXA" }` (không phân biệt hoa thường) →
 `200 { "match": Match }`. Đã ngồi thì trả lại ván (idempotent). Lỗi: `bad_invite` (403), `match_full` (409).
