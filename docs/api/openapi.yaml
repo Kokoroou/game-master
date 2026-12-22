@@ -6,6 +6,8 @@ info:
   description: |
     **API này chưa hoạt động.** Tệp mô tả hợp đồng dự kiến để góp ý; chưa đường dẫn nào ở đây trả lời trên máy chủ thật.
 
+    Bản này chỉ hỗ trợ game không có yếu tố ngẫu nhiên và mọi người chơi thấy toàn bộ thế cờ.
+
     Máy chủ giữ mỗi ván trong một phiên, hết hạn sau 24 giờ không dùng. Ứng dụng gửi các nước mới kèm `ply`, và lưu
     `transcript` để khôi phục ván khi phiên đã hết hạn.
 
@@ -52,6 +54,7 @@ paths:
                           "description": "Hai người lần lượt đặt quân lên bàn m hàng × n cột. Ai tạo được k quân liền nhau theo hàng, cột hoặc đường chéo trước thì thắng; chuỗi dài hơn k cũng tính thắng (freestyle). Bàn đầy mà chưa ai thắng thì hoà.",
                           "min_players": 2,
                           "max_players": 2,
+                          "supported": true,
                           "params": [
                             { "name": "m", "description": "Số hàng", "default": 15, "min": 1, "max": 64 },
                             { "name": "n", "description": "Số cột", "default": 15, "min": 1, "max": 64 },
@@ -87,6 +90,7 @@ paths:
                           "description": "Game hai người trên bàn 8×8 (luật diễn đạt lại). Mỗi người có 16 quân xếp kín hai hàng gần mình; ghế 0 (Đen, phía trên) đi trước. Đến lượt, đưa một quân tiến một ô về phía đối thủ, thẳng hoặc chéo, sang ô trống. Quân chỉ ăn khi tiến chéo một ô vào ô có quân đối thủ; đi thẳng thì không ăn được, gặp quân chắn trước mặt là phải đứng lại. Ăn không bắt buộc và mỗi nước chỉ ăn một quân. Ai đưa được một quân tới hàng cuối phía đối thủ, hoặc ăn hết quân đối thủ, thì thắng. Quân không bao giờ lùi nên ván luôn kết thúc và không có hoà.",
                           "min_players": 2,
                           "max_players": 2,
+                          "supported": true,
                           "params": [],
                           "presets": []
                         }
@@ -483,7 +487,6 @@ components:
             ply_ahead: { value: { error: { code: ply_ahead, message: "Máy chủ còn thiếu nước trước ply này." } } }
             stale_revision: { value: { error: { code: stale_revision, message: "Ván đã được lùi; hãy đọc lại phiên." } } }
             game_over: { value: { error: { code: game_over, message: "Ván đã kết thúc." } } }
-            awaiting_chance: { value: { error: { code: awaiting_chance, message: "Đang chờ kết quả xúc xắc." } } }
             too_many_sessions: { value: { error: { code: too_many_sessions, message: "Đã đủ 10 phiên còn hạn. Xoá bớt rồi tạo lại." } } }
     Unprocessable:
       description: Nội dung không dùng được. `error.index` chỉ mục sai trong `moves`.
@@ -496,6 +499,7 @@ components:
             wrong_seat: { value: { error: { code: wrong_seat, message: "Không phải lượt của ghế này." } } }
             bad_transcript: { value: { error: { code: bad_transcript, message: "Không đọc được transcript." } } }
             spec_hash_mismatch: { value: { error: { code: spec_hash_mismatch, message: "Luật của ván này không còn trên máy chủ." } } }
+            game_not_supported: { value: { error: { code: game_not_supported, message: "Game này chưa được API hỗ trợ." } } }
             unknown_game: { value: { error: { code: unknown_game, message: "Không có game này." } } }
             bad_variant: { value: { error: { code: bad_variant, message: "Biến thể không hợp lệ." } } }
             bad_players: { value: { error: { code: bad_players, message: "Số người không hợp lệ." } } }
@@ -577,8 +581,6 @@ components:
         params: { type: object, additionalProperties: { type: integer } }
         players: { type: integer, minimum: 1 }
         transcript: { type: string, maxLength: 65536, description: "Ván ở ký hiệu GMN1, thay cho bốn trường trên." }
-        dice: { type: string, enum: [server, client], default: server }
-        seed: { type: integer, minimum: 0, maximum: 9007199254740991 }
       oneOf:
         - required: [game]
         - required: [transcript]
@@ -613,8 +615,8 @@ components:
 
     Position:
       type: object
-      required: [session_id, expires_at, revision, ply, game, players, to_move, awaiting_chance, terminal, winner, returns,
-        legal_moves, chance, board, transcript]
+      required: [session_id, expires_at, revision, ply, game, players, to_move, terminal, winner, returns,
+        legal_moves, board, transcript]
       properties:
         session_id: { type: string }
         expires_at: { type: string, format: date-time }
@@ -622,20 +624,12 @@ components:
         ply: { type: integer, minimum: 0 }
         game: { type: string }
         players: { type: integer, minimum: 1 }
-        to_move: { type: [integer, "null"], description: Ghế tới lượt; `null` khi ván đã xong hoặc đang chờ xúc xắc. }
-        awaiting_chance: { type: boolean }
+        to_move: { type: [integer, "null"], description: Ghế tới lượt; `null` khi ván đã xong. }
         terminal: { type: boolean }
         winner: { type: [integer, "null"] }
         returns: { type: [array, "null"], items: { type: integer } }
         legal_moves: { type: array, items: { $ref: "#/components/schemas/CodedMove" } }
-        chance:
-          type: array
-          description: Các lần máy chủ gieo trong request này.
-          items:
-            type: object
-            required: [event, outcome, value]
-            properties: { event: { type: string }, outcome: { type: integer }, value: { type: integer } }
-        board: { type: object, description: "`board`, `pieces`, `vars` như State ở ADR 0002, để vẽ bàn." }
+        board: { type: object, description: "`board` và `vars` như State ở ADR 0002, để vẽ bàn." }
         transcript: { type: string, description: Lưu lại để khôi phục ván sau khi phiên hết hạn. }
 
     SessionList:
@@ -683,13 +677,18 @@ components:
 
     GameInfo:
       type: object
-      required: [id, name, description, min_players, max_players, params, presets]
+      required: [id, name, description, min_players, max_players, params, presets, supported]
       properties:
         id: { type: string }
         name: { type: string }
         description: { type: string }
         min_players: { type: integer }
         max_players: { type: integer }
+        supported: { type: boolean, description: Tạo phiên được hay chưa. }
+        unsupported_reason:
+          type: string
+          enum: [randomness, hidden_information]
+          description: Chỉ có khi `supported` là `false`.
         params:
           type: array
           items:

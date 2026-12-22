@@ -7,8 +7,15 @@
 
 ## Phạm vi
 
-v1 chỉ phục vụ game **thông tin đầy đủ**: mọi người chơi thấy toàn bộ thế cờ (có thể có xúc xắc). Game có thông tin ẩn như
-bài poker chưa được hỗ trợ: engine chưa biểu diễn được, và phản hồi của API trả cả thế cờ cho chủ khoá.
+v1 chỉ phục vụ game **tất định và thông tin đầy đủ**: không có xúc xắc hay rút bài, và mọi người chơi thấy toàn bộ thế cờ.
+
+| Loại game | v1 | Lý do |
+| --- | --- | --- |
+| Tất định, thông tin đầy đủ (caro, cờ vua, cờ lật, ô ăn quan…) | hỗ trợ | |
+| Có ngẫu nhiên (cá ngựa, Mùa vụ) | `422 game_not_supported` | chưa chốt ai gieo và cách lặp lại |
+| Thông tin ẩn (bài poker…) | `422 game_not_supported` | engine chưa biểu diễn được; cần phản hồi riêng cho từng ghế |
+
+Máy chủ xác định loại từ spec (có nút may rủi, sau này là thành phần ẩn), không theo tên game. Cách mở rộng ở mục 13.
 
 ## Bối cảnh
 
@@ -37,15 +44,16 @@ Ràng buộc:
 | `POST /api/v1/sessions/{id}/rewind` | lùi về một `ply` |
 | `DELETE /api/v1/sessions/{id}` | xoá phiên |
 
-- Phiên hết hạn sau 24 giờ kể từ lần gọi thành công gần nhất (`expires_at` trong phản hồi). Phiên hết hạn, không tồn tại hay
-  của tài khoản khác đều trả `404 session_not_found`.
+- Phiên hết hạn sau 24 giờ không dùng (`expires_at` trong phản hồi). Để tiết kiệm lượt ghi, hạn chỉ được gia hạn khi lần
+  gia hạn trước đã quá 1 giờ, nên có thể ngắn hơn 24 giờ tính từ lần gọi cuối tối đa 1 giờ.
+- Phiên hết hạn, không tồn tại hay của tài khoản khác đều trả `404 session_not_found`.
 - Mỗi tài khoản giữ tối đa 10 phiên còn hạn; tạo thêm trả `409 too_many_sessions`. Người dùng tự giải phóng chỗ bằng
   `DELETE /api/v1/sessions/{id}`; danh sách phiên cho biết `session_id` khi ứng dụng làm mất.
 - Phiên thuộc tài khoản, không thuộc khoá: đổi khoá không mất ván.
 
 ### 2. Khôi phục bằng `transcript`
 
-Mọi phản hồi thế cờ có `transcript`: cả ván ở ký hiệu GMN1 ([ADR 0005](0005-game-notation.md)), luôn ghi kết quả may rủi.
+Mọi phản hồi thế cờ có `transcript`: cả ván ở ký hiệu GMN1 ([ADR 0005](0005-game-notation.md)).
 Ứng dụng lưu chuỗi này; khi phiên đã hết hạn thì gửi lại vào `POST /sessions`. Máy chủ phát lại từng nước, nên lịch sử
 (kể cả hoà do lặp thế cờ) được kiểm và giữ đúng.
 
@@ -54,7 +62,7 @@ Chỉ gửi số thứ tự nước cuối cũng không đủ, vì máy chủ đ
 
 ### 3. Chống gửi trùng bằng `ply` và `revision`
 
-`ply` là số mục trong lịch sử ván, gồm nước của người chơi, `pass`, lần tung và kết quả may rủi. `legal-moves` và `suggest`
+`ply` là số mục trong lịch sử ván: mỗi nước engine áp là một mục, kể cả `pass`. `legal-moves` và `suggest`
 nhận `ply` (số mục client đã biết) cùng `moves` (các nước kể từ đó, có thể rỗng).
 
 | Trường hợp | Xử lý |
@@ -64,7 +72,6 @@ nhận `ply` (số mục client đã biết) cùng `moves` (các nước kể t�
 | `ply` nhỏ hơn và khác lịch sử, hoặc ngắn hơn phần máy chủ đã có | `409 ply_conflict` |
 | `ply` lớn hơn | `409 ply_ahead` |
 
-- Khi so khớp, bỏ qua các mục may rủi do máy chủ gieo.
 - `rewind` tăng `revision`. Request mang `revision` cũ bị từ chối (`409 stale_revision`), để một request đến trễ không áp
   vào nhánh mới. Bỏ `revision` nghĩa là 0.
 - Máy chủ ghi phiên có điều kiện theo (`revision`, `ply`). Hai request đồng thời thì một request thắng, request kia được xử
@@ -79,15 +86,16 @@ Máy chủ không tự áp nước gợi ý: ứng dụng có thể chọn nư�
 
 Cả lô được áp hoặc không áp nước nào. Lỗi chỉ ra vị trí bằng `error.index`.
 
-### 5. Xúc xắc: máy chủ gieo hoặc client gửi
+### 5. Ghi và đọc D1
 
-Chọn một lần bằng `dice` khi tạo phiên:
+D1 miễn phí giới hạn số dòng ghi mỗi ngày, đây là chỗ nghẽn đầu tiên.
 
-- `server` (mặc định): máy chủ giải mọi nút may rủi và trả ở `chance`. Không có `seed` thì dùng số ngẫu nhiên mới.
-- `client`: ứng dụng có xúc xắc riêng. Sau nước tung, phiên chờ một mục
-  `{"move": {"action": "chance", "args": {"outcome": i}}}`; `suggest` lúc này trả `409 awaiting_chance`.
-
-`rewind` cho phép tung lại. Chấp nhận được vì API không tính kết quả hay hạng.
+- Không ghi phiên khi thế cờ không đổi (`GET`, `moves` rỗng, gửi lại), trừ việc gia hạn thưa ở mục 1.
+- Mỗi nước đổi trạng thái tốn một lần đọc phiên, một lần ghi phiên và một lần đếm hạn mức. Bảng phiên ít index.
+- Cache game đã nạp từ spec trong isolate để đỡ CPU. Không cache thế cờ và không gom nước đi để ghi sau: isolate có thể
+  bị thu hồi bất cứ lúc nào, và các request của cùng một phiên không chắc vào cùng isolate.
+- Nếu lượt ghi thành vấn đề: đếm số lần gọi theo lô (hạn mức thành gần đúng), hoặc thêm adapter `SessionStore` bằng
+  Durable Objects.
 
 ### 6. Gợi ý theo tier
 
@@ -121,8 +129,11 @@ Khi mở bot còn cần giới hạn một lượt nghĩ đồng thời cho mỗ
 3. Ván đã kết thúc mà còn nước mới, hoặc xin gợi ý: `409 game_over`. Gửi lại nước kết thúc ván không bị lỗi này.
 4. Từng nước: mã nước, ghế, luật. Còn nước sau khi ván đã kết thúc trong cùng lô thì từ chối cả lô.
 
-Nếu chính `moves` trong một request `suggest` làm ván kết thúc hoặc phải chờ xúc xắc, nước vẫn được áp; phản hồi có
-`suggestions` rỗng và không trừ credit.
+Nếu chính `moves` trong một request `suggest` làm ván kết thúc, nước vẫn được áp; phản hồi có `suggestions` rỗng và không
+trừ credit.
+
+Khi tạo phiên, game không có trả `unknown_game`; game có nhưng chưa hỗ trợ trả `game_not_supported`, kể cả qua
+`transcript`.
 
 `legal-moves` trên ván đã kết thúc trả danh sách rỗng kèm kết quả. Ván dừng ngoài luật của engine (đầu hàng, hết giờ, hoà
 thoả thuận) do ứng dụng tự quyết; xoá phiên nếu muốn.
@@ -147,9 +158,9 @@ apps/api/src/v1/
 | `SessionStore` | đọc, tạo, ghi có điều kiện, xoá, dọn phiên hết hạn | D1 + cron | DB SQL bên ngoài |
 | `KeyStore` | tra khoá theo mã băm | D1 | cùng DB với nơi tạo khoá |
 | `UsageStore` | đếm lần gọi và credit, nguyên tử | D1 | DB SQL bên ngoài |
-| `Engine` | tạo ván, áp nước, nước hợp lệ, GMN1 | gm-wasm | gm-wasm |
+| `Engine` | tạo ván, áp nước, nước hợp lệ, GMN1, phân loại game | gm-wasm | gm-wasm |
 | `Suggester` | gợi ý theo tier | `random` | bot trong tiến trình hoặc dịch vụ native |
-| `Clock`, `Random` | thời gian, seed | Web API | Web API |
+| `Clock`, `Random` | thời gian, mã phiên, nước ngẫu nhiên | Web API | Web API |
 
 - `core` chỉ dùng Web API chuẩn (`Request`, `Response`, `crypto`), nên chạy được cả trên Workers lẫn Node.
 - Bộ test hợp đồng chạy trên `core` với adapter trong bộ nhớ và chạy trong Node, để phụ thuộc Cloudflare không lọt vào.
@@ -159,7 +170,7 @@ apps/api/src/v1/
   và khoá; (b) đưa cả API sang container, Worker chuyển tiếp `/api/v1`, kho khoá dùng chung. Nên bắt đầu bằng (a).
 - Dockerfile được thêm cùng adapter Node.
 
-Chọn D1 thay vì Durable Objects cho phiên: ghi có điều kiện trên SQL chuyển sang nơi khác được, Durable Objects thì không.
+Chọn D1 thay vì Durable Objects làm kho phiên mặc định: ghi có điều kiện trên SQL chuyển sang nơi khác được, Durable Objects thì không.
 
 ### 11. Khoá API
 
@@ -174,15 +185,36 @@ Chọn D1 thay vì Durable Objects cho phiên: ghi có điều kiện trên SQL 
 - MCP từ xa sau này dùng chung `core`; `session_id` đóng vai trò `game_id` của MCP cục bộ.
 - Trong v1 chỉ thêm trường, mã lỗi và game. Request có trường lạ ở cấp ngoài cùng bị từ chối.
 
-## Việc phải làm ở engine
+### 13. Mở rộng sau: ngẫu nhiên và thông tin ẩn
+
+Các phần dưới **chỉ cộng thêm**, không đổi đường dẫn hay trường đang có. Bản đầu không thi công.
+
+- **Ngẫu nhiên:** thêm `dice: "server" | "client"` và `seed` vào `POST /sessions`; thêm `chance` và `awaiting_chance` vào
+  phản hồi; mã lỗi `409 awaiting_chance`. Kết quả may rủi là một mục lịch sử, được tính vào `ply` và bỏ qua khi so khớp
+  gửi lại nếu do máy chủ gieo. GMN1 đã ghi được kết quả may rủi.
+- **Thông tin ẩn:** phản hồi theo góc nhìn một ghế (tham số `seat`), chỉ trả phần ghế đó được thấy; `transcript` không
+  được lộ phần ẩn. Cần engine hỗ trợ trước.
+- `GET /games` đã có `supported` và `unsupported_reason`, nên client biết game nào vừa được mở mà không phải sửa mã.
+
+Để giữ đường mở rộng, lớp `core` không giả định ghế luân phiên, không giả định mọi mục lịch sử do client gửi, và lấy phản
+hồi thế cờ qua một hàm duy nhất (sau này nhận thêm ghế đang xem).
+
+## Thi công
+
+Việc ở engine (`gm-core`, `gm-wasm`):
 
 - Mã hoá GMN1 cho ván **chưa kết thúc** (hiện `encode` cần `GameRecord` có kết quả).
 - Đổi qua lại giữa một nước và mã GMN1 của nó tại một thế cờ.
 
-## Phải đo trước khi mở
+Thứ tự, mỗi PR một thành phần:
 
-CPU trên workerd cho: tạo phiên từ `transcript` dài, ghi phiên lớn (bàn caro 64×64), ván cá ngựa dài. Nếu vượt 10 ms thì
-giới hạn độ dài `transcript` và cỡ bàn.
+1. `gm-core` và `gm-wasm`: hai việc trên.
+2. `apps/api`: `core`, `ports`, adapter Cloudflare, migration (phiên, khoá, hạn mức), cron dọn, test hợp đồng.
+3. `apps/web`: trang quản lý khoá.
+4. Adapter Node và Dockerfile, khi cần chạy ngoài Cloudflare.
+
+Phải đo trên workerd trước khi mở: CPU khi tạo phiên từ `transcript` dài và khi ghi phiên lớn (bàn caro 64×64). Nếu vượt
+10 ms thì giới hạn độ dài `transcript` và cỡ bàn.
 
 ## Phương án đã loại
 

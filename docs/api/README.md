@@ -15,12 +15,13 @@ kiểm mọi nước đi, nên bạn không phải viết luật.
 Máy chủ giữ ván trong một **phiên**. Phiên hết hạn sau 24 giờ không dùng. Mỗi tài khoản giữ tối đa **10 phiên**: xong ván thì
 xoá phiên bằng `DELETE`.
 
-API hiện chỉ hỗ trợ game mà mọi người chơi thấy toàn bộ thế cờ. Game có bài úp như poker chưa được hỗ trợ.
+API hiện chỉ hỗ trợ game **không có yếu tố ngẫu nhiên** và mọi người chơi thấy toàn bộ thế cờ. Game có xúc xắc (cá ngựa,
+Mùa vụ) hay bài úp (poker) trả `422 game_not_supported`; `GET /api/v1/games` đánh dấu chúng bằng `supported: false`.
 
 | Việc | Gọi | Gửi |
 | --- | --- | --- |
 | Xem danh mục game | `GET /api/v1/games` | |
-| Tạo phiên | `POST /api/v1/sessions` | `game`, `preset?`, `params?`, `players?`, `dice?`, `seed?`; hoặc `transcript` |
+| Tạo phiên | `POST /api/v1/sessions` | `game`, `preset?`, `params?`, `players?`; hoặc `transcript` |
 | Gửi nước, nhận nước hợp lệ | `POST /api/v1/sessions/{id}/legal-moves` | `ply`, `moves` |
 | Gửi nước, nhận gợi ý | `POST /api/v1/sessions/{id}/suggest` | `ply`, `moves`, `tier?`, `top?` |
 | Liệt kê phiên còn hạn | `GET /api/v1/sessions` | |
@@ -81,12 +82,12 @@ async function gm(path, body) {
 const askPlayer = async (position) => position.legal_moves[0].code;
 
 const HUMAN = 0;
-let position = await gm("sessions", { game: "ludo", preset: "nhanh-2-ngua", players: 2 });
+let position = await gm("sessions", { game: "reversi" });
 
 while (!position.terminal) {
   const { session_id, revision, ply, to_move, legal_moves } = position;
   let code;
-  if (legal_moves.length === 1) code = legal_moves[0].code; // tung xúc xắc, bỏ lượt
+  if (legal_moves.length === 1) code = legal_moves[0].code; // chỉ có một nước, ví dụ bỏ lượt
   else if (to_move === HUMAN) code = await askPlayer(position);
   else code = (await gm(`sessions/${session_id}/suggest`, { revision, ply, moves: [] })).suggestions[0].code;
   position = await gm(`sessions/${session_id}/legal-moves`, { revision, ply, moves: [{ move: code }] });
@@ -95,12 +96,6 @@ console.log(position.winner === null ? "Hoà" : `Ghế ${position.winner} thắn
 ```
 
 Đừng giả định hai ghế luân phiên từng nước: luôn đọc `to_move`.
-
-## Xúc xắc
-
-Tung xúc xắc là một nước đi (`roll`). Với `dice: "server"` (mặc định), máy chủ gieo và trả kết quả ở `chance`. Với
-`dice: "client"`, phiên đặt `awaiting_chance: true` và chờ bạn gửi
-`{"move": {"action": "chance", "args": {"outcome": 5}}}` (`outcome` là chỉ số mặt, đếm từ 0).
 
 ## Gợi ý
 
@@ -123,8 +118,6 @@ Lúc mở chỉ có `random`. Khi có bot, `share` là phần lượt tìm kiế
 | --- | --- | --- | --- | --- |
 | `mnk` | Cờ caro, tic-tac-toe | 2 | `place {cell}` | lưới |
 | `mnk-gravity` | Caro thả quân (preset `connect-4`) | 2 | `place {cell}`, `cell` là ô quân dừng lại | lưới, hàng 0 trên cùng |
-| `ludo` | Cờ cá ngựa | 2–4 | `roll`; `enter {piece}`; `move {piece}`; `pass` | [ADR 0004](../adr/0004-ludo-primitives.md) |
-| `harvest` | Mùa vụ | 2–4 | `roll`; `build {kind}` (0 ruộng, 1 rừng, 2 ao, 3 nhà); `trade {give, get}` (0 lúa, 1 gỗ, 2 cá); `end` | [ADR 0007](../adr/0007-harvest-and-for-each-player.md) |
 | `kalah` | Kalah | 2 | `sow {pit}`, `pit` từ 0 bên mình theo chiều rải | [ADR 0008](../adr/0008-arrays-and-bounded-loops.md) |
 | `o-an-quan` | Ô ăn quan | 2 | `sow {cell, dir}`, `cell` 0–4 bên mình, `dir` 1 hoặc -1 | [ADR 0008](../adr/0008-arrays-and-bounded-loops.md) |
 | `dots-and-boxes` | Nối điểm tạo ô | 2 | `draw {edge}` | [ADR 0008](../adr/0008-arrays-and-bounded-loops.md) |
@@ -167,12 +160,12 @@ Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. 
 | 404 | `session_not_found` | Tạo phiên mới bằng `transcript` đã lưu |
 | 409 | `ply_conflict`, `ply_ahead`, `stale_revision` | Đọc lại phiên rồi gửi tiếp |
 | 409 | `game_over` | Dừng |
-| 409 | `awaiting_chance` | Gửi kết quả xúc xắc trước |
 | 409 | `too_many_sessions` | Xoá bớt phiên bằng `DELETE`; tìm `session_id` bằng `GET /api/v1/sessions` |
 | 413 | `too_large` | Gửi ít dữ liệu hơn |
 | 422 | `illegal_move`, `bad_move_code`, `wrong_seat` | Đối chiếu `legal_moves`; có thể bạn đã sót nước |
 | 422 | `unknown_game`, `bad_variant`, `bad_players`, `bad_transcript` | Đối chiếu danh mục và chuỗi đã lưu |
 | 422 | `spec_hash_mismatch` | Luật của ván không còn; tạo ván mới |
+| 422 | `game_not_supported` | Game có ngẫu nhiên hoặc thông tin ẩn, chưa mở |
 | 422 | `tier_unavailable` | Dùng `random` |
 | 429 | `rate_limited`, `out_of_credits` | Chờ theo `Retry-After` |
 | 500 | `internal_error` | Gửi lại cùng request |
