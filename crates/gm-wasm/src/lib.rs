@@ -100,7 +100,7 @@ impl WasmGame {
         js(self.inner.sample_chance(state_json))
     }
 
-    /// Nước của bot (Move JSON) cho người đang đi. `bot`: `random|easy|medium|hard|mcts:N[:C]`
+    /// Nước của bot (Move JSON) cho người đang đi. `bot`: `random|easy|medium|hard|mcts:N[:C]|guided:N[:C]`
     /// hoặc JSON BotSpec. Tất định theo (bot, seed, state). Ở nút may rủi trả kết quả theo seed ván.
     #[wasm_bindgen(js_name = botMove)]
     pub fn bot_move(&self, state_json: &str, bot: &str, seed: JsValue) -> Result<String, JsError> {

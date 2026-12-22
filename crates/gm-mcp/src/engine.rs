@@ -5,7 +5,7 @@
 
 use std::collections::BTreeMap;
 
-use gm_bot::{Bot, Level, MctsBot, MctsConfig, RandomBot};
+use gm_bot::Level;
 use gm_core::builtin::BUILTIN;
 use gm_core::diff::{SpecDiff, apply_diff};
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant};
@@ -281,7 +281,7 @@ pub struct SuggestOutput {
     /// Seat the suggestion is for.
     pub player: u8,
     pub level: SuggestLevel,
-    /// Number of MCTS simulations run (0 for `random`).
+    /// Number of search iterations run (0 for `random`).
     pub iterations: u32,
     /// The suggested move; pass it to `play` unchanged.
     #[serde(rename = "move")]
@@ -585,22 +585,10 @@ impl Engine {
         if s.state.is_terminal() {
             return Err("the game is over; no move to suggest".to_string());
         }
-        let player = s.state.current_player().ok_or("no player to move")?;
         let sl = input.level.unwrap_or(SuggestLevel::Medium);
         let level = sl.level();
         let seed = s.state.seed();
-        if level == Level::Random {
-            let mv = RandomBot::new(seed).choose(&s.state);
-            return Ok(SuggestOutput {
-                game_id: input.game_id,
-                player,
-                level: sl,
-                iterations: 0,
-                suggested: MoveJson::from_move(&mv),
-                stats: Vec::new(),
-            });
-        }
-        let r = MctsBot::new(MctsConfig::new(level.iterations(), seed)).search(&s.state);
+        let r = level.spec_for(s.state.game()).search(seed, &s.state);
         Ok(SuggestOutput {
             game_id: input.game_id,
             player: r.player,

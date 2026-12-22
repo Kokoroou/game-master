@@ -1,0 +1,91 @@
+{
+  "bot_version": "0",
+  "game": "breakthrough",
+  "description": "Số quân, cộng thêm cho quân ở bốn, ba và hai hàng gần đích nhất (càng gần càng nhiều).",
+  "exploration_percent": 15,
+  "score": {
+    "add": [
+      {"mul": [5, {"count_cells": {"owner": "each"}}]},
+      {
+        "count": {
+          "bind": "i",
+          "from": 0,
+          "to": {"sub": [{"mul": [4, {"neighbor": {"cell": 0, "dir": 1}}]}, 1]},
+          "where": {
+            "cell_owner": {
+              "cell": {
+                "add": [
+                  {"mul": [{"arg": "seat"}, {"arg": "i"}]},
+                  {
+                    "mul": [
+                      {"sub": [1, {"arg": "seat"}]},
+                      {"sub": [{"sub": ["cell_count", 1]}, {"arg": "i"}]}
+                    ]
+                  }
+                ]
+              },
+              "player": "each"
+            }
+          }
+        }
+      },
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "i",
+              "from": 0,
+              "to": {"sub": [{"mul": [3, {"neighbor": {"cell": 0, "dir": 1}}]}, 1]},
+              "where": {
+                "cell_owner": {
+                  "cell": {
+                    "add": [
+                      {"mul": [{"arg": "seat"}, {"arg": "i"}]},
+                      {
+                        "mul": [
+                          {"sub": [1, {"arg": "seat"}]},
+                          {"sub": [{"sub": ["cell_count", 1]}, {"arg": "i"}]}
+                        ]
+                      }
+                    ]
+                  },
+                  "player": "each"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          10,
+          {
+            "count": {
+              "bind": "i",
+              "from": 0,
+              "to": {"sub": [{"mul": [2, {"neighbor": {"cell": 0, "dir": 1}}]}, 1]},
+              "where": {
+                "cell_owner": {
+                  "cell": {
+                    "add": [
+                      {"mul": [{"arg": "seat"}, {"arg": "i"}]},
+                      {
+                        "mul": [
+                          {"sub": [1, {"arg": "seat"}]},
+                          {"sub": [{"sub": ["cell_count", 1]}, {"arg": "i"}]}
+                        ]
+                      }
+                    ]
+                  },
+                  "player": "each"
+                }
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 15
+}

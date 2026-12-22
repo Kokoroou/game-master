@@ -12,7 +12,7 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::error::SpecError;
-use crate::spec::{RuleSpec, SPEC_VERSION};
+use crate::spec::{IntExpr, RuleSpec, SPEC_VERSION};
 
 /// A choice of preset and parameter overrides (applied after the preset).
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -144,6 +144,16 @@ fn check_range(spec: &RuleSpec, name: &str, value: i64) -> Result<(), SpecError>
         )));
     }
     Ok(())
+}
+
+/// `e` with every `{"param": name}` replaced by its bound value.
+pub(crate) fn bind_params(
+    e: &IntExpr,
+    bound: &BTreeMap<String, i64>,
+) -> Result<IntExpr, SpecError> {
+    let mut value = serde_json::to_value(e).expect("expression serialization cannot fail");
+    substitute(&mut value, bound)?;
+    serde_json::from_value(value).map_err(|e| SpecError::new(format!("bad expression: {e}")))
 }
 
 /// Replaces every `{"param": name}` object with the bound integer.

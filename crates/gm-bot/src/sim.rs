@@ -9,14 +9,24 @@ use gm_core::{Game, Move, Outcome, RuleError, State};
 use serde::{Deserialize, Serialize};
 
 use crate::rng::derive;
-use crate::{Bot, Level, MctsBot, MctsConfig, RandomBot};
+use crate::{Bot, GuidedBot, Level, MctsBot, MctsConfig, RandomBot, SearchResult};
 
 /// Serializable bot description (bots are built per game from a derived seed).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BotSpec {
     Random,
-    Mcts { iterations: u32, exploration: f64 },
+    Mcts {
+        iterations: u32,
+        exploration: f64,
+    },
+    /// [`GuidedBot`]: heuristic search, plain MCTS in games without a heuristic.
+    Guided {
+        iterations: u32,
+        /// `None` = the constant of the game's `bot.json`.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        exploration: Option<f64>,
+    },
 }
 
 impl BotSpec {
@@ -30,37 +40,92 @@ impl BotSpec {
                 exploration,
                 ..MctsConfig::new(iterations, seed)
             })),
+            BotSpec::Guided {
+                iterations,
+                exploration,
+            } => Box::new(GuidedBot {
+                iterations,
+                exploration,
+                seed,
+            }),
         }
     }
 
-    /// Parses `random`, `easy`, `medium`, `hard`, `mcts:<iterations>` or
-    /// `mcts:<iterations>:<exploration>`.
+    /// The bot's move in `state` (not terminal) with its search statistics; the random bot and
+    /// chance nodes report no iterations and no moves.
+    pub fn search(&self, seed: u64, state: &State) -> SearchResult {
+        match *self {
+            BotSpec::Mcts {
+                iterations,
+                exploration,
+            } if !state.is_chance_node() => MctsBot::new(MctsConfig {
+                exploration,
+                ..MctsConfig::new(iterations, seed)
+            })
+            .search(state),
+            BotSpec::Guided {
+                iterations,
+                exploration,
+            } if !state.is_chance_node() => GuidedBot {
+                iterations,
+                exploration,
+                seed,
+            }
+            .search(state),
+            _ => SearchResult {
+                best: self.build(seed).choose(state),
+                player: state.current_player().unwrap_or(0),
+                iterations: 0,
+                moves: Vec::new(),
+            },
+        }
+    }
+
+    /// Like [`Self::parse`], but a level name (`easy`, `medium`, `hard`) means the bot of that
+    /// level for `game` ([`Level::spec_for`]).
+    pub fn parse_for(s: &str, game: &Game) -> Result<BotSpec, String> {
+        match Level::parse(s.trim()) {
+            Some(l) => Ok(l.spec_for(game)),
+            None => BotSpec::parse(s),
+        }
+    }
+
+    /// Parses `random`, `easy`, `medium`, `hard` (plain MCTS levels), `mcts:<iterations>` or
+    /// `guided:<iterations>`, the last two with an optional `:<exploration>`.
     pub fn parse(s: &str) -> Result<BotSpec, String> {
         let s = s.trim();
         if let Some(l) = Level::parse(s) {
             return Ok(l.spec());
         }
         let mut parts = s.split(':');
-        if parts.next() != Some("mcts") {
+        let kind = parts.next().unwrap_or_default();
+        if kind != "mcts" && kind != "guided" {
             return Err(format!(
-                "unknown bot `{s}` (random|easy|medium|hard|mcts:N[:C])"
+                "unknown bot `{s}` (random|easy|medium|hard|mcts:N[:C]|guided:N[:C])"
             ));
         }
         let iterations = parts
             .next()
-            .ok_or("mcts:<iterations>")?
+            .ok_or(format!("{kind}:<iterations>"))?
             .parse::<u32>()
             .map_err(|e| e.to_string())?;
-        let exploration = match parts.next() {
-            Some(c) => c.parse::<f64>().map_err(|e| e.to_string())?,
-            None => MctsConfig::DEFAULT_EXPLORATION,
-        };
-        if parts.next().is_some() || !exploration.is_finite() || exploration < 0.0 {
+        let exploration = parts
+            .next()
+            .map(|c| c.parse::<f64>().map_err(|e| e.to_string()))
+            .transpose()?;
+        if parts.next().is_some() || exploration.is_some_and(|c| !c.is_finite() || c < 0.0) {
             return Err(format!("bad bot `{s}`"));
         }
-        Ok(BotSpec::Mcts {
-            iterations,
-            exploration,
+        Ok(if kind == "guided" {
+            BotSpec::Guided {
+                iterations,
+                exploration,
+            }
+        } else {
+            BotSpec::Mcts {
+                iterations,
+                exploration: exploration.unwrap_or(MctsConfig::DEFAULT_EXPLORATION),
+            }
         })
     }
 
@@ -76,6 +141,14 @@ impl BotSpec {
                 iterations,
                 exploration,
             } => format!("mcts:{iterations}:{exploration}"),
+            BotSpec::Guided {
+                iterations,
+                exploration: None,
+            } => format!("guided:{iterations}"),
+            BotSpec::Guided {
+                iterations,
+                exploration: Some(c),
+            } => format!("guided:{iterations}:{c}"),
         }
     }
 }

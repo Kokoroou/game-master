@@ -104,19 +104,35 @@ struct Tree {
     nodes: Vec<Node>,
     /// Accumulated rewards, `players` entries per node.
     values: Vec<i64>,
-    lo: i64,
-    hi: i64,
+}
+
+/// Integer reward per seat in `0..=REWARD_SCALE` (a draw for every seat while the game runs).
+pub(crate) fn reward(state: &State) -> Vec<i64> {
+    let sc = state.game().spec().scoring;
+    let lo = sc.win.min(sc.loss).min(sc.draw);
+    let hi = sc.win.max(sc.loss).max(sc.draw);
+    let span = hi - lo;
+    if !state.is_terminal() || span == 0 {
+        let draw = if span == 0 {
+            REWARD_SCALE / 2
+        } else {
+            (sc.draw - lo) * REWARD_SCALE / span
+        };
+        return vec![draw; state.players() as usize];
+    }
+    state
+        .returns()
+        .into_iter()
+        .map(|r| (r.clamp(lo, hi) - lo) * REWARD_SCALE / span)
+        .collect()
 }
 
 impl Tree {
     fn new(state: &State) -> Tree {
-        let sc = state.game().spec().scoring;
         Tree {
             players: state.players() as usize,
             nodes: Vec::new(),
             values: Vec::new(),
-            lo: sc.win.min(sc.loss).min(sc.draw),
-            hi: sc.win.max(sc.loss).max(sc.draw),
         }
     }
 
@@ -148,25 +164,6 @@ impl Tree {
         (self.nodes.len() - 1) as u32
     }
 
-    /// Integer reward per seat in `0..=REWARD_SCALE`.
-    fn reward(&self, state: &State) -> Vec<i64> {
-        let span = self.hi - self.lo;
-        if !state.is_terminal() || span == 0 {
-            let draw = if span == 0 {
-                REWARD_SCALE / 2
-            } else {
-                let d = state.game().spec().scoring.draw.clamp(self.lo, self.hi);
-                (d - self.lo) * REWARD_SCALE / span
-            };
-            return vec![draw; self.players];
-        }
-        state
-            .returns()
-            .into_iter()
-            .map(|r| (r.clamp(self.lo, self.hi) - self.lo) * REWARD_SCALE / span)
-            .collect()
-    }
-
     fn mean(&self, node: u32, player: u8) -> f64 {
         let n = &self.nodes[node as usize];
         if n.visits == 0 {
@@ -194,7 +191,7 @@ impl Tree {
     }
 }
 
-fn shuffle(moves: &mut [Move], rng: &mut ChaCha8Rng) {
+pub(crate) fn shuffle(moves: &mut [Move], rng: &mut ChaCha8Rng) {
     for i in (1..moves.len()).rev() {
         let j = uniform_index(rng, i + 1);
         moves.swap(i, j);
@@ -324,7 +321,7 @@ impl MctsBot {
             }
         }
         self.rollout(&mut state, rng);
-        let reward = tree.reward(&state);
+        let reward = reward(&state);
         let p = tree.players;
         for &id in path.iter() {
             tree.nodes[id as usize].visits += 1;

@@ -1,7 +1,8 @@
 # gm-bot
 
 Bot cho mọi game sinh từ Rule Spec (chỉ dùng API public của `gm-core`), mô phỏng hàng loạt, Elo và báo cáo cân bằng
-v0. Quyết định thiết kế: [ADR 0003](../../docs/adr/0003-mcts-multiplayer.md).
+v0. Quyết định thiết kế: [ADR 0003](../../docs/adr/0003-mcts-multiplayer.md),
+[ADR 0010](../../docs/adr/0010-bot-heuristics.md) (hàm đánh giá trong `games/<id>/bot.json`).
 
 ## Interface (ổn định cho WASM, MCP, web)
 
@@ -30,18 +31,32 @@ impl MctsBot {
 pub struct SearchResult { pub best: Move /* JSON: "move" */, pub player: u8, pub iterations: u32, pub moves: Vec<MoveStat> }
 pub struct MoveStat { pub mv: Move /* JSON: "move" */, pub visits: u32, pub value: f64 /* [0,1] cho người đi */ }
 
+pub struct GuidedBot { pub iterations: u32, pub exploration: Option<f64>, pub seed: u64 } // có hàm đánh giá
+impl GuidedBot {                                       // game không có bot.json: y hệt MctsBot
+    pub fn new(iterations: u32, seed: u64) -> GuidedBot;
+    pub fn search(&self, state: &State) -> SearchResult;
+    pub fn search_with(&self, heuristic: &Heuristic, state: &State) -> SearchResult; // thử bot.json khác
+}
+
 pub enum Level { Random, Easy, Medium, Hard }          // serde: "random" | "easy" | "medium" | "hard"
 impl Level {
     pub fn iterations(self) -> u32;                    // 0, 100, 1000, 5000
-    pub fn spec(self) -> BotSpec;
+    pub fn spec(self) -> BotSpec;                      // MCTS thuần (dùng cho báo cáo)
+    pub fn spec_for(self, game: &Game) -> BotSpec;     // Guided nếu game có bot.json, không thì MCTS thuần
     pub fn bot(self, seed: u64) -> Box<dyn Bot>;
     pub fn parse(s: &str) -> Option<Level>;
 }
 
-pub enum BotSpec { Random, Mcts { iterations: u32, exploration: f64 } } // serde tag "kind"
+pub enum BotSpec {                                     // serde tag "kind"
+    Random,
+    Mcts { iterations: u32, exploration: f64 },
+    Guided { iterations: u32, exploration: Option<f64> },
+}
 impl BotSpec {
     pub fn build(&self, seed: u64) -> Box<dyn Bot>;
-    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|mcts:N[:C]
+    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|mcts:N[:C]|guided:N[:C]
+    pub fn parse_for(s: &str, game: &Game) -> Result<BotSpec, String>; // tên mức chọn theo game (spec_for)
+    pub fn search(&self, seed: u64, state: &State) -> SearchResult;
     pub fn label(&self) -> String;
 }
 ```
@@ -55,6 +70,30 @@ Gọi lại trên cùng trạng thái (kể cả trạng thái khôi phục từ
 | `easy` | `MctsBot` | 100 | ~0,1 ms/nước | ~20 ms/nước (yếu: ít mô phỏng hơn số ô) |
 | `medium` | `MctsBot` | 1.000 | ~1 ms/nước | ~0,3 s/nước |
 | `hard` | `MctsBot` | 5.000 | ~4 ms/nước | ~1,7 s/nước |
+
+## Hàm đánh giá: `games/<id>/bot.json`
+
+```json
+{
+  "bot_version": "0",
+  "game": "kalah",
+  "description": "Số hạt trong kho của mình.",
+  "exploration_percent": 15,
+  "score": {"var": "board", "index": {"add": [{"mul": [{"arg": "seat"}, {"add": [{"param": "pits"}, 1]}]}, {"param": "pits"}]}},
+  "scale": 8
+}
+```
+
+- `score`: điểm của một ghế, viết bằng `IntExpr` của Rule Spec. `{"arg": "seat"}` là số ghế, `"each"` là ghế đó khi cần
+  một người chơi; `{"param": ..}` lấy giá trị của biến thể đang chơi.
+- `scale`: khoảng dẫn điểm đáng giá nửa đường từ cân bằng tới thắng. `exploration_percent`: hằng số `c` của UCT nhân 100.
+- Thêm game: tạo file, thêm một dòng vào `heuristic::BUILTIN_BOTS`, đo bằng `examples/duel.rs` (ví dụ bên dưới), chỉ giữ
+  file nếu nó thắng MCTS thuần. Đổi file không đổi `spec_hash`.
+
+```
+cargo run --release -p gm-bot --example duel -- kalah - guided:100 mcts:100 100 1          # cùng số vòng tìm kiếm
+cargo run --release -p gm-bot --example duel -- kalah - guided@20 mcts@20 100 1 moi.json   # cùng 20 ms/nước, thử file khác
+```
 
 ## Mô phỏng và báo cáo
 

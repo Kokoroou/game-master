@@ -32,9 +32,10 @@ enum Cmd {
         /// Your seat (0 moves first).
         #[arg(long, default_value_t = 0)]
         seat: u8,
-        /// Opponent bot: random|easy|medium|hard|mcts:N[:C].
-        #[arg(long, default_value = "random", value_parser = BotSpec::parse)]
-        bot: BotSpec,
+        /// Opponent bot: random|easy|medium|hard|mcts:N[:C]|guided:N[:C]. Levels use the game's
+        /// heuristic (`games/<id>/bot.json`) when it has one.
+        #[arg(long, default_value = "random")]
+        bot: String,
         #[arg(long, default_value_t = 0)]
         seed: u64,
         /// Write the game record (JSON) to this file at the end.
@@ -57,7 +58,8 @@ enum Cmd {
     Sim {
         #[command(flatten)]
         game: GameOpts,
-        /// Comma-separated bots, one per seat: random|easy|medium|hard|mcts:N[:C].
+        /// Comma-separated bots, one per seat: random|easy|medium|hard|mcts:N[:C]|guided:N[:C].
+        /// Levels use the game's heuristic (`games/<id>/bot.json`) when it has one.
         /// Fewer bots than players: the last one fills the remaining seats.
         #[arg(long, default_value = "easy,random")]
         bots: String,
@@ -87,7 +89,8 @@ enum Cmd {
         skill_games: Option<u64>,
         #[arg(long, default_value_t = 0)]
         seed: u64,
-        /// Skill bot: easy|medium|hard|mcts:N[:C].
+        /// Skill bot: easy|medium|hard|mcts:N[:C]|guided:N[:C] (levels are plain MCTS here, so
+        /// reports of different games stay comparable).
         #[arg(long, default_value = "easy", value_parser = BotSpec::parse)]
         skill_bot: BotSpec,
         #[arg(long, default_value_t = 10_000)]
@@ -461,7 +464,7 @@ fn run(cli: Cli) -> Result<(), AnyErr> {
             bot,
             seed,
             record,
-        } => play(game, seat, bot, seed, record)?,
+        } => play(game, seat, &bot, seed, record)?,
         Cmd::Sim {
             game,
             bots,
@@ -641,7 +644,7 @@ fn sim(
     let (game, players) = opts.load()?;
     let mut lineup = bots
         .split(',')
-        .map(BotSpec::parse)
+        .map(|b| BotSpec::parse_for(b, &game))
         .collect::<Result<Vec<_>, _>>()?;
     if lineup.len() > players as usize {
         return Err(format!("{} bots for {players} players", lineup.len()).into());
@@ -748,11 +751,12 @@ fn sim(
 fn play(
     opts: GameOpts,
     seat: u8,
-    bot: BotSpec,
+    bot: &str,
     seed: u64,
     record: Option<PathBuf>,
 ) -> Result<(), AnyErr> {
     let (game, players) = opts.load()?;
+    let bot = BotSpec::parse_for(bot, &game)?;
     if seat >= players {
         return Err(format!("seat must be < {players}").into());
     }

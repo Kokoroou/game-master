@@ -1,0 +1,35 @@
+{
+  "bot_version": "0",
+  "game": "draughts",
+  "description": "Giá trị quân: quân thường 10, vua 16; cộng 6 nếu tới lượt mình mà đang có nước ăn.",
+  "exploration_percent": 25,
+  "score": {
+    "add": [
+      {
+        "add": [
+          {"mul": [10, {"count_cells": {"owner": "each", "piece": "man"}}]},
+          {"mul": [16, {"count_cells": {"owner": "each", "piece": "king"}}]}
+        ]
+      },
+      {
+        "mul": [
+          6,
+          {
+            "count": {
+              "bind": "one",
+              "from": 0,
+              "to": 0,
+              "where": {
+                "all": [
+                  {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}},
+                  {"has_moves": {"action": "jump"}}
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 20
+}

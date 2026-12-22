@@ -1778,3 +1778,50 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
 fn effects(v: &[Effect], ctx: &Ctx) -> Result<Vec<IEffect>, SpecError> {
     v.iter().map(|e| effect(e, ctx)).collect()
 }
+
+/// An integer expression over a state of one game, evaluated from the point of view of a seat.
+/// Built by [`Game::compile_seat_expr`]; not part of the rules (bots use it to score positions).
+pub struct SeatExpr {
+    pub(crate) game: Game,
+    pub(crate) expr: IExpr,
+}
+
+impl Game {
+    /// Compiles `e` (parameters are bound to this game's values). Inside it the seat is
+    /// `{"arg": "seat"}` as a number and `"each"` as a player reference.
+    pub fn compile_seat_expr(&self, e: &IntExpr) -> Result<SeatExpr, SpecError> {
+        let def = &self.0;
+        let e = crate::variant::bind_params(e, &def.params)?;
+        let phases: Vec<Name> = def.phases.iter().map(|p| p.name).collect();
+        let chance: Vec<Name> = def.chance.iter().map(|c| c.name).collect();
+        let actions: Vec<Name> = def.actions.iter().map(|a| a.name).collect();
+        let args = [intern("seat")?];
+        let deps = std::cell::RefCell::new(Vec::new());
+        let uses_history = std::cell::Cell::new(false);
+        let ctx = Ctx {
+            globals: &def.globals,
+            per_player: &def.per_player,
+            arrays: &def.arrays,
+            phases: &phases,
+            pieces: &def.pieces,
+            tokens: &def.tokens,
+            tags: &def.tags,
+            chance: &chance,
+            actions: &actions,
+            args: Some(&args),
+            max_players: def.max_players,
+            in_each: true,
+            in_pre: false,
+            deps: &deps,
+            uses_history: &uses_history,
+        };
+        let expr = expr(&e, &ctx)?;
+        if uses_history.get() && !def.track_history {
+            return err("`repetition` needs a game that keeps a position history");
+        }
+        Ok(SeatExpr {
+            game: self.clone(),
+            expr,
+        })
+    }
+}

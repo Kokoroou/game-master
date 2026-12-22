@@ -1,0 +1,384 @@
+{
+  "bot_version": "0",
+  "game": "reversi",
+  "description": "Góc đã chiếm, trừ quân đứng cạnh góc còn trống (chéo nặng hơn, kề nhẹ hơn), cộng số ô mình đặt được. Không đếm quân vì nhiều quân giữa ván không phải lợi thế.",
+  "exploration_percent": 20,
+  "score": {
+    "add": [
+      {
+        "mul": [
+          30,
+          {
+            "add": [
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {"all": [{"cell_owner": {"cell": 0, "player": "each"}}]}
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {
+                        "cell_owner": {
+                          "cell": {"sub": [{"mul": [2, {"param": "half"}]}, 1]},
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {
+                        "cell_owner": {
+                          "cell": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]},
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {"all": [{"cell_owner": {"cell": {"sub": ["cell_count", 1]}, "player": "each"}}]}
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "mul": [
+          -12,
+          {
+            "add": [
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": 0},
+                      {"cell_owner": {"cell": {"neighbor": {"cell": 0, "dir": 2}}, "player": "each"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {"cell": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}, "dir": 3}
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]},
+                              "dir": 7
+                            }
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {"neighbor": {"cell": {"sub": ["cell_count", 1]}, "dir": 6}},
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "mul": [
+          -5,
+          {
+            "add": [
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": 0},
+                      {"cell_owner": {"cell": {"neighbor": {"cell": 0, "dir": 0}}, "player": "each"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": 0},
+                      {"cell_owner": {"cell": {"neighbor": {"cell": 0, "dir": 1}}, "player": "each"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {"cell": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}, "dir": 4}
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {"cell": {"sub": [{"mul": [2, {"param": "half"}]}, 1]}, "dir": 1}
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]},
+                              "dir": 0
+                            }
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]}},
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": {"sub": ["cell_count", {"mul": [2, {"param": "half"}]}]},
+                              "dir": 5
+                            }
+                          },
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {"neighbor": {"cell": {"sub": ["cell_count", 1]}, "dir": 4}},
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"cell_empty": {"sub": ["cell_count", 1]}},
+                      {
+                        "cell_owner": {
+                          "cell": {"neighbor": {"cell": {"sub": ["cell_count", 1]}, "dir": 5}},
+                          "player": "each"
+                        }
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": {"sub": ["cell_count", 1]},
+              "where": {
+                "all": [
+                  {"cell_empty": {"arg": "c"}},
+                  {
+                    "compare": {
+                      "left": {
+                        "count": {
+                          "bind": "d",
+                          "from": 0,
+                          "to": 7,
+                          "where": {
+                            "all": [
+                              {
+                                "compare": {
+                                  "left": {
+                                    "ray": {
+                                      "from": {"arg": "c"},
+                                      "dir": {"arg": "d"},
+                                      "bind": "x",
+                                      "while": {"cell_opponent": {"cell": {"arg": "x"}, "player": "each"}}
+                                    }
+                                  },
+                                  "op": "ge",
+                                  "right": 1
+                                }
+                              },
+                              {
+                                "cell_owner": {
+                                  "cell": {
+                                    "neighbor": {
+                                      "cell": {"arg": "c"},
+                                      "dir": {"arg": "d"},
+                                      "steps": {
+                                        "add": [
+                                          {
+                                            "ray": {
+                                              "from": {"arg": "c"},
+                                              "dir": {"arg": "d"},
+                                              "bind": "x",
+                                              "while": {
+                                                "cell_opponent": {"cell": {"arg": "x"}, "player": "each"}
+                                              }
+                                            }
+                                          },
+                                          1
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  "player": "each"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "op": "gt",
+                      "right": 0
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 30
+}

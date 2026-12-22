@@ -1,0 +1,43 @@
+{
+  "bot_version": "0",
+  "game": "co-ganh",
+  "description": "Số quân của mình (hệ số 4) cộng số điểm trống kề quân mình.",
+  "exploration_percent": 20,
+  "score": {
+    "add": [
+      {"mul": [4, {"count_cells": {"owner": "each"}}]},
+      {
+        "count": {
+          "bind": "c",
+          "from": 0,
+          "to": {"sub": ["cell_count", 1]},
+          "where": {
+            "all": [
+              {"cell_empty": {"arg": "c"}},
+              {
+                "compare": {
+                  "left": {
+                    "count": {
+                      "bind": "d",
+                      "from": 0,
+                      "to": 7,
+                      "where": {
+                        "cell_owner": {
+                          "cell": {"neighbor": {"cell": {"arg": "c"}, "dir": {"arg": "d"}}},
+                          "player": "each"
+                        }
+                      }
+                    }
+                  },
+                  "op": "gt",
+                  "right": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "scale": 12
+}
