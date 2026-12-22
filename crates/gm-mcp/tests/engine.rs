@@ -2,8 +2,10 @@
 
 use std::collections::BTreeMap;
 
+use gm_core::diff::{SpecDiff, apply_diff};
 use gm_core::{Game, GameRecord, Variant, replay};
 use gm_mcp::engine::*;
+use gm_mcp::explain::Topic;
 
 fn new(e: &mut Engine, game: &str, preset: Option<&str>, players: u8, seed: u64) -> GameView {
     e.new_game(NewGameInput {
@@ -12,6 +14,7 @@ fn new(e: &mut Engine, game: &str, preset: Option<&str>, players: u8, seed: u64)
         params: None,
         players: Some(players),
         seed: Some(seed),
+        variant_id: None,
     })
     .unwrap()
 }
@@ -219,4 +222,242 @@ fn suggest_returns_stats_and_unknown_game_errors() {
         .unwrap_err()
         .contains("unknown game")
     );
+}
+
+/// The committed structural variant `games/<base>/variants/<name>.json`.
+fn committed_diff(base: &str, name: &str) -> SpecDiff {
+    let path = format!(
+        "{}/../../games/{base}/variants/{name}.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    SpecDiff::from_json(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn load_diff(e: &mut Engine, base: &str, name: &str) -> VariantOutput {
+    e.load_variant(LoadVariantInput {
+        diff: Some(committed_diff(base, name)),
+        ..Default::default()
+    })
+    .unwrap()
+}
+
+fn texts(o: &ExplainOutput) -> String {
+    o.clauses
+        .iter()
+        .map(|c| c.text.as_str())
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
+#[test]
+fn every_committed_variant_loads_plays_and_explains() {
+    let variants = [
+        ("mnk", "mnk-center-first"),
+        ("mnk", "mnk-exact"),
+        ("mnk", "mnk-gravity"),
+        ("mnk", "mnk-misere"),
+        ("mnk", "mnk-no-diagonal"),
+        ("ludo", "ludo-first-home"),
+        ("ludo", "ludo-no-capture"),
+        ("ludo", "ludo-retreat"),
+        ("harvest", "harvest-calm"),
+        ("harvest", "harvest-catchup"),
+    ];
+    let mut e = Engine::new();
+    for (base, name) in variants {
+        let v = load_diff(&mut e, base, name);
+        assert_eq!((v.game.as_str(), v.spec_id.as_str()), (base, name));
+        assert!(!v.changes.is_empty());
+
+        // Same rules as `gm variant apply` followed by the default variant.
+        let spec: gm_core::RuleSpec =
+            serde_json::from_str(gm_core::builtin::builtin_spec(base).unwrap()).unwrap();
+        let applied = apply_diff(&spec, &committed_diff(base, name)).unwrap();
+        let game = Game::new(&applied, &Variant::default()).unwrap();
+        assert_eq!(v.spec_hash, game.spec_hash());
+
+        let view = e
+            .new_game(NewGameInput {
+                variant_id: Some(v.variant_id.clone()),
+                seed: Some(1),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(view.game, name);
+
+        let ask = ExplainInput {
+            variant_id: Some(v.variant_id.clone()),
+            ..Default::default()
+        };
+        let all = e.explain_rules(ask.clone()).unwrap();
+        assert_eq!(all.spec_hash, v.spec_hash);
+        assert!(all.clauses.iter().any(|c| c.topic == Topic::Changes));
+        let ids: std::collections::BTreeSet<_> = all.clauses.iter().map(|c| &c.id).collect();
+        assert_eq!(ids.len(), all.clauses.len(), "{name}: duplicate clause id");
+        assert_eq!(all.clauses, e.explain_rules(ask).unwrap().clauses);
+    }
+}
+
+#[test]
+fn variant_games_follow_the_variant_rules_and_replay() {
+    let mut e = Engine::new();
+    let v = e
+        .load_variant(LoadVariantInput {
+            diff: Some(committed_diff("mnk", "mnk-gravity")),
+            preset: Some("connect-4".into()),
+            ..Default::default()
+        })
+        .unwrap();
+    assert_eq!(v.params["k"], 4);
+    let view = e
+        .new_game(NewGameInput {
+            game: "mnk".into(),
+            variant_id: Some(v.variant_id.clone()),
+            ..Default::default()
+        })
+        .unwrap();
+    // Gravity: only the bottom row of the 6x7 board is playable.
+    assert_eq!(view.legal_moves.len(), 7);
+    let end = play_out(&mut e, view, false);
+    let rec: GameRecord =
+        serde_json::from_value(e.get_record(&end.game_id).unwrap().record).unwrap();
+    assert_eq!(rec.spec_hash, v.spec_hash);
+    let spec: gm_core::RuleSpec =
+        serde_json::from_str(gm_core::builtin::builtin_spec("mnk").unwrap()).unwrap();
+    let applied = apply_diff(&spec, &committed_diff("mnk", "mnk-gravity")).unwrap();
+    replay(
+        &Game::new(&applied, &Variant::preset("connect-4")).unwrap(),
+        &rec,
+    )
+    .unwrap();
+}
+
+#[test]
+fn parameter_variant_has_a_stable_id() {
+    let mut e = Engine::new();
+    let load = |e: &mut Engine, preset: Option<&str>, params| {
+        e.load_variant(LoadVariantInput {
+            game: Some("mnk".into()),
+            preset: preset.map(String::from),
+            params,
+            ..Default::default()
+        })
+        .unwrap()
+    };
+    let a = load(&mut e, Some("tictactoe"), None);
+    let params = BTreeMap::from([("m".into(), 3), ("n".into(), 3), ("k".into(), 3)]);
+    let b = load(&mut Engine::new(), None, Some(params));
+    assert_eq!(a.variant_id, b.variant_id);
+    assert!(a.changes.is_empty());
+    assert_ne!(a.variant_id, load(&mut e, None, None).variant_id);
+}
+
+#[test]
+fn explain_states_the_rules_of_the_variant() {
+    let e = Engine::new();
+    let ask = |input| e.explain_rules(input).unwrap();
+    let ttt = ExplainInput {
+        game: Some("mnk".into()),
+        preset: Some("tictactoe".into()),
+        ..Default::default()
+    };
+    let end = ask(ExplainInput {
+        topic: Some(Topic::End),
+        ..ttt.clone()
+    });
+    assert!(end.clauses.iter().all(|c| c.topic == Topic::End));
+    assert!(texts(&end).contains("ít nhất 3 quân"), "{}", texts(&end));
+    let won = ask(ExplainInput {
+        query: Some("khi nào thì thắng?".into()),
+        ..ttt.clone()
+    });
+    assert!(texts(&won).contains("người vừa đi thắng"));
+    assert!(won.clauses.len() < ask(ttt.clone()).clauses.len());
+    let none = ask(ExplainInput {
+        query: Some("zzzz".into()),
+        ..ttt
+    });
+    assert!(none.clauses.is_empty() && none.actions == ["place"]);
+
+    // Parameters decide which conditions exist at all.
+    let enter = |value| {
+        texts(&ask(ExplainInput {
+            game: Some("ludo".into()),
+            params: Some(BTreeMap::from([("enter_on_one".into(), value)])),
+            action: Some("enter".into()),
+            ..Default::default()
+        }))
+    };
+    assert!(enter(0).contains("`roll` = 6") && !enter(0).contains("`roll` = 1"));
+    assert!(
+        enter(1).contains("(`roll` = 6) hoặc (`roll` = 1)"),
+        "{}",
+        enter(1)
+    );
+}
+
+#[test]
+fn structural_change_shows_in_the_clauses() {
+    let mut e = Engine::new();
+    let v = load_diff(&mut e, "mnk", "mnk-exact");
+    let out = e
+        .explain_rules(ExplainInput {
+            variant_id: Some(v.variant_id),
+            topic: Some(Topic::End),
+            ..Default::default()
+        })
+        .unwrap();
+    assert!(texts(&out).contains("chuỗi đúng 5 quân"), "{}", texts(&out));
+}
+
+#[test]
+fn bad_variants_are_rejected() {
+    let mut e = Engine::new();
+    let load = |e: &mut Engine, input| e.load_variant(input).unwrap_err();
+    assert!(load(&mut e, LoadVariantInput::default()).contains("give `game` or `diff`"));
+    let err = load(
+        &mut e,
+        LoadVariantInput {
+            game: Some("ludo".into()),
+            diff: Some(committed_diff("mnk", "mnk-exact")),
+            ..Default::default()
+        },
+    );
+    assert!(err.contains("for base `mnk`"), "{err}");
+    let mut broken = committed_diff("mnk", "mnk-exact");
+    broken.ops = vec![gm_core::diff::DiffOp::Remove {
+        path: "/actions/@nope".into(),
+    }];
+    let err = load(
+        &mut e,
+        LoadVariantInput {
+            diff: Some(broken),
+            ..Default::default()
+        },
+    );
+    assert!(err.contains("nope"), "{err}");
+    let err = e
+        .new_game(NewGameInput {
+            variant_id: Some("v-none".into()),
+            ..Default::default()
+        })
+        .unwrap_err();
+    assert!(err.contains("load_variant"), "{err}");
+    let v = load_diff(&mut e, "mnk", "mnk-exact");
+    let err = e
+        .new_game(NewGameInput {
+            variant_id: Some(v.variant_id),
+            preset: Some("tictactoe".into()),
+            ..Default::default()
+        })
+        .unwrap_err();
+    assert!(err.contains("fixed by `variant_id`"), "{err}");
+    let err = e
+        .explain_rules(ExplainInput {
+            game: Some("mnk".into()),
+            action: Some("roll".into()),
+            ..Default::default()
+        })
+        .unwrap_err();
+    assert!(err.contains("available: place"), "{err}");
 }

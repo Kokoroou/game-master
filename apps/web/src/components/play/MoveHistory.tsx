@@ -18,7 +18,8 @@ interface Props {
   view: number;
   cols: number;
   onView: (v: number) => void;
-  onContinue: () => void;
+  /** Rẽ nhánh từ vị trí đang xem; không truyền thì ẩn nút (ván trực tuyến). */
+  onContinue?: () => void;
   children?: React.ReactNode;
   locale?: Locale;
 }
@@ -71,7 +72,7 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
         <button type="button" className="btn btn-sm" aria-label={L.forward} onClick={() => step(1)} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
         <button type="button" className="btn btn-sm" aria-label={L.toNow} onClick={() => step('last')} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
       </div>
-      {!isLatest && (
+      {!isLatest && onContinue && (
         <button type="button" className="btn btn-sm branch-btn" onClick={onContinue}>
           {L.continueHere}
         </button>

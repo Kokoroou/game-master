@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { account } from './account';
 import { home } from './home';
+import { online } from './online';
 import { site } from './site';
 
 /** Mọi khoá (kể cả lồng) phải có ở cả vi và en, và mẫu `{biến}` phải giống nhau. */
@@ -17,6 +18,7 @@ describe.each([
   ['site', site],
   ['home', home],
   ['account', account],
+  ['online', online],
 ])('từ điển %s', (_name, dict) => {
   const vi = flat(dict.vi);
   const en = flat(dict.en);
