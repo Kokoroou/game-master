@@ -1,7 +1,5 @@
 # Tích hợp Game Master vào ứng dụng của bạn
 
-> Trang quản lý khoá trên web chưa có. Khoá được tạo bằng phiên đăng nhập qua `POST /api/me/api-keys`.
-
 API cho ứng dụng của bạn tạo ván, biết các nước đi hợp lệ, gửi nước đi và xin gợi ý. Engine giữ luật và
 kiểm mọi nước đi, nên bạn không phải viết luật.
 
@@ -36,7 +34,7 @@ Bốn quy tắc:
    theo lô (xem [Giới hạn kích thước](#giới-hạn-kích-thước)).
 4. **Sau khi `rewind`,** gửi kèm `revision` mới.
 
-Mọi lần gọi cần header `Authorization: Bearer <khoá>`. Khoá tạo ở trang tài khoản và chỉ hiện một lần lúc tạo.
+Mọi lần gọi cần header `Authorization: Bearer <khoá>`. Đăng nhập rồi tạo khoá ở trang [Khoá API](https://game.kokoroou.com/account/api-keys) (mở từ trang tài khoản). Khoá chỉ hiện một lần lúc tạo.
 
 ## Chơi một ván với curl
 
