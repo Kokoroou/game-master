@@ -1,0 +1,648 @@
+{
+  "spec_version": "0",
+  "id": "dots-and-boxes",
+  "name": "Nối điểm tạo ô",
+  "description": "Game giấy bút hai người (luật diễn đạt lại), thường gọi là Dots and Boxes. Bàn là lưới điểm tạo thành các ô vuông, mặc định 3×3 ô (4×4 điểm). Đến lượt, nối một cạnh chưa nối giữa hai điểm kề nhau theo hàng ngang hoặc hàng dọc. Cạnh vừa nối khép kín ô nào (đủ cả bốn cạnh) thì người đó giành ô ấy, được một điểm cho mỗi ô và phải đi tiếp; không khép được ô nào thì đến lượt đối thủ. Khi mọi cạnh đã nối thì ván kết thúc; ai giành nhiều ô hơn thì thắng, bằng nhau thì hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "rows",
+      "description": "Số hàng ô",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 8
+    },
+    {
+      "name": "cols",
+      "description": "Số cột ô",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 8
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "3×3 ô (4×4 điểm)",
+      "params": {
+        "rows": 3,
+        "cols": 3
+      }
+    },
+    "2x2": {
+      "description": "2×2 ô (3×3 điểm), ván rất ngắn",
+      "params": {
+        "rows": 2,
+        "cols": 2
+      }
+    },
+    "5x5": {
+      "description": "5×5 ô (6×6 điểm)",
+      "params": {
+        "rows": 5,
+        "cols": 5
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 1
+      }
+    }
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "edges",
+        "scope": "global",
+        "init": 0,
+        "size": {
+          "add": [
+            {
+              "mul": [
+                {
+                  "add": [
+                    {
+                      "param": "rows"
+                    },
+                    1
+                  ]
+                },
+                {
+                  "param": "cols"
+                }
+              ]
+            },
+            {
+              "mul": [
+                {
+                  "param": "rows"
+                },
+                {
+                  "add": [
+                    {
+                      "param": "cols"
+                    },
+                    1
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "name": "boxes",
+        "scope": "global",
+        "init": 0,
+        "size": {
+          "mul": [
+            {
+              "param": "rows"
+            },
+            {
+              "param": "cols"
+            }
+          ]
+        }
+      },
+      {
+        "name": "score",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "drawn",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "closed",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "b",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "draw"
+        ]
+      }
+    ],
+    "no_moves": "draw"
+  },
+  "actions": [
+    {
+      "id": "draw",
+      "description": "Nối cạnh số `edge`: cạnh ngang (hàng r, cột c) là r·cols + c với r = 0..rows; cạnh dọc (hàng r, cột c) là (rows+1)·cols + r·(cols+1) + c với c = 0..cols",
+      "args": [
+        {
+          "name": "edge",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": {
+                "sub": [
+                  {
+                    "add": [
+                      {
+                        "mul": [
+                          {
+                            "add": [
+                              {
+                                "param": "rows"
+                              },
+                              1
+                            ]
+                          },
+                          {
+                            "param": "cols"
+                          }
+                        ]
+                      },
+                      {
+                        "mul": [
+                          {
+                            "param": "rows"
+                          },
+                          {
+                            "add": [
+                              {
+                                "param": "cols"
+                              },
+                              1
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "edges",
+              "index": {
+                "arg": "edge"
+              }
+            },
+            "op": "eq",
+            "right": 0
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set_var": {
+            "var": "edges",
+            "index": {
+              "arg": "edge"
+            },
+            "value": {
+              "add": [
+                "current_player",
+                1
+              ]
+            }
+          }
+        },
+        {
+          "add_var": {
+            "var": "drawn",
+            "value": 1
+          }
+        },
+        {
+          "set_var": {
+            "var": "closed",
+            "value": 0
+          }
+        },
+        {
+          "for_range": {
+            "var": "b",
+            "from": 0,
+            "to": {
+              "sub": [
+                {
+                  "mul": [
+                    {
+                      "param": "rows"
+                    },
+                    {
+                      "param": "cols"
+                    }
+                  ]
+                },
+                1
+              ]
+            },
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "boxes",
+                            "index": {
+                              "var": "b"
+                            }
+                          },
+                          "op": "eq",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "edges",
+                            "index": {
+                              "var": "b"
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "edges",
+                            "index": {
+                              "add": [
+                                {
+                                  "var": "b"
+                                },
+                                {
+                                  "param": "cols"
+                                }
+                              ]
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "edges",
+                            "index": {
+                              "add": [
+                                {
+                                  "mul": [
+                                    {
+                                      "add": [
+                                        {
+                                          "param": "rows"
+                                        },
+                                        1
+                                      ]
+                                    },
+                                    {
+                                      "param": "cols"
+                                    }
+                                  ]
+                                },
+                                {
+                                  "var": "b"
+                                },
+                                {
+                                  "div": [
+                                    {
+                                      "var": "b"
+                                    },
+                                    {
+                                      "param": "cols"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "edges",
+                            "index": {
+                              "add": [
+                                {
+                                  "add": [
+                                    {
+                                      "mul": [
+                                        {
+                                          "add": [
+                                            {
+                                              "param": "rows"
+                                            },
+                                            1
+                                          ]
+                                        },
+                                        {
+                                          "param": "cols"
+                                        }
+                                      ]
+                                    },
+                                    {
+                                      "var": "b"
+                                    },
+                                    {
+                                      "div": [
+                                        {
+                                          "var": "b"
+                                        },
+                                        {
+                                          "param": "cols"
+                                        }
+                                      ]
+                                    }
+                                  ]
+                                },
+                                1
+                              ]
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "boxes",
+                        "index": {
+                          "var": "b"
+                        },
+                        "value": {
+                          "add": [
+                            "current_player",
+                            1
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "score",
+                        "player": "current",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "closed",
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "closed"
+                },
+                "op": "eq",
+                "right": 0
+              }
+            },
+            "then": [
+              "end_turn"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "var": "drawn"
+                },
+                "op": "eq",
+                "right": {
+                  "add": [
+                    {
+                      "mul": [
+                        {
+                          "add": [
+                            {
+                              "param": "rows"
+                            },
+                            1
+                          ]
+                        },
+                        {
+                          "param": "cols"
+                        }
+                      ]
+                    },
+                    {
+                      "mul": [
+                        {
+                          "param": "rows"
+                        },
+                        {
+                          "add": [
+                            {
+                              "param": "cols"
+                            },
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 0
+          }
+        }
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "var": "drawn"
+                },
+                "op": "eq",
+                "right": {
+                  "add": [
+                    {
+                      "mul": [
+                        {
+                          "add": [
+                            {
+                              "param": "rows"
+                            },
+                            1
+                          ]
+                        },
+                        {
+                          "param": "cols"
+                        }
+                      ]
+                    },
+                    {
+                      "mul": [
+                        {
+                          "param": "rows"
+                        },
+                        {
+                          "add": [
+                            {
+                              "param": "cols"
+                            },
+                            1
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 1
+          }
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "drawn"
+            },
+            "op": "eq",
+            "right": {
+              "add": [
+                {
+                  "mul": [
+                    {
+                      "add": [
+                        {
+                          "param": "rows"
+                        },
+                        1
+                      ]
+                    },
+                    {
+                      "param": "cols"
+                    }
+                  ]
+                },
+                {
+                  "mul": [
+                    {
+                      "param": "rows"
+                    },
+                    {
+                      "add": [
+                        {
+                          "param": "cols"
+                        },
+                        1
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Game giấy bút: lần lượt nối hai điểm kề nhau, ai khép được ô thì giành ô và đi tiếp. Thường được cho là do Édouard Lucas giới thiệu cuối thế kỷ 19"
+  }
+}

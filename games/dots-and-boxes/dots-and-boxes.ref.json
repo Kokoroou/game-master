@@ -1,0 +1,294 @@
+{
+  "ref_version": "0",
+  "variant": "dots-and-boxes",
+  "base": "dots-and-boxes",
+  "rule_text": "Game giấy bút hai người (luật diễn đạt lại), thường gọi là Dots and Boxes. Bàn là lưới điểm tạo thành các ô vuông, mặc định 3×3 ô (4×4 điểm). Đến lượt, nối một cạnh chưa nối giữa hai điểm kề nhau theo hàng ngang hoặc hàng dọc. Cạnh vừa nối khép kín ô nào (đủ cả bốn cạnh) thì người đó giành ô ấy, được một điểm cho mỗi ô và phải đi tiếp; không khép được ô nào thì đến lượt đối thủ. Khi mọi cạnh đã nối thì ván kết thúc; ai giành nhiều ô hơn thì thắng, bằng nhau thì hoà.",
+  "cases": [
+    {
+      "name": "mở đầu 3×3 ô: 24 cạnh",
+      "moves": [],
+      "expect": {
+        "legal_count": 24,
+        "state": {
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "nối cạnh không khép ô thì đổi lượt; cạnh đã nối không nối lại",
+      "moves": [
+        {
+          "action": "draw",
+          "args": {
+            "edge": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 23,
+        "illegal": [
+          {
+            "action": "draw",
+            "args": {
+              "edge": 0
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "global": {
+              "drawn": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "khép ô thì được điểm và đi tiếp",
+      "moves": [
+        {
+          "action": "draw",
+          "args": {
+            "edge": 0
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 3
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 12
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 13
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "per_player": {
+              "score": [
+                0,
+                1
+              ]
+            },
+            "arrays": {
+              "boxes": [
+                2,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "một cạnh khép hai ô cùng lúc",
+      "moves": [
+        {
+          "action": "draw",
+          "args": {
+            "edge": 0
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 3
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 12
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 1
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 4
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 14
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 13
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "per_player": {
+              "score": [
+                2,
+                0
+              ]
+            },
+            "arrays": {
+              "boxes": [
+                1,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nối hết cạnh thì kết thúc, nhiều ô hơn thắng",
+      "params": {
+        "rows": 1,
+        "cols": 1
+      },
+      "moves": [
+        {
+          "action": "draw",
+          "args": {
+            "edge": 0
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 1
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 2
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 3
+          }
+        }
+      ],
+      "expect": {
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ],
+        "state": {
+          "vars": {
+            "per_player": {
+              "score": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bằng ô thì hoà",
+      "params": {
+        "rows": 1,
+        "cols": 2
+      },
+      "moves": [
+        {
+          "action": "draw",
+          "args": {
+            "edge": 1
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 0
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 2
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 4
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 5
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 3
+          }
+        },
+        {
+          "action": "draw",
+          "args": {
+            "edge": 6
+          }
+        }
+      ],
+      "expect": {
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ],
+        "state": {
+          "vars": {
+            "per_player": {
+              "score": [
+                1,
+                1
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

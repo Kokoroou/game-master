@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use crate::error::RuleError;
 use crate::game::*;
 use crate::moves::{Args, MAX_ARGS, Move};
-use crate::spec::{CmpOp, NoMoves, Special};
+use crate::spec::{CmpOp, MAX_LOOP_ITERATIONS, NoMoves, Special};
 
 /// How a finished game ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,7 +27,8 @@ pub struct State {
     /// 0 = empty, otherwise `(piece + 1) << 8 | owner`.
     board: Vec<u16>,
     filled: u32,
-    /// Global fields, then per-player fields laid out `field * players + seat`.
+    /// Global fields, then per-player fields laid out `field * players + seat`, then the
+    /// elements of every array field.
     vars: Vec<i64>,
     /// Track piece progress (`-1` = reserve), laid out by kind, then seat, then index.
     tokens: Vec<i32>,
@@ -63,6 +64,9 @@ impl State {
         let mut vars: Vec<i64> = def.globals.iter().map(|(_, v)| *v).collect();
         for (_, init) in &def.per_player {
             vars.extend(std::iter::repeat_n(*init, players as usize));
+        }
+        for a in &def.arrays {
+            vars.extend_from_slice(&a.init);
         }
         let n_tokens: usize = def
             .tokens
@@ -496,12 +500,12 @@ impl State {
                 }
                 IEffect::SetVar(v, e) => {
                     let val = self.eval(e, args)?;
-                    let i = self.var_index(v)?;
+                    let i = self.var_index(v, args)?;
                     self.vars[i] = val;
                 }
                 IEffect::AddVar(v, e) => {
                     let val = self.eval(e, args)?;
-                    let i = self.var_index(v)?;
+                    let i = self.var_index(v, args)?;
                     self.vars[i] = self.vars[i]
                         .checked_add(val)
                         .ok_or_else(|| eval_err("integer overflow"))?;
@@ -554,6 +558,37 @@ impl State {
                         let r = self.run_effects(list, args);
                         self.each = None;
                         r?;
+                    }
+                }
+                IEffect::Repeat(times, list) => {
+                    let n = self.eval(times, args)?;
+                    if n > MAX_LOOP_ITERATIONS {
+                        return Err(eval_err("repeat: too many rounds"));
+                    }
+                    for _ in 0..n.max(0) {
+                        if self.outcome.is_some() {
+                            break;
+                        }
+                        self.run_effects(list, args)?;
+                    }
+                }
+                IEffect::ForRange(var, from, to, list) => {
+                    let (lo, hi) = (self.eval(from, args)?, self.eval(to, args)?);
+                    if hi.saturating_sub(lo) >= MAX_LOOP_ITERATIONS {
+                        return Err(eval_err("for_range: too many rounds"));
+                    }
+                    let mut v = lo;
+                    while v <= hi && self.outcome.is_none() {
+                        self.vars[*var] = v;
+                        self.run_effects(list, args)?;
+                        v += 1;
+                    }
+                }
+                IEffect::While(c, max, list) => {
+                    let mut round = 0;
+                    while round < *max && self.outcome.is_none() && self.cond(c, args)? {
+                        self.run_effects(list, args)?;
+                        round += 1;
                     }
                 }
             }
@@ -656,12 +691,28 @@ impl State {
         }
     }
 
-    fn var_index(&self, v: &IVar) -> Result<usize, RuleError> {
+    /// Start of the array region of `vars`.
+    fn arrays_base(&self) -> usize {
+        let def = &self.game.0;
+        def.globals.len() + def.per_player.len() * self.players as usize
+    }
+
+    /// Position in `vars` of element `index` of array field `a`.
+    fn array_slot(&self, a: usize, index: i64) -> Result<usize, RuleError> {
+        let arr = &self.game.0.arrays[a];
+        if index < 0 || index >= arr.init.len() as i64 {
+            return Err(eval_err("array index out of range"));
+        }
+        Ok(self.arrays_base() + arr.offset + index as usize)
+    }
+
+    fn var_index(&self, v: &IVar, args: &[i64]) -> Result<usize, RuleError> {
         Ok(match v {
             IVar::Global(i) => *i,
             IVar::PerPlayer(f, p) => {
                 self.game.0.globals.len() + f * self.players as usize + self.seat(*p)? as usize
             }
+            IVar::Array(a, index) => self.array_slot(*a, self.eval(index, args)?)?,
         })
     }
 
@@ -670,7 +721,7 @@ impl State {
         Ok(match e {
             IExpr::Lit(v) => *v,
             IExpr::Arg(i) => args[*i],
-            IExpr::Var(v) => self.vars[self.var_index(v)?],
+            IExpr::Var(v) => self.vars[self.var_index(v, args)?],
             IExpr::Special(s) => match s {
                 Special::LastCell => self.last_cell.map_or(-1, |c| c as i64),
                 Special::MoveCount => self.move_count as i64,
@@ -743,6 +794,33 @@ impl State {
                     .iter()
                     .filter(|&&p| lo <= p as i64 && p as i64 <= hi)
                     .count() as i64
+            }
+            IExpr::Div(b) => {
+                let (a, d) = (self.eval(&b.0, args)?, self.eval(&b.1, args)?);
+                if d <= 0 {
+                    return Err(eval_err("div: divisor must be positive"));
+                }
+                a.div_euclid(d)
+            }
+            IExpr::Mod(b) => {
+                let (a, d) = (self.eval(&b.0, args)?, self.eval(&b.1, args)?);
+                if d <= 0 {
+                    return Err(eval_err("mod: divisor must be positive"));
+                }
+                a.rem_euclid(d)
+            }
+            IExpr::Sum(a, b) => {
+                let (lo, hi) = (self.eval(&b.0, args)?, self.eval(&b.1, args)?);
+                if lo > hi {
+                    0
+                } else {
+                    let (from, to) = (self.array_slot(*a, lo)?, self.array_slot(*a, hi)?);
+                    let mut acc = 0i64;
+                    for v in &self.vars[from..=to] {
+                        acc = acc.checked_add(*v).ok_or_else(ov)?;
+                    }
+                    acc
+                }
             }
         })
     }
@@ -897,6 +975,18 @@ impl State {
                 )
             })
             .collect();
+        let base = self.arrays_base();
+        let arrays = def
+            .arrays
+            .iter()
+            .map(|a| {
+                let at = base + a.offset;
+                (
+                    a.name.to_string(),
+                    self.vars[at..at + a.init.len()].to_vec(),
+                )
+            })
+            .collect();
         StateSnapshot {
             game: def.spec.id.clone(),
             spec_hash: def.hash.clone(),
@@ -912,7 +1002,11 @@ impl State {
                 cols: def.cols,
                 cells,
             },
-            vars: VarsView { global, per_player },
+            vars: VarsView {
+                global,
+                per_player,
+                arrays,
+            },
             pieces: self.piece_views(),
             move_count: self.move_count,
             last_cell: self.last_cell,
@@ -1021,8 +1115,20 @@ impl State {
                 .ok_or_else(|| bad("missing per-player var"))?;
             st.vars[g + f * p..g + (f + 1) * p].copy_from_slice(vals);
         }
+        let base = st.arrays_base();
+        for a in &def.arrays {
+            let vals = s
+                .vars
+                .arrays
+                .get(a.name.as_str())
+                .filter(|v| v.len() == a.init.len())
+                .ok_or_else(|| bad("missing or mis-sized array var"))?;
+            let at = base + a.offset;
+            st.vars[at..at + vals.len()].copy_from_slice(vals);
+        }
         if s.vars.global.len() != def.globals.len()
             || s.vars.per_player.len() != def.per_player.len()
+            || s.vars.arrays.len() != def.arrays.len()
         {
             return Err(bad("unknown variables"));
         }
@@ -1166,4 +1272,7 @@ pub struct PieceView {
 pub struct VarsView {
     pub global: BTreeMap<String, i64>,
     pub per_player: BTreeMap<String, Vec<i64>>,
+    /// Array fields (element `i` at position `i`); omitted when the game has none.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub arrays: BTreeMap<String, Vec<i64>>,
 }

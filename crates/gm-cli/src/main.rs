@@ -564,6 +564,9 @@ fn render_pieces(state: &State) -> String {
     for (k, v) in &snap.vars.per_player {
         s += &format!("{k}={v:?} ");
     }
+    for (k, v) in &snap.vars.arrays {
+        s += &format!("{k}={v:?} ");
+    }
     s.push('\n');
     for seat in 0..snap.players {
         let pieces: Vec<String> = snap

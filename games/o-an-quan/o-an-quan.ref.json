@@ -1,0 +1,353 @@
+{
+  "ref_version": "0",
+  "variant": "o-an-quan",
+  "base": "o-an-quan",
+  "rule_text": "Game dân gian Việt Nam cho hai người thuộc họ mancala (một bộ luật phổ biến, diễn đạt lại). Bàn có 10 ô dân chia hai hàng, mỗi người giữ 5 ô phía mình, và 2 ô quan ở hai đầu. Đầu ván mỗi ô dân có 5 dân, mỗi ô quan có 1 quan. Đến lượt, chọn một ô dân còn quân bên mình và một hướng, bốc hết rồi rải mỗi ô một dân theo hướng đó (rải cả vào ô quan). Rải xong, nếu ô kế tiếp là ô dân còn quân thì bốc ô đó rải tiếp; nếu là ô quan còn quân thì dừng lượt. Nếu ô kế tiếp trống mà ô sau nó có quân thì ăn hết quân ô đó; sau khi ăn, nếu lại gặp một ô trống rồi một ô có quân thì ăn tiếp. Gặp hai ô trống liền nhau thì dừng. Ô quan còn quan mà có ít hơn 5 dân là quan non, không được ăn. Đến lượt mà 5 ô bên mình đều trống thì lấy 5 dân đã ăn rải mỗi ô một dân, thiếu thì vay của đối thủ và trả lại khi hết ván. Khi cả hai ô quan đều hết quân thì ván kết thúc, dân còn bên nào thuộc về người bên đó. Mỗi quan tính bằng 10 dân; ai nhiều điểm hơn thì thắng.",
+  "cases": [
+    {
+      "name": "mở đầu: 5 ô × 2 hướng, mỗi ô dân 5 dân, mỗi ô quan 1 quan",
+      "moves": [],
+      "expect": {
+        "legal_count": 10,
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "cell": 0,
+              "dir": 0
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "arrays": {
+              "cells": [
+                0,
+                5,
+                5,
+                5,
+                5,
+                5,
+                0,
+                5,
+                5,
+                5,
+                5,
+                5
+              ],
+              "quan": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rải tiếp khi ô kế còn quân, rồi ăn qua ô trống",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "cell": 0,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "cells": [
+                1,
+                0,
+                0,
+                6,
+                6,
+                6,
+                1,
+                0,
+                6,
+                6,
+                6,
+                6
+              ],
+              "quan": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "dan": [
+                6,
+                0
+              ],
+              "quan_won": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rải ngược chiều vòng qua ô quan, quan non thì không được ăn",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "cell": 0,
+            "dir": -1
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "cells": [
+                1,
+                0,
+                6,
+                6,
+                6,
+                6,
+                1,
+                0,
+                6,
+                6,
+                6,
+                6
+              ],
+              "quan": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "dan": [
+                0,
+                0
+              ],
+              "quan_won": [
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "bỏ luật quan non thì ăn được ô quan",
+      "preset": "khong-quan-non",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "cell": 0,
+            "dir": -1
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "cells": [
+                0,
+                0,
+                6,
+                6,
+                6,
+                6,
+                1,
+                0,
+                6,
+                6,
+                6,
+                6
+              ],
+              "quan": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "dan": [
+                1,
+                0
+              ],
+              "quan_won": [
+                1,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rải xong gặp ô quan còn quân thì dừng lượt",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "cell": 0,
+            "dir": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "cell": 4,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "arrays": {
+              "cells": [
+                2,
+                1,
+                1,
+                7,
+                7,
+                7,
+                1,
+                0,
+                6,
+                6,
+                6,
+                0
+              ],
+              "quan": [
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "dan": [
+                6,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ghế 1 chọn ô theo chỉ số 0..4 phía mình",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "cell": 0,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "sow",
+            "args": {
+              "cell": 1,
+              "dir": 1
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "cell": 1,
+              "dir": -1
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "cell": 4,
+              "dir": -1
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "cell": 0,
+              "dir": 1
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "cell": 0,
+              "dir": -1
+            }
+          }
+        ],
+        "legal_count": 8
+      }
+    }
+  ]
+}

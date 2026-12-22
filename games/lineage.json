@@ -44,9 +44,24 @@
     },
     {
       "id": "dots-and-boxes",
-      "name": "Dots and Boxes (Nối điểm tạo ô)",
-      "kind": "family",
-      "note": "Lần lượt nối hai điểm kề nhau, ai khép được ô thì giành ô và đi tiếp. Thường được cho là do Édouard Lucas giới thiệu cuối thế kỷ 19"
+      "name": "Nối điểm tạo ô",
+      "kind": "game",
+      "spec": "games/dots-and-boxes/spec.json",
+      "note": "Game giấy bút: lần lượt nối hai điểm kề nhau, ai khép được ô thì giành ô và đi tiếp. Thường được cho là do Édouard Lucas giới thiệu cuối thế kỷ 19"
+    },
+    {
+      "id": "dots-and-boxes/2x2",
+      "name": "2×2 ô (3×3 điểm), ván rất ngắn",
+      "kind": "preset",
+      "spec": "games/dots-and-boxes/spec.json",
+      "preset": "2x2"
+    },
+    {
+      "id": "dots-and-boxes/5x5",
+      "name": "5×5 ô (6×6 điểm)",
+      "kind": "preset",
+      "spec": "games/dots-and-boxes/spec.json",
+      "preset": "5x5"
     },
     {
       "id": "draughts",
@@ -98,8 +113,23 @@
     {
       "id": "kalah",
       "name": "Kalah",
-      "kind": "family",
+      "kind": "game",
+      "spec": "games/kalah/spec.json",
       "note": "Bản mancala hiện đại có một kho ở mỗi đầu bàn, do William Julius Champion Jr. tạo ra và phổ biến ở Mỹ từ giữa thế kỷ 20"
+    },
+    {
+      "id": "kalah/3-hat",
+      "name": "6 hố, 3 hạt mỗi hố (ván ngắn)",
+      "kind": "preset",
+      "spec": "games/kalah/spec.json",
+      "preset": "3-hat"
+    },
+    {
+      "id": "kalah/6-hat",
+      "name": "6 hố, 6 hạt mỗi hố (ván dài)",
+      "kind": "preset",
+      "spec": "games/kalah/spec.json",
+      "preset": "6-hat"
     },
     {
       "id": "ludo",
@@ -247,8 +277,16 @@
     {
       "id": "o-an-quan",
       "name": "Ô ăn quan",
-      "kind": "family",
+      "kind": "game",
+      "spec": "games/o-an-quan/spec.json",
       "note": "Game dân gian Việt Nam thuộc họ mancala: rải quân quanh bàn gồm các ô dân và hai ô quan, ăn quân để tính điểm. Đây không phải Kalah: bàn, cách ăn quân và cách kết thúc đều khác"
+    },
+    {
+      "id": "o-an-quan/khong-quan-non",
+      "name": "Bỏ luật quan non: ô quan ăn được bất cứ lúc nào",
+      "kind": "preset",
+      "spec": "games/o-an-quan/spec.json",
+      "preset": "khong-quan-non"
     },
     {
       "id": "pachisi",
@@ -288,6 +326,16 @@
       "kind": "variant_of"
     },
     {
+      "from": "dots-and-boxes/2x2",
+      "to": "dots-and-boxes",
+      "kind": "variant_of"
+    },
+    {
+      "from": "dots-and-boxes/5x5",
+      "to": "dots-and-boxes",
+      "kind": "variant_of"
+    },
+    {
       "from": "harvest",
       "to": "catan",
       "kind": "related",
@@ -316,6 +364,16 @@
     {
       "from": "kalah",
       "to": "mancala",
+      "kind": "variant_of"
+    },
+    {
+      "from": "kalah/3-hat",
+      "to": "kalah",
+      "kind": "variant_of"
+    },
+    {
+      "from": "kalah/6-hat",
+      "to": "kalah",
       "kind": "variant_of"
     },
     {
@@ -441,6 +499,11 @@
     {
       "from": "o-an-quan",
       "to": "mancala",
+      "kind": "variant_of"
+    },
+    {
+      "from": "o-an-quan/khong-quan-non",
+      "to": "o-an-quan",
       "kind": "variant_of"
     },
     {

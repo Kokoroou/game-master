@@ -105,6 +105,9 @@ pub fn describe_state(state: &State) -> String {
     for (k, v) in &snap.vars.per_player {
         let _ = writeln!(out, "Per-seat `{k}`: {v:?}.");
     }
+    for (k, v) in &snap.vars.arrays {
+        let _ = writeln!(out, "Array `{k}` (index 0..{}): {v:?}.", v.len());
+    }
     if !snap.terminal {
         out.push_str(&move_help(game, &snap.phase));
     }
