@@ -1,7 +1,7 @@
 //! Chạy bằng `wasm-bindgen-test` trong Node (xem build.sh test). Trên native tệp này rỗng.
 #![cfg(target_arch = "wasm32")]
 
-use gm_wasm::{WasmGame, bot_seed, replay};
+use gm_wasm::{WasmGame, apply_diff, bot_seed, replay, spec_hash};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
@@ -126,4 +126,15 @@ fn bot_search_reports_stats() {
         g.bot_move(&s, "easy", JsValue::from(3u32)).unwrap()
     );
     assert!(g.bot_move(&s, "nope", JsValue::from(3u32)).is_err());
+}
+
+#[wasm_bindgen_test]
+fn apply_diff_builds_loadable_spec() {
+    let diff = include_str!("../../../games/mnk/variants/mnk-gravity.json");
+    let spec = apply_diff(SPEC, diff).unwrap();
+    let g = WasmGame::from_spec(&spec, r#"{"preset":"connect-4"}"#).unwrap();
+    let s = g.new_game(JsValue::from(1u32), 2).unwrap();
+    let legal: Vec<serde_json::Value> = serde_json::from_str(&g.legal_moves(&s).unwrap()).unwrap();
+    assert_eq!(legal.len(), 7);
+    assert_eq!(spec_hash(SPEC).unwrap().len(), 64);
 }
