@@ -4,24 +4,23 @@ info:
   version: 1.0.0-draft
   summary: Hợp đồng dự kiến, chưa có trên máy chủ.
   description: |
-    **API này chưa hoạt động.** Tệp mô tả hợp đồng dự kiến để góp ý và tích hợp thử; chưa đường dẫn nào ở đây trả lời
-    trên máy chủ thật.
+    **API này chưa hoạt động.** Tệp mô tả hợp đồng dự kiến để góp ý; chưa đường dẫn nào ở đây trả lời trên máy chủ thật.
 
-    API không lưu ván. Mỗi phản hồi kèm `state`; ứng dụng của bạn giữ `state` mới nhất và gửi lại nguyên vẹn ở lần gọi sau.
-    Đọc `state` để vẽ bàn cờ thì được, tự sửa thì không.
+    Máy chủ giữ mỗi ván trong một phiên, hết hạn sau 24 giờ không dùng. Ứng dụng gửi các nước mới kèm `ply`, và lưu
+    `transcript` để khôi phục ván khi phiên đã hết hạn.
 
     Hướng dẫn kèm ví dụ: `docs/api/README.md`. Lý do của các lựa chọn: `docs/adr/0013-integration-api.md`.
 
     **Tương thích trong v1.** Phản hồi có thể có thêm trường mới, và `error.code` có thể có thêm mã mới: hãy bỏ qua trường
-    lạ và xử lý mã lạ theo HTTP status. Đổi hoặc bỏ trường đang có thì sang `/api/v2`.
+    lạ và xử lý mã lạ theo HTTP status.
 servers:
   - url: https://game.kokoroou.com
     description: Máy chủ dự kiến (API chưa mở)
 security:
   - apiKey: []
 tags:
-  - name: Ván chơi
-    description: Bốn thao tác trên ván và danh mục game. Xác thực bằng khoá API.
+  - name: Phiên ván
+    description: Phiên ván và danh mục game. Xác thực bằng khoá API.
   - name: Khoá API
     description: Quản lý khoá trên web. Xác thực bằng phiên đăng nhập, không dùng khoá API.
 
@@ -29,7 +28,7 @@ paths:
   /api/v1/games:
     get:
       operationId: listGames
-      tags: [Ván chơi]
+      tags: [Phiên ván]
       summary: Liệt kê game
       description: Game, số người, tham số và preset. Cùng nội dung với tool MCP `list_games`.
       responses:
@@ -98,686 +97,167 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /api/v1/new-game:
+  /api/v1/sessions:
     post:
-      operationId: newGame
-      tags: [Ván chơi]
-      summary: Tạo ván
+      operationId: createSession
+      tags: [Phiên ván]
+      summary: Tạo phiên
       description: |
-        Trả trạng thái đầu ván và các nước hợp lệ. Máy chủ không lưu gì, nên không có mã ván.
-
-        Bỏ `seed` thì máy chủ gieo xúc xắc bằng số ngẫu nhiên mới ở mỗi lần gọi. Truyền `seed` thì cùng `seed` và cùng chuỗi
-        nước cho cùng ván (dùng để test); khi đó ai đọc được `state` cũng tính trước được xúc xắc.
+        Thế đầu ván, hoặc tiếp tục một ván bằng `transcript` (khi đó không gửi `game`, `preset`, `params`, `players`).
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/NewGameRequest" }
+            schema: { $ref: "#/components/schemas/CreateSessionRequest" }
             examples:
-              ticTacToe:
-                summary: Tic-tac-toe
-                value: { "game": "mnk", "preset": "tictactoe" }
-              caNgua:
-                summary: Cá ngựa 2 người, có seed để lặp lại được
-                value: { "game": "ludo", "preset": "nhanh-2-ngua", "players": 2, "seed": 2 }
+              viDu: { value: { game: mnk, preset: tictactoe } }
       responses:
-        "200":
-          description: Thế cờ đầu ván.
+        "201":
+          description: Phiên mới.
           headers: *quota
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Position" }
-              examples:
-                ticTacToe:
-                  summary: Tic-tac-toe
-                  value: {
-                      "game": "mnk",
-                      "players": 2,
-                      "to_move": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null,
-                      "move_count": 0,
-                      "legal_moves": [
-                        { "action": "place", "args": { "cell": 0 } },
-                        { "action": "place", "args": { "cell": 1 } },
-                        { "action": "place", "args": { "cell": 2 } },
-                        { "action": "place", "args": { "cell": 3 } },
-                        { "action": "place", "args": { "cell": 4 } },
-                        { "action": "place", "args": { "cell": 5 } },
-                        { "action": "place", "args": { "cell": 6 } },
-                        { "action": "place", "args": { "cell": 7 } },
-                        { "action": "place", "args": { "cell": 8 } }
-                      ],
-                      "chance": [],
-                      "state": {
-                        "game": "mnk",
-                        "params": { "k": 3, "m": 3, "n": 3 },
-                        "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                        "players": 2,
-                        "current_player": 0,
-                        "phase": "main",
-                        "chance": null,
-                        "board": {
-                          "rows": 3,
-                          "cols": 3,
-                          "cells": [null, null, null, null, null, null, null, null, null]
-                        },
-                        "vars": { "global": {}, "per_player": {} },
-                        "move_count": 0,
-                        "last_cell": null,
-                        "last_mover": null,
-                        "chance_draws": 0,
-                        "terminal": false,
-                        "winner": null,
-                        "returns": null
-                      }
-                    }
-                caNgua:
-                  summary: Cá ngựa 2 người
-                  value: {
-                      "game": "ludo",
-                      "players": 2,
-                      "to_move": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null,
-                      "move_count": 0,
-                      "legal_moves": [{ "action": "roll", "args": {} }],
-                      "chance": [],
-                      "state": {
-                        "game": "ludo",
-                        "params": {
-                          "bonus_roll_on_capture": 0,
-                          "bonus_roll_on_six": 1,
-                          "enter_on_one": 0,
-                          "exact_finish": 1,
-                          "no_jump": 1,
-                          "pieces": 2,
-                          "safe_cells": 0,
-                          "six_limit": 3
-                        },
-                        "spec_hash": "8823dd62f6ac2a45c14ccdba1341fcea58fb7f43b27caa2e71ebee558f64fae8",
-                        "seed": 2,
-                        "players": 2,
-                        "current_player": 0,
-                        "phase": "start",
-                        "chance": null,
-                        "board": {
-                          "rows": 1,
-                          "cols": 76,
-                          "cells": [
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null
-                          ]
-                        },
-                        "vars": { "global": { "captured": 0, "roll": 0, "streak": 0 }, "per_player": {} },
-                        "pieces": [
-                          {
-                            "kind": "horse",
-                            "owner": 0,
-                            "index": 0,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 0,
-                            "index": 1,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 1,
-                            "index": 0,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 1,
-                            "index": 1,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          }
-                        ],
-                        "move_count": 0,
-                        "last_cell": null,
-                        "last_mover": null,
-                        "chance_draws": 0,
-                        "terminal": false,
-                        "winner": null,
-                        "returns": null
-                      }
-                    }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
         "403": { $ref: "#/components/responses/AccountLocked" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/TooLarge" }
-        "422":
-          description: Không có game, biến thể sai hoặc số người sai.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              examples:
-                unknown_game: { value: { "error": { "code": "unknown_game", "message": "Không có game \"chess\"." } } }
-                bad_variant: { value: { "error": { "code": "bad_variant", "message": "Biến thể không hợp lệ: bad spec: invalid rule spec: unknown preset `abc`" } } }
-                bad_players: { value: { "error": { "code": "bad_players", "message": "new_game: unsupported number of players 5 (allowed 2..=2)" } } }
+        "422": { $ref: "#/components/responses/Unprocessable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /api/v1/legal-moves:
+  /api/v1/sessions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "`session_id` của phiên." }
+    get:
+      operationId: getSession
+      tags: [Phiên ván]
+      summary: Đọc thế cờ
+      description: |
+        Không nhận nước đi.
+      responses:
+        "200":
+          description: Thế cờ hiện tại.
+          headers: *quota
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Position" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/AccountLocked" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+    delete:
+      operationId: deleteSession
+      tags: [Phiên ván]
+      summary: Xoá phiên
+      description: |
+        Phiên cũng tự hết hạn nếu không xoá.
+      responses:
+        "204": { description: Đã xoá. }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/AccountLocked" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/sessions/{id}/legal-moves:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "`session_id` của phiên." }
     post:
       operationId: legalMoves
-      tags: [Ván chơi]
-      summary: Liệt kê nước đi hợp lệ
+      tags: [Phiên ván]
+      summary: Gửi nước mới, nhận nước hợp lệ
       description: |
-        Các nước mà ghế tới lượt đi được từ `state`. `new-game` và `play` đã trả sẵn `legal_moves`; dùng thao tác này khi chỉ
-        còn giữ `state`, ví dụ mở lại ván đã lưu. Ván đã xong trả danh sách rỗng, không phải lỗi.
+        Áp `moves` kể từ `ply` rồi trả thế cờ. `moves` rỗng để chỉ đọc. Không trừ credit.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/LegalMovesRequest" }
+            schema: { $ref: "#/components/schemas/MovesRequest" }
             examples:
-              ticTacToe:
-                summary: Tic-tac-toe sau nước đầu
-                value: {
-                    "state": {
-                      "game": "mnk",
-                      "params": { "k": 3, "m": 3, "n": 3 },
-                      "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                      "players": 2,
-                      "current_player": 1,
-                      "phase": "main",
-                      "chance": null,
-                      "board": {
-                        "rows": 3,
-                        "cols": 3,
-                        "cells": [
-                          null, null, null, null, { "piece": "stone", "owner": 0 }, null, null, null, null
-                        ]
-                      },
-                      "vars": { "global": {}, "per_player": {} },
-                      "move_count": 1,
-                      "last_cell": 4,
-                      "last_mover": 0,
-                      "chance_draws": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null
-                    }
-                  }
+              viDu: { value: { ply: 0, moves: [{ move: b2, seat: 0 }] } }
       responses:
         "200":
-          description: Nước đi hợp lệ.
-          headers: *quota
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/LegalMovesResponse" }
-              examples:
-                ticTacToe:
-                  summary: Tám ô còn trống
-                  value: {
-                      "to_move": 1,
-                      "terminal": false,
-                      "legal_moves": [
-                        { "action": "place", "args": { "cell": 0 } },
-                        { "action": "place", "args": { "cell": 1 } },
-                        { "action": "place", "args": { "cell": 2 } },
-                        { "action": "place", "args": { "cell": 3 } },
-                        { "action": "place", "args": { "cell": 5 } },
-                        { "action": "place", "args": { "cell": 6 } },
-                        { "action": "place", "args": { "cell": 7 } },
-                        { "action": "place", "args": { "cell": 8 } }
-                      ]
-                    }
-        "400": { $ref: "#/components/responses/BadRequest" }
-        "401": { $ref: "#/components/responses/InvalidApiKey" }
-        "403": { $ref: "#/components/responses/AccountLocked" }
-        "413": { $ref: "#/components/responses/TooLarge" }
-        "422": { $ref: "#/components/responses/BadState" }
-        "429": { $ref: "#/components/responses/RateLimited" }
-        "500": { $ref: "#/components/responses/InternalError" }
-
-  /api/v1/play:
-    post:
-      operationId: play
-      tags: [Ván chơi]
-      summary: Áp một nước đi
-      description: |
-        Engine kiểm nước đi rồi trả thế cờ mới. Nếu nước đi kéo theo xúc xắc, máy chủ gieo luôn và ghi kết quả ở `chance`;
-        client không gửi nước `chance`. Nước `pass` không tự đi: khi `pass` nằm trong `legal_moves`, client phải gửi nó.
-
-        `state` gửi lên không bị thay đổi và vẫn dùng lại được. Với ván không có `seed`, gọi lại cùng nước có thể ra xúc xắc
-        khác, nên chỉ giữ phản hồi đầu tiên bạn nhận được.
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: "#/components/schemas/PlayRequest" }
-            examples:
-              danhGiua:
-                summary: Tic-tac-toe, đánh ô giữa
-                value: {
-                    "state": {
-                      "game": "mnk",
-                      "params": { "k": 3, "m": 3, "n": 3 },
-                      "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                      "players": 2,
-                      "current_player": 0,
-                      "phase": "main",
-                      "chance": null,
-                      "board": {
-                        "rows": 3,
-                        "cols": 3,
-                        "cells": [null, null, null, null, null, null, null, null, null]
-                      },
-                      "vars": { "global": {}, "per_player": {} },
-                      "move_count": 0,
-                      "last_cell": null,
-                      "last_mover": null,
-                      "chance_draws": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null
-                    },
-                    "move": { "action": "place", "args": { "cell": 4 } }
-                  }
-              nuocThang:
-                summary: Tic-tac-toe, nước thắng
-                value: {
-                    "state": {
-                      "game": "mnk",
-                      "params": { "k": 3, "m": 3, "n": 3 },
-                      "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                      "players": 2,
-                      "current_player": 0,
-                      "phase": "main",
-                      "chance": null,
-                      "board": {
-                        "rows": 3,
-                        "cols": 3,
-                        "cells": [
-                          { "piece": "stone", "owner": 0 }, { "piece": "stone", "owner": 1 },
-                          { "piece": "stone", "owner": 1 }, null, { "piece": "stone", "owner": 0 }, null, null,
-                          null, null
-                        ]
-                      },
-                      "vars": { "global": {}, "per_player": {} },
-                      "move_count": 4,
-                      "last_cell": 2,
-                      "last_mover": 1,
-                      "chance_draws": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null
-                    },
-                    "move": { "action": "place", "args": { "cell": 8 } }
-                  }
-              tungXucXac:
-                summary: Cá ngựa, tung xúc xắc
-                value: {
-                    "state": {
-                      "game": "ludo",
-                      "params": {
-                        "bonus_roll_on_capture": 0,
-                        "bonus_roll_on_six": 1,
-                        "enter_on_one": 0,
-                        "exact_finish": 1,
-                        "no_jump": 1,
-                        "pieces": 2,
-                        "safe_cells": 0,
-                        "six_limit": 3
-                      },
-                      "spec_hash": "8823dd62f6ac2a45c14ccdba1341fcea58fb7f43b27caa2e71ebee558f64fae8",
-                      "seed": 2,
-                      "players": 2,
-                      "current_player": 0,
-                      "phase": "start",
-                      "chance": null,
-                      "board": {
-                        "rows": 1,
-                        "cols": 76,
-                        "cells": [
-                          null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                          null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                          null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                          null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                          null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                          null, null, null, null, null, null
-                        ]
-                      },
-                      "vars": { "global": { "captured": 0, "roll": 0, "streak": 0 }, "per_player": {} },
-                      "pieces": [
-                        {
-                          "kind": "horse",
-                          "owner": 0,
-                          "index": 0,
-                          "progress": -1,
-                          "cell": null,
-                          "finished": false
-                        },
-                        {
-                          "kind": "horse",
-                          "owner": 0,
-                          "index": 1,
-                          "progress": -1,
-                          "cell": null,
-                          "finished": false
-                        },
-                        {
-                          "kind": "horse",
-                          "owner": 1,
-                          "index": 0,
-                          "progress": -1,
-                          "cell": null,
-                          "finished": false
-                        },
-                        {
-                          "kind": "horse",
-                          "owner": 1,
-                          "index": 1,
-                          "progress": -1,
-                          "cell": null,
-                          "finished": false
-                        }
-                      ],
-                      "move_count": 0,
-                      "last_cell": null,
-                      "last_mover": null,
-                      "chance_draws": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null
-                    },
-                    "move": { "action": "roll" }
-                  }
-      responses:
-        "200":
-          description: Thế cờ sau nước đi (và sau xúc xắc, nếu có).
+          description: Thế cờ sau khi áp.
           headers: *quota
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Position" }
-              examples:
-                danhGiua:
-                  summary: Tới lượt ghế 1
-                  value: {
-                      "game": "mnk",
-                      "players": 2,
-                      "to_move": 1,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null,
-                      "move_count": 1,
-                      "legal_moves": [
-                        { "action": "place", "args": { "cell": 0 } },
-                        { "action": "place", "args": { "cell": 1 } },
-                        { "action": "place", "args": { "cell": 2 } },
-                        { "action": "place", "args": { "cell": 3 } },
-                        { "action": "place", "args": { "cell": 5 } },
-                        { "action": "place", "args": { "cell": 6 } },
-                        { "action": "place", "args": { "cell": 7 } },
-                        { "action": "place", "args": { "cell": 8 } }
-                      ],
-                      "chance": [],
-                      "state": {
-                        "game": "mnk",
-                        "params": { "k": 3, "m": 3, "n": 3 },
-                        "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                        "players": 2,
-                        "current_player": 1,
-                        "phase": "main",
-                        "chance": null,
-                        "board": {
-                          "rows": 3,
-                          "cols": 3,
-                          "cells": [
-                            null, null, null, null, { "piece": "stone", "owner": 0 }, null, null, null, null
-                          ]
-                        },
-                        "vars": { "global": {}, "per_player": {} },
-                        "move_count": 1,
-                        "last_cell": 4,
-                        "last_mover": 0,
-                        "chance_draws": 0,
-                        "terminal": false,
-                        "winner": null,
-                        "returns": null
-                      }
-                    }
-                nuocThang:
-                  summary: Ghế 0 thắng, ván kết thúc
-                  value: {
-                      "game": "mnk",
-                      "players": 2,
-                      "to_move": null,
-                      "terminal": true,
-                      "winner": 0,
-                      "returns": [1, -1],
-                      "move_count": 5,
-                      "legal_moves": [],
-                      "chance": [],
-                      "state": {
-                        "game": "mnk",
-                        "params": { "k": 3, "m": 3, "n": 3 },
-                        "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                        "players": 2,
-                        "current_player": null,
-                        "phase": "main",
-                        "chance": null,
-                        "board": {
-                          "rows": 3,
-                          "cols": 3,
-                          "cells": [
-                            { "piece": "stone", "owner": 0 }, { "piece": "stone", "owner": 1 },
-                            { "piece": "stone", "owner": 1 }, null, { "piece": "stone", "owner": 0 }, null,
-                            null, null, { "piece": "stone", "owner": 0 }
-                          ]
-                        },
-                        "vars": { "global": {}, "per_player": {} },
-                        "move_count": 5,
-                        "last_cell": 8,
-                        "last_mover": 0,
-                        "chance_draws": 0,
-                        "terminal": true,
-                        "winner": 0,
-                        "returns": [1, -1]
-                      }
-                    }
-                tungXucXac:
-                  summary: Tung được 6, được ra ngựa
-                  value: {
-                      "game": "ludo",
-                      "players": 2,
-                      "to_move": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null,
-                      "move_count": 1,
-                      "legal_moves": [
-                        { "action": "enter", "args": { "piece": 0 } },
-                        { "action": "enter", "args": { "piece": 1 } }
-                      ],
-                      "chance": [{ "event": "d6", "outcome": 5, "value": 6 }],
-                      "state": {
-                        "game": "ludo",
-                        "params": {
-                          "bonus_roll_on_capture": 0,
-                          "bonus_roll_on_six": 1,
-                          "enter_on_one": 0,
-                          "exact_finish": 1,
-                          "no_jump": 1,
-                          "pieces": 2,
-                          "safe_cells": 0,
-                          "six_limit": 3
-                        },
-                        "spec_hash": "8823dd62f6ac2a45c14ccdba1341fcea58fb7f43b27caa2e71ebee558f64fae8",
-                        "seed": 2,
-                        "players": 2,
-                        "current_player": 0,
-                        "phase": "move",
-                        "chance": null,
-                        "board": {
-                          "rows": 1,
-                          "cols": 76,
-                          "cells": [
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null, null, null, null, null, null, null, null, null,
-                            null, null, null, null, null, null
-                          ]
-                        },
-                        "vars": { "global": { "captured": 0, "roll": 6, "streak": 1 }, "per_player": {} },
-                        "pieces": [
-                          {
-                            "kind": "horse",
-                            "owner": 0,
-                            "index": 0,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 0,
-                            "index": 1,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 1,
-                            "index": 0,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          },
-                          {
-                            "kind": "horse",
-                            "owner": 1,
-                            "index": 1,
-                            "progress": -1,
-                            "cell": null,
-                            "finished": false
-                          }
-                        ],
-                        "move_count": 1,
-                        "last_cell": null,
-                        "last_mover": 0,
-                        "chance_draws": 1,
-                        "terminal": false,
-                        "winner": null,
-                        "returns": null
-                      }
-                    }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
         "403": { $ref: "#/components/responses/AccountLocked" }
-        "409": { $ref: "#/components/responses/GameOver" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/TooLarge" }
-        "422":
-          description: Nước đi sai luật, hoặc `state` không dùng được.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              examples:
-                illegal_move: { value: { "error": { "code": "illegal_move", "message": "Nước đi không hợp lệ: apply: illegal move: precondition of `place` failed for {\"action\":\"place\",\"args\":{\"cell\":4}}" } } }
-                invalid_state: { value: { "error": { "code": "invalid_state", "message": "Trạng thái không hợp lệ: bad state: state does not match this game: wrong number of cells" } } }
-                spec_hash_mismatch: { value: { "error": { "code": "spec_hash_mismatch", "message": "Luật của ván này không còn trên máy chủ." } } }
+        "422": { $ref: "#/components/responses/Unprocessable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
-  /api/v1/suggest-move:
+  /api/v1/sessions/{id}/suggest:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "`session_id` của phiên." }
     post:
-      operationId: suggestMove
-      tags: [Ván chơi]
-      summary: Xin một nước đi
+      operationId: suggest
+      tags: [Phiên ván]
+      summary: Gửi nước mới, nhận gợi ý
       description: |
-        Trả một nước cho ghế tới lượt. Nước này chưa được áp: muốn đi thì gửi nó tới `play`.
-
-        Lúc mở, máy chủ chỉ có mức `random`: chọn ngẫu nhiên đều trong các nước hợp lệ. Bot mạnh hơn sẽ dùng đúng hình request
-        và response này. Bỏ `level` là để máy chủ chọn mức mặc định, và mức đó có thể đổi khi có bot; `level` trong phản hồi
-        cho biết mức đã dùng. Muốn luôn ngẫu nhiên thì gửi `"level": "random"`.
+        Áp `moves` rồi gợi ý cho ghế tới lượt. Nước gợi ý **không** được áp. Gọi lại cùng tham số trả cùng kết quả.
       requestBody:
         required: true
         content:
           application/json:
-            schema: { $ref: "#/components/schemas/SuggestMoveRequest" }
+            schema: { $ref: "#/components/schemas/SuggestRequest" }
             examples:
-              ticTacToe:
-                summary: Tic-tac-toe, lượt ghế 1
-                value: {
-                    "state": {
-                      "game": "mnk",
-                      "params": { "k": 3, "m": 3, "n": 3 },
-                      "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
-                      "players": 2,
-                      "current_player": 1,
-                      "phase": "main",
-                      "chance": null,
-                      "board": {
-                        "rows": 3,
-                        "cols": 3,
-                        "cells": [
-                          null, null, null, null, { "piece": "stone", "owner": 0 }, null, null, null, null
-                        ]
-                      },
-                      "vars": { "global": {}, "per_player": {} },
-                      "move_count": 1,
-                      "last_cell": 4,
-                      "last_mover": 0,
-                      "chance_draws": 0,
-                      "terminal": false,
-                      "winner": null,
-                      "returns": null
-                    },
-                    "level": "random"
-                  }
+              viDu: { value: { ply: 1, moves: [], tier: random } }
       responses:
         "200":
-          description: Nước đi đề xuất.
+          description: Gợi ý.
           headers: *quota
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/SuggestMoveResponse" }
-              examples:
-                ticTacToe:
-                  summary: Một nước ngẫu nhiên
-                  value: {
-                      "player": 1,
-                      "level": "random",
-                      "iterations": 0,
-                      "move": { "action": "place", "args": { "cell": 8 } },
-                      "stats": []
-                    }
+              schema: { $ref: "#/components/schemas/SuggestResponse" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/InvalidApiKey" }
         "403": { $ref: "#/components/responses/AccountLocked" }
-        "409": { $ref: "#/components/responses/GameOver" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/TooLarge" }
-        "422":
-          description: Mức chưa có trên máy chủ, hoặc `state` không dùng được.
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/v1/sessions/{id}/rewind:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "`session_id` của phiên." }
+    post:
+      operationId: rewind
+      tags: [Phiên ván]
+      summary: Lùi về một ply
+      description: |
+        Bỏ mọi mục từ `ply` trở đi và tăng `revision`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RewindRequest" }
+            examples:
+              viDu: { value: { revision: 0, ply: 1 } }
+      responses:
+        "200":
+          description: Thế cờ sau khi lùi.
+          headers: *quota
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
-              examples:
-                level_unavailable: { value: { "error": { "code": "level_unavailable", "message": "Mức \"hard\" chưa có trên máy chủ." } } }
-                invalid_state: { value: { "error": { "code": "invalid_state", "message": "Trạng thái không hợp lệ: bad state: state does not match this game: wrong number of cells" } } }
-                spec_hash_mismatch: { value: { "error": { "code": "spec_hash_mismatch", "message": "Luật của ván này không còn trên máy chủ." } } }
+              schema: { $ref: "#/components/schemas/Position" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/AccountLocked" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -916,6 +396,13 @@ components:
       example: 1800
 
   responses:
+    TooLarge:
+      description: Body lớn hơn 128 KiB.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            too_large: { value: { error: { code: too_large, message: Dữ liệu gửi lên quá lớn. } } }
     BadRequest:
       description: Body không phải JSON, hoặc thiếu, thừa, sai kiểu trường.
       content:
@@ -953,40 +440,6 @@ components:
           schema: { $ref: "#/components/schemas/Error" }
           examples:
             bad_origin: { value: { error: { code: bad_origin, message: Origin không hợp lệ. } } }
-    GameOver:
-      description: "`state` là ván đã kết thúc."
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          examples:
-            game_over: { value: { "error": { "code": "game_over", "message": "Ván đã kết thúc." } } }
-    TooLarge:
-      description: Body lớn hơn 128 KiB.
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          examples:
-            too_large: { value: { error: { code: too_large, message: Dữ liệu gửi lên quá lớn. } } }
-    BadState:
-      description: "`state` không dùng được."
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          examples:
-            invalid_state: { value: { "error": { "code": "invalid_state", "message": "Trạng thái không hợp lệ: bad state: state does not match this game: wrong number of cells" } } }
-            spec_hash_mismatch: { value: { "error": { "code": "spec_hash_mismatch", "message": "Luật của ván này không còn trên máy chủ." } } }
-    RateLimited:
-      description: Tài khoản đã dùng hết hạn mức trong ngày.
-      headers:
-        RateLimit-Limit: { $ref: "#/components/headers/RateLimit-Limit" }
-        RateLimit-Remaining: { $ref: "#/components/headers/RateLimit-Remaining" }
-        RateLimit-Reset: { $ref: "#/components/headers/RateLimit-Reset" }
-        Retry-After: { $ref: "#/components/headers/Retry-After" }
-      content:
-        application/json:
-          schema: { $ref: "#/components/schemas/Error" }
-          examples:
-            rate_limited: { value: { error: { code: rate_limited, message: Đã hết hạn mức. Thử lại sau 1800 giây. } } }
     SessionRateLimited:
       description: Thao tác quá nhanh trên web.
       headers:
@@ -997,13 +450,60 @@ components:
           examples:
             rate_limited:
               value: { error: { code: rate_limited, message: Bạn thao tác quá nhanh. Vui lòng thử lại sau 30 giây. } }
-    InternalError:
-      description: Lỗi máy chủ. Gọi lại được, vì máy chủ không lưu ván.
+    SessionNotFound:
+      description: Phiên không tồn tại, đã hết hạn hoặc của tài khoản khác.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
           examples:
-            internal_error: { value: { error: { code: internal_error, message: Lỗi máy chủ. } } }
+            session_not_found: { value: { error: { code: session_not_found, message: "Không tìm thấy phiên." } } }
+    Conflict:
+      description: Request không khớp trạng thái của phiên.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            ply_conflict: { value: { error: { code: ply_conflict, message: "Lịch sử từ ply này khác với máy chủ." } } }
+            ply_ahead: { value: { error: { code: ply_ahead, message: "Máy chủ còn thiếu nước trước ply này." } } }
+            stale_revision: { value: { error: { code: stale_revision, message: "Ván đã được lùi; hãy đọc lại phiên." } } }
+            game_over: { value: { error: { code: game_over, message: "Ván đã kết thúc." } } }
+            awaiting_chance: { value: { error: { code: awaiting_chance, message: "Đang chờ kết quả xúc xắc." } } }
+            too_many_sessions: { value: { error: { code: too_many_sessions, message: "Đã đủ số phiên còn hạn." } } }
+    Unprocessable:
+      description: Nội dung không dùng được. `error.index` chỉ mục sai trong `moves`.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            illegal_move: { value: { error: { code: illegal_move, message: "Nước không hợp lệ." } } }
+            bad_move_code: { value: { error: { code: bad_move_code, message: "Không đọc được mã nước." } } }
+            wrong_seat: { value: { error: { code: wrong_seat, message: "Không phải lượt của ghế này." } } }
+            bad_transcript: { value: { error: { code: bad_transcript, message: "Không đọc được transcript." } } }
+            spec_hash_mismatch: { value: { error: { code: spec_hash_mismatch, message: "Luật của ván này không còn trên máy chủ." } } }
+            unknown_game: { value: { error: { code: unknown_game, message: "Không có game này." } } }
+            bad_variant: { value: { error: { code: bad_variant, message: "Biến thể không hợp lệ." } } }
+            bad_players: { value: { error: { code: bad_players, message: "Số người không hợp lệ." } } }
+            tier_unavailable: { value: { error: { code: tier_unavailable, message: "Tier này chưa có." } } }
+    RateLimited:
+      description: Đã hết số lần gọi hoặc credit trong ngày.
+      headers:
+        RateLimit-Limit: { $ref: "#/components/headers/RateLimit-Limit" }
+        RateLimit-Remaining: { $ref: "#/components/headers/RateLimit-Remaining" }
+        RateLimit-Reset: { $ref: "#/components/headers/RateLimit-Reset" }
+        Retry-After: { $ref: "#/components/headers/Retry-After" }
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            rate_limited: { value: { error: { code: rate_limited, message: "Đã hết hạn mức." } } }
+            out_of_credits: { value: { error: { code: out_of_credits, message: "Đã hết credit trong ngày." } } }
+    InternalError:
+      description: Lỗi máy chủ. Gửi lại cùng `ply` là an toàn.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+          examples:
+            internal_error: { value: { error: { code: internal_error, message: "Lỗi máy chủ." } } }
 
   schemas:
     Error:
@@ -1016,196 +516,130 @@ components:
           properties:
             code: { type: string, description: Mã ổn định để chương trình xử lý. }
             message: { type: string, description: "Lời giải thích cho người đọc; có thể đổi, đừng so khớp." }
+            index: { type: integer, minimum: 0, description: Vị trí mục sai trong `moves`. }
+            ply: { type: integer, minimum: 0, description: "`ply` hiện tại của máy chủ, kèm lỗi 409." }
 
     Move:
       type: object
-      description: Một nước đi. Chép nguyên từ `legal_moves`.
       required: [action]
       properties:
-        action: { type: string, minLength: 1, maxLength: 64, description: "Id hành động, ví dụ `place`, `roll`, `pass`." }
-        args:
-          type: object
-          description: Đối số số nguyên theo tên. Bỏ được khi hành động không có đối số.
-          additionalProperties: { type: integer }
+        action: { type: string, minLength: 1, maxLength: 64 }
+        args: { type: object, additionalProperties: { type: integer } }
 
-    Level:
-      type: string
-      enum: [random, easy, medium, hard]
-      description: Mức của người đề xuất. Lúc mở chỉ có `random`; mức khác trả lỗi `level_unavailable`.
+    MoveRef:
+      description: Mã nước GMN1 (chuỗi) hoặc object Move.
+      oneOf:
+        - { type: string, minLength: 1, maxLength: 64 }
+        - { $ref: "#/components/schemas/Move" }
 
-    Seat:
-      type: integer
-      minimum: 0
-      description: Số ghế, đếm từ 0. Ghế 0 đi trước.
-
-    State:
+    MoveEntry:
       type: object
-      description: |
-        Trạng thái đầy đủ của ván, do máy chủ sinh. Giữ nguyên và gửi lại. Hình chi tiết ở ADR 0002 (và ADR 0004, 0008, 0009
-        cho `pieces`, `vars.arrays`, `history`), thêm `params` để máy chủ dựng lại đúng luật. Khác với State của engine, `seed`
-        chỉ có mặt khi bạn đã truyền `seed` lúc tạo ván.
-      required:
-        [game, params, spec_hash, players, current_player, phase, chance, board, vars, move_count, last_cell, last_mover,
-         chance_draws, terminal, winner, returns]
+      additionalProperties: false
+      required: [move]
+      properties:
+        move: { $ref: "#/components/schemas/MoveRef" }
+        seat: { type: integer, minimum: 0, description: Tuỳ chọn; lệch ghế tới lượt thì bị từ chối. }
+
+    CodedMove:
+      type: object
+      required: [code, move]
+      properties:
+        code: { type: string }
+        move: { $ref: "#/components/schemas/Move" }
+
+    Tier:
+      type: string
+      enum: [random, realtime, standard, deep]
+      description: Lúc mở chỉ có `random`.
+
+    CreateSessionRequest:
+      type: object
+      additionalProperties: false
       properties:
         game: { type: string }
-        params:
-          type: object
-          description: Giá trị mọi tham số sau khi áp preset.
-          additionalProperties: { type: integer }
-        spec_hash: { type: string, pattern: "^[0-9a-f]{64}$", description: Mã băm của luật dùng cho ván này. }
-        seed: { type: integer, minimum: 0, maximum: 9007199254740991 }
+        preset: { type: string }
+        params: { type: object, additionalProperties: { type: integer } }
         players: { type: integer, minimum: 1 }
-        current_player: { type: [integer, "null"], minimum: 0 }
-        phase: { type: string }
-        chance: { type: "null", description: Luôn `null` vì máy chủ gieo xúc xắc ngay trong `play`. }
-        board:
-          type: object
-          required: [rows, cols, cells]
-          properties:
-            rows: { type: integer }
-            cols: { type: integer }
-            cells:
-              type: array
-              description: Theo hàng, chỉ số = hàng × số cột + cột. Ô trống là `null`.
-              items:
-                oneOf:
-                  - type: "null"
-                  - type: object
-                    required: [piece, owner]
-                    properties:
-                      piece: { type: string }
-                      owner: { $ref: "#/components/schemas/Seat" }
-        vars:
-          type: object
-          description: Biến của luật (điểm, số hạt, số vừa tung).
-          required: [global, per_player]
-          properties:
-            global: { type: object, additionalProperties: { type: integer } }
-            per_player: { type: object, additionalProperties: { type: array, items: { type: integer } } }
-            arrays: { type: object, additionalProperties: { type: array, items: { type: integer } } }
-        pieces:
-          type: array
-          description: Quân chạy trên đường đua (cá ngựa). Không có ở game khác.
-          items:
-            type: object
-            required: [kind, owner, index, progress, cell, finished]
-            properties:
-              kind: { type: string }
-              owner: { $ref: "#/components/schemas/Seat" }
-              index: { type: integer }
-              progress: { type: integer, minimum: -1, description: "Số bước trên đường của mình; -1 là trong chuồng." }
-              cell: { type: [integer, "null"] }
-              finished: { type: boolean }
-        move_count: { type: integer, minimum: 0 }
-        last_cell: { type: [integer, "null"] }
-        last_mover: { type: [integer, "null"] }
-        chance_draws: { type: integer, minimum: 0 }
-        terminal: { type: boolean }
-        winner: { type: [integer, "null"] }
-        returns: { type: [array, "null"], items: { type: integer } }
-        history:
-          type: array
-          description: Khoá các thế cờ đã qua, chỉ có ở game hoà do lặp thế cờ.
-          items: { type: string, pattern: "^[0-9a-f]{16}$" }
+        transcript: { type: string, maxLength: 65536, description: "Ván ở ký hiệu GMN1, thay cho bốn trường trên." }
+        dice: { type: string, enum: [server, client], default: server }
+        seed: { type: integer, minimum: 0, maximum: 9007199254740991 }
+      oneOf:
+        - required: [game]
+        - required: [transcript]
 
-    ChanceEvent:
+    MovesRequest:
       type: object
-      description: Một lần gieo do máy chủ thực hiện.
-      required: [event, outcome, value]
+      additionalProperties: false
+      required: [ply, moves]
       properties:
-        event: { type: string, description: "Id sự kiện, ví dụ `d6`." }
-        outcome: { type: integer, minimum: 0, description: Chỉ số kết quả. }
-        value: { type: [integer, "null"], description: Số chấm khi sự kiện là xúc xắc. }
+        revision: { type: integer, minimum: 0, default: 0 }
+        ply: { type: integer, minimum: 0, description: Số mục lịch sử client đã biết. }
+        moves: { type: array, maxItems: 512, items: { $ref: "#/components/schemas/MoveEntry" } }
+
+    SuggestRequest:
+      type: object
+      additionalProperties: false
+      required: [ply, moves]
+      properties:
+        revision: { type: integer, minimum: 0, default: 0 }
+        ply: { type: integer, minimum: 0 }
+        moves: { type: array, maxItems: 512, items: { $ref: "#/components/schemas/MoveEntry" } }
+        tier: { $ref: "#/components/schemas/Tier" }
+        top: { type: integer, minimum: 1, maximum: 20, default: 3 }
+
+    RewindRequest:
+      type: object
+      additionalProperties: false
+      required: [ply]
+      properties:
+        revision: { type: integer, minimum: 0, default: 0 }
+        ply: { type: integer, minimum: 0 }
 
     Position:
       type: object
-      required: [game, players, to_move, terminal, winner, returns, move_count, legal_moves, chance, state]
+      required: [session_id, expires_at, revision, ply, game, players, to_move, awaiting_chance, terminal, winner, returns,
+        legal_moves, chance, board, transcript]
       properties:
+        session_id: { type: string }
+        expires_at: { type: string, format: date-time }
+        revision: { type: integer, minimum: 0 }
+        ply: { type: integer, minimum: 0 }
         game: { type: string }
         players: { type: integer, minimum: 1 }
-        to_move: { type: [integer, "null"], minimum: 0, description: Ghế tới lượt; `null` khi ván đã xong. }
-        terminal: { type: boolean, description: Ván đã kết thúc chưa. }
-        winner: { type: [integer, "null"], description: Ghế thắng; `null` khi hoà hoặc chưa xong. }
-        returns: { type: [array, "null"], items: { type: integer }, description: Điểm từng ghế; `null` khi chưa xong. }
-        move_count: { type: integer, minimum: 0, description: "Số nước của người chơi đã đi, không tính lần gieo." }
-        legal_moves:
-          type: array
-          description: Các nước hợp lệ của ghế `to_move`. Rỗng khi ván đã xong.
-          items: { $ref: "#/components/schemas/Move" }
+        to_move: { type: [integer, "null"], description: Ghế tới lượt; `null` khi ván đã xong hoặc đang chờ xúc xắc. }
+        awaiting_chance: { type: boolean }
+        terminal: { type: boolean }
+        winner: { type: [integer, "null"] }
+        returns: { type: [array, "null"], items: { type: integer } }
+        legal_moves: { type: array, items: { $ref: "#/components/schemas/CodedMove" } }
         chance:
           type: array
-          description: Các lần gieo vừa xảy ra trong lần gọi này, theo thứ tự.
-          items: { $ref: "#/components/schemas/ChanceEvent" }
-        state: { $ref: "#/components/schemas/State" }
-
-    NewGameRequest:
-      type: object
-      additionalProperties: false
-      required: [game]
-      properties:
-        game: { type: string, description: Id game trong `GET /api/v1/games`. }
-        preset: { type: string, description: Tên preset của game. }
-        params:
-          type: object
-          description: Ghi đè tham số, áp sau `preset`.
-          additionalProperties: { type: integer }
-        players: { type: integer, minimum: 1, description: Số người chơi. Mặc định là số tối thiểu của game. }
-        seed:
-          type: integer
-          minimum: 0
-          maximum: 9007199254740991
-          description: Chỉ dùng khi cần ván lặp lại được. Bỏ trống thì máy chủ gieo ngẫu nhiên.
-
-    LegalMovesRequest:
-      type: object
-      additionalProperties: false
-      required: [state]
-      properties:
-        state: { $ref: "#/components/schemas/State" }
-
-    LegalMovesResponse:
-      type: object
-      required: [to_move, terminal, legal_moves]
-      properties:
-        to_move: { type: [integer, "null"], minimum: 0 }
-        terminal: { type: boolean }
-        legal_moves: { type: array, items: { $ref: "#/components/schemas/Move" } }
-
-    PlayRequest:
-      type: object
-      additionalProperties: false
-      required: [state, move]
-      properties:
-        state: { $ref: "#/components/schemas/State" }
-        move: { $ref: "#/components/schemas/Move" }
-
-    SuggestMoveRequest:
-      type: object
-      additionalProperties: false
-      required: [state]
-      properties:
-        state: { $ref: "#/components/schemas/State" }
-        level: { $ref: "#/components/schemas/Level" }
-
-    SuggestMoveResponse:
-      type: object
-      required: [player, level, iterations, move, stats]
-      properties:
-        player: { $ref: "#/components/schemas/Seat" }
-        level: { $ref: "#/components/schemas/Level" }
-        iterations: { type: integer, minimum: 0, description: Số lượt mô phỏng bot đã chạy; 0 với `random`. }
-        move: { $ref: "#/components/schemas/Move" }
-        stats:
-          type: array
-          description: Các nước bot đánh giá cao nhất, theo số lượt thử giảm dần. Rỗng với `random`.
+          description: Các lần máy chủ gieo trong request này.
           items:
             type: object
-            required: [move, visits, value]
+            required: [event, outcome, value]
+            properties: { event: { type: string }, outcome: { type: integer }, value: { type: integer } }
+        board: { type: object, description: "`board`, `pieces`, `vars` như State ở ADR 0002, để vẽ bàn." }
+        transcript: { type: string, description: Lưu lại để khôi phục ván sau khi phiên hết hạn. }
+
+    SuggestResponse:
+      type: object
+      required: [position, tier, suggestions, credits_charged, credits_remaining]
+      properties:
+        position: { $ref: "#/components/schemas/Position" }
+        tier: { $ref: "#/components/schemas/Tier" }
+        suggestions:
+          type: array
+          items:
+            type: object
+            required: [code, move, share, score]
             properties:
+              code: { type: string }
               move: { $ref: "#/components/schemas/Move" }
-              visits: { type: integer, minimum: 0 }
-              value: { type: number, minimum: 0, maximum: 1, description: "Đánh giá cho ghế tới lượt: 0 là thua, 1 là thắng." }
+              share: { type: [number, "null"], minimum: 0, maximum: 1, description: Phần lượt tìm kiếm dành cho nước này. }
+              score: { type: [number, "null"], minimum: 0, maximum: 1, description: "Điểm kỳ vọng ước lượng, không phải xác suất thắng." }
+        credits_charged: { type: integer, minimum: 0 }
+        credits_remaining: { type: integer, minimum: 0 }
 
     GameList:
       type: object

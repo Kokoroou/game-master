@@ -7,201 +7,185 @@
 
 ## Bối cảnh
 
-Người làm ứng dụng muốn dùng engine mà không tự viết luật và không tự dựng JSON trạng thái. API hiện có (`/api/matches`,
-`/api/games`) phục vụ trang web: xác thực bằng cookie, bắt buộc cùng origin, và gắn với tài khoản người chơi. Bên ngoài cần
-một API riêng, có phiên bản, xác thực bằng khoá.
+Người làm ứng dụng muốn đưa engine vào sản phẩm của họ: giữ ván, hỏi nước hợp lệ, xin gợi ý nước đi. API này **không liên
+quan tới tài khoản người chơi, lịch sử ván hay xếp hạng** của trang web.
 
-Ràng buộc: chạy trên Worker và D1 hiện có; engine là nguồn chân lý; lúc mở chỉ trả nước ngẫu nhiên nhưng hình request và
-response phải giữ nguyên khi có bot; MCP từ xa sau này dùng chung hợp đồng.
+Ràng buộc:
+
+- Trước mắt chạy trên Cloudflare Worker gói miễn phí (10 ms CPU mỗi request) và D1. Bot tìm kiếm vượt mức này, nên bản đầu
+  chỉ gợi ý nước **ngẫu nhiên**.
+- Khi có nhu cầu thật, API phải đóng gói được thành container image (ví dụ để chạy trên Cloud Run) mà hợp đồng không đổi.
+- Engine là nguồn chân lý.
 
 ## Quyết định
 
-### 1. Bốn thao tác không lưu trạng thái
+### 1. Phiên ván lưu trên máy chủ 24 giờ
 
-`new-game`, `legal-moves`, `play`, `suggest-move`, cộng `GET games`. Máy chủ không lưu ván: phản hồi trả `state`, client giữ
-và gửi lại.
+| Thao tác | Việc |
+| --- | --- |
+| `GET /api/v1/games` | danh mục game |
+| `POST /api/v1/sessions` | tạo phiên từ thế đầu ván hoặc từ `transcript` |
+| `GET /api/v1/sessions/{id}` | đọc thế cờ hiện tại |
+| `POST /api/v1/sessions/{id}/legal-moves` | gửi các nước mới, nhận nước hợp lệ |
+| `POST /api/v1/sessions/{id}/suggest` | gửi các nước mới, nhận top nước gợi ý |
+| `POST /api/v1/sessions/{id}/rewind` | lùi về một `ply` |
+| `DELETE /api/v1/sessions/{id}` | xoá phiên |
 
-- Không có dữ liệu ván để dọn, giới hạn dung lượng hay phân quyền. Mỗi lần gọi chỉ đọc khoá và tăng bộ đếm hạn mức.
-- Ứng dụng tự chọn nơi lưu, đi lại nước cũ hoặc rẽ nhánh từ một thế cờ bất kỳ.
-- Đổi lại, máy chủ không biết lịch sử ván, nên không chứng nhận được kết quả (mục 3), và mỗi request phải mang cả ván.
+- Phiên hết hạn sau 24 giờ kể từ lần gọi thành công gần nhất (`expires_at` trong phản hồi). Phiên hết hạn, không tồn tại hay
+  của tài khoản khác đều trả `404 session_not_found`.
+- Mỗi tài khoản giữ tối đa 100 phiên còn hạn.
+- Phiên thuộc tài khoản, không thuộc khoá: đổi khoá không mất ván.
 
-Kích thước chấp nhận được: `state` lớn nhất gặp trong các ván ngẫu nhiên chạy bằng engine khoảng 4,6 KB với caro 15×15 và
-2,2 KB với cá ngựa bốn người.
+### 2. Khôi phục bằng `transcript`
 
-### 2. `state` tự đủ để dựng lại luật
+Mọi phản hồi thế cờ có `transcript`: cả ván ở ký hiệu GMN1 ([ADR 0005](0005-game-notation.md)), luôn ghi kết quả may rủi.
+Ứng dụng lưu chuỗi này; khi phiên đã hết hạn thì gửi lại vào `POST /sessions`. Máy chủ phát lại từng nước, nên lịch sử
+(kể cả hoà do lặp thế cờ) được kiểm và giữ đúng.
 
-`state` là State JSON của engine ([ADR 0002](0002-rule-spec-v0.md)) với hai khác biệt:
+Không nhận thế cờ JSON tuỳ ý: không kiểm được lịch sử, và một thế cờ đúng hình vẫn có thể không bao giờ có trong ván thật.
+Chỉ gửi số thứ tự nước cuối cũng không đủ, vì máy chủ đã xoá ván.
 
-- Thêm `params`: giá trị mọi tham số sau khi áp preset. Cùng với `game`, máy chủ dựng lại đúng biến thể mà client không phải
-  gửi kèm `preset` hay `params`. Engine bỏ qua khoá lạ nên không cần sửa engine.
-- `seed` chỉ có mặt khi client đã truyền `seed` (mục 4).
+### 3. Chống gửi trùng bằng `ply` và `revision`
 
-Client đọc được `state` để vẽ bàn nhưng không tự sửa. Trường dùng `snake_case` như State, Move và MCP, khác với các route
-nội bộ của web (camelCase).
+`ply` là số mục trong lịch sử ván, gồm nước của người chơi, `pass`, lần tung và kết quả may rủi. `legal-moves` và `suggest`
+nhận `ply` (số mục client đã biết) cùng `moves` (các nước kể từ đó, có thể rỗng).
 
-### 3. `state` có thể bị sửa: kiểm được gì và không kiểm được gì
+| Trường hợp | Xử lý |
+| --- | --- |
+| `ply` bằng số của máy chủ | áp `moves` |
+| `ply` nhỏ hơn, `moves` khớp toàn bộ phần lịch sử từ `ply` | gửi lại: không áp gì thêm với phần đã có, áp phần còn dư |
+| `ply` nhỏ hơn và khác lịch sử, hoặc ngắn hơn phần máy chủ đã có | `409 ply_conflict` |
+| `ply` lớn hơn | `409 ply_ahead` |
 
-`State::from_json` cùng bước kiểm của Worker bắt được:
+- Khi so khớp, bỏ qua các mục may rủi do máy chủ gieo.
+- `rewind` tăng `revision`. Request mang `revision` cũ bị từ chối (`409 stale_revision`), để một request đến trễ không áp
+  vào nhánh mới. Bỏ `revision` nghĩa là 0.
+- Máy chủ ghi phiên có điều kiện theo (`revision`, `ply`). Hai request đồng thời thì một request thắng, request kia được xử
+  lý lại theo bảng trên.
+- Gợi ý gần nhất được lưu theo (`revision`, `ply`, `tier`, `top`). Gọi lại trả đúng kết quả cũ và không trừ credit.
 
-- sai mã băm luật, thiếu trường, sai số ô, sai số quân đua, quân hoặc ghế không tồn tại, vị trí ngoài đường đua, sai tập
-  biến hay cỡ mảng, pha hoặc sự kiện không tồn tại;
-- ván chưa kết thúc nhưng đang chờ gieo, hoặc không có nước đi nào (Worker kiểm, vì API không bao giờ trả thế cờ như vậy);
-- `state` làm phép tính của luật bị lỗi khi áp nước đi. Trường hợp này phải trả `invalid_state`, không phải `illegal_move`.
+### 4. Client gửi mọi nước, kể cả nước của mình
 
-Không bắt được một trạng thái đúng hình nhưng không thể có trong ván thật: thêm quân, đổi điểm, đổi lượt, sửa
-`move_count` hay `history`, bàn đã có hàng thắng mà `terminal` vẫn là `false`, hoặc `terminal: true` với người thắng bịa ra.
+Máy chủ không tự áp nước gợi ý: ứng dụng có thể chọn nước khác. Mỗi mục của `moves` là `{"move": ..., "seat"?: ...}`, trong
+đó `move` là mã nước GMN1 (chuỗi) hoặc object Move như trong `legal_moves`. `seat` tuỳ chọn; lệch ghế tới lượt thì trả
+`422 wrong_seat`, giúp phát hiện sót nước.
 
-Hệ quả:
+Cả lô được áp hoặc không áp nước nào. Lỗi chỉ ra vị trí bằng `error.index`.
 
-- Kết quả qua API không bao giờ dùng để xếp hạng hay ghi vào bảng ván. Ván tính hạng vẫn chỉ đi qua `/api/matches`.
-- Ứng dụng có người chơi cạnh tranh phải giữ `state` ở máy chủ của mình.
-- `state` bị sửa chỉ ảnh hưởng tới chính request đó. Số vòng lặp trong luật có chặn trên
-  ([ADR 0008](0008-arrays-and-bounded-loops.md)), và Worker cắt request vượt giới hạn CPU.
+### 5. Xúc xắc: máy chủ gieo hoặc client gửi
 
-Không ký `state`. Chữ ký chặn được việc sửa, nhưng không chặn việc quay lại thế cờ cũ để đi hoặc gieo lại, và cấm luôn việc
-hợp lệ là dựng một thế cờ để xin nước đi.
+Chọn một lần bằng `dice` khi tạo phiên:
 
-### 4. Xúc xắc do máy chủ gieo, mặc định không theo seed
+- `server` (mặc định): máy chủ giải mọi nút may rủi và trả ở `chance`. Không có `seed` thì dùng số ngẫu nhiên mới.
+- `client`: ứng dụng có xúc xắc riêng. Sau nước tung, phiên chờ một mục
+  `{"move": {"action": "chance", "args": {"outcome": i}}}`; `suggest` lúc này trả `409 awaiting_chance`.
 
-Máy chủ giải mọi nút may rủi ngay trong `new-game` và `play`, ghi kết quả vào `chance`. Client không gửi nước `chance`.
+`rewind` cho phép tung lại. Chấp nhận được vì API không tính kết quả hay hạng.
 
-- **Mặc định:** ván không có seed. Mỗi lần gieo, Worker tạo một seed ngẫu nhiên 64 bit, đưa cho engine lấy mẫu rồi bỏ đi.
-  Không có seed bí mật nào để lộ, và `state` không cho biết lần tung sau.
-- **Khi client truyền `seed`:** dùng luồng gieo của engine, nên cùng seed và cùng chuỗi nước cho cùng ván, giống CLI và MCP.
-  `seed` nằm trong `state` và ai đọc được cũng tính trước được xúc xắc; chỉ nên dùng để test. Giới hạn tới 2^53 - 1 để
-  `JSON.parse` của JavaScript không làm tròn.
+### 6. Gợi ý theo tier
 
-Vì không lưu trạng thái, client có thể gọi lại cùng nước để gieo lại. Đây là hệ quả trực tiếp của mục 1, và cùng cách xử lý
-như mục 3: bên không tin được thì không được giữ `state` và khoá.
-
-`pass` không tự đi, giống MCP. Client luôn thấy mọi nước của người chơi.
-
-### 5. Ghim luật bằng `spec_hash`
-
-Mã băm tính trên toàn bộ spec đã giải, kể cả tên và mô tả, nên sửa một lỗi chính tả trong spec cũng đổi mã băm. Nếu máy chủ
-chỉ có spec mới nhất, mọi ván đang chơi sẽ hỏng.
-
-Vì vậy, khi spec của một game trong API thay đổi, bản cũ được giữ cùng Worker ít nhất 30 ngày. Máy chủ tìm theo `game` và
-`params` bản luật có mã băm khớp `state.spec_hash`: bản hiện tại trước, rồi tới các bản cũ. Không có bản nào khớp thì trả
-`422 spec_hash_mismatch`. Ván mới luôn dùng bản hiện tại.
-
-### 6. Nước ngẫu nhiên bây giờ, bot sau
-
-Request của `suggest-move` có `level` tuỳ chọn (`random`, `easy`, `medium`, `hard`, trùng với MCP). Lúc mở chỉ nhận `random`;
-mức khác trả `422 level_unavailable`. Response có đủ trường của bot ngay từ đầu: `player`, `level`, `iterations`, `move`,
-`stats`; với `random`, `iterations` là 0 và `stats` rỗng.
-
-Bỏ `level` nghĩa là mức mặc định của máy chủ. Khi có bot, mức mặc định có thể đổi mà không đổi hình; `level` trong response
-luôn ghi mức đã dùng. Ai cần ngẫu nhiên thì gửi `random`.
-
-Nước ngẫu nhiên lấy từ bot `random` của engine, seed mới mỗi lần gọi; ván có `seed` thì suy tất định từ `state`.
-
-### 7. Lỗi
-
-Giữ hình `{ "error": { "code", "message" } }` và dùng lại mã đang có (`invalid_json`, `invalid_request`, `unknown_game`,
-`bad_variant`, `bad_players`, `illegal_move`, `spec_hash_mismatch`, `too_large`, `rate_limited`, `account_locked`,
-`not_found`, `internal_error`). Thêm `invalid_api_key`, `invalid_state`, `game_over`, `level_unavailable`,
-`too_many_api_keys`.
-
-Với ván đã kết thúc, `play` và `suggest-move` trả `409 game_over`; `legal-moves` trả danh sách rỗng vì câu hỏi vẫn có câu trả
-lời đúng.
-
-### 8. Giới hạn body và CPU
-
-Body tối đa 128 KiB. Bàn lớn nhất mà spec hiện cho phép, caro 64×64 đầy quân, cho `state` khoảng 115 KB.
-
-Ước lượng CPU từ số đo có sẵn trong repo (workerd hoặc Node cục bộ, chưa phải máy Cloudflare):
-
-| Việc | Số đo | Nguồn |
+| `tier` | Thời gian nghĩ | Credit |
 | --- | --- | --- |
-| Nạp và biên dịch spec cá ngựa | 1,4–1,5 ms | [apps/api](../../apps/api/README.md#cpu-phát-lại-đo-trong-pool-workers-workerd-cục-bộ) |
-| Phát lại cả ván cá ngựa bốn người, 1.901 nước, kể cả nạp spec | 2,8–3,5 ms | như trên |
-| Một nước của bot ngẫu nhiên | khoảng 1 ms trở xuống | [gm-wasm](../../crates/gm-wasm/README.md) |
-| Một nước của bot `easy`, caro 15×15 đầu ván | khoảng 70 ms | như trên |
-| Một nước của bot `medium`, caro 15×15 đầu ván | khoảng 0,68 s | như trên |
+| `random` | tức thì | 0 |
+| `realtime` | dưới 1 giây | 1 |
+| `standard` | từ 1 tới 10 giây | 10 |
+| `deep` | trên 10 giây, dưới 1 phút | 60 |
 
-Một lần gọi gồm nạp luật (có cache theo isolate), đọc `state`, tối đa vài bước engine và ghi JSON, nên dự kiến nằm trong mốc
-10 ms mà dự án đang dùng. Repo chưa có số đo cho đọc và ghi `state` lớn, bàn 64×64 hay `state` cố ý làm nặng; bản cài đặt
-phải đo ba trường hợp này và hạ trần kích thước bàn nếu vượt.
+- Bản đầu chỉ có `random` (cũng là mặc định); tier khác trả `422 tier_unavailable`.
+- Mỗi gợi ý có `move`, `code`, `share` và `score`. `share` là phần lượt tìm kiếm dành cho nước đó. `score` là điểm kỳ vọng
+  ước lượng cho ghế tới lượt (0 thua, 1 thắng), **không phải xác suất thắng**. Với `random`, cả hai là `null`.
+- Trả tối đa `top` nước (mặc định 3, tối đa 20); với `random` là 1.
+- Mỗi tier có ngân sách thời gian, không gắn với ba mức của web: cùng số lượt mô phỏng tốn thời gian rất khác nhau giữa các
+  game.
 
-Bot MCTS vượt mốc đó ngay ở mức `easy` với caro 15×15. Vì vậy bot cần môi trường chạy khác hoặc giới hạn CPU cao hơn; hợp
-đồng này không phụ thuộc lựa chọn đó.
+### 7. Hạn mức
 
-### 9. Khoá API
+Hai bộ đếm theo tài khoản, tính lại lúc 0 giờ UTC, giá trị miễn phí:
 
-- Dạng `gmk_` + 32 byte ngẫu nhiên mã hoá base64url. Tiền tố giúp công cụ quét secret nhận ra khoá bị lộ.
-- D1 chỉ lưu SHA-256 của khoá, bốn ký tự cuối, tên, chủ sở hữu và ngày tạo. Khoá đủ ngẫu nhiên nên không cần hàm băm chậm;
-  cách này giống token phiên hiện có. Khoá đầy đủ hiện một lần lúc tạo.
-- Tối đa 5 khoá mỗi tài khoản. Thu hồi là xoá dòng; không cache khoá nên có hiệu lực từ request kế tiếp.
-- Tài khoản bị khoá thì mọi khoá của nó trả `403 account_locked`.
-- Chỉ nhận qua `Authorization: Bearer`. Không nhận qua query vì URL đi vào log, lịch sử trình duyệt và header `Referer`.
-- Khoá sai dạng bị từ chối trước khi hỏi D1. Thiếu, sai và đã thu hồi trả cùng `401 invalid_api_key`.
+- 5.000 lần gọi mỗi ngày.
+- 1.000 credit mỗi ngày, chỉ trừ khi `suggest` chạy bot. Tài khoản trả phí có hạn mức cao hơn.
 
-**Tách khỏi phiên đăng nhập.** `/api/v1` gắn trước `requireSameOrigin` và `loadSession`, không đọc cookie và không kiểm
-`Origin`. Không có thông tin xác thực nào trình duyệt tự gửi, nên không có đường CSRF. Ngược lại, quản lý khoá nằm ở
-`/api/me/api-keys`, chỉ nhận cookie phiên và vẫn kiểm `Origin`: một khoá bị lộ không tạo thêm được khoá khác.
+Khi mở bot còn cần giới hạn một lượt nghĩ đồng thời cho mỗi tài khoản và một trần tổng cho cả hệ thống.
 
-### 10. Không bật CORS
+### 8. Thứ tự kiểm lỗi
 
-`/api/v1` không trả header CORS, nên trang ở origin khác không gọi thẳng được. Gọi từ trình duyệt buộc phải đặt khoá trong mã
-trang, và ai xem trang cũng lấy được. Ứng dụng web gọi máy chủ của chính nó, rồi máy chủ đó gọi API. Bật CORS sau này là thay
-đổi cộng thêm; bật rồi tắt thì làm hỏng ứng dụng đang chạy.
+1. Khoá, hạn mức, phiên.
+2. `revision`, rồi `ply` và gửi trùng (mục 3).
+3. Ván đã kết thúc mà còn nước mới, hoặc xin gợi ý: `409 game_over`. Gửi lại nước kết thúc ván không bị lỗi này.
+4. Từng nước: mã nước, ghế, luật. Còn nước sau khi ván đã kết thúc trong cùng lô thì từ chối cả lô.
 
-### 11. Hạn mức
+Nếu chính `moves` trong một request `suggest` làm ván kết thúc hoặc phải chờ xúc xắc, nước vẫn được áp; phản hồi có
+`suggestions` rỗng và không trừ credit.
 
-5.000 lần gọi mỗi ngày (UTC) cho mỗi tài khoản, chung cho mọi khoá, để tạo thêm khoá không tăng hạn mức. Mọi lần gọi có khoá
-hợp lệ đều tính, kể cả `GET` và lần gọi trả lỗi.
+`legal-moves` trên ván đã kết thúc trả danh sách rỗng kèm kết quả. Ván dừng ngoài luật của engine (đầu hàng, hết giờ, hoà
+thoả thuận) do ứng dụng tự quyết; xoá phiên nếu muốn.
 
-- Dùng lại bảng đếm cửa sổ cố định trong D1. Một cửa sổ nghĩa là một lần ghi D1 cho mỗi lần gọi được nhận; request bị từ
-  chối không ghi thêm.
-- Con số này đủ cho khoảng 4 ván cá ngựa bốn người chơi ngẫu nhiên (trung bình 1.030 nước mỗi ván,
-  [ADR 0004](0004-ludo-primitives.md)) hoặc vài chục ván caro.
-- Phản hồi có `RateLimit-Limit`, `RateLimit-Remaining`, `RateLimit-Reset`; `429` có thêm `Retry-After`.
+### 9. Ghim luật
 
-### 12. Dùng chung hợp đồng với MCP
+Phiên và `transcript` mang mã băm spec. Khi spec của một game đổi, bản cũ được giữ ít nhất 30 ngày. Không còn bản khớp thì
+trả `422 spec_hash_mismatch`.
 
-Tên, đầu vào và đầu ra của thao tác lấy theo tool của `gm-mcp`. Khác biệt chính: MCP cục bộ giữ ván trong bộ nhớ và dùng
-`game_id`, còn API dùng `state`.
+### 10. Phân lớp để đóng gói được thành image
 
-| Tool MCP | API v1 | Ghi chú |
-| --- | --- | --- |
-| `list_games` | `GET /games` | cùng đầu ra |
-| `new_game` | `POST /new-game` | cùng đầu vào, trừ `variant_id`; `game_id` thành `state`; bỏ `description` |
-| `legal_moves` | `POST /legal-moves` | `game_id` thành `state`; thêm `terminal` |
-| `play` | `POST /play` | như `new_game` |
-| `suggest_move` | `POST /suggest-move` | `game_id` thành `state`; `level` mặc định do máy chủ chọn |
-| `get_state` | không cần | client đang giữ `state` |
-| `get_record` | không có | cần lịch sử nước đi mà máy chủ không giữ; client ghi lại `move` và `chance` nếu cần |
-| `load_variant` | một phần | `preset` và `params` nằm trong `new-game`; diff cấu trúc chưa nhận vì là spec tuỳ ý từ bên ngoài |
-| `explain_rules` | không có | không phụ thuộc ván; thêm sau được mà không đổi thao tác khác |
+```
+apps/api/src/v1/
+  core/                 app Hono: route, kiểm đầu vào, luồng phiên, hạn mức. Không import gì của Cloudflare
+  ports.ts              interface mà core cần
+  adapters/cloudflare/  D1, nạp WASM, gắn vào Worker hiện có
+  adapters/node/        entrypoint cho container (@hono/node-server), nạp WASM từ tệp, kho dữ liệu
+```
 
-MCP từ xa qua HTTP sẽ gọi cùng lớp xử lý với API, cùng khoá, hạn mức và mã lỗi, và nhận `state` thay cho `game_id`. Phần thêm
-duy nhất là `description` bằng chữ cho mô hình ngôn ngữ. Cái giá là mô hình phải chép lại `state`; với bàn lớn sẽ tốn token
-và dễ chép sai. MCP cục bộ giữ nguyên `game_id`.
+| Port | Việc | Cloudflare | Container |
+| --- | --- | --- | --- |
+| `SessionStore` | đọc, tạo, ghi có điều kiện, xoá, dọn phiên hết hạn | D1 + cron | DB SQL bên ngoài |
+| `KeyStore` | tra khoá theo mã băm | D1 | cùng DB với nơi tạo khoá |
+| `UsageStore` | đếm lần gọi và credit, nguyên tử | D1 | DB SQL bên ngoài |
+| `Engine` | tạo ván, áp nước, nước hợp lệ, GMN1 | gm-wasm | gm-wasm |
+| `Suggester` | gợi ý theo tier | `random` | bot trong tiến trình hoặc dịch vụ native |
+| `Clock`, `Random` | thời gian, seed | Web API | Web API |
 
-### 13. Phiên bản
+- `core` chỉ dùng Web API chuẩn (`Request`, `Response`, `crypto`), nên chạy được cả trên Workers lẫn Node.
+- Bộ test hợp đồng chạy trên `core` với adapter trong bộ nhớ và chạy trong Node, để phụ thuộc Cloudflare không lọt vào.
+- Ổ đĩa của container trên Cloud Run không bền, nên phiên, khoá và hạn mức phải ở DB bên ngoài. SQLite chỉ dùng khi phát
+  triển cục bộ.
+- Có hai đường chuyển, URL của client không đổi ở cả hai: (a) chỉ đưa `Suggester` sang dịch vụ container, Worker giữ phiên
+  và khoá; (b) đưa cả API sang container, Worker chuyển tiếp `/api/v1`, kho khoá dùng chung. Nên bắt đầu bằng (a).
+- Dockerfile được thêm cùng adapter Node.
 
-Tiền tố `/api/v1`. Trong v1 chỉ thêm trường vào response, thêm trường tuỳ chọn vào request, thêm mã lỗi và thêm game. Mọi
-thay đổi khác sang `/api/v2`. Request có trường lạ ở cấp ngoài cùng bị từ chối, để lỗi gõ nhầm không bị bỏ qua âm thầm.
+Chọn D1 thay vì Durable Objects cho phiên: ghi có điều kiện trên SQL chuyển sang nơi khác được, Durable Objects thì không.
+
+### 11. Khoá API
+
+- Dạng `gmk_` + 32 byte ngẫu nhiên mã hoá base64url. D1 chỉ lưu SHA-256, bốn ký tự cuối, tên, chủ sở hữu và ngày tạo.
+- Tối đa 5 khoá mỗi tài khoản. Thu hồi có hiệu lực từ request kế tiếp. Tài khoản bị khoá thì mọi khoá trả
+  `403 account_locked`.
+- Chỉ nhận qua `Authorization: Bearer`. `/api/v1` không đọc cookie, không bật CORS. Quản lý khoá ở `/api/me/api-keys` bằng
+  phiên đăng nhập, có kiểm `Origin`.
+
+### 12. MCP và phiên bản
+
+- MCP từ xa sau này dùng chung `core`; `session_id` đóng vai trò `game_id` của MCP cục bộ.
+- Trong v1 chỉ thêm trường, mã lỗi và game. Request có trường lạ ở cấp ngoài cùng bị từ chối.
+
+## Việc phải làm ở engine
+
+- Mã hoá GMN1 cho ván **chưa kết thúc** (hiện `encode` cần `GameRecord` có kết quả).
+- Đổi qua lại giữa một nước và mã GMN1 của nó tại một thế cờ.
+
+## Phải đo trước khi mở
+
+CPU trên workerd cho: tạo phiên từ `transcript` dài, ghi phiên lớn (bàn caro 64×64), ván cá ngựa dài. Nếu vượt 10 ms thì
+giới hạn độ dài `transcript` và cỡ bàn.
 
 ## Phương án đã loại
 
-- **Lưu ván trên D1, trả `game_id`:** request nhỏ và chống sửa được, nhưng mỗi nước tốn thêm lần đọc và ghi, cần hạn lưu, dọn
-  dẹp, hạn mức số ván và xử lý ghi đồng thời. `/api/matches` đã phục vụ nhu cầu ván được máy chủ kiểm chứng. Có thể thêm
-  sau mà không đổi bốn thao tác này.
-- **Ký hoặc mã hoá `state`:** xem mục 3. Mã hoá còn khiến client không vẽ được bàn từ `state`.
-- **Sinh seed rồi để trong `state`:** dễ cài, nhưng lộ mọi lần tung sau cho người đọc `state`.
-- **Client gửi kết quả xúc xắc:** cần cho bàn cờ có xúc xắc thật, nhưng làm hợp đồng phức tạp hơn; chưa có yêu cầu.
-- **Client gửi lại danh sách nước đi thay cho `state`:** engine sẽ kiểm được cả ván, nhưng chi phí tăng theo độ dài ván và
-  không khớp yêu cầu nhận trạng thái.
-- **Đường dẫn kiểu tài nguyên (`/games/{id}/moves`):** không có tài nguyên nào được lưu, nên đường dẫn sẽ gợi ý sai.
-- **Trả nước đi đã áp sẵn trong `suggest-move`:** tiết kiệm một lần gọi, nhưng gộp hai việc và khác MCP.
-- **Dùng chung cookie phiên cho API:** kéo theo CSRF và buộc phải mở `Origin`.
-- **Hai cửa sổ hạn mức (phút và ngày):** chặn được dồn dập, nhưng gấp đôi số lần ghi D1. Thêm sau nếu cần.
+- **Không lưu ván, client gửi `state` mỗi lần:** rẻ và đơn giản hơn, nhưng client phải giữ và gửi lại cả thế cờ, không
+  chống được gửi trùng và không kiểm được lịch sử.
+- **Dùng `Idempotency-Key`:** thêm một kho khoá; `ply` đã xác định duy nhất vị trí trong ván.
+- **Một endpoint vừa trả nước hợp lệ vừa trả gợi ý:** hai việc có giá khác nhau; tách ra để tính credit rõ ràng.
 
 ## Hệ quả
 
-- Không cần sửa `gm-core`. Worker cần nhúng thêm spec của các game chưa có trong `apps/api`, một bảng khoá và trang quản lý
-  khoá.
-- Có thêm việc khi sửa spec: giữ lại bản cũ trong thời hạn ở mục 5.
+- Mỗi request đổi trạng thái tốn thêm một lần đọc và một lần ghi D1.
+- Thêm bảng phiên, khoá, hạn mức và việc dọn phiên hết hạn.
 - Đổi hợp đồng thì sửa `openapi.yaml` trước, rồi mới sửa mã.
