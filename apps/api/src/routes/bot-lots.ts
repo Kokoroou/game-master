@@ -1,0 +1,233 @@
+import { Hono, type Context } from "hono";
+import { bodyLimit } from "hono/body-limit";
+import { z } from "zod";
+import type { AdminEnv } from "../admin/access";
+import { requireAdminKey } from "../admin/apiKeyAdmin";
+import { cancelLotsStmt, claimLot, heldLots, LEASE_MS, loadPairs, MAX_LOT_GAMES, planLots, type PairRow } from "../admin/botLots";
+import { Bot, Id, TimingRun } from "../admin/botRatings";
+import { ApiError } from "../errors";
+
+const MAX_BYTES = 512 * 1024;
+
+const Seed = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
+const Worker = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/);
+const Build = z.string().regex(/^[0-9a-f]{8,64}$/);
+const LotId = z.number().int().min(1);
+
+const PlanBody = z.strictObject({
+  seed: Seed,
+  build: Build,
+  pairs: z
+    .array(
+      z.strictObject({
+        scale: Id,
+        game: Id,
+        preset: Id.nullable(),
+        spec_hash: z.string().regex(/^[0-9a-f]{64}$/),
+        bot_a: Bot,
+        bot_b: Bot,
+        results: z.string().min(1).max(20_000).regex(/^[abdt-]+$/),
+      }),
+    )
+    .min(1)
+    .max(3000),
+});
+const ClaimBody = z.strictObject({
+  seed: Seed,
+  build: Build,
+  worker: Worker,
+  threads: z.number().int().min(1).max(256),
+  seconds: z.number().int().min(10).max(600),
+  scales: z.array(Id).min(1).max(100),
+});
+const RenewBody = z.strictObject({ lot: LotId, worker: Worker });
+const SubmitBody = z.strictObject({
+  lot: LotId,
+  worker: Worker,
+  results: z.string().min(1).max(MAX_LOT_GAMES).regex(/^[abdt]+$/),
+  seconds: z.number().min(0).max(1_000_000),
+  threads: z.number().int().min(1).max(256),
+  timing: z.array(TimingRun).max(2).default([]),
+});
+const ReleaseBody = z.strictObject({ seed: Seed, worker: Worker.optional() });
+const ResultsBody = z.strictObject({ seed: Seed, scales: z.array(Id).min(1).max(100) });
+
+async function body<T extends z.ZodType>(c: Context<AdminEnv>, schema: T): Promise<z.infer<T>> {
+  let json: unknown;
+  try {
+    json = await c.req.json();
+  } catch {
+    throw new ApiError(400, "invalid_json", "Body không phải JSON hợp lệ.");
+  }
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.slice(0, 5).map((i) => `${i.path.join(".")}: ${i.message}`);
+    throw new ApiError(400, "invalid_body", issues.join("; "));
+  }
+  return parsed.data;
+}
+
+async function requireBuild(db: D1Database, seed: number, build: string): Promise<void> {
+  const row = await db.prepare("SELECT build FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first<{ build: string }>();
+  if (row && row.build !== build) {
+    throw new ApiError(409, "other_build", `Máy chủ đang giao bản build ${row.build.slice(0, 12)}. Chạy đúng bản đó, hoặc đổi bản build ở trang quản trị.`);
+  }
+}
+
+/** `/api/admin/bot-lots/*`: máy chạy đấu xin việc, gia hạn, nộp và trả lô. Chỉ nhận khoá API của admin. */
+export const botLotsRoutes = new Hono<AdminEnv>();
+
+botLotsRoutes.use(
+  "*",
+  requireAdminKey,
+  bodyLimit({
+    maxSize: MAX_BYTES,
+    onError: () => {
+      throw new ApiError(413, "too_large", "Dữ liệu gửi lên quá lớn.");
+    },
+  }),
+);
+
+/**
+ * Khai các cặp của kế hoạch kèm ván máy này đã có: cặp mới được thêm, ván máy chủ chưa biết được điền vào. Bộ luật của một
+ * cặp đổi thì kết quả cũ của cặp đó trên bảng chia việc bị bỏ.
+ */
+botLotsRoutes.post("/plan", async (c) => {
+  const { seed, build, pairs } = await body(c, PlanBody);
+  const db = c.env.DB;
+  const now = Date.now();
+  await db.prepare("INSERT OR IGNORE INTO game_master_bot_campaigns (seed, build, created_at) VALUES (?, ?, ?)").bind(seed, build, now).run();
+  await requireBuild(db, seed, build);
+
+  const stored = new Map((await loadPairs(db, seed)).map((p) => [`${p.scale}|${p.bot_a}|${p.bot_b}`, p]));
+  const rows = pairs.map((p, position) => {
+    const old = stored.get(`${p.scale}|${p.bot_a}|${p.bot_b}`);
+    const kept = old && old.spec_hash === p.spec_hash ? old.results : "";
+    const length = Math.max(kept.length, p.results.length);
+    const results = Array.from({ length }, (_, i) => (kept[i] && kept[i] !== "-" ? kept[i] : (p.results[i] ?? "-"))).join("");
+    return [p.scale, p.bot_a, p.bot_b, p.game, p.preset, p.spec_hash, results, position, old?.results ?? null];
+  });
+  // Dòng đổi giữa lúc đọc và ghi (một lô vừa nộp) được giữ nguyên.
+  await db
+    .prepare(
+      `INSERT INTO game_master_bot_pairs (seed, scale, bot_a, bot_b, game, preset, spec_hash, results, position)
+       SELECT ?1, value ->> 0, value ->> 1, value ->> 2, value ->> 3, value ->> 4, value ->> 5, value ->> 6, value ->> 7
+       FROM json_each(?2) WHERE true
+       ON CONFLICT (seed, scale, bot_a, bot_b) DO UPDATE SET
+         game = excluded.game, preset = excluded.preset, spec_hash = excluded.spec_hash, results = excluded.results, position = excluded.position
+       WHERE game_master_bot_pairs.results IS (SELECT value ->> 8 FROM json_each(?2) WHERE key = excluded.position)`,
+    )
+    .bind(seed, JSON.stringify(rows))
+    .run();
+  return c.json({ pairs: rows.length });
+});
+
+botLotsRoutes.post("/claim", async (c) => {
+  const { seed, build, worker, threads, seconds, scales } = await body(c, ClaimBody);
+  const db = c.env.DB;
+  const now = Date.now();
+  await requireBuild(db, seed, build);
+  const campaign = await db.prepare("SELECT 1 FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first();
+  if (!campaign) throw new ApiError(409, "no_plan", "Chưa khai kế hoạch đấu (hoặc vừa đổi bản build): gọi /plan trước.");
+
+  const pairs = (await loadPairs(db, seed)).filter((p) => scales.includes(p.scale));
+  const candidates = planLots(pairs, await heldLots(db, seed, now), seconds, threads);
+  for (const lot of candidates.slice(0, 5)) {
+    const id = await claimLot(db, seed, lot, worker, now);
+    if (id === null) continue;
+    const { scale, bot_a, bot_b } = lot.pair;
+    return c.json({ lot: { id, scale, bot_a, bot_b, from: lot.from, count: lot.count }, leaseMs: LEASE_MS });
+  }
+  // Còn ván chưa đấu nhưng máy khác đang giữ: chờ, không phải đã xong.
+  return c.json({ lot: null, pending: pairs.reduce((n, p) => n + (p.results.split("-").length - 1), 0) });
+});
+
+botLotsRoutes.post("/renew", async (c) => {
+  const { lot, worker } = await body(c, RenewBody);
+  const now = Date.now();
+  const res = await c.env.DB.prepare("UPDATE game_master_bot_lots SET renewed_at = ?, expires_at = ? WHERE id = ? AND worker = ? AND state = 'claimed'")
+    .bind(now, now + LEASE_MS, lot, worker)
+    .run();
+  if (res.meta.changes === 0) throw new ApiError(409, "lot_gone", "Lô đã bị huỷ hoặc đã nộp.");
+  return c.json({ expiresAt: now + LEASE_MS });
+});
+
+interface Claimed extends PairRow {
+  seed: number;
+  from_index: number;
+  count: number;
+  state: string;
+}
+
+/** Nộp kết quả một lô: mỗi lô nhận một lần, nộp muộn vẫn nhận nếu lô chưa bị huỷ. */
+botLotsRoutes.post("/submit", async (c) => {
+  const { lot, worker, results, seconds, threads, timing } = await body(c, SubmitBody);
+  const db = c.env.DB;
+  const now = Date.now();
+  const row = await db
+    .prepare(
+      `SELECT l.seed, l.scale, l.bot_a, l.bot_b, l.from_index, l.count, l.state, p.spec_hash, p.game, p.preset, p.results, p.ms
+       FROM game_master_bot_lots l
+       JOIN game_master_bot_pairs p ON p.seed = l.seed AND p.scale = l.scale AND p.bot_a = l.bot_a AND p.bot_b = l.bot_b AND p.spec_hash = l.spec_hash
+       WHERE l.id = ? AND l.worker = ?`,
+    )
+    .bind(lot, worker)
+    .first<Claimed>();
+  if (!row || row.state !== "claimed") throw new ApiError(409, "lot_gone", "Lô đã bị huỷ hoặc đã nộp.");
+  if (results.length !== row.count) throw new ApiError(400, "invalid_body", `Lô có ${row.count} ván.`);
+
+  // Mọi lệnh ghi cùng một điều kiện và chạy trong một giao dịch, nên nộp hai lần không cộng hai lần.
+  const open = "EXISTS (SELECT 1 FROM game_master_bot_lots WHERE id = ?1 AND state = 'claimed')";
+  const ms = (seconds * 1000 * Math.min(threads, row.count)) / row.count;
+  await db.batch([
+    db
+      .prepare(
+        `UPDATE game_master_bot_pairs SET results = substr(results, 1, ?6) || ?7 || substr(results, ?6 + length(?7) + 1), ms = ?8
+         WHERE seed = ?2 AND scale = ?3 AND bot_a = ?4 AND bot_b = ?5 AND ${open}`,
+      )
+      .bind(lot, row.seed, row.scale, row.bot_a, row.bot_b, row.from_index, results, Math.max(ms, 0.001)),
+    db
+      .prepare(
+        `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i + 1 < length(?10))
+         INSERT OR IGNORE INTO game_master_bot_results
+           (scale, game, preset, spec_hash, seed, bot_a, bot_b, game_index, first_seat, result, recorded_at)
+         SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9 + i, CASE (?9 + i) % 2 WHEN 0 THEN 'a' ELSE 'b' END, substr(?10, i + 1, 1), ?11
+         FROM n WHERE ${open} ORDER BY i`,
+      )
+      .bind(lot, row.scale, row.game, row.preset, row.spec_hash, row.seed, row.bot_a, row.bot_b, row.from_index, results, now),
+    ...timing.map((t) =>
+      db
+        .prepare(
+          `INSERT INTO game_master_bot_timing (seed, scale, run, bot, speed, moves, bins)
+           SELECT ?2, ?3, ?4, ?5, ?6, ?7, ?8 WHERE ${open}
+           ON CONFLICT (seed, scale, run, bot) DO UPDATE SET speed = excluded.speed, moves = excluded.moves, bins = excluded.bins
+           WHERE excluded.moves > game_master_bot_timing.moves`,
+        )
+        .bind(lot, row.seed, row.scale, t.run, t.bot, t.speed, t.bins.reduce((n, x) => n + x, 0), JSON.stringify(t.bins)),
+    ),
+    db.prepare("UPDATE game_master_bot_lots SET state = 'done', done_at = ?2 WHERE id = ?1 AND state = 'claimed'").bind(lot, now),
+  ]);
+  return c.json({ accepted: results.length });
+});
+
+/** Trả lô (của một máy, hoặc mọi lô của kế hoạch): dùng khi dừng script hay sau khi mất phiên. */
+botLotsRoutes.post("/release", async (c) => {
+  const { seed, worker } = await body(c, ReleaseBody);
+  const res = await cancelLotsStmt(c.env.DB, { seed, worker }).run();
+  return c.json({ cancelled: res.meta.changes });
+});
+
+/** Ván của mọi máy, để máy đang chạy gộp lại và tính điểm. */
+botLotsRoutes.post("/results", async (c) => {
+  const { seed, scales } = await body(c, ResultsBody);
+  const db = c.env.DB;
+  const pairs = (await loadPairs(db, seed)).filter((p) => scales.includes(p.scale));
+  const { results: times } = await db
+    .prepare("SELECT scale, run, bot, speed, bins FROM game_master_bot_timing WHERE seed = ? ORDER BY scale, run, bot")
+    .bind(seed)
+    .all<{ scale: string; run: string; bot: string; speed: number; bins: string }>();
+  return c.json({
+    pairs: pairs.map(({ scale, bot_a, bot_b, spec_hash, results }) => ({ scale, bot_a, bot_b, spec_hash, results })),
+    timing: times.filter((t) => scales.includes(t.scale)).map((t) => ({ ...t, bins: JSON.parse(t.bins) as number[] })),
+  });
+});
