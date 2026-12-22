@@ -1,0 +1,752 @@
+{
+  "spec_version": "0",
+  "id": "oware",
+  "name": "Oware (Abapa)",
+  "description": "Game rải hạt hai người thuộc họ mancala, theo kiểu chơi Abapa của Tây Phi (luật diễn đạt lại). Mỗi người có một hàng 6 hố ở phía mình, mỗi hố 4 hạt lúc đầu, tổng cộng 48 hạt; hạt ăn được để riêng. Đến lượt, chọn một hố còn hạt bên mình, bốc hết rồi rải từng hạt vào các hố kế tiếp ngược chiều kim đồng hồ, đi vòng qua cả hai hàng; luôn bỏ qua hố vừa bốc, nên hố có từ 12 hạt trở lên rải hơn một vòng mà hố xuất phát vẫn trống. Nếu hạt cuối rơi vào hố đối thủ và hố đó có đúng 2 hoặc 3 hạt thì ăn hết hố đó, rồi xét ngược lại từng hố liền trước: còn là hố đối thủ và có 2 hoặc 3 hạt thì ăn tiếp, gặp hố khác thì dừng. Nước ăn sạch mọi hạt bên đối thủ vẫn được đi nhưng không ăn hạt nào (mặc định). Nuôi đối thủ: nếu bên đối thủ không còn hạt thì phải chọn nước đưa được hạt sang; không có nước nào như vậy thì ván kết thúc. Ván cũng kết thúc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không ai ăn được hạt. Khi ván kết thúc theo hai cách này, mỗi người nhận hạt còn lại phía mình. Ai được từ 25 hạt trở lên thì thắng ngay; mỗi bên 24 hạt thì hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "grand_slam",
+      "description": "Nước ăn sạch mọi hạt bên đối thủ: 0 = được đi nhưng không ăn hạt nào, 1 = được ăn hết",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không ai ăn được hạt thì dừng ván, mỗi bên nhận hạt phía mình",
+      "type": "int",
+      "default": 100,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Nước ăn sạch vẫn được đi nhưng không ăn hạt nào",
+      "params": {
+        "grand_slam": 0,
+        "quiet_limit": 100
+      }
+    },
+    "an-sach": {
+      "description": "Được ăn sạch mọi hạt bên đối thủ",
+      "params": {
+        "grand_slam": 1,
+        "quiet_limit": 100
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 12
+      }
+    }
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "board",
+        "scope": "global",
+        "init": 4,
+        "size": 12
+      },
+      {
+        "name": "score",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "pos",
+        "scope": "global",
+        "init": -1
+      },
+      {
+        "name": "hand",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "k",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "gain",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "quiet",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "i",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "sow"
+        ]
+      }
+    ],
+    "no_moves": "draw"
+  },
+  "actions": [
+    {
+      "id": "sow",
+      "description": "Bốc hết hạt ở hố thứ `pit` bên mình (0 = hố đầu tiên tính theo chiều rải) và rải; đối thủ hết hạt thì phải chọn hố đưa được hạt sang",
+      "args": [
+        {
+          "name": "pit",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 5
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "board",
+              "index": {
+                "add": [
+                  {
+                    "mul": [
+                      6,
+                      "current_player"
+                    ]
+                  },
+                  {
+                    "arg": "pit"
+                  }
+                ]
+              }
+            },
+            "op": "gt",
+            "right": 0
+          }
+        },
+        {
+          "any": [
+            {
+              "compare": {
+                "left": {
+                  "sum": {
+                    "var": "board",
+                    "from": {
+                      "mul": [
+                        6,
+                        {
+                          "sub": [
+                            1,
+                            "current_player"
+                          ]
+                        }
+                      ]
+                    },
+                    "to": {
+                      "add": [
+                        {
+                          "mul": [
+                            6,
+                            {
+                              "sub": [
+                                1,
+                                "current_player"
+                              ]
+                            }
+                          ]
+                        },
+                        5
+                      ]
+                    }
+                  }
+                },
+                "op": "gt",
+                "right": 0
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "add": [
+                    {
+                      "arg": "pit"
+                    },
+                    {
+                      "var": "board",
+                      "index": {
+                        "add": [
+                          {
+                            "mul": [
+                              6,
+                              "current_player"
+                            ]
+                          },
+                          {
+                            "arg": "pit"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                "op": "ge",
+                "right": 6
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "set_var": {
+            "var": "pos",
+            "value": {
+              "add": [
+                {
+                  "mul": [
+                    6,
+                    "current_player"
+                  ]
+                },
+                {
+                  "arg": "pit"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "hand",
+            "value": {
+              "var": "board",
+              "index": {
+                "add": [
+                  {
+                    "mul": [
+                      6,
+                      "current_player"
+                    ]
+                  },
+                  {
+                    "arg": "pit"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "board",
+            "index": {
+              "add": [
+                {
+                  "mul": [
+                    6,
+                    "current_player"
+                  ]
+                },
+                {
+                  "arg": "pit"
+                }
+              ]
+            },
+            "value": 0
+          }
+        },
+        {
+          "repeat": {
+            "times": {
+              "var": "hand"
+            },
+            "do": [
+              {
+                "set_var": {
+                  "var": "pos",
+                  "value": {
+                    "mod": [
+                      {
+                        "add": [
+                          {
+                            "var": "pos"
+                          },
+                          1
+                        ]
+                      },
+                      12
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "var": "pos"
+                      },
+                      "op": "eq",
+                      "right": {
+                        "add": [
+                          {
+                            "mul": [
+                              6,
+                              "current_player"
+                            ]
+                          },
+                          {
+                            "arg": "pit"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "pos",
+                        "value": {
+                          "mod": [
+                            {
+                              "add": [
+                                {
+                                  "var": "pos"
+                                },
+                                1
+                              ]
+                            },
+                            12
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "add_var": {
+                  "var": "board",
+                  "index": {
+                    "var": "pos"
+                  },
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "set_var": {
+            "var": "hand",
+            "value": 0
+          }
+        },
+        {
+          "set_var": {
+            "var": "k",
+            "value": {
+              "var": "pos"
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "gain",
+            "value": 0
+          }
+        },
+        {
+          "while": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "div": [
+                        {
+                          "var": "k"
+                        },
+                        6
+                      ]
+                    },
+                    "op": "eq",
+                    "right": {
+                      "sub": [
+                        1,
+                        "current_player"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "board",
+                      "index": {
+                        "var": "k"
+                      }
+                    },
+                    "op": "ge",
+                    "right": 2
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "board",
+                      "index": {
+                        "var": "k"
+                      }
+                    },
+                    "op": "le",
+                    "right": 3
+                  }
+                }
+              ]
+            },
+            "max": 6,
+            "do": [
+              {
+                "add_var": {
+                  "var": "gain",
+                  "value": {
+                    "var": "board",
+                    "index": {
+                      "var": "k"
+                    }
+                  }
+                }
+              },
+              {
+                "add_var": {
+                  "var": "k",
+                  "value": -1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "param": "grand_slam"
+                    },
+                    "op": "eq",
+                    "right": 0
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "gain"
+                    },
+                    "op": "eq",
+                    "right": {
+                      "sum": {
+                        "var": "board",
+                        "from": {
+                          "mul": [
+                            6,
+                            {
+                              "sub": [
+                                1,
+                                "current_player"
+                              ]
+                            }
+                          ]
+                        },
+                        "to": {
+                          "add": [
+                            {
+                              "mul": [
+                                6,
+                                {
+                                  "sub": [
+                                    1,
+                                    "current_player"
+                                  ]
+                                }
+                              ]
+                            },
+                            5
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "gain",
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "gain"
+                },
+                "op": "gt",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "for_range": {
+                  "var": "i",
+                  "from": {
+                    "add": [
+                      {
+                        "var": "k"
+                      },
+                      1
+                    ]
+                  },
+                  "to": {
+                    "var": "pos"
+                  },
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "board",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "add_var": {
+                  "var": "score",
+                  "player": "current",
+                  "value": {
+                    "var": "gain"
+                  }
+                }
+              },
+              {
+                "set_var": {
+                  "var": "quiet",
+                  "value": 0
+                }
+              }
+            ],
+            "else": [
+              {
+                "add_var": {
+                  "var": "quiet",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        "end_turn",
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "var": "score",
+                      "player": {
+                        "seat": 0
+                      }
+                    },
+                    "op": "le",
+                    "right": 24
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "score",
+                      "player": {
+                        "seat": 1
+                      }
+                    },
+                    "op": "le",
+                    "right": 24
+                  }
+                },
+                {
+                  "any": [
+                    {
+                      "not": {
+                        "has_moves": {}
+                      }
+                    },
+                    {
+                      "compare": {
+                        "left": {
+                          "var": "quiet"
+                        },
+                        "op": "ge",
+                        "right": {
+                          "param": "quiet_limit"
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  },
+                  "value": {
+                    "sum": {
+                      "var": "board",
+                      "from": 0,
+                      "to": 5
+                    }
+                  }
+                }
+              },
+              {
+                "add_var": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  },
+                  "value": {
+                    "sum": {
+                      "var": "board",
+                      "from": 6,
+                      "to": 11
+                    }
+                  }
+                }
+              },
+              {
+                "for_range": {
+                  "var": "i",
+                  "from": 0,
+                  "to": 11,
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "board",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "score",
+              "player": {
+                "seat": 0
+              }
+            },
+            "op": "gt",
+            "right": 24
+          }
+        },
+        "outcome": {
+          "winner": {
+            "seat": 0
+          }
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "score",
+              "player": {
+                "seat": 1
+              }
+            },
+            "op": "gt",
+            "right": 24
+          }
+        },
+        "outcome": {
+          "winner": {
+            "seat": 1
+          }
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "sum": {
+                "var": "board",
+                "from": 0,
+                "to": 11
+              }
+            },
+            "op": "eq",
+            "right": 0
+          }
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "variant_of": "mancala",
+    "relation_note": "Game mancala hai hàng của Tây Phi và vùng Caribe, cũng gọi là awari hay awalé. Khác Kalah: không có kho trên vòng rải, ăn hố có 2 hoặc 3 hạt bên đối thủ và phải nuôi đối thủ"
+  }
+}

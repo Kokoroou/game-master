@@ -1,0 +1,1714 @@
+{
+  "ref_version": "0",
+  "variant": "co-ganh",
+  "base": "co-ganh",
+  "rule_text": "Cờ dân gian Việt Nam cho hai người, còn gọi là cờ chém (luật diễn đạt lại; đây là một trong nhiều dị bản). Bàn có 25 giao điểm, 5 hàng × 5 cột; mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 8 quân: năm quân ở hàng cuối phía mình, hai quân ở hai đầu hàng kế tiếp và một quân ở đầu bên trái (nhìn từ phía mình) của hàng giữa. Đến lượt, đưa một quân theo đường kẻ sang một điểm trống kề bên. Gánh: nếu điểm vừa tới nằm chính giữa hai quân đối thủ kề nó trên cùng một đường kẻ thì cả hai quân đó đổi sang màu mình; một nước có thể gánh nhiều đường cùng lúc. Chẹt (vây): sau khi gánh, nhóm quân đối thủ nào nối liền nhau theo đường kẻ mà không còn điểm trống nào kề bên thì cả nhóm đổi sang màu mình. Quân của chính người vừa đi không bị đổi màu. Mở: nếu nước vừa đi tạo ra một chỗ gánh mới mà đối thủ đi vào được ngay, thì lượt kế tiếp đối thủ buộc phải đi vào một chỗ gánh mới như thế; chỗ gánh đã có sẵn từ trước thì không bắt buộc. Ai làm đối thủ hết quân thì thắng. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, khi đã đi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không quân nào đổi màu, hoặc khi ván đạt giới hạn tổng số nước (mặc định 400).",
+  "cases": [
+    {
+      "name": "mở đầu: quân ở hai hàng ngoài và đầu trái hàng giữa, 12 nước đi",
+      "moves": [],
+      "expect": {
+        "legal_count": 12,
+        "terminal": false,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 2,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 2,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 2,
+              "dir": 3
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 3,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 9,
+              "dir": 4
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 14,
+              "dir": 4
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 4,
+              "dir": 3
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "dir": 2
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 5,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 2,
+              "dir": 5
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "mở: rời điểm 2 tạo chỗ gánh mới ở điểm 6, đối thủ buộc phải gánh vào đó",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 7
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 20,
+              "dir": 7
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 19,
+              "dir": 4
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "forced",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "arrays": {
+              "open": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                1,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "gánh một đường: đi vào giữa hai quân thì cả hai đổi màu",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "global": {
+              "flips": 2,
+              "quiet": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "chỗ gánh đã có sẵn từ trước thì không bắt buộc",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 9,
+            "dir": 4
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 17,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 6,
+              "dir": 7
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 7,
+              "dir": 5
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 5,
+              "dir": 1
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "vừa có chỗ gánh cũ vừa có chỗ gánh mới: chỉ được vào chỗ mới",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 4
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 7,
+              "dir": 0
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 7,
+              "dir": 5
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 6,
+              "dir": 7
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "forced",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "hai chỗ gánh mới: được chọn một trong hai",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "dir": 3
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 2,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 7
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 18,
+              "dir": 5
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "forced",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "gánh hai đường cùng lúc: bốn quân đổi màu",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 20,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 18,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "dir": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 17,
+            "dir": 4
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "global": {
+              "flips": 4
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "gánh ba đường cùng lúc: sáu quân đổi màu",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 20,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 18,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "dir": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "global": {
+              "flips": 6
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "chẹt cả nhóm: hai quân ở góc hết điểm trống kề bên thì cùng đổi màu",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "dir": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "global": {
+              "flips": 2
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "vừa gánh vừa chẹt trong một nước",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 4,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "dir": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "vars": {
+            "global": {
+              "flips": 3
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hết quân thì thua: ván kết thúc ngay",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 0,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "dir": 5
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ],
+        "state": {
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "không có luật mở (khong-mo): thế ấy được đi nước khác",
+      "preset": "khong-mo",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 7
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 19,
+              "dir": 4
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "main"
+        }
+      }
+    },
+    {
+      "name": "cùng một thế cờ lần thứ ba thì hoà",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "dir": 4
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "đủ số nước giới hạn mà không quân nào đổi màu thì hoà",
+      "params": {
+        "quiet_limit": 10
+      },
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 0,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 24,
+            "dir": 6
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 4,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 15,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 18,
+            "dir": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "state": {
+          "vars": {
+            "global": {
+              "quiet": 10
+            }
+          }
+        }
+      }
+    }
+  ]
+}

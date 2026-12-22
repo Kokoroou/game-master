@@ -112,5 +112,5 @@
       "note": "Gần với Ludo phương Tây: được đi qua quân khác, có ô an toàn; thưởng lượt khi đá quân tuỳ bản Ludo. Preset này không có khối chặn bằng hai quân cùng màu như nhiều bản Ludo"
     }
   ],
-  "base_presets": ["ludo/dan-gian", "harvest/chuan", "kalah/chuan", "o-an-quan/chuan", "dots-and-boxes/chuan", "reversi/chuan", "nine-mens-morris/chuan"]
+  "base_presets": ["ludo/dan-gian", "harvest/chuan", "kalah/chuan", "o-an-quan/chuan", "dots-and-boxes/chuan", "reversi/chuan", "nine-mens-morris/chuan", "co-ganh/chuan", "oware/chuan"]
 }

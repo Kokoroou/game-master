@@ -13,6 +13,20 @@
       "note": "Mỗi người giấu đội tàu trên lưới toạ độ rồi lần lượt đoán ô để bắn. Thường được cho là bắt nguồn từ trò chơi giấy bút đầu thế kỷ 20"
     },
     {
+      "id": "breakthrough",
+      "name": "Đột phá (Breakthrough)",
+      "kind": "game",
+      "spec": "games/breakthrough/spec.json",
+      "note": "Game đua quân qua bàn: tiến thẳng hoặc chéo, ăn chéo, ai chạm hàng cuối trước thì thắng. Dan Troyka thiết kế năm 2000; chơi được trên nhiều cỡ bàn"
+    },
+    {
+      "id": "breakthrough-6x6",
+      "name": "Đột phá 6×6",
+      "kind": "variant",
+      "spec": "games/breakthrough/variants/breakthrough-6x6.json",
+      "note": "Thu bàn về 6×6, mỗi bên 12 quân"
+    },
+    {
       "id": "carcassonne",
       "name": "Carcassonne",
       "kind": "family",
@@ -43,6 +57,20 @@
       "note": "Suy luận tìm thủ phạm, hung khí và hiện trường qua việc hỏi các lá bài; Anthony E. Pratt thiết kế ở Anh những năm 1940, ở Bắc Mỹ gọi là Clue"
     },
     {
+      "id": "co-ganh",
+      "name": "Cờ gánh",
+      "kind": "game",
+      "spec": "games/co-ganh/spec.json",
+      "note": "Cờ dân gian Việt Nam, gắn với vùng Quảng Nam – Đà Nẵng: đi quân trên bàn 25 giao điểm, gánh hoặc chẹt để đổi màu quân đối phương. Luật có nhiều dị bản; spec này ghi rõ bộ luật dự án chọn"
+    },
+    {
+      "id": "co-ganh/khong-mo",
+      "name": "Không có luật mở: luôn được chọn nước tuỳ ý",
+      "kind": "preset",
+      "spec": "games/co-ganh/spec.json",
+      "preset": "khong-mo"
+    },
+    {
       "id": "dots-and-boxes",
       "name": "Nối điểm tạo ô",
       "kind": "game",
@@ -69,6 +97,13 @@
       "kind": "game",
       "spec": "games/draughts/spec.json",
       "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ. Spec này theo luật 8×8 kiểu Anh/Mỹ: ăn bắt buộc, vua chỉ đi một ô"
+    },
+    {
+      "id": "fox-and-hounds",
+      "name": "Cáo và chó săn",
+      "kind": "game",
+      "spec": "games/fox-and-hounds/spec.json",
+      "note": "Thuộc nhóm game săn đuổi hai bên không đều quân: một con cáo tìm đường lọt qua, bốn con chó phối hợp dồn cáo vào thế bí. Cùng nhóm có cáo và ngỗng; chơi được bằng bàn và quân của cờ đam"
     },
     {
       "id": "go",
@@ -298,6 +333,20 @@
       "preset": "khong-quan-non"
     },
     {
+      "id": "oware",
+      "name": "Oware (Abapa)",
+      "kind": "game",
+      "spec": "games/oware/spec.json",
+      "note": "Game mancala hai hàng của Tây Phi và vùng Caribe, cũng gọi là awari hay awalé. Khác Kalah: không có kho trên vòng rải, ăn hố có 2 hoặc 3 hạt bên đối thủ và phải nuôi đối thủ"
+    },
+    {
+      "id": "oware/an-sach",
+      "name": "Được ăn sạch mọi hạt bên đối thủ",
+      "kind": "preset",
+      "spec": "games/oware/spec.json",
+      "preset": "an-sach"
+    },
+    {
       "id": "pachisi",
       "name": "Pachisi / Chaupar",
       "kind": "family",
@@ -345,8 +394,18 @@
   ],
   "edges": [
     {
+      "from": "breakthrough-6x6",
+      "to": "breakthrough",
+      "kind": "variant_of"
+    },
+    {
       "from": "chess",
       "to": "chaturanga",
+      "kind": "variant_of"
+    },
+    {
+      "from": "co-ganh/khong-mo",
+      "to": "co-ganh",
       "kind": "variant_of"
     },
     {
@@ -533,6 +592,16 @@
     {
       "from": "o-an-quan/khong-quan-non",
       "to": "o-an-quan",
+      "kind": "variant_of"
+    },
+    {
+      "from": "oware",
+      "to": "mancala",
+      "kind": "variant_of"
+    },
+    {
+      "from": "oware/an-sach",
+      "to": "oware",
       "kind": "variant_of"
     },
     {

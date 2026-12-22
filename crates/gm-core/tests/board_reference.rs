@@ -679,7 +679,7 @@ fn position_history_only_for_games_that_use_repetition() {
         let g = game(spec, &Variant::default());
         let (lo, _) = g.player_range();
         let json = State::new(&g, 0, lo).unwrap().to_json();
-        let uses = matches!(*id, "nine-mens-morris" | "draughts");
+        let uses = matches!(*id, "nine-mens-morris" | "draughts" | "co-ganh");
         assert_eq!(json.contains("\"history\""), uses, "{id}");
     }
     // Restore checks the history entries.

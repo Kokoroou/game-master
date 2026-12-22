@@ -344,5 +344,33 @@
         "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_v%C3%A2y"
       }
     }
+  ],
+  "co-ganh": [
+    {
+      "title": "Cờ gánh – Wikipedia",
+      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_g%C3%A1nh",
+      "lang": "vi"
+    }
+  ],
+  "oware": [
+    {
+      "title": "Oware – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Oware",
+      "lang": "en"
+    }
+  ],
+  "breakthrough": [
+    {
+      "title": "Breakthrough (board game) – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Breakthrough_(board_game)",
+      "lang": "en"
+    }
+  ],
+  "fox-and-hounds": [
+    {
+      "title": "Fox games – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fox_games",
+      "lang": "en"
+    }
   ]
 }

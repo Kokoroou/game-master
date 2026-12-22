@@ -1,0 +1,208 @@
+{
+  "spec_version": "0",
+  "id": "fox-and-hounds",
+  "name": "Cáo và chó săn",
+  "description": "Game hai người không cân bằng trên 32 ô tối của bàn 8×8 (luật diễn đạt lại). Ghế 0 giữ một con cáo ở hàng dưới cùng và đi trước; ghế 1 giữ bốn con chó săn trên các ô tối của hàng trên cùng. Mỗi lượt đi một quân chéo một ô sang ô trống: cáo đi được cả bốn hướng chéo, chó chỉ đi xuống, không bao giờ lùi. Không có ăn quân và không nhảy qua quân khác. Cáo thắng khi tới được hàng trên cùng, hoặc khi tới lượt chó mà không con chó nào đi được. Chó thắng khi tới lượt cáo mà cáo bị vây kín, không đi được. Chó chỉ tiến nên ván luôn kết thúc và không có hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "fox_start",
+      "description": "Ô xuất phát của cáo ở hàng dưới cùng, đếm các ô tối từ trái sang (0 đến 3)",
+      "type": "int",
+      "default": 2,
+      "min": 0,
+      "max": 3
+    }
+  ],
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 8,
+        "cols": 8,
+        "directions": [
+          {
+            "name": "cheo_xuoi",
+            "dr": 1,
+            "dc": 1
+          },
+          {
+            "name": "cheo_nguoc",
+            "dr": 1,
+            "dc": -1
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "fox",
+        "description": "Cáo (ghế 0): đi chéo một ô theo cả bốn hướng"
+      },
+      {
+        "id": "hound",
+        "description": "Chó săn (ghế 1): chỉ đi chéo xuống"
+      }
+    ],
+    "setup": [
+      {
+        "piece": "fox",
+        "owner": 0,
+        "cells": [
+          {
+            "add": [
+              56,
+              {
+                "mul": [
+                  2,
+                  {
+                    "param": "fox_start"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "piece": "hound",
+        "owner": 1,
+        "cells": [
+          1,
+          3,
+          5,
+          7
+        ]
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "move"
+        ]
+      }
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đi quân ở ô `from` sang ô trống kề theo hướng chéo `dir` (0 = xuống phải, 1 = xuống trái, 2 = lên trái, 3 = lên phải); chó chỉ được 0 và 1",
+      "args": [
+        {
+          "name": "from",
+          "domain": "cell"
+        },
+        {
+          "name": "dir",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": {
+                "sub": [
+                  3,
+                  {
+                    "mul": [
+                      2,
+                      "current_player"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "cell_owner": {
+            "cell": {
+              "arg": "from"
+            },
+            "player": "current"
+          }
+        },
+        {
+          "cell_empty": {
+            "neighbor": {
+              "cell": {
+                "arg": "from"
+              },
+              "dir": {
+                "arg": "dir"
+              }
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "move_cell": {
+            "from": {
+              "arg": "from"
+            },
+            "to": {
+              "neighbor": {
+                "cell": {
+                  "arg": "from"
+                },
+                "dir": {
+                  "arg": "dir"
+                }
+              }
+            }
+          }
+        },
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": "last_mover",
+                "op": "eq",
+                "right": 0
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "div": [
+                    "last_cell",
+                    8
+                  ]
+                },
+                "op": "eq",
+                "right": 0
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 0
+          }
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Thuộc nhóm game săn đuổi hai bên không đều quân: một con cáo tìm đường lọt qua, bốn con chó phối hợp dồn cáo vào thế bí. Cùng nhóm có cáo và ngỗng; chơi được bằng bàn và quân của cờ đam"
+  }
+}
