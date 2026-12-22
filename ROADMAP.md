@@ -82,18 +82,18 @@ của GĐ 1–5.
 
 **API nước đi (tài liệu trước, bot sau)**
 
-Hợp đồng đã viết; chưa thi công. Bản đầu chỉ cho game tất định, thông tin đầy đủ.
+Bản đầu đã có trong `apps/api` (`/api/v1`), chỉ cho game tất định, thông tin đầy đủ.
 
 - ✅ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công: [docs/api](docs/api/README.md),
   [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất; thứ tự thi công ở cuối ADR)
-- ⬜ GMN1 cho ván chưa kết thúc và mã của từng nước
-- ⬜ Phiên ván 24 giờ (tối đa 10 mỗi tài khoản): tạo, liệt kê, xoá, gửi nước, lùi nước, khôi phục bằng `transcript`
-- ⬜ Gợi ý nước **ngẫu nhiên**; chưa chạy bot trên máy chủ
-- ⬜ Khoá API theo tài khoản, hạn mức lần gọi và credit
-- ⬜ Lớp `core` tách khỏi Cloudflare để sau đóng gói được thành container image
+- ✅ GMN1 cho ván chưa kết thúc và mã của từng nước
+- ✅ Phiên ván 24 giờ (tối đa 10 mỗi tài khoản): tạo, liệt kê, xoá, gửi nước, lùi nước, khôi phục bằng `transcript`
+- ✅ Gợi ý nước **ngẫu nhiên**; chưa chạy bot trên máy chủ
+- ✅ Khoá API theo tài khoản, hạn mức lần gọi và credit
+- ✅ Lớp `core` tách khỏi Cloudflare để sau đóng gói được thành container image
 - ⬜ Sau đó: bot theo tier, game có ngẫu nhiên hoặc thông tin ẩn, MCP từ xa dùng chung hợp đồng
 
-**Mức bot và bảng xếp hạng bot** (định hướng, chưa thi công)
+**Mức bot và bảng xếp hạng bot**
 
 Trên web, hầu hết các game có ba mức, lấy người chơi trung bình làm mốc:
 
@@ -113,20 +113,67 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 | Suy nghĩ vừa | Từ 1 tới 10 giây |
 | Suy nghĩ kỹ | Trên 10 giây, dưới 1 phút |
 
-- ⬜ Web chỉ còn ba mức Dễ, Trung bình, Khó: bỏ mức Ngẫu nhiên khỏi lựa chọn, đổi tên "Vừa" thành "Trung bình"
+- ✅ Web chỉ còn ba mức Dễ, Trung bình, Khó: bỏ mức Ngẫu nhiên khỏi lựa chọn, đổi tên "Vừa" thành "Trung bình"
 - ✅ Trên web, một mức bot chỉ bị tắt khi p90 thời gian đi nước trên 10 giây (90% số nước không lâu hơn), coi như thời
   gian người chơi quyết định nước tiếp theo. Còn tắt: Khó ở Cờ lật 10×10
-- ⬜ Ghi kết quả ván người với bot cho mọi game trên web, kèm mức, phiên bản bot và thời gian nghĩ (hiện máy chủ chỉ nhận
-  ván của caro, thả 4 quân, cá ngựa, Mùa vụ)
+- 🟡 Ghi kết quả ván người với bot cho mọi game trên web, kèm mức, phiên bản bot và thời gian nghĩ. Ván đã vào lịch sử
+  (`/api/archive`) nhưng chỉ giữ 7 ngày; chưa có bản ghi kết quả lâu dài để thống kê
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
-- ⬜ Đánh số phiên bản bot; ván đã ghi luôn biết do phiên bản nào chơi
-- ⬜ Trang quản trị: bảng xếp hạng các bot theo game và thời gian xử lý trung bình mỗi nước
+- ✅ Đánh số phiên bản bot; ván đã ghi luôn biết do phiên bản nào chơi
+- ⬜ Bảng xếp hạng các bot theo game và thời gian xử lý trung bình mỗi nước (xem mục Trang quản trị bên dưới)
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
+
+**Trang quản trị** (`/admin`)
+
+Đã có: danh sách người chơi (tìm, lọc), chi tiết, khoá và mở khoá; bật tắt mức bot, số mô phỏng, mức mặc định; nhật ký
+thao tác.
+
+Số liệu:
+- ⬜ Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đang đọc ván của `POST /api/games`, trong khi web
+  hiện lưu ván qua `/api/archive`. Lưu kết quả tóm tắt lâu dài (không kèm nước đi), tách khỏi hạn 7 ngày
+- ⬜ Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, lỗi, mức dùng hạn mức
+  D1/Workers
+
+Quản lý bot:
+- ⬜ Cấu hình cho mọi game có bot trên web (hiện chỉ caro, thả 4 quân, cá ngựa, Mùa vụ)
+- ⬜ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình (người chơi không còn chọn được)
+- ⬜ Phiên bản bot, thời gian nghĩ mỗi nước, bảng xếp hạng bot theo game
+
+Quản lý người chơi và ván:
+- ⬜ Xem và xoá ván trong lịch sử của một người dùng
+- ⬜ Đăng xuất mọi phiên mà không khoá; xoá tài khoản kèm dữ liệu
+- ⬜ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
+- ⬜ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
+
+Quản lý API tích hợp:
+- ⬜ Xem khoá, phiên ván và mức dùng theo người dùng; thu hồi khoá, xoá phiên
+- ⬜ Đặt hạn mức riêng cho từng người dùng (hiện là hằng số chung trong mã)
+
+**Trang cho người dùng và nhà phát triển**
+
+Đã có: `/account` (tên hiển thị, handle, đăng xuất), `/account/api-keys` (tạo, liệt kê, thu hồi, tối đa 5 khoá).
+
+Tích hợp API:
+- ⬜ Trang hướng dẫn tích hợp trên web (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript, hành động của
+  từng game, hạn mức, mã lỗi. Hiện chỉ có [docs/api](docs/api/README.md) trong repo
+- ⬜ Tra cứu endpoint sinh từ `openapi.yaml`
+- ⬜ Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn
+- ⬜ Nhật ký thay đổi của API
+
+Quản lý khoá và mức dùng:
+- ⬜ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
+- ⬜ Mức dùng trong ngày (lần gọi, credit, phiên đang mở) và vài ngày gần đây
+- ⬜ Liệt kê và xoá phiên ván API trên web
+- ⬜ Gọi thử API ngay trên trang
+
+Tài khoản:
+- ⬜ Xem và đăng xuất các phiên đăng nhập
+- ⬜ Tải dữ liệu của mình, tự xoá tài khoản
 
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- ⬜ Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web
+- 🟡 Mỗi game có trang luật trên `/guide` (đã có 31); **chưa cần chơi được** trên web
 - 🟡 Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web (đã có trong bản đồ,
   chưa hiện trên `/guide`)
 - ⬜ Luật tự viết bằng tiếng Việt, không chép rulebook có bản quyền
@@ -178,7 +225,7 @@ với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí m�
 chỉ ván qua `/api/matches` tính hạng. **Chơi người với người trực tuyến và xếp hạng đang tạm ẩn trên web** (cờ trong
 `apps/web/src/lib/features.ts`; API vẫn giữ), trọng tâm hiện tại là chơi trên cùng một máy. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
 trang quản trị, ký hiệu ghi ván GMN1 ([ADR 0005](docs/adr/0005-game-notation.md)), lưu ván 7 ngày kèm tải/nhập ván.
-Danh mục hiện có 14 game chơi được trên `/play`, đều có bot; Cờ vua và Cờ tướng đã có Rule Spec, chưa có giao diện. Còn lại: thử đăng nhập trọn vòng trên site thật.
+Danh mục hiện có 16 game chơi được trên `/play`, đều có bot. Còn lại: thử đăng nhập trọn vòng trên site thật.
 
 **Engine và bot**
 - ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
@@ -199,8 +246,8 @@ Danh mục hiện có 14 game chơi được trên `/play`, đều có bot; Cờ
 - ✅ Thả 4 quân, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn trên
   `/play` và `/guide`
 - ✅ Bot có hàm đánh giá cho mười game bàn cờ ([ADR 0010](docs/adr/0010-bot-heuristics.md))
-- ⬜ Giao diện Cờ vua, Cờ tướng
-- ⬜ Lưu ván của mười game bàn cờ lên máy chủ
+- ✅ Giao diện Cờ vua, Cờ tướng
+- ✅ Lưu ván của mọi game lên máy chủ (lịch sử 7 ngày)
 
 **API và triển khai**
 - ✅ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
