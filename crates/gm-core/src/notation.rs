@@ -369,11 +369,11 @@ impl Alphabet {
                 a.args
                     .iter()
                     .map(|(_, d)| match d {
-                        IDomain::Cell if grid => ArgFmt::Coord {
+                        IDomain::Cell | IDomain::Reach(_) if grid => ArgFmt::Coord {
                             rows: def.rows,
                             cols: def.cols,
                         },
-                        IDomain::Cell => ArgFmt::Decimal,
+                        IDomain::Cell | IDomain::Reach(_) => ArgFmt::Decimal,
                         IDomain::Range(lo, hi) => match (const_eval(lo), const_eval(hi)) {
                             (Some(lo), Some(hi)) if hi >= lo && hi - lo < 26 => {
                                 ArgFmt::Letter { min: lo }

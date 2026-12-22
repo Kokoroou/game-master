@@ -10,9 +10,11 @@ import { capitalize, colorName, describeLudoMove, joinTurnParts } from './ludo';
 import { cellText, dropText, MARK } from './mnk';
 import { describeMorrisMove } from './morris';
 import { describeOAnQuanMove } from './oAnQuan';
+import { describeOwareMove } from './oware';
 import { describeReversiMove } from './reversi';
 import { sideName, sideOf } from './sides';
 import { effectiveParams, isGridGame, type GameId } from './specs';
+import { describeStepMove, isStepGame } from './steps';
 import { snapshotOf } from './WasmEngine';
 
 export interface Turn {
@@ -62,6 +64,8 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
   if (gameId === 'nine-mens-morris') return describeMorrisMove(move, after, locale);
   if (gameId === 'reversi') return describeReversiMove(before, move, after, locale);
   if (gameId === 'draughts') return describeDraughtsMove(before, move, after, locale);
+  if (gameId === 'oware') return describeOwareMove(before, move, after, locale);
+  if (isStepGame(gameId)) return describeStepMove(gameId, before, move, after, locale);
   if (gameId === 'dots-and-boxes') {
     const p = effectiveParams('dots-and-boxes', states[i]!.params);
     return describeDotsMove(before, move, after, p['rows']!, p['cols']!, locale);

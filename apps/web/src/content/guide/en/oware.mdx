@@ -1,0 +1,82 @@
+---
+title: Oware
+game: oware
+summary: "A West African mancala: sow anticlockwise, capture opposing pits that hold exactly 2 or 3 seeds, and never leave your opponent without seeds. Reaching 25 wins."
+order: 12
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 20 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Oware, also known as awari or awalé, is popular in West Africa and the Caribbean. Game Master uses the **Abapa** style of play. The rules below are written in our own words and describe exactly what the engine runs.
+
+## Rules
+
+### Board and seeds
+
+- Each player has a row of **6 pits** on their side, with **4 seeds** each at the start, **48 seeds** in all.
+- Captured seeds are kept aside, **off the sowing track**. The first player (red) starts.
+
+### Sowing
+
+1. Pick a pit in your row that **has seeds** and take them all.
+2. Sow them one per pit, **anticlockwise**, around both rows.
+3. Always **skip the pit you took from**: 12 or more seeds go more than once around and still leave it empty.
+
+### Capturing
+
+- If the last seed lands in an **opposing** pit and brings it to **exactly 2 or 3 seeds**, capture that pit.
+- Then look back at each previous pit: as long as it is an opposing pit with 2 or 3 seeds, capture it too; stop at the first that is not.
+- A move that would capture **every** opposing seed is legal but takes nothing.
+
+### Feeding
+
+If your opponent has **no seeds**, you must play a move that gives them some. If there is none, the game ends.
+
+### End of the game
+
+- Reaching **25 seeds** wins at once. 24 each is a **draw**.
+- The game also stops when a player cannot feed the other, or after **100 moves in a row** (both sides together) without a capture. Each player then takes the seeds left on their own side.
+
+### Setups
+
+| Setup | Capturing everything |
+| --- | --- |
+| Standard rules | Legal, takes nothing |
+| Full capture allowed | Takes them all |
+
+### On the play page
+
+Two players take turns on the same device: red owns the bottom row, blue the top row. The two large areas at the ends show captured seeds. Pits you can pick have a purple outline; pits just captured have a dashed outline. Keyboard: arrows to pick a pit, Enter or Space to sow. There is no bot for this game yet.
+
+## Balance
+
+Awari, a rule set very close to this one, has been **solved by computer** (John Romein and Henri Bal, 2002): with perfect play on both sides it is a **draw**. Details such as full captures may differ, so take it as a guide only.
+
+Over 1,000 games between two random bots on our engine, the first player won 45.2%, the second 48.3%, and 6.5% were draws.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Count where the last seed lands
+
+An opposing pit with 1 or 2 seeds is a target: your last seed brings it to 2 or 3.
+
+### 2. Avoid a run of pits with 1 or 2 seeds
+
+Pits like that can all be captured in one move. Add seeds to them or sow them away.
+
+### 3. Keep one very full pit
+
+A pit with 12 or more seeds goes more than once around, drops two seeds into each empty opposing pit and may capture a whole run.
+
+### 4. Plan for the feeding rule
+
+When your opponent is almost out of seeds, you may be forced into a move you don't want. Keep a pit that can reach them at little cost.

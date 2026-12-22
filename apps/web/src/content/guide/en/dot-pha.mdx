@@ -1,0 +1,67 @@
+---
+title: Breakthrough
+game: breakthrough
+summary: "A race on an 8×8 board: advance straight or diagonally, capture only diagonally. The first to get a piece to the opponent’s back row wins."
+order: 13
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 20 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 1
+  age: 6
+---
+
+> Breakthrough was designed by Dan Troyka in 2000. The rules below are written in our own words and describe exactly what the engine runs.
+
+## Rules
+
+### Board and pieces
+
+- An **8×8** board, using every square.
+- Each player has **16 pieces** filling the two rows nearest them. Black is at the top, White at the bottom. **Black moves first.**
+
+### Moving
+
+- On your turn, advance one piece **one square**, straight or diagonally, to an empty square.
+- Pieces never move backwards or sideways.
+
+### Capturing
+
+- Capture only by **advancing diagonally** onto an opposing piece.
+- You **cannot capture straight ahead**: a piece in front of yours blocks it, so go diagonally or wait.
+- Capturing is optional, one piece per move at most.
+
+### End of the game
+
+You win by getting a piece to the **opponent's back row** or by **capturing every piece**. Pieces only advance, so the game always ends and there are **no draws**.
+
+### On the play page
+
+Two players take turns on the same device. Pieces that can move have a purple outline: click one, then a square with a purple dot, or a crossed piece to capture it. Keyboard: arrows, Home and End to pick a square, Enter or Space to select and move, Esc to deselect. There is no bot for this game yet.
+
+## Balance
+
+Over 1,000 games between two random bots, Black (first) won 50.7% and White 49.3%, with 64 moves per game on average. We know of **no solution** for the 8×8 board, and this page has no measurement with strong bots yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Don't leave your back row too early
+
+A piece on your back row guards the square in front of it and both diagonals. Moving them all opens the way.
+
+### 2. Advance in pairs
+
+A piece backed up diagonally can be taken back at once. A lone piece is lost for nothing.
+
+### 3. Count attackers and defenders
+
+Before moving onto a contested square, count how many pieces each side can capture with there. The side with more usually wins the exchange.
+
+### 4. Count moves in a race
+
+When both sides have a piece past the defence, whoever needs fewer moves to the back row wins. Remember whose turn it is.

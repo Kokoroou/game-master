@@ -382,10 +382,10 @@ describe('tên không lặp "Như luật gốc", liên kết ngoài, cạnh liê
   });
 });
 
-describe('game bàn cờ có luật (Cờ Mill, Cờ lật, Cờ đam)', () => {
+describe('game bàn cờ có luật ', () => {
   it('hình đại diện vẽ riêng, có nút Chơi, không ghi "liền nhau" khi luật không xét xếp hàng', () => {
     const v = loadLineageView(loadLineage().lineage, [], [...GAME_IDS]);
-    for (const id of ['nine-mens-morris', 'reversi', 'draughts'] as const) {
+    for (const id of ['nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds'] as const) {
       expect(v.nodes[id]!.thumb).toEqual({ kind: 'glyph', glyph: id });
       expect(JSON.stringify(v.nodes[id]!.facts)).not.toContain('liền nhau');
     }

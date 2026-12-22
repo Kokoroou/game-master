@@ -699,6 +699,25 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
       move: 'Move the piece on square `from` to the empty diagonal neighbour in direction `dir` (0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right); hounds may only use 0 and 1',
     },
   },
+  chess: {
+    description:
+      'A two-player game on an 8×8 board (rules paraphrased). Seat 0 is White, moves first and sits at the bottom. Each side has a king, a queen, two rooks, two bishops, two knights and eight pawns. On each turn move one piece in its own way; moving onto an opposing piece captures it. Only knights jump over other pieces. Pawns move one square forward (two from their starting row), capture diagonally forward, and must be promoted to a queen, rook, bishop or knight on the last row. A pawn that has just moved two squares may be captured en passant by an opposing pawn beside it, on the very next move only. A king and rook that have never moved may castle. A king attacked by an opposing piece is in check; you may not make a move that leaves your own king in check. In check with no legal move is checkmate and loses; no legal move without being in check is a draw. The game is also drawn automatically when: a position occurs for the third time (same side to move, same castling and en passant rights); a limit of moves in a row passes without a capture or a pawn move (100 by default, 50 per side); or both sides have only a king, a king with one bishop or knight, or kings with bishops all on one square colour. Simplified from tournament rules: threefold repetition and the 50-move rule apply at once, without a claim; other positions in which nobody can mate are not detected; there is no clock, resignation or draw by agreement.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture or a pawn move that make a draw' },
+    pieces: { king: 'king', queen: 'queen', rook: 'rook', bishop: 'bishop', knight: 'knight', pawn: 'pawn' },
+    actions: {
+      move: 'Move the piece on square `from` to square `to` in its own way, capturing an opposing piece there. A pawn reaching the last row uses `promote` instead',
+      promote: 'Move the pawn on `from` to `to` on the last row (straight ahead or capturing) and turn it into piece `into`: 0 = queen, 1 = rook, 2 = bishop, 3 = knight',
+      en_passant: 'Capture en passant: right after an opposing pawn moves two squares, the pawn on `from` moves diagonally to `to`, the square it passed over (variable `ep`), and captures it',
+      castle: 'Castle: the king on `from` (never moved) goes two squares sideways to `to` and the rook on that side (never moved) jumps to its other side. The squares between them must be empty; the king may not be in check, cross or reach an attacked square',
+    },
+  },
+  xiangqi: {
+    description:
+      'A two-player game on a board of 9 columns × 10 rows, with pieces on the intersections (rules paraphrased). Seat 0 is Red, moves first and sits at the bottom. The river lies between the two middle rows; the palace is the 3×3 area around each general. Each side has a general, two advisors, two elephants, two horses, two chariots, two cannons and five soldiers. On each turn move one piece in its own way; moving onto an opposing piece captures it. Generals and advisors stay in the palace, elephants do not cross the river, a horse can be blocked at the leg and an elephant at the eye, a cannon captures only over exactly one screen, and soldiers may move sideways only after crossing the river. You may not make a move that leaves your own general in check, including leaving the two generals facing each other on an open file. A player with no legal move on their turn loses, in check or not. The game is drawn when a position occurs for the third time, after a limit of moves in a row without a capture (120 by default, 60 per side), or when neither side has a chariot, horse, cannon or soldier left. Simplified from tournament rules: perpetual check and perpetual chase are not judged, so a side that keeps giving check until the third repetition gets a draw instead of losing or having to change its move.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture that make a draw' },
+    pieces: { general: 'general', advisor: 'advisor', elephant: 'elephant', horse: 'horse', chariot: 'chariot', cannon: 'cannon', soldier: 'soldier' },
+    actions: { move: 'Move the piece on point `from` to point `to` in its own way, capturing an opposing piece there' },
+  },
 };
 
 export interface VariantTextEn {

@@ -1,0 +1,1246 @@
+{
+  "ref_version": "0",
+  "variant": "chess",
+  "base": "chess",
+  "rule_text": "Game hai người trên bàn 8×8 (luật diễn đạt lại). Ghế 0 là Trắng, đi trước, ở phía dưới. Mỗi bên có vua, hậu, hai xe, hai tượng, hai mã và tám tốt. Mỗi lượt đi một quân theo cách đi riêng của nó; đi vào ô có quân đối thủ thì bắt quân đó. Không quân nào trừ mã nhảy qua được quân khác. Tốt tiến một ô (nước đầu có thể hai ô), ăn chéo về phía trước, tới hàng cuối thì phải phong thành hậu, xe, tượng hoặc mã. Tốt vừa tiến hai ô có thể bị tốt đối thủ đứng cạnh bắt qua đường, chỉ ngay ở nước kế tiếp. Vua và xe chưa đi lần nào có thể nhập thành. Vua bị quân đối thủ tấn công là bị chiếu; không được đi nước nào khiến vua mình bị chiếu. Bị chiếu mà không còn nước hợp lệ là chiếu hết và thua; không bị chiếu mà hết nước hợp lệ thì hoà. Ván cũng tự động hoà khi: một thế cờ xuất hiện lần thứ ba (cùng bên đi, cùng quyền nhập thành và quyền bắt qua đường); đủ số nước giới hạn không bắt quân và không đi tốt (mặc định 100 nước, tức 50 nước mỗi bên); hoặc hai bên chỉ còn vua, vua với một tượng hoặc một mã, hay vua với các tượng cùng màu ô. Giản lược so với luật thi đấu: hoà do lặp ba lần và 50 nước được tính ngay, không cần người chơi yêu cầu; các thế bí khác mà không bên nào chiếu hết được thì không tự nhận ra; không có đồng hồ, đầu hàng hay thoả thuận hoà.",
+  "cases": [
+    {
+      "name": "Thế đầu: 20 nước, Trắng đi trước",
+      "moves": [],
+      "expect": {
+        "legal_count": 20,
+        "terminal": false,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 52,
+              "to": 36
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 52,
+              "to": 44
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 62,
+              "to": 45
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 57,
+              "to": 40
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 52,
+              "to": 28
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "to": 52
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 56,
+              "to": 40
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 61,
+              "to": 25
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 12,
+              "to": 28
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 62,
+              "to": 52
+            }
+          },
+          {
+            "action": "castle",
+            "args": {
+              "from": 60,
+              "to": 62
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tốt tiến hai ô chỉ từ hàng xuất phát và chỉ khi đường trống",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 57,
+            "to": 42
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 44
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "to": 24
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 44,
+              "to": 36
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 51,
+              "to": 43
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 51,
+              "to": 35
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 50,
+              "to": 42
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 50,
+              "to": 34
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 44,
+              "to": 28
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Tốt ăn chéo, không ăn thẳng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "to": 35
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 28,
+              "to": 35
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 28,
+              "to": 36
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bắt tốt qua đường ngay sau khi tốt tiến hai ô",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 36,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "to": 27
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "en_passant",
+            "args": {
+              "from": 28,
+              "to": 19
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "en_passant",
+            "args": {
+              "from": 28,
+              "to": 21
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 28,
+              "to": 19
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 28,
+              "to": 27
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "global": {
+              "ep": 19,
+              "quiet": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bắt qua đường xong thì tốt bị bắt rời bàn",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 36,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "to": 27
+          }
+        },
+        {
+          "action": "en_passant",
+          "args": {
+            "from": 28,
+            "to": 19
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 10,
+              "to": 19
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 12,
+              "to": 19
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 3,
+              "to": 19
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 27,
+              "to": 35
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "global": {
+              "ep": -1,
+              "quiet": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Bỏ lỡ một nước thì mất quyền bắt qua đường",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 36,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 11,
+            "to": 27
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 55,
+            "to": 47
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 15,
+            "to": 23
+          }
+        }
+      ],
+      "expect": {
+        "illegal": [
+          {
+            "action": "en_passant",
+            "args": {
+              "from": 28,
+              "to": 19
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "global": {
+              "ep": -1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Không ai bắt được thì không có ô qua đường",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 20,
+        "state": {
+          "vars": {
+            "global": {
+              "ep": -1,
+              "quiet": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Nhập thành phía vua",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 62,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 54,
+            "to": 46
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 22
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 61,
+            "to": 54
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 14
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "castle",
+            "args": {
+              "from": 60,
+              "to": 62
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "to": 61
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "castle",
+            "args": {
+              "from": 60,
+              "to": 58
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "to": 62
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Nhập thành xong xe đứng cạnh vua, bên kia vẫn còn quyền",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 62,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 54,
+            "to": 46
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 22
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 61,
+            "to": 54
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 14
+          }
+        },
+        {
+          "action": "castle",
+          "args": {
+            "from": 60,
+            "to": 62
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "castle",
+            "args": {
+              "from": 4,
+              "to": 6
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "global": {
+              "ep": -1,
+              "quiet": 3
+            },
+            "per_player": {
+              "castle_short": [
+                0,
+                1
+              ],
+              "castle_long": [
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "Vua đã đi rồi về chỗ cũ thì không nhập thành được",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 62,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 54,
+            "to": 46
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 22
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 61,
+            "to": 54
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 14
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "to": 61
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 4,
+            "to": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 61,
+            "to": 60
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 4
+          }
+        }
+      ],
+      "expect": {
+        "illegal": [
+          {
+            "action": "castle",
+            "args": {
+              "from": 60,
+              "to": 62
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Bị chiếu thì phải giải chiếu",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 48,
+            "to": 40
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 59,
+            "to": 31
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 14,
+              "to": 22
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 4,
+              "to": 13
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 16,
+              "to": 24
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Giải chiếu bằng che, chạy; nước không giải chiếu thì không hợp lệ",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "to": 43
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 33
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 50,
+              "to": 42
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 57,
+              "to": 42
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 57,
+              "to": 51
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 58,
+              "to": 51
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 59,
+              "to": 51
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "to": 52
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 48,
+              "to": 40
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 62,
+              "to": 45
+            }
+          }
+        ],
+        "legal_count": 6
+      }
+    },
+    {
+      "name": "Quân bị ghim không được rời đường che vua",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "to": 43
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "to": 33
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 57,
+            "to": 42
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 58,
+              "to": 51
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 48,
+              "to": 40
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 42,
+              "to": 27
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 42,
+              "to": 57
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Chiếu hết: Trắng thắng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 52,
+            "to": 36
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "to": 35
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 30
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 59,
+            "to": 31
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ]
+      }
+    },
+    {
+      "name": "Chiếu hết nhanh nhất: Đen thắng sau hai nước",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 28
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 54,
+            "to": 38
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "to": 39
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ],
+        "legal_count": 0
+      }
+    },
+    {
+      "name": "Tốt tới hàng cuối phải phong cấp, chọn một trong bốn quân",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 48,
+            "to": 32
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 9,
+            "to": 25
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 32,
+            "to": 25
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 25,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 15,
+            "to": 23
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "to": 8
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "to": 31
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "promote",
+            "args": {
+              "from": 8,
+              "to": 1,
+              "into": 0
+            }
+          },
+          {
+            "action": "promote",
+            "args": {
+              "from": 8,
+              "to": 1,
+              "into": 1
+            }
+          },
+          {
+            "action": "promote",
+            "args": {
+              "from": 8,
+              "to": 1,
+              "into": 2
+            }
+          },
+          {
+            "action": "promote",
+            "args": {
+              "from": 8,
+              "to": 1,
+              "into": 3
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 8,
+              "to": 1
+            }
+          },
+          {
+            "action": "promote",
+            "args": {
+              "from": 8,
+              "to": 0,
+              "into": 0
+            }
+          },
+          {
+            "action": "promote",
+            "args": {
+              "from": 55,
+              "to": 47,
+              "into": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Lặp thế cờ ba lần thì hoà",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 62,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 45,
+            "to": 62
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "to": 6
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 62,
+            "to": 45
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "to": 21
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 45,
+            "to": 62
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "to": 6
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

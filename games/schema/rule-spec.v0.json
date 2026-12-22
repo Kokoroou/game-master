@@ -113,6 +113,13 @@
         "id": {
           "type": "string"
         },
+        "postcondition": {
+          "description": "Conditions on the position right after `effects`: the move is legal only if they hold\nthere (the engine tries the move on a copy). After an `end_turn`, `last_mover` is the\nplayer who moved and `current` the opponent. In an action with postconditions,\n`has_moves` must name an action everywhere and `repetition` is not available.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Cond"
+          }
+        },
         "precondition": {
           "description": "All conditions must hold for the move to be legal.",
           "type": "array",
@@ -612,7 +619,7 @@
           ]
         },
         {
-          "description": "The current position (board, seat to move, phase; variables excluded) has occurred at\nleast this many times since the start or the last `clear_history`, the current one\nincluded. Using it makes the state keep a position history.",
+          "description": "The current position (board, seat to move, phase, and the state fields marked\n`position`; other variables excluded) has occurred at least this many times since the start or the last `clear_history`, the current one\nincluded. Using it makes the state keep a position history.",
           "type": "object",
           "properties": {
             "repetition": {
@@ -622,6 +629,32 @@
           "additionalProperties": false,
           "required": [
             "repetition"
+          ]
+        },
+        {
+          "description": "Some piece of `by` could capture on `cell` by its [`PieceSpec::moves`], as if an\nopposing piece stood there (so an empty cell can be attacked). Whether that capture\nwould be a legal move is not considered. False when `cell` is not a cell.",
+          "type": "object",
+          "properties": {
+            "attacked": {
+              "type": "object",
+              "properties": {
+                "by": {
+                  "$ref": "#/$defs/PlayerRef"
+                },
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "by"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "attacked"
           ]
         }
       ]
@@ -823,6 +856,28 @@
           "additionalProperties": false,
           "required": [
             "range"
+          ]
+        },
+        {
+          "description": "Cells the placed piece on `from` can land on by its [`PieceSpec::moves`], in ascending\norder (none if `from` holds no piece).",
+          "type": "object",
+          "properties": {
+            "reach": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "from"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "reach"
           ]
         }
       ]
@@ -1102,6 +1157,35 @@
         }
       ]
     },
+    "FindPieceArgs": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "$ref": "#/$defs/PlayerRef"
+        },
+        "piece": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "piece",
+        "owner"
+      ]
+    },
+    "FindPieceExpr": {
+      "description": "The lowest cell holding a placed piece of kind `piece` of `owner`, or `-1`.",
+      "type": "object",
+      "properties": {
+        "find_piece": {
+          "$ref": "#/$defs/FindPieceArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "find_piece"
+      ]
+    },
     "ForRangeEffect": {
       "type": "object",
       "properties": {
@@ -1215,6 +1299,16 @@
         "rows": {
           "description": "Number of rows (constant expression).",
           "$ref": "#/$defs/IntExpr"
+        },
+        "tags": {
+          "description": "Named cell sets (zones), e.g. a palace or a promotion row; test with\n[`Cond::CellTagged`] or use them in a [`MovePattern`].",
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "$ref": "#/$defs/IntExpr"
+            }
+          }
         }
       },
       "additionalProperties": false,
@@ -1310,7 +1404,7 @@
       ]
     },
     "IntExpr": {
-      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"var\": name, \"index\": expr}` (array element), `{\"add\": [..]}`, `{\"sub\": [a, b]}`,\n`{\"mul\": [..]}`, `{\"div\": [a, b]}`, `{\"mod\": [a, b]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\n`{\"sum\": {var, from, to}}` (sum of array elements), and for track pieces\n`{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`; on the board\n`{\"neighbor\": {cell, dir, steps?}}`, `{\"ray\": {from, dir, bind, while}}`,\n`{\"count_cells\": {owner?, piece?}}` and the bounded count `{\"count\": {bind, from, to, where}}`.\n\n**Directions.** A board with `D` declared directions (grid or graph) has direction numbers\n`0..2D`: `d < D` follows direction `d` forward, `D + d` follows it backward.",
+      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"var\": name, \"index\": expr}` (array element), `{\"add\": [..]}`, `{\"sub\": [a, b]}`,\n`{\"mul\": [..]}`, `{\"div\": [a, b]}`, `{\"mod\": [a, b]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\n`{\"sum\": {var, from, to}}` (sum of array elements), and for track pieces\n`{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`; on the board\n`{\"neighbor\": {cell, dir, steps?}}`, `{\"ray\": {from, dir, bind, while}}`,\n`{\"count_cells\": {owner?, piece?}}`, `{\"find_piece\": {piece, owner}}` and the bounded count\n`{\"count\": {bind, from, to, where}}`.\n\n**Directions.** A board with `D` declared directions (grid or graph) has direction numbers\n`0..2D`: `d < D` follows direction `d` forward, `D + d` follows it backward.",
       "anyOf": [
         {
           "type": "integer",
@@ -1372,6 +1466,28 @@
         },
         {
           "$ref": "#/$defs/CountExpr"
+        },
+        {
+          "$ref": "#/$defs/FindPieceExpr"
+        }
+      ]
+    },
+    "Landing": {
+      "oneOf": [
+        {
+          "description": "An empty cell or a piece of another seat (captured).",
+          "type": "string",
+          "const": "any"
+        },
+        {
+          "description": "Only an empty cell.",
+          "type": "string",
+          "const": "empty"
+        },
+        {
+          "description": "Only a piece of another seat.",
+          "type": "string",
+          "const": "capture"
         }
       ]
     },
@@ -1477,6 +1593,91 @@
       "required": [
         "mod"
       ]
+    },
+    "MovePattern": {
+      "description": "One movement pattern: either `slide` or `leap`, plus restrictions. Direction numbers are\nthose of [`IntExpr`] (`d < D` forward, `D + d` backward).\n\n- `slide`: walk in a straight line along one of the directions. The line is blocked by the\n  first piece met (which may be captured); with `screens: n` the walk must first pass over\n  exactly `n` pieces, of any owner, and only lands beyond them.\n- `leap`: each path is a list of directions followed one link at a time; the piece lands on\n  the last cell. Cells on the way are ignored, unless `clear_path` requires them empty.",
+      "type": "object",
+      "properties": {
+        "clear_path": {
+          "description": "The intermediate cells of a `leap` must be empty.",
+          "type": "boolean"
+        },
+        "from_tag": {
+          "description": "Only from cells carrying this tag.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "landing": {
+          "description": "What the landing cell may hold.",
+          "$ref": "#/$defs/Landing"
+        },
+        "leap": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "uint8",
+              "maximum": 255,
+              "minimum": 0
+            }
+          }
+        },
+        "max": {
+          "description": "Longest slide in cells (default: to the board edge).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "screens": {
+          "description": "Number of pieces a slide jumps over before it may land (default 0).",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "seat": {
+          "description": "Only pieces of this seat move this way.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "slide": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "format": "uint8",
+            "maximum": 255,
+            "minimum": 0
+          }
+        },
+        "target": {
+          "description": "The pattern only captures pieces of this kind (needs `landing: capture`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "to_tag": {
+          "description": "Only onto cells carrying this tag.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
     },
     "MulExpr": {
       "type": "object",
@@ -1692,6 +1893,13 @@
         },
         "id": {
           "type": "string"
+        },
+        "moves": {
+          "description": "How a placed piece of this kind moves: the union of these patterns. Read by\n[`Domain::Reach`] (where may it land) and [`Cond::Attacked`] (what does it threaten).\nNot available in games with track pieces.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/MovePattern"
+          }
         },
         "per_player": {
           "description": "Makes this a *track piece* kind: every seat owns this many pieces (constant expression),\nidentified by index `0..per_player`, all starting in reserve. Requires `track`.",
@@ -2002,6 +2210,10 @@
         },
         "name": {
           "type": "string"
+        },
+        "position": {
+          "description": "The field is part of the position compared by [`Cond::Repetition`] (e.g. castling\nrights); by default variables are not.",
+          "type": "boolean"
         },
         "scope": {
           "$ref": "#/$defs/Scope"

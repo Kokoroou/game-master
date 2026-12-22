@@ -1,18 +1,27 @@
 /**
- * Quân đen và quân trắng của Cờ Mill, Cờ lật, Cờ đam. Hai bên khác nhau cả về hình: quân đen khắc một vòng tròn, quân
- * trắng có một chấm ở tâm; vua đội vương miện (quân đen giữ vòng khắc, quân trắng thì không).
+ * Quân đen và quân trắng của các game bàn cờ. Hai bên khác nhau cả về hình: quân đen khắc một vòng tròn, quân trắng có
+ * một chấm ở tâm; vua đội vương miện (quân đen giữ vòng khắc, quân trắng thì không). Cáo là quân trắng mang hình đầu cáo
+ * tai nhọn, chó săn là quân đen mang hình đầu chó tai cụp.
  */
 import type { Side } from '../../engine/sides';
 
 /** Vương miện trong khung 20×16, tâm (0, 0). */
 const CROWN = 'M-9 7L-10 -5L-4.5 -0.5L0 -8L4.5 -0.5L10 -5L9 7Z';
 
+/** Đầu cáo và đầu chó, cùng cỡ với vương miện; hai mắt là lỗ thủng (`evenodd`). */
+export const HEAD: Partial<Record<Side, string>> = {
+  fox: 'M-11 -11L-5 -6.5Q0 -8 5 -6.5L11 -11L10 0Q6 4 2 10Q0 12 -2 10Q-6 4 -10 0ZM-6 -1.5L-2 0.5L-5 1.5ZM6 -1.5L2 0.5L5 1.5Z',
+  hound: 'M-5 -9Q0 -11 5 -9Q11 -10 12.5 -3Q13 3 10 5Q8 3 7 0Q6.5 6 4 9Q0 12 -4 9Q-6.5 6 -7 0Q-8 3 -10 5Q-13 3 -12.5 -3Q-11 -10 -5 -9ZM-3.5 -4a1.5 1.5 0 1 0 0.01 0ZM3.5 -4a1.5 1.5 0 1 0 0.01 0ZM-2 4h4l-2 2.5Z',
+};
+
 export default function Disc({ side, cx, cy, r, king = false, className = '' }: { side: Side; cx: number; cy: number; r: number; king?: boolean; className?: string }) {
+  const head = HEAD[side];
+  const tone = side === 'fox' ? 'white' : side === 'hound' ? 'black' : side;
   return (
-    <g className={`disc disc-${side}${className ? ` ${className}` : ''}`} transform={`translate(${cx} ${cy})`} aria-hidden="true">
+    <g className={`disc disc-${tone}${className ? ` ${className}` : ''}`} transform={`translate(${cx} ${cy})`} aria-hidden="true">
       <circle className="disc-body" r={r} />
-      {side === 'black' && <circle className="disc-ring" r={r * 0.76} />}
-      {king ? <path className="disc-mark" d={CROWN} transform={`scale(${r / 19})`} /> : side === 'white' && <circle className="disc-mark" r={r * 0.17} />}
+      {tone === 'black' && !head && <circle className="disc-ring" r={r * 0.76} />}
+      {head ? <path className="disc-mark" fillRule="evenodd" d={head} transform={`scale(${r / 17})`} /> : king ? <path className="disc-mark" d={CROWN} transform={`scale(${r / 19})`} /> : side === 'white' && <circle className="disc-mark" r={r * 0.17} />}
     </g>
   );
 }

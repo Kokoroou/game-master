@@ -208,6 +208,10 @@ pub struct GridBoard {
     /// Link directions. Each direction `d` links cell `(r, c)` to `(r + dr, c + dc)`; the
     /// opposite link is implied. Lines (see [`Cond::Line`]) run along these directions.
     pub directions: Vec<GridDirection>,
+    /// Named cell sets (zones), e.g. a palace or a promotion row; test with
+    /// [`Cond::CellTagged`] or use them in a [`MovePattern`].
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub tags: BTreeMap<String, Vec<IntExpr>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -231,6 +235,70 @@ pub struct PieceSpec {
     /// Id of the board track these pieces move along (graph boards only).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub track: Option<String>,
+    /// How a placed piece of this kind moves: the union of these patterns. Read by
+    /// [`Domain::Reach`] (where may it land) and [`Cond::Attacked`] (what does it threaten).
+    /// Not available in games with track pieces.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub moves: Vec<MovePattern>,
+}
+
+/// One movement pattern: either `slide` or `leap`, plus restrictions. Direction numbers are
+/// those of [`IntExpr`] (`d < D` forward, `D + d` backward).
+///
+/// - `slide`: walk in a straight line along one of the directions. The line is blocked by the
+///   first piece met (which may be captured); with `screens: n` the walk must first pass over
+///   exactly `n` pieces, of any owner, and only lands beyond them.
+/// - `leap`: each path is a list of directions followed one link at a time; the piece lands on
+///   the last cell. Cells on the way are ignored, unless `clear_path` requires them empty.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct MovePattern {
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub slide: Vec<u8>,
+    /// Longest slide in cells (default: to the board edge).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max: Option<u32>,
+    /// Number of pieces a slide jumps over before it may land (default 0).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub screens: Option<u32>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub leap: Vec<Vec<u8>>,
+    /// The intermediate cells of a `leap` must be empty.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub clear_path: bool,
+    /// What the landing cell may hold.
+    #[serde(default, skip_serializing_if = "Landing::is_default")]
+    pub landing: Landing,
+    /// The pattern only captures pieces of this kind (needs `landing: capture`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub target: Option<String>,
+    /// Only pieces of this seat move this way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seat: Option<u8>,
+    /// Only from cells carrying this tag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from_tag: Option<String>,
+    /// Only onto cells carrying this tag.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to_tag: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Landing {
+    /// An empty cell or a piece of another seat (captured).
+    #[default]
+    Any,
+    /// Only an empty cell.
+    Empty,
+    /// Only a piece of another seat.
+    Capture,
+}
+
+impl Landing {
+    fn is_default(&self) -> bool {
+        *self == Landing::Any
+    }
 }
 
 /// A die with explicit integer faces; every face has weight 1.
@@ -276,6 +344,10 @@ pub struct StateField {
     /// Initial values of single array elements, applied after `init`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub init_at: Vec<InitAt>,
+    /// The field is part of the position compared by [`Cond::Repetition`] (e.g. castling
+    /// rights); by default variables are not.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub position: bool,
 }
 
 /// Initial value of one array element (both constant expressions).
@@ -354,6 +426,12 @@ pub struct ActionSpec {
     pub precondition: Vec<Cond>,
     /// Effects applied in order.
     pub effects: Vec<Effect>,
+    /// Conditions on the position right after `effects`: the move is legal only if they hold
+    /// there (the engine tries the move on a copy). After an `end_turn`, `last_mover` is the
+    /// player who moved and `current` the opponent. In an action with postconditions,
+    /// `has_moves` must name an action everywhere and `repetition` is not available.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub postcondition: Vec<Cond>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -370,6 +448,9 @@ pub enum Domain {
     Cell,
     /// Integers `min..=max` (evaluated in the current state).
     Range { min: IntExpr, max: IntExpr },
+    /// Cells the placed piece on `from` can land on by its [`PieceSpec::moves`], in ascending
+    /// order (none if `from` holds no piece).
+    Reach { from: IntExpr },
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -452,7 +533,8 @@ pub struct Scoring {
 /// `{"progress": PieceRef}`, `{"track_cell": {piece, progress}}`,
 /// `{"count_pieces": {kind, owner, min_progress?, max_progress?}}`; on the board
 /// `{"neighbor": {cell, dir, steps?}}`, `{"ray": {from, dir, bind, while}}`,
-/// `{"count_cells": {owner?, piece?}}` and the bounded count `{"count": {bind, from, to, where}}`.
+/// `{"count_cells": {owner?, piece?}}`, `{"find_piece": {piece, owner}}` and the bounded count
+/// `{"count": {bind, from, to, where}}`.
 ///
 /// **Directions.** A board with `D` declared directions (grid or graph) has direction numbers
 /// `0..2D`: `d < D` follows direction `d` forward, `D + d` follows it backward.
@@ -479,6 +561,21 @@ pub enum IntExpr {
     Ray(RayExpr),
     CountCells(CountCellsExpr),
     Count(CountExpr),
+    FindPiece(FindPieceExpr),
+}
+
+/// The lowest cell holding a placed piece of kind `piece` of `owner`, or `-1`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FindPieceExpr {
+    pub find_piece: FindPieceArgs,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct FindPieceArgs {
+    pub piece: String,
+    pub owner: PlayerRef,
 }
 
 /// The cell `steps` links away from `cell` along direction number `dir` (see [`IntExpr`]), or
@@ -792,10 +889,17 @@ pub enum Cond {
     /// current phase when given, else of the first phase (start of a turn). Inside an action's
     /// precondition it must name an action, and actions may not depend on each other in a cycle.
     HasMoves(HasMoves),
-    /// The current position (board, seat to move, phase; variables excluded) has occurred at
-    /// least this many times since the start or the last `clear_history`, the current one
+    /// The current position (board, seat to move, phase, and the state fields marked
+    /// `position`; other variables excluded) has occurred at least this many times since the start or the last `clear_history`, the current one
     /// included. Using it makes the state keep a position history.
     Repetition(IntExpr),
+    /// Some piece of `by` could capture on `cell` by its [`PieceSpec::moves`], as if an
+    /// opposing piece stood there (so an empty cell can be attacked). Whether that capture
+    /// would be a legal move is not considered. False when `cell` is not a cell.
+    Attacked {
+        cell: IntExpr,
+        by: PlayerRef,
+    },
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]

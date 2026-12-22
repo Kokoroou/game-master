@@ -9,7 +9,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật và Cờ đam ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -25,7 +25,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -50,9 +50,13 @@ export const play = defineDict({
       'nine-mens-morris': { chuan: 'Luật chuẩn (được bay)', 'khong-bay': 'Không có luật bay' },
       reversi: { chuan: 'Bàn 8×8', '6x6': 'Bàn 6×6', '10x10': 'Bàn 10×10' },
       draughts: {},
+      'co-ganh': { chuan: 'Có luật mở', 'khong-mo': 'Không có luật mở' },
+      oware: { chuan: 'Luật chuẩn', 'an-sach': 'Được ăn sạch' },
+      breakthrough: {},
+      'fox-and-hounds': {},
     } as Record<BoardGameId, Record<string, string>>,
     /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
-    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {} } as Record<BoardGameId, Record<string, string>>,
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {} } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -224,6 +228,25 @@ export const play = defineDict({
     draughtsCount: (men: number, kings: number) => (kings > 0 ? `${men} quân, ${kings} vua` : `${men} quân`),
     hintDraughts:
       'Chọn quân có viền rồi chọn ô đích. Có nước ăn thì phải ăn. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    // Cờ gánh, Oware, Đột phá, Cáo và chó săn
+    stepBoard: { 'co-ganh': 'Bàn Cờ gánh: 25 giao điểm, 5 hàng 5 cột', breakthrough: 'Bàn Đột phá 8×8', 'fox-and-hounds': 'Bàn Cáo và chó săn 8×8' },
+    pieceCanTake: 'bấm để ăn quân này',
+    pieceTurned: 'vừa đổi màu',
+    ganhOpen: 'chỗ vừa mở, phải đi vào',
+    ganhForced: (who: string) => `Lượt của ${who}: phải gánh vào chỗ vừa mở`,
+    hintCoGanh:
+      'Chọn quân có viền rồi chọn điểm trống kề bên. Đi vào giữa hai quân đối thủ thì gánh cả hai; vây kín nhóm quân đối thủ thì chẹt cả nhóm. Vòng nét đứt là chỗ vừa mở, buộc phải đi vào. Bàn phím: mũi tên, Home, End để chọn điểm; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    hintBreakthrough:
+      'Chọn quân có viền rồi tiến một ô, thẳng hoặc chéo; chỉ ăn được khi đi chéo. Tới hàng cuối trước thì thắng. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    hintFox:
+      'Mọi quân đi chéo một ô; chó không đi lùi. Cáo tới hàng trên cùng thì thắng, chó vây kín cáo thì thắng. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    owareBoard: (pits: number) => `Bàn Oware, mỗi bên ${pits} hố`,
+    owareStore: (owner: string, seeds: number) => `Hạt ăn được của ${owner}: ${seeds} hạt`,
+    owareStoreShort: 'Ăn',
+    owareFeed: (who: string) => `Lượt của ${who}: đối thủ hết hạt, phải rải sang bên họ`,
+    hintOware:
+      'Bấm một hố còn hạt ở phía mình để bốc hết và rải ngược chiều kim đồng hồ. Hạt cuối làm hố đối thủ thành 2 hoặc 3 hạt thì ăn. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.',
+    drawMaxMoves: (n: number) => `Hoà: ván đã đủ ${n} nước.`,
     drawEqualPieces: 'Hoà: hai bên bằng số quân.',
     drawRepetition: 'Hoà: thế cờ lặp lại lần thứ ba.',
     drawQuiet: (n: number) => `Hoà: đã ${n} nước liền không có tiến triển.`,
@@ -280,7 +303,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi and Checkers right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi, Checkers, Co ganh, Oware, Breakthrough and Fox and Hounds right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -301,7 +324,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -334,6 +357,10 @@ export const play = defineDict({
       'nine-mens-morris': { chuan: 'Standard (with flying)', 'khong-bay': 'No flying' },
       reversi: { chuan: '8×8 board', '6x6': '6×6 board', '10x10': '10×10 board' },
       draughts: {},
+      'co-ganh': { chuan: 'With the opening rule', 'khong-mo': 'No opening rule' },
+      oware: { chuan: 'Standard rules', 'an-sach': 'Full capture allowed' },
+      breakthrough: {},
+      'fox-and-hounds': {},
     } as Record<BoardGameId, Record<string, string>>,
     boardPresetDesc: {
       kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
@@ -345,6 +372,10 @@ export const play = defineDict({
       'nine-mens-morris': { chuan: '9 pieces, flying with 3 pieces left', 'khong-bay': 'No flying: with 3 pieces left you still move only to a neighbouring point' },
       reversi: { chuan: '8×8 board', '6x6': '6×6 board, short game', '10x10': '10×10 board, long game' },
       draughts: {},
+      'co-ganh': { chuan: 'A carrying point your opponent has just opened must be entered', 'khong-mo': 'You may always choose any move' },
+      oware: { chuan: 'A move that would capture every opposing seed is legal but takes nothing', 'an-sach': 'You may capture every seed on the opponent’s side' },
+      breakthrough: {},
+      'fox-and-hounds': {},
     } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
@@ -516,6 +547,24 @@ export const play = defineDict({
     },
     hintDraughts:
       'Select an outlined piece, then its destination. If you can capture, you must. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    stepBoard: { 'co-ganh': 'Co ganh board: 25 points, 5 rows by 5 columns', breakthrough: 'Breakthrough board, 8×8', 'fox-and-hounds': 'Fox and Hounds board, 8×8' },
+    pieceCanTake: 'press to capture this piece',
+    pieceTurned: 'just changed colour',
+    ganhOpen: 'newly opened, must be entered',
+    ganhForced: (who: string) => `Turn: ${who}, you must carry at the newly opened point`,
+    hintCoGanh:
+      'Select an outlined piece, then an empty neighbouring point. Move between two opposing pieces to carry both; shut in an opposing group to trap all of it. A dashed ring marks a newly opened point you must enter. Keyboard: arrows, Home, End to pick a point; Enter or Space to select and move; Esc to deselect.',
+    hintBreakthrough:
+      'Select an outlined piece, then advance one square, straight or diagonally; capture only diagonally. The first to reach the far row wins. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    hintFox:
+      'Every piece moves one square diagonally; hounds never move back. The fox wins on the top row, the hounds win by shutting it in. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    owareBoard: (pits: number) => `Oware board, ${pits} pits per side`,
+    owareStore: (owner: string, seeds: number) => `Captured by ${owner}: ${seeds} ${seeds === 1 ? 'seed' : 'seeds'}`,
+    owareStoreShort: 'Won',
+    owareFeed: (who: string) => `Turn: ${who}, your opponent has no seeds, so sow some to their side`,
+    hintOware:
+      'Click a pit on your side that has seeds to take them all and sow counter-clockwise. If the last seed brings an opposing pit to 2 or 3, you capture it. Keyboard: arrows to pick a pit, Enter or Space to sow.',
+    drawMaxMoves: (n: number) => `Draw: the game reached ${n} moves.`,
     drawEqualPieces: 'Draw: both sides have the same number of discs.',
     drawRepetition: 'Draw: the same position occurred for the third time.',
     drawQuiet: (n: number) => `Draw: ${n} moves in a row without progress.`,

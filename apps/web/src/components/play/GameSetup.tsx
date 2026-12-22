@@ -52,6 +52,10 @@ const GAME_THUMB: Record<GameId, Thumb> = {
   'nine-mens-morris': { kind: 'glyph', glyph: 'nine-mens-morris' },
   reversi: { kind: 'glyph', glyph: 'reversi' },
   draughts: { kind: 'glyph', glyph: 'draughts' },
+  'co-ganh': { kind: 'glyph', glyph: 'co-ganh' },
+  oware: { kind: 'glyph', glyph: 'oware' },
+  breakthrough: { kind: 'glyph', glyph: 'breakthrough' },
+  'fox-and-hounds': { kind: 'glyph', glyph: 'fox-and-hounds' },
 };
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */

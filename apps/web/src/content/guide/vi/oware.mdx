@@ -1,0 +1,82 @@
+---
+title: Oware
+game: oware
+summary: "Game rải hạt họ mancala của Tây Phi: rải ngược chiều kim đồng hồ, ăn hố đối thủ có đúng 2 hoặc 3 hạt, và không được để đối thủ hết hạt. Được 25 hạt là thắng."
+order: 12
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 20 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Oware còn gọi là awari hay awalé, phổ biến ở Tây Phi và vùng Caribe. Game Master chọn kiểu chơi **Abapa**. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine đang chạy.
+
+## Luật chơi
+
+### Bàn và hạt
+
+- Mỗi người có một hàng **6 hố** ở phía mình, đầu ván mỗi hố **4 hạt**, tổng cộng **48 hạt**.
+- Hạt ăn được để riêng, **không nằm trên đường rải**. Người chơi thứ nhất (đỏ) đi trước.
+
+### Rải hạt
+
+1. Chọn một hố **còn hạt** ở hàng mình, bốc hết.
+2. Rải mỗi hố một hạt **ngược chiều kim đồng hồ**, đi vòng qua cả hai hàng.
+3. Luôn **bỏ qua hố vừa bốc**: hố có từ 12 hạt trở lên rải hơn một vòng mà hố đó vẫn trống.
+
+### Ăn hạt
+
+- Hạt cuối rơi vào hố **đối thủ** và hố đó có **đúng 2 hoặc 3 hạt**: ăn hết hố đó.
+- Rồi xét ngược lại từng hố liền trước: còn là hố đối thủ và có 2 hoặc 3 hạt thì ăn tiếp; gặp hố khác thì dừng.
+- Nước **ăn sạch** mọi hạt bên đối thủ vẫn được đi, nhưng không ăn hạt nào.
+
+### Nuôi đối thủ
+
+Bên đối thủ **không còn hạt** thì bạn phải chọn nước đưa được hạt sang. Không có nước nào như vậy thì ván kết thúc.
+
+### Kết thúc
+
+- Được từ **25 hạt** trở lên thì thắng ngay. Mỗi bên 24 hạt thì **hoà**.
+- Ván cũng dừng khi không nuôi được đối thủ, hoặc khi **100 nước liền** (tính cả hai bên) không ai ăn được hạt. Khi đó mỗi người nhận hạt còn lại phía mình.
+
+### Cấu hình
+
+| Cấu hình | Nước ăn sạch |
+| --- | --- |
+| Luật chuẩn | Được đi, không ăn hạt nào |
+| Được ăn sạch | Ăn hết |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị: người chơi đỏ giữ hàng dưới, người chơi xanh giữ hàng trên. Hai ô lớn ở hai đầu ghi số hạt đã ăn. Hố bấm được có viền tím; hố vừa bị ăn có viền nét đứt. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Awari, một bộ luật rất gần với luật ở đây, đã được **giải bằng máy tính** (John Romein và Henri Bal, 2002): nếu cả hai bên chơi hoàn hảo thì ván **hoà**. Các chi tiết như nước ăn sạch có thể khác, nên kết quả này chỉ để tham khảo.
+
+Trong 1.000 ván hai bot đi ngẫu nhiên trên engine, người đi trước thắng 45,2%, người đi sau thắng 48,3%, hoà 6,5%.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đếm xem hạt cuối rơi vào đâu
+
+Hố đối thủ đang có 1 hoặc 2 hạt là mục tiêu: hạt cuối của bạn sẽ đưa nó lên 2 hoặc 3.
+
+### 2. Đừng để nhiều hố liền nhau có 1 hoặc 2 hạt
+
+Các hố như vậy có thể bị ăn cả chuỗi trong một nước. Hãy dồn thêm hạt hoặc rải bớt đi.
+
+### 3. Giữ một hố thật đầy
+
+Hố từ 12 hạt trở lên rải hơn một vòng, bỏ hai hạt vào mỗi hố đối thủ đang trống và có thể ăn cả chuỗi.
+
+### 4. Tính trước luật nuôi
+
+Khi đối thủ sắp hết hạt, bạn có thể bị buộc đi một nước không muốn. Giữ sẵn một hố rải sang được mà không thiệt.
