@@ -78,7 +78,11 @@ fn list_games_has_mnk_and_ludo() {
             "dots-and-boxes",
             "nine-mens-morris",
             "reversi",
-            "draughts"
+            "draughts",
+            "co-ganh",
+            "oware",
+            "breakthrough",
+            "fox-and-hounds"
         ]
     );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
@@ -566,4 +570,34 @@ fn board_games_explain_new_primitives() {
     assert!(draughts.contains("còn nước `jump` hợp lệ"), "{draughts}");
     assert!(draughts.contains("có quân `king`"), "{draughts}");
     assert!(draughts.contains("chuyển quân ở"), "{draughts}");
+}
+
+#[test]
+fn data_only_games_play_and_explain_their_rules() {
+    for (game, words) in [
+        (
+            "co-ganh",
+            &["Hướng `cheo`", "`open`[", "lặp lại ít nhất 3 lần"][..],
+        ),
+        ("oware", &["`board`[", "`score`"][..]),
+        ("breakthrough", &["Bàn", "`man`"][..]),
+        ("fox-and-hounds", &["`fox`", "`hound`", "thì thua"][..]),
+    ] {
+        let mut e = Engine::new();
+        let v = new(&mut e, game, None, 2, 3);
+        let end = play_out(&mut e, v, false);
+        assert!(end.terminal);
+        let r = e.get_record(&end.game_id).unwrap();
+        replay_record(&end.game_id, &r.record, None);
+        let t = texts(
+            &e.explain_rules(ExplainInput {
+                game: Some(game.into()),
+                ..Default::default()
+            })
+            .unwrap(),
+        );
+        for w in words {
+            assert!(t.contains(w), "{game}: `{w}` not in\n{t}");
+        }
+    }
 }

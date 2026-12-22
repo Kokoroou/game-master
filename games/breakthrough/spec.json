@@ -1,0 +1,302 @@
+{
+  "spec_version": "0",
+  "id": "breakthrough",
+  "name": "Đột phá (Breakthrough)",
+  "description": "Game hai người trên bàn 8×8 (luật diễn đạt lại). Mỗi người có 16 quân xếp kín hai hàng gần mình; ghế 0 (Đen, phía trên) đi trước. Đến lượt, đưa một quân tiến một ô về phía đối thủ, thẳng hoặc chéo, sang ô trống. Quân chỉ ăn khi tiến chéo một ô vào ô có quân đối thủ; đi thẳng thì không ăn được, gặp quân chắn trước mặt là phải đứng lại. Ăn không bắt buộc và mỗi nước chỉ ăn một quân. Ai đưa được một quân tới hàng cuối phía đối thủ, hoặc ăn hết quân đối thủ, thì thắng. Quân không bao giờ lùi nên ván luôn kết thúc và không có hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 8,
+        "cols": 8,
+        "directions": [
+          {
+            "name": "cheo_trai",
+            "dr": 1,
+            "dc": -1
+          },
+          {
+            "name": "thang",
+            "dr": 1,
+            "dc": 0
+          },
+          {
+            "name": "cheo_phai",
+            "dr": 1,
+            "dc": 1
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "man",
+        "description": "Quân cờ; ghế 0 là Đen (đi xuống, hàng tăng), ghế 1 là Trắng (đi lên)"
+      }
+    ],
+    "setup": [
+      {
+        "piece": "man",
+        "owner": 0,
+        "cells": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15
+        ]
+      },
+      {
+        "piece": "man",
+        "owner": 1,
+        "cells": [
+          48,
+          49,
+          50,
+          51,
+          52,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59,
+          60,
+          61,
+          62,
+          63
+        ]
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "move"
+        ]
+      }
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "move",
+      "description": "Tiến quân ở ô `from` một ô theo hướng `dir` (Đen: 0 = xuống trái, 1 = xuống thẳng, 2 = xuống phải; Trắng: 3 = lên phải, 4 = lên thẳng, 5 = lên trái); đi chéo vào ô có quân đối thủ thì ăn quân đó",
+      "args": [
+        {
+          "name": "from",
+          "domain": "cell"
+        },
+        {
+          "name": "dir",
+          "domain": {
+            "range": {
+              "min": {
+                "mul": [
+                  3,
+                  "current_player"
+                ]
+              },
+              "max": {
+                "add": [
+                  {
+                    "mul": [
+                      3,
+                      "current_player"
+                    ]
+                  },
+                  2
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "cell_owner": {
+            "cell": {
+              "arg": "from"
+            },
+            "player": "current"
+          }
+        },
+        {
+          "any": [
+            {
+              "cell_empty": {
+                "neighbor": {
+                  "cell": {
+                    "arg": "from"
+                  },
+                  "dir": {
+                    "arg": "dir"
+                  }
+                }
+              }
+            },
+            {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "mod": [
+                        {
+                          "arg": "dir"
+                        },
+                        3
+                      ]
+                    },
+                    "op": "ne",
+                    "right": 1
+                  }
+                },
+                {
+                  "cell_opponent": {
+                    "cell": {
+                      "neighbor": {
+                        "cell": {
+                          "arg": "from"
+                        },
+                        "dir": {
+                          "arg": "dir"
+                        }
+                      }
+                    },
+                    "player": "current"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "cell_opponent": {
+                "cell": {
+                  "neighbor": {
+                    "cell": {
+                      "arg": "from"
+                    },
+                    "dir": {
+                      "arg": "dir"
+                    }
+                  }
+                },
+                "player": "current"
+              }
+            },
+            "then": [
+              {
+                "clear_cell": {
+                  "neighbor": {
+                    "cell": {
+                      "arg": "from"
+                    },
+                    "dir": {
+                      "arg": "dir"
+                    }
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "move_cell": {
+            "from": {
+              "arg": "from"
+            },
+            "to": {
+              "neighbor": {
+                "cell": {
+                  "arg": "from"
+                },
+                "dir": {
+                  "arg": "dir"
+                }
+              }
+            }
+          }
+        },
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "neighbor": {
+                "cell": "last_cell",
+                "dir": {
+                  "add": [
+                    1,
+                    {
+                      "mul": [
+                        3,
+                        "last_mover"
+                      ]
+                    }
+                  ]
+                }
+              }
+            },
+            "op": "eq",
+            "right": -1
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "count_cells": {
+                "owner": "current"
+              }
+            },
+            "op": "eq",
+            "right": 0
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Game đua quân qua bàn: tiến thẳng hoặc chéo, ăn chéo, ai chạm hàng cuối trước thì thắng. Dan Troyka thiết kế năm 2000; chơi được trên nhiều cỡ bàn"
+  }
+}

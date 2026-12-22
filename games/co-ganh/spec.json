@@ -1,0 +1,1130 @@
+{
+  "spec_version": "0",
+  "id": "co-ganh",
+  "name": "Cờ gánh",
+  "description": "Cờ dân gian Việt Nam cho hai người, còn gọi là cờ chém (luật diễn đạt lại; đây là một trong nhiều dị bản). Bàn có 25 giao điểm, 5 hàng × 5 cột; mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 8 quân: năm quân ở hàng cuối phía mình, hai quân ở hai đầu hàng kế tiếp và một quân ở đầu bên trái (nhìn từ phía mình) của hàng giữa. Đến lượt, đưa một quân theo đường kẻ sang một điểm trống kề bên. Gánh: nếu điểm vừa tới nằm chính giữa hai quân đối thủ kề nó trên cùng một đường kẻ thì cả hai quân đó đổi sang màu mình; một nước có thể gánh nhiều đường cùng lúc. Chẹt (vây): sau khi gánh, nhóm quân đối thủ nào nối liền nhau theo đường kẻ mà không còn điểm trống nào kề bên thì cả nhóm đổi sang màu mình. Quân của chính người vừa đi không bị đổi màu. Mở: nếu nước vừa đi tạo ra một chỗ gánh mới mà đối thủ đi vào được ngay, thì lượt kế tiếp đối thủ buộc phải đi vào một chỗ gánh mới như thế; chỗ gánh đã có sẵn từ trước thì không bắt buộc. Ai làm đối thủ hết quân thì thắng. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, khi đã đi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không quân nào đổi màu, hoặc khi ván đạt giới hạn tổng số nước (mặc định 400).",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "must_open",
+      "description": "1 = chỗ gánh mới do đối thủ vừa mở ra thì buộc phải gánh, 0 = không bắt buộc",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    },
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không quân nào đổi màu thì hoà",
+      "type": "int",
+      "default": 100,
+      "min": 10,
+      "max": 1000
+    },
+    {
+      "name": "max_moves",
+      "description": "Tổng số nước của ván (tính cả hai bên), đủ thì hoà",
+      "type": "int",
+      "default": 400,
+      "min": 20,
+      "max": 5000
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Có luật mở: buộc phải gánh vào chỗ vừa mở",
+      "params": {
+        "must_open": 1,
+        "quiet_limit": 100,
+        "max_moves": 400
+      }
+    },
+    "khong-mo": {
+      "description": "Không có luật mở: luôn được chọn nước tuỳ ý",
+      "params": {
+        "must_open": 0,
+        "quiet_limit": 100,
+        "max_moves": 400
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 25,
+        "directions": [
+          {
+            "name": "ngang",
+            "links": [
+              [
+                0,
+                1
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                2,
+                3
+              ],
+              [
+                3,
+                4
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                6,
+                7
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                12,
+                13
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                15,
+                16
+              ],
+              [
+                16,
+                17
+              ],
+              [
+                17,
+                18
+              ],
+              [
+                18,
+                19
+              ],
+              [
+                20,
+                21
+              ],
+              [
+                21,
+                22
+              ],
+              [
+                22,
+                23
+              ],
+              [
+                23,
+                24
+              ]
+            ]
+          },
+          {
+            "name": "doc",
+            "links": [
+              [
+                0,
+                5
+              ],
+              [
+                1,
+                6
+              ],
+              [
+                2,
+                7
+              ],
+              [
+                3,
+                8
+              ],
+              [
+                4,
+                9
+              ],
+              [
+                5,
+                10
+              ],
+              [
+                6,
+                11
+              ],
+              [
+                7,
+                12
+              ],
+              [
+                8,
+                13
+              ],
+              [
+                9,
+                14
+              ],
+              [
+                10,
+                15
+              ],
+              [
+                11,
+                16
+              ],
+              [
+                12,
+                17
+              ],
+              [
+                13,
+                18
+              ],
+              [
+                14,
+                19
+              ],
+              [
+                15,
+                20
+              ],
+              [
+                16,
+                21
+              ],
+              [
+                17,
+                22
+              ],
+              [
+                18,
+                23
+              ],
+              [
+                19,
+                24
+              ]
+            ]
+          },
+          {
+            "name": "cheo",
+            "links": [
+              [
+                0,
+                6
+              ],
+              [
+                2,
+                8
+              ],
+              [
+                6,
+                12
+              ],
+              [
+                8,
+                14
+              ],
+              [
+                10,
+                16
+              ],
+              [
+                12,
+                18
+              ],
+              [
+                16,
+                22
+              ],
+              [
+                18,
+                24
+              ]
+            ]
+          },
+          {
+            "name": "cheo_nguoc",
+            "links": [
+              [
+                2,
+                6
+              ],
+              [
+                4,
+                8
+              ],
+              [
+                6,
+                10
+              ],
+              [
+                8,
+                12
+              ],
+              [
+                12,
+                16
+              ],
+              [
+                14,
+                18
+              ],
+              [
+                16,
+                20
+              ],
+              [
+                18,
+                22
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "man",
+        "description": "Quân cờ; ghế 0 ở phía trên bàn (hàng 0), ghế 1 ở phía dưới (hàng 4)"
+      }
+    ],
+    "setup": [
+      {
+        "piece": "man",
+        "owner": 0,
+        "cells": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          9,
+          14
+        ]
+      },
+      {
+        "piece": "man",
+        "owner": 1,
+        "cells": [
+          10,
+          15,
+          19,
+          20,
+          21,
+          22,
+          23,
+          24
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "open",
+        "scope": "global",
+        "init": 0,
+        "size": 25
+      },
+      {
+        "name": "free",
+        "scope": "global",
+        "init": 0,
+        "size": 25
+      },
+      {
+        "name": "quiet",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "flips",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "grew",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "i",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "move"
+        ]
+      },
+      {
+        "id": "forced",
+        "actions": [
+          "move"
+        ]
+      }
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đưa quân ở điểm `from` theo đường kẻ hướng `dir` sang điểm trống kề bên (0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải), rồi gánh và chẹt; trong pha `forced` phải đi vào một điểm có `open` = 1",
+      "args": [
+        {
+          "name": "from",
+          "domain": "cell"
+        },
+        {
+          "name": "dir",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 7
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "cell_owner": {
+            "cell": {
+              "arg": "from"
+            },
+            "player": "current"
+          }
+        },
+        {
+          "cell_empty": {
+            "neighbor": {
+              "cell": {
+                "arg": "from"
+              },
+              "dir": {
+                "arg": "dir"
+              }
+            }
+          }
+        },
+        {
+          "any": [
+            {
+              "in_phase": "main"
+            },
+            {
+              "compare": {
+                "left": {
+                  "var": "open",
+                  "index": {
+                    "neighbor": {
+                      "cell": {
+                        "arg": "from"
+                      },
+                      "dir": {
+                        "arg": "dir"
+                      }
+                    }
+                  }
+                },
+                "op": "eq",
+                "right": 1
+              }
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 24,
+            "do": [
+              {
+                "set_var": {
+                  "var": "open",
+                  "index": {
+                    "var": "i"
+                  },
+                  "value": {
+                    "min": [
+                      1,
+                      {
+                        "count": {
+                          "bind": "line",
+                          "from": 0,
+                          "to": 3,
+                          "where": {
+                            "all": [
+                              {
+                                "cell_owner": {
+                                  "cell": {
+                                    "neighbor": {
+                                      "cell": {
+                                        "var": "i"
+                                      },
+                                      "dir": {
+                                        "arg": "line"
+                                      }
+                                    }
+                                  },
+                                  "player": "current"
+                                }
+                              },
+                              {
+                                "cell_owner": {
+                                  "cell": {
+                                    "neighbor": {
+                                      "cell": {
+                                        "var": "i"
+                                      },
+                                      "dir": {
+                                        "arg": "line"
+                                      },
+                                      "steps": -1
+                                    }
+                                  },
+                                  "player": "current"
+                                }
+                              }
+                            ]
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "not": {
+                      "cell_empty": {
+                        "var": "i"
+                      }
+                    }
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "open",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "set_var": {
+            "var": "flips",
+            "value": 0
+          }
+        },
+        {
+          "move_cell": {
+            "from": {
+              "arg": "from"
+            },
+            "to": {
+              "neighbor": {
+                "cell": {
+                  "arg": "from"
+                },
+                "dir": {
+                  "arg": "dir"
+                }
+              }
+            }
+          }
+        },
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 3,
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "cell_opponent": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": "last_cell",
+                              "dir": {
+                                "var": "i"
+                              }
+                            }
+                          },
+                          "player": "current"
+                        }
+                      },
+                      {
+                        "cell_opponent": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": "last_cell",
+                              "dir": {
+                                "var": "i"
+                              },
+                              "steps": -1
+                            }
+                          },
+                          "player": "current"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "set_owner": {
+                        "cell": {
+                          "neighbor": {
+                            "cell": "last_cell",
+                            "dir": {
+                              "var": "i"
+                            }
+                          }
+                        },
+                        "player": "current"
+                      }
+                    },
+                    {
+                      "set_owner": {
+                        "cell": {
+                          "neighbor": {
+                            "cell": "last_cell",
+                            "dir": {
+                              "var": "i"
+                            },
+                            "steps": -1
+                          }
+                        },
+                        "player": "current"
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "flips",
+                        "value": 2
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 24,
+            "do": [
+              {
+                "set_var": {
+                  "var": "free",
+                  "index": {
+                    "var": "i"
+                  },
+                  "value": 0
+                }
+              }
+            ]
+          }
+        },
+        {
+          "set_var": {
+            "var": "grew",
+            "value": 1
+          }
+        },
+        {
+          "while": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "grew"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "max": 25,
+            "do": [
+              {
+                "set_var": {
+                  "var": "grew",
+                  "value": 0
+                }
+              },
+              {
+                "for_range": {
+                  "var": "i",
+                  "from": 0,
+                  "to": 24,
+                  "do": [
+                    {
+                      "if": {
+                        "cond": {
+                          "all": [
+                            {
+                              "cell_opponent": {
+                                "cell": {
+                                  "var": "i"
+                                },
+                                "player": "current"
+                              }
+                            },
+                            {
+                              "compare": {
+                                "left": {
+                                  "var": "free",
+                                  "index": {
+                                    "var": "i"
+                                  }
+                                },
+                                "op": "eq",
+                                "right": 0
+                              }
+                            },
+                            {
+                              "compare": {
+                                "left": {
+                                  "count": {
+                                    "bind": "d",
+                                    "from": 0,
+                                    "to": 7,
+                                    "where": {
+                                      "any": [
+                                        {
+                                          "cell_empty": {
+                                            "neighbor": {
+                                              "cell": {
+                                                "var": "i"
+                                              },
+                                              "dir": {
+                                                "arg": "d"
+                                              }
+                                            }
+                                          }
+                                        },
+                                        {
+                                          "all": [
+                                            {
+                                              "cell_opponent": {
+                                                "cell": {
+                                                  "neighbor": {
+                                                    "cell": {
+                                                      "var": "i"
+                                                    },
+                                                    "dir": {
+                                                      "arg": "d"
+                                                    }
+                                                  }
+                                                },
+                                                "player": "current"
+                                              }
+                                            },
+                                            {
+                                              "compare": {
+                                                "left": {
+                                                  "var": "free",
+                                                  "index": {
+                                                    "neighbor": {
+                                                      "cell": {
+                                                        "var": "i"
+                                                      },
+                                                      "dir": {
+                                                        "arg": "d"
+                                                      }
+                                                    }
+                                                  }
+                                                },
+                                                "op": "eq",
+                                                "right": 1
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      ]
+                                    }
+                                  }
+                                },
+                                "op": "gt",
+                                "right": 0
+                              }
+                            }
+                          ]
+                        },
+                        "then": [
+                          {
+                            "set_var": {
+                              "var": "free",
+                              "index": {
+                                "var": "i"
+                              },
+                              "value": 1
+                            }
+                          },
+                          {
+                            "set_var": {
+                              "var": "grew",
+                              "value": 1
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 24,
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "cell_opponent": {
+                          "cell": {
+                            "var": "i"
+                          },
+                          "player": "current"
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "free",
+                            "index": {
+                              "var": "i"
+                            }
+                          },
+                          "op": "eq",
+                          "right": 0
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "set_owner": {
+                        "cell": {
+                          "var": "i"
+                        },
+                        "player": "current"
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "flips",
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "flips"
+                },
+                "op": "gt",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "quiet",
+                  "value": 0
+                }
+              },
+              "clear_history"
+            ],
+            "else": [
+              {
+                "add_var": {
+                  "var": "quiet",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 24,
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "compare": {
+                          "left": {
+                            "param": "must_open"
+                          },
+                          "op": "eq",
+                          "right": 1
+                        }
+                      },
+                      {
+                        "cell_empty": {
+                          "var": "i"
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "open",
+                            "index": {
+                              "var": "i"
+                            }
+                          },
+                          "op": "eq",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "count": {
+                              "bind": "line",
+                              "from": 0,
+                              "to": 3,
+                              "where": {
+                                "all": [
+                                  {
+                                    "cell_owner": {
+                                      "cell": {
+                                        "neighbor": {
+                                          "cell": {
+                                            "var": "i"
+                                          },
+                                          "dir": {
+                                            "arg": "line"
+                                          }
+                                        }
+                                      },
+                                      "player": "current"
+                                    }
+                                  },
+                                  {
+                                    "cell_owner": {
+                                      "cell": {
+                                        "neighbor": {
+                                          "cell": {
+                                            "var": "i"
+                                          },
+                                          "dir": {
+                                            "arg": "line"
+                                          },
+                                          "steps": -1
+                                        }
+                                      },
+                                      "player": "current"
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "count": {
+                              "bind": "d",
+                              "from": 0,
+                              "to": 7,
+                              "where": {
+                                "cell_opponent": {
+                                  "cell": {
+                                    "neighbor": {
+                                      "cell": {
+                                        "var": "i"
+                                      },
+                                      "dir": {
+                                        "arg": "d"
+                                      }
+                                    }
+                                  },
+                                  "player": "current"
+                                }
+                              }
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "open",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 1
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "set_var": {
+                        "var": "open",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "end_turn",
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "sum": {
+                    "var": "open",
+                    "from": 0,
+                    "to": 24
+                  }
+                },
+                "op": "gt",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "set_phase": "forced"
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "count_cells": {
+                "owner": "current"
+              }
+            },
+            "op": "eq",
+            "right": 0
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      },
+      {
+        "when": {
+          "repetition": 3
+        },
+        "outcome": "draw"
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "quiet"
+            },
+            "op": "ge",
+            "right": {
+              "param": "quiet_limit"
+            }
+          }
+        },
+        "outcome": "draw"
+      },
+      {
+        "when": {
+          "compare": {
+            "left": "move_count",
+            "op": "ge",
+            "right": {
+              "param": "max_moves"
+            }
+          }
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Cờ dân gian Việt Nam, gắn với vùng Quảng Nam – Đà Nẵng: đi quân trên bàn 25 giao điểm, gánh hoặc chẹt để đổi màu quân đối phương. Luật có nhiều dị bản; spec này ghi rõ bộ luật dự án chọn"
+  }
+}

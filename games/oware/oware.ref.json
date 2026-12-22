@@ -1,0 +1,1111 @@
+{
+  "ref_version": "0",
+  "variant": "oware",
+  "base": "oware",
+  "rule_text": "Game rải hạt hai người thuộc họ mancala, theo kiểu chơi Abapa của Tây Phi (luật diễn đạt lại). Mỗi người có một hàng 6 hố ở phía mình, mỗi hố 4 hạt lúc đầu, tổng cộng 48 hạt; hạt ăn được để riêng. Đến lượt, chọn một hố còn hạt bên mình, bốc hết rồi rải từng hạt vào các hố kế tiếp ngược chiều kim đồng hồ, đi vòng qua cả hai hàng; luôn bỏ qua hố vừa bốc, nên hố có từ 12 hạt trở lên rải hơn một vòng mà hố xuất phát vẫn trống. Nếu hạt cuối rơi vào hố đối thủ và hố đó có đúng 2 hoặc 3 hạt thì ăn hết hố đó, rồi xét ngược lại từng hố liền trước: còn là hố đối thủ và có 2 hoặc 3 hạt thì ăn tiếp, gặp hố khác thì dừng. Nước ăn sạch mọi hạt bên đối thủ vẫn được đi nhưng không ăn hạt nào (mặc định). Nuôi đối thủ: nếu bên đối thủ không còn hạt thì phải chọn nước đưa được hạt sang; không có nước nào như vậy thì ván kết thúc. Ván cũng kết thúc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không ai ăn được hạt. Khi ván kết thúc theo hai cách này, mỗi người nhận hạt còn lại phía mình. Ai được từ 25 hạt trở lên thì thắng ngay; mỗi bên 24 hạt thì hoà.",
+  "cases": [
+    {
+      "name": "mở đầu: 6 nước, mỗi hố 4 hạt",
+      "moves": [],
+      "expect": {
+        "legal_count": 6,
+        "terminal": false,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                0
+              ]
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "rải ngược chiều kim đồng hồ sang hàng đối thủ",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        }
+      ],
+      "expect": {
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 6
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                4,
+                4,
+                4,
+                4,
+                0,
+                5,
+                5,
+                5,
+                5,
+                4,
+                4,
+                4
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                0
+              ]
+            },
+            "global": {
+              "pos": 8
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "hố không còn hạt thì không chọn được",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 5,
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 4
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                4,
+                4,
+                4,
+                4,
+                0,
+                5,
+                0,
+                6,
+                6,
+                5,
+                5,
+                5
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                0
+              ]
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "ăn hai hố liền nhau: hố cuối và hố liền trước đều có 2 hạt",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                1,
+                7,
+                6,
+                6,
+                0,
+                0,
+                6,
+                6,
+                6,
+                0,
+                0,
+                6
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                4
+              ]
+            },
+            "global": {
+              "gain": 4,
+              "quiet": 0
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "ăn dồn ngược ba hố",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                7,
+                1,
+                0,
+                0,
+                0,
+                8,
+                8,
+                6,
+                0,
+                0,
+                1,
+                7
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                10
+              ]
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "12 hạt: bỏ qua hố xuất phát, hạt thứ 12 rơi vào hố kế tiếp",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                3,
+                2,
+                0,
+                11,
+                9,
+                7,
+                6,
+                1,
+                1,
+                2,
+                3,
+                3
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                0
+              ]
+            },
+            "global": {
+              "pos": 3
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "nước ăn sạch được đi nhưng không ăn hạt nào",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                3,
+                3,
+                3,
+                2,
+                3,
+                0,
+                2,
+                0,
+                10,
+                5,
+                10,
+                2
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                5
+              ]
+            },
+            "global": {
+              "gain": 0,
+              "quiet": 4
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "cho phép ăn sạch (an-sach): ăn hết hạt bên đối thủ, đối thủ không đi được nên ván kết thúc",
+      "preset": "an-sach",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "score": [
+                0,
+                48
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "nuôi đối thủ: chỉ được chọn hố đưa hạt sang được",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 0
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "pit": 1
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "pit": 3
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "pit": 5
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 2
+            }
+          },
+          {
+            "action": "sow",
+            "args": {
+              "pit": 4
+            }
+          }
+        ],
+        "legal_count": 4,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                10,
+                9,
+                2,
+                10,
+                0,
+                2
+              ]
+            },
+            "per_player": {
+              "score": [
+                6,
+                9
+              ]
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "được từ 25 hạt thì thắng ngay",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ],
+        "state": {
+          "vars": {
+            "per_player": {
+              "score": [
+                0,
+                27
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "không nuôi được đối thủ: mỗi bên nhận hạt phía mình, 24 đều thì hoà",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 3
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0,
+                0
+              ]
+            },
+            "per_player": {
+              "score": [
+                24,
+                24
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

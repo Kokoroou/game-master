@@ -431,6 +431,13 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'nine-mens-morris': { en: "Nine Men's Morris" },
   'nine-mens-morris/khong-bay': { en: 'No flying: with 3 pieces left you still move only to a neighbouring point' },
   go: { en: 'Go' },
+  'co-ganh': { en: 'Co ganh (Vietnamese carrying game)' },
+  'co-ganh/khong-mo': { en: 'No opening rule: you may always choose any move' },
+  oware: { en: 'Oware (Abapa)' },
+  'oware/an-sach': { en: 'Capturing all of the opponent’s seeds is allowed' },
+  breakthrough: { en: 'Breakthrough' },
+  'breakthrough-6x6': { en: 'Breakthrough 6×6' },
+  'fox-and-hounds': { en: 'Fox and Hounds' },
 };
 
 /** Khoá của ghi chú cạnh `related` (không phụ thuộc chiều). */
@@ -483,6 +490,11 @@ export const NODE_NOTES_EN: Record<string, string> = {
   "shogi": "Captured pieces can be dropped back as your own. Usually said to descend from chaturanga through Asia; the route it took is still debated",
   "stratego": "Both sides hide the ranks of their pieces and attack to capture the enemy flag; usually said to have developed from the French game L’Attaque of the early 20th century",
   "xiangqi": "Chinese chess, very popular in Vietnam: pieces sit on intersections, with a river and palaces. Usually said to share an origin with chaturanga, though this is debated",
+  "co-ganh": "A Vietnamese folk game linked with the Quang Nam – Da Nang area: move pieces on 25 points and turn the opponent’s pieces to your colour by carrying or trapping them. There are many local versions; this spec states the rule set the project chose",
+  "oware": "A two-row mancala from West Africa and the Caribbean, also called awari or awalé. Unlike Kalah there is no store on the sowing track, you capture houses holding 2 or 3 seeds on the opponent’s side, and you must feed the opponent",
+  "breakthrough": "A race across the board: advance straight or diagonally, capture diagonally, and the first to touch the far row wins. Designed by Dan Troyka in 2000; playable on many board sizes",
+  "breakthrough-6x6": "Shrinks the board to 6×6 with 12 pieces per side",
+  "fox-and-hounds": "One of the hunt games with unequal sides: a lone fox looks for a way through while four hounds work together to pin it down. Fox and Geese belongs to the same group; it can be played with a draughts board and pieces",
 };
 
 export interface SpecTextEn {
@@ -638,6 +650,55 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
       jump: 'Jump the piece on square `from` diagonally in direction `dir` over an adjacent opposing piece to the empty square behind it, capturing it; during a multiple capture only the piece that just jumped may go on',
     },
   },
+  'co-ganh': {
+    description:
+      'A Vietnamese folk game for two, also called co chem (rules paraphrased; this is one of many local versions). The board has 25 points in 5 rows × 5 columns; every point is joined to its neighbours along rows and columns, and points whose row plus column is even are also joined diagonally. Each player has 8 pieces: five on their own back row, two at the ends of the next row and one at the left end (seen from their side) of the middle row. On your turn, move one piece along a line to an empty neighbouring point. Carrying (ganh): if the point you reach lies exactly between two opposing pieces next to it on one line, both turn to your colour; one move may carry along several lines. Trapping (chet): after carrying, any group of opposing pieces joined along lines that has no empty neighbouring point turns to your colour as a whole. The mover’s own pieces never change colour. Opening (mo): if a move creates a new carrying point that the opponent can enter at once, the opponent must enter such a new point on the next turn; carrying points that were already there are optional. Leaving the opponent with no pieces wins. The game is drawn when the same position occurs for the third time, after a limit of moves in a row (100 by default, both sides together) without a colour change, or when the game reaches its total move limit (400 by default).',
+    params: {
+      must_open: 'Opening rule (1 = a newly opened carrying point must be entered, 0 = optional)',
+      quiet_limit: 'Moves in a row without a colour change (both sides together) that make a draw',
+      max_moves: 'Total moves in the game (both sides together) that make a draw',
+    },
+    pieces: { man: 'piece' },
+    actions: {
+      move: 'Move the piece on point `from` along a line in direction `dir` to the empty neighbouring point (0 = right, 1 = down, 2 = down-right, 3 = down-left, 4 = left, 5 = up, 6 = up-left, 7 = up-right), then carry and trap; in phase `forced` you must enter a point with `open` = 1',
+    },
+    presets: {
+      chuan: 'Opening rule on: a newly opened carrying point must be entered',
+      'khong-mo': 'No opening rule: you may always choose any move',
+    },
+  },
+  oware: {
+    description:
+      'A two-player seed-sowing game of the mancala family, in the Abapa style of West Africa (rules paraphrased). Each player has a row of 6 houses on their side with 4 seeds each, 48 seeds in all; captured seeds are kept aside. On your turn, pick one of your houses that has seeds, take them all and sow them one by one into the following houses anticlockwise, around both rows; the house you took from is always skipped, so 12 or more seeds go more than once around and still leave it empty. If the last seed lands in an opposing house and brings it to exactly 2 or 3 seeds, capture that house, then look back at each previous house: as long as it is on the opponent’s side and holds 2 or 3 seeds, capture it too, and stop at the first that does not. A move that would capture every seed on the opponent’s side is legal but captures nothing (by default). Feeding: if the opponent has no seeds you must play a move that gives them some; if there is none, the game ends. The game also ends after a limit of moves in a row (100 by default, both sides together) without a capture. In both cases each player takes the seeds left on their own side. Reaching 25 seeds wins at once; 24 each is a draw.',
+    params: {
+      grand_slam: 'Capturing every opposing seed (0 = legal but takes nothing, 1 = allowed)',
+      quiet_limit: 'Moves in a row without a capture (both sides together) that end the game, each side keeping its own seeds',
+    },
+    actions: {
+      sow: 'Take all seeds from house `pit` on your side (0 = first house in sowing direction) and sow them; if the opponent has no seeds you must pick a house that reaches them',
+    },
+    presets: {
+      chuan: 'Capturing everything is legal but takes nothing',
+      'an-sach': 'Capturing all of the opponent’s seeds is allowed',
+    },
+  },
+  breakthrough: {
+    description:
+      'A two-player game on an 8×8 board (rules paraphrased). Each player has 16 pieces filling the two rows nearest them; seat 0 (Black, at the top) moves first. On your turn, advance one piece one square towards the opponent, straight or diagonally, to an empty square. Pieces capture only by advancing diagonally onto an opposing piece; they cannot capture straight ahead and are blocked by a piece in front of them. Capturing is optional and takes one piece per move. Getting a piece to the far row, or capturing every opposing piece, wins. Pieces never move back, so the game always ends and there are no draws.',
+    pieces: { man: 'piece' },
+    actions: {
+      move: 'Advance the piece on square `from` one square in direction `dir` (Black: 0 = down-left, 1 = straight down, 2 = down-right; White: 3 = up-right, 4 = straight up, 5 = up-left); moving diagonally onto an opposing piece captures it',
+    },
+  },
+  'fox-and-hounds': {
+    description:
+      'An unequal two-player game on the 32 dark squares of an 8×8 board (rules paraphrased). Seat 0 has one fox on the bottom row and moves first; seat 1 has four hounds on the dark squares of the top row. Each turn, move one piece one square diagonally to an empty square: the fox in all four diagonal directions, hounds only downwards, never back. There is no capturing and no jumping. The fox wins by reaching the top row, or when the hounds are to move and none of them can. The hounds win when the fox is to move and is shut in. Hounds only advance, so the game always ends and there are no draws.',
+    params: { fox_start: 'Starting square of the fox on the bottom row, counting dark squares from the left (0 to 3)' },
+    pieces: { fox: 'fox', hound: 'hound' },
+    actions: {
+      move: 'Move the piece on square `from` to the empty diagonal neighbour in direction `dir` (0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right); hounds may only use 0 and 1',
+    },
+  },
 };
 
 export interface VariantTextEn {
@@ -652,6 +713,12 @@ export interface VariantTextEn {
 
 /** Văn bản tự do của từng spec-diff (`games/<game>/variants/<id>.json` và `.ref.json`), theo id biến thể. */
 export const VARIANT_TEXT_EN: Record<string, VariantTextEn> = {
+  'breakthrough-6x6': {
+    description:
+      'Like Breakthrough but on a 6×6 board: each player has 12 pieces filling the two rows nearest them. Moving, capturing and winning are the same; games are shorter.',
+    ruleText:
+      'Play as Breakthrough (advance one square straight or diagonally, capture only diagonally, win by reaching the opponent’s far row or capturing every piece) but on a board of 6 rows × 6 columns; each player has 12 pieces filling the two rows nearest them.',
+  },
   'harvest-calm': {
     description:
       'Like Harvest but without storms: a 5 or a 6 is fish season (everyone gets fish for each pond, the roller gets 1 extra).',

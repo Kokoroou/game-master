@@ -1,0 +1,367 @@
+{
+  "ref_version": "0",
+  "variant": "breakthrough-6x6",
+  "base": "breakthrough",
+  "rule_text": "Chơi như Đột phá (tiến thẳng hoặc chéo một ô, chỉ ăn khi đi chéo, tới hàng cuối phía đối thủ hoặc ăn hết quân thì thắng) nhưng trên bàn 6 hàng × 6 cột; mỗi người có 12 quân xếp kín hai hàng gần mình.",
+  "cases": [
+    {
+      "name": "mở đầu: 12 quân mỗi bên, 16 nước",
+      "moves": [],
+      "expect": {
+        "legal_count": 16,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 6,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 11,
+              "dir": 0
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 6,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 11,
+              "dir": 2
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "tiến lên và ăn chéo",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 25,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "tới hàng cuối (hàng 5) thì thắng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 6,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 25,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 29,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "dir": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 24,
+            "dir": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0
+      }
+    }
+  ]
+}

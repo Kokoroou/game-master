@@ -1,0 +1,56 @@
+{
+  "diff_version": "0",
+  "id": "breakthrough-6x6",
+  "name": "Đột phá 6×6",
+  "description": "Như Đột phá nhưng trên bàn 6×6: mỗi người có 12 quân xếp kín hai hàng gần mình. Cách đi, cách ăn và cách thắng giữ nguyên; ván ngắn hơn.",
+  "base": "breakthrough",
+  "relation_note": "Thu bàn về 6×6, mỗi bên 12 quân",
+  "ops": [
+    {
+      "op": "replace",
+      "path": "/components/board/grid/rows",
+      "value": 6
+    },
+    {
+      "op": "replace",
+      "path": "/components/board/grid/cols",
+      "value": 6
+    },
+    {
+      "op": "replace",
+      "path": "/components/setup/0/cells",
+      "value": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    {
+      "op": "replace",
+      "path": "/components/setup/1/cells",
+      "value": [
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35
+      ]
+    }
+  ]
+}

@@ -1,0 +1,1359 @@
+{
+  "ref_version": "0",
+  "variant": "fox-and-hounds",
+  "base": "fox-and-hounds",
+  "rule_text": "Game hai người không cân bằng trên 32 ô tối của bàn 8×8 (luật diễn đạt lại). Ghế 0 giữ một con cáo ở hàng dưới cùng và đi trước; ghế 1 giữ bốn con chó săn trên các ô tối của hàng trên cùng. Mỗi lượt đi một quân chéo một ô sang ô trống: cáo đi được cả bốn hướng chéo, chó chỉ đi xuống, không bao giờ lùi. Không có ăn quân và không nhảy qua quân khác. Cáo thắng khi tới được hàng trên cùng, hoặc khi tới lượt chó mà không con chó nào đi được. Chó thắng khi tới lượt cáo mà cáo bị vây kín, không đi được. Chó chỉ tiến nên ván luôn kết thúc và không có hoà.",
+  "cases": [
+    {
+      "name": "mở đầu: cáo ở ô 60 đi trước, 2 nước",
+      "moves": [],
+      "expect": {
+        "legal_count": 2,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "dir": 3
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 60,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 0
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "chó chỉ đi chéo xuống, 7 nước đầu tiên",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 7,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 7,
+              "dir": 1
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 7,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 53,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 1,
+              "dir": 2
+            }
+          }
+        ],
+        "state": {
+          "current_player": 1,
+          "board": {
+            "cells": [
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cáo được lùi",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 4,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 53,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 53,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 53,
+              "dir": 2
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 53,
+              "dir": 3
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "cáo xuất phát ở góc (fox_start = 0)",
+      "params": {
+        "fox_start": 0
+      },
+      "moves": [],
+      "expect": {
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 56,
+              "dir": 3
+            }
+          }
+        ],
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "không ăn quân, không đi vào ô có quân",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 44,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 3,
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 35,
+              "dir": 3
+            }
+          }
+        ],
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 35,
+              "dir": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 35,
+              "dir": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 35,
+              "dir": 2
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cáo tới hàng trên cùng thì thắng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 44,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 35,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 26,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 3
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ],
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cáo bị vây kín thì chó thắng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 44,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 37,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "dir": 0
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ],
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "chó hết nước đi thì cáo thắng",
+      "moves": [
+        {
+          "action": "move",
+          "args": {
+            "from": 60,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 5,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 44,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 37,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 3,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 28,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 35,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 28,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 37,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 19,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 46,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 28,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 39,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 37,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 26,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 33,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 46,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 39,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 17,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 26,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 53,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 28,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 42,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 35,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 21,
+            "dir": 0
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 44,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 30,
+            "dir": 3
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 51,
+            "dir": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "dir": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "fox",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "hound",
+                "owner": 1
+              },
+              null
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
