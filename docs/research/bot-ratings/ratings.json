@@ -11,7 +11,7 @@
       "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -58,7 +58,7 @@
       "pairs": [
         {
           "a": "1.1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:100",
           "b_bot": "random",
           "a_wins": 282,
@@ -99,7 +99,7 @@
       "spec_hash": "51ff0cfebd10dacb56b3166e5d37b0ba922ad64db2bd4c66bc4dc542749e80f9",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -146,7 +146,7 @@
       "pairs": [
         {
           "a": "1.1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:100",
           "b_bot": "random",
           "a_wins": 4,
@@ -198,7 +198,7 @@
       "spec_hash": "02bb11b2e278aea1a08e9b67aabfd3919127b80c400a32fd6f445885b1f9fa15",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -245,7 +245,7 @@
       "pairs": [
         {
           "a": "1.1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:100",
           "b_bot": "random",
           "a_wins": 304,
@@ -286,7 +286,7 @@
       "spec_hash": "a8742cce3abf88256f2f62c5fa639ac0c1585b02facba1a2710cd5578613de70",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -333,7 +333,7 @@
       "pairs": [
         {
           "a": "1.1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:100",
           "b_bot": "random",
           "a_wins": 2,
@@ -385,7 +385,7 @@
       "spec_hash": "caebdd7d0ab3ddf6d1363c7ad5dd966e5c8ab582b3a807965c5191d743972d76",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -432,7 +432,7 @@
       "pairs": [
         {
           "a": "1.1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:100",
           "b_bot": "random",
           "a_wins": 297,
@@ -473,7 +473,7 @@
       "spec_hash": "f3687d06f4e132b129554402df8ca2c1d99184e9501d1aa2750decbacb17a9ce",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -484,7 +484,7 @@
           "games": 610
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 2132.0,
@@ -495,7 +495,7 @@
           "games": 505
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 2287.0,
@@ -506,7 +506,7 @@
           "games": 300
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 2304.0,
@@ -520,7 +520,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 270,
@@ -531,7 +531,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 286,
@@ -563,7 +563,7 @@
           "results": "abaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaabaaaaaaaaaaaaabaaaaaaaaaaabadadaaabaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaadaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaadaaaaaaaaabaaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -575,7 +575,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 117,
@@ -585,7 +585,7 @@
           "results": "ababababaaabababababadabababdbabababaaabababadabababaaabababababaaaaadabababaaaaaaababababaaababaaaaabaaaaababadabbbababababababaaababaaabababaaabababbbaaaaababababababababababaaaaabababababadabababab"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -596,8 +596,8 @@
           "results": "aaabaadbababbabbabbdaaaaababaaaaabaaaaadaaabaaabababbbbbdbaaababdaababababaaabababababababaaababadababadaaabadaabdbbababaaabababadabaaadbbaabaabaaabaaababaabaaaabaaabaaaaabdbabbbaaababababaaabaaaaabab"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 49,
@@ -616,7 +616,7 @@
       "spec_hash": "628d16a64f98faf6c887e95b3ed080dcfb6a092a5d786a5db7ac86797c452fdb",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -627,7 +627,7 @@
           "games": 610
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 2258.0,
@@ -638,7 +638,7 @@
           "games": 505
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 2526.0,
@@ -649,7 +649,7 @@
           "games": 300
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 2701.0,
@@ -663,7 +663,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 249,
@@ -674,7 +674,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 282,
@@ -706,7 +706,7 @@
           "results": "abaaaaaaaadaaaaaaaaaaaabaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaabaadaaaaaadaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaabaaaaabaaadaaaadaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaad-----------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -718,7 +718,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 185,
@@ -728,7 +728,7 @@
           "results": "aaaaaaaaaaabaaaaabaaaaababaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaabaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaabaaaaaaaaabaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaabadaaaa"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -739,8 +739,8 @@
           "results": "bdbbbbbbbabbbbbbabbbbbbbadbbbbadababbbbbabadbaabbbabbbbbabadbbaabbaabbbbadbbbdbbbbabbbbbabbbbabbbdbbbabbbbabbbbbbbadbdbbbbabbabbbbaaaaabbbadbbbbabbbabbbbdbbbbbbabaabbbbbabaaaabbbbbabbdabbdaabbbbadbbbb"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 73,
@@ -759,7 +759,7 @@
       "spec_hash": "b2445fc630c494a39ecd2cefa947bb8b9b7104d238e34c019a1cfc0cc8a2941b",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -770,7 +770,7 @@
           "games": 608
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "at_least",
           "elo": 2418.0,
@@ -781,7 +781,7 @@
           "games": 504
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "at_least",
           "elo": 2752.0,
@@ -792,7 +792,7 @@
           "games": 300
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "at_least",
           "elo": 2815.0,
@@ -806,7 +806,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 225,
@@ -817,7 +817,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 304,
@@ -849,7 +849,7 @@
           "results": "baaaaabbaabaabaabaaaaaaabababbbabbbabaaaaaabbabababababaaaaaaaaababbbbbaaaaaaabaabbaaaabaababaabbaaabaaabbbabbbaaaaababbbbaaaababaaaaaaaaabbaaaaaaaabbbabbaabaaaaababaabbaaabbbaaaaaaabaabbabbaababababababbabaabaaabababaaabbbabaabaabbaabaabbababababaaaaaaaaabbaabaaabaaaaabaaababbaaaabaaabbaabbbababaaaabba------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -861,7 +861,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 153,
@@ -871,7 +871,7 @@
           "results": "abaababaaabaaaaabaabaaaaaaaaaaaaaaabaaaabaaabaaaaabababaaabbaaaaaaaaababaababaaaaaaaaaabbabaaaaaaabbbaaaaabaaaabaaaabbaaaababaaaaaaaaaabaaaaaaaaaababaabbaabaabaaaaaabbababaaabaaaaaabaaabaabaaaaababaaa"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -882,8 +882,8 @@
           "results": "aababaaaaababababababaaabbaaaaaaaabbbabaaaaabaaaaaaabbbaaabbaaabbabababababaaaaaaababaaaaabbaabababaaaaaaababababbaabbaaaaaaaaaaaaaababababababbaabaaaaabaaaaaaabaaaaabaaababaabbaabaabaaabaaaabaaaabbaa"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 60,
@@ -902,7 +902,7 @@
       "spec_hash": "8abd37eecef5e0904c24eece80b85c08f9ad406918bce45bae9b85c2f5eaf46c",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -913,7 +913,7 @@
           "games": 500
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 2394.0,
@@ -924,7 +924,7 @@
           "games": 200
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 1934.0,
@@ -935,7 +935,7 @@
           "games": 84
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 2098.0,
@@ -949,7 +949,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 84,
@@ -960,7 +960,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 380,
@@ -992,7 +992,7 @@
           "results": "aaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaabaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1004,7 +1004,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 3,
@@ -1014,7 +1014,7 @@
           "results": "bbbbbbbbbbdbbbbbbbbbbbbbbbbbddbbbbbbbbbbbbbbbbbbbbbdbbabdbbbbbbbbbbabbbbbbbabbdbbbbbbbbbdbdbbbbbdbbb----------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1025,8 +1025,8 @@
           "results": "bdbababababababababdbababababdbbbabababdbabababababababababa--------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 14,
@@ -1045,7 +1045,7 @@
       "spec_hash": "350dfe800edba3855b7b8a92e90e652661e4557ba58013ef193dcdc471557672",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1056,7 +1056,7 @@
           "games": 8
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "unmeasured",
           "elo": null,
@@ -1067,7 +1067,7 @@
           "games": 8
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "unmeasured",
           "elo": null,
@@ -1078,7 +1078,7 @@
           "games": 8
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "unmeasured",
           "elo": null,
@@ -1092,7 +1092,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 3,
@@ -1103,7 +1103,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 4,
@@ -1135,7 +1135,7 @@
           "results": "abaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1147,7 +1147,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 3,
@@ -1157,7 +1157,7 @@
           "results": "aaba----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1168,8 +1168,8 @@
           "results": "baaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 3,
@@ -1188,7 +1188,7 @@
       "spec_hash": "adf17075f4826b7ed80d9406e05568571083e963a1a4f7aa15646772a7f2f662",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1199,7 +1199,7 @@
           "games": 800
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 2716.0,
@@ -1210,7 +1210,7 @@
           "games": 200
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 3200.0,
@@ -1221,7 +1221,7 @@
           "games": 84
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 3582.0,
@@ -1235,7 +1235,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 362,
@@ -1246,7 +1246,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 399,
@@ -1278,7 +1278,7 @@
           "results": "dbaaadaaaaaddaaaaaaddadaaddaddaaaabaaddaadaadadbaaadaadaaaaaaadadaadaabaaaaaadadadbddaaaaddaaaaddddaaaaaaaaaaadaadaaadbdaaaaaaadadaaddaaddaaddaaaaaadaaaabdaaaadaadadaaaddaddadaaaadaadaaaaaaadabaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaadabaadaaaaaadaaaaaaaaaaadaaaaaaaaddddaaaaadddaabaaaadaaaabdaaaaaaaaaddaaaaaaaaaaaadaadaaaaaadadaaaaaadddaadaaaaaabaaaaddaabaaaaaaadaaddaaaaaaaaaadbaaaddaaadaadbdaaadaabaaaa"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1290,7 +1290,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 80,
@@ -1300,7 +1300,7 @@
           "results": "adaaaaadaaaddaaaaadaaaaaaaaaaaaabbaaaaaddaaaaadaaaaadaaaaaaaaaadadaaaaadaaadaaadaaaaaaaaaabbaaddaaaa----------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1311,8 +1311,8 @@
           "results": "daaaaadabadaddaababdbabababaaaabbadaadddadaaadaadadadaaabada--------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 20,
@@ -1331,7 +1331,7 @@
       "spec_hash": "af5281981273b5ff8d7a6156f3f889fe3371427e5779841578aacaacb6e14bb7",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1342,7 +1342,7 @@
           "games": 8
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "unmeasured",
           "elo": null,
@@ -1353,7 +1353,7 @@
           "games": 8
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "unmeasured",
           "elo": null,
@@ -1364,7 +1364,7 @@
           "games": 8
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "unmeasured",
           "elo": null,
@@ -1378,7 +1378,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 4,
@@ -1389,7 +1389,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 4,
@@ -1421,7 +1421,7 @@
           "results": "aaad------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1433,7 +1433,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 4,
@@ -1443,7 +1443,7 @@
           "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1454,8 +1454,8 @@
           "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 4,
@@ -1474,7 +1474,7 @@
       "spec_hash": "600f073c064a9f2812ca6417b719d34c2b89593bed767472227da5212f62ea0c",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1485,7 +1485,7 @@
           "games": 800
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 2197.0,
@@ -1496,7 +1496,7 @@
           "games": 200
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 2606.0,
@@ -1507,7 +1507,7 @@
           "games": 84
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 3158.0,
@@ -1521,7 +1521,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 353,
@@ -1532,7 +1532,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 385,
@@ -1564,7 +1564,7 @@
           "results": "aaaaaaabababaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababaaaaaaaaaaaaadaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaabaaadaaaaaaaaabadaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaabaaaaaabadaaadaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaabaaaaaaaaabaaaaaaababaaaaaaaaaaaaaabaabaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaabaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaabaaab"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1576,7 +1576,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 79,
@@ -1586,7 +1586,7 @@
           "results": "dbaaaaaaaaaaadaaabaaabadaaaaababaaaaaaaaaaababbbbbaaaaaaabaaaaabaaaaaaaaaaabababaaabaaaaaaaabaaaaaaa----------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1597,8 +1597,8 @@
           "results": "daaababaaaaadaabbabaaabaaaaadaababaaaababbaaaadabaaaabaabdaa--------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 23,
@@ -1617,7 +1617,7 @@
       "spec_hash": "f5dd086df688383a54d9c40f476e61b746fc91bd8e77ee011ce39f8d2889feb2",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1628,7 +1628,7 @@
           "games": 8
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "unmeasured",
           "elo": null,
@@ -1639,7 +1639,7 @@
           "games": 8
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "unmeasured",
           "elo": null,
@@ -1650,7 +1650,7 @@
           "games": 8
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "unmeasured",
           "elo": null,
@@ -1664,7 +1664,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 3,
@@ -1675,7 +1675,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 4,
@@ -1707,7 +1707,7 @@
           "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1719,7 +1719,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 4,
@@ -1729,7 +1729,7 @@
           "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1740,8 +1740,8 @@
           "results": "baab----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 4,
@@ -1760,7 +1760,7 @@
       "spec_hash": "18a6729156c28fafd9205546c2c732764fae2c117409b5fcfce1048ce7d2ef1d",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1771,7 +1771,7 @@
           "games": 800
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "estimate",
           "elo": 1444.0,
@@ -1782,7 +1782,7 @@
           "games": 200
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "estimate",
           "elo": 1458.0,
@@ -1793,7 +1793,7 @@
           "games": 84
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "estimate",
           "elo": 1722.0,
@@ -1807,7 +1807,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 278,
@@ -1818,7 +1818,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 261,
@@ -1850,7 +1850,7 @@
           "results": "aaababaaababaaaaabaaaaababaaaaababababaaababaaaaabababababababababaaaaaaaaaaaaababababaaabaaabaaaaabaaababaaababababaaaaabaaaaabababaaabaaababaaaaaaabababababaaaaaaababaaaaababababaaaaabababaaaaaaaaaaaaaaaaaaababaaaaaaaaabababaaaaabaaababaaababababaaababaaabaaaaaaaaabaaababaaabaaababaaabaaababaaabaaabaaaaaaabaaaaaaaaabababaaaaabababaaaaabaaabaaababaaababaaaaabaaaaaaaaababaaabababaaaaababaaaaaaaaaa"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -1862,7 +1862,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 52,
@@ -1872,7 +1872,7 @@
           "results": "abababababababababababababababababaaababababababababababababababaaababababababababababababababababab----------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -1883,8 +1883,8 @@
           "results": "abababababababababababababababababababababababababababababab--------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 20,
@@ -1903,7 +1903,7 @@
       "spec_hash": "8dca45dc7a8ed1f0b28ad1ee474218a93d5934c80ce4bb6b145d9615117b7b60",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -1914,7 +1914,7 @@
           "games": 8
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "unmeasured",
           "elo": null,
@@ -1925,7 +1925,7 @@
           "games": 8
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "unmeasured",
           "elo": null,
@@ -1936,7 +1936,7 @@
           "games": 3
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "unmeasured",
           "elo": null,
@@ -1950,7 +1950,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 3,
@@ -1961,7 +1961,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 4,
@@ -1993,7 +1993,7 @@
           "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -2005,7 +2005,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 1,
@@ -2015,7 +2015,7 @@
           "results": "bdab----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -2026,8 +2026,8 @@
           "results": "aaa-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 0,
@@ -2046,7 +2046,7 @@
       "spec_hash": "82927a1df196ac79fd785dd834d9e0b6973a57ac73be5b0289bf37037f602b44",
       "bots": [
         {
-          "version": "1.0",
+          "version": "0.1",
           "bot": "random",
           "bound": "anchor",
           "elo": 1000.0,
@@ -2057,7 +2057,7 @@
           "games": 8
         },
         {
-          "version": "1.1",
+          "version": "2.1",
           "bot": "guided:100",
           "bound": "unmeasured",
           "elo": null,
@@ -2068,7 +2068,7 @@
           "games": 8
         },
         {
-          "version": "1.2",
+          "version": "2.2",
           "bot": "guided:1000",
           "bound": "unmeasured",
           "elo": null,
@@ -2079,7 +2079,7 @@
           "games": 3
         },
         {
-          "version": "1.3",
+          "version": "2.3",
           "bot": "guided:5000",
           "bound": "unmeasured",
           "elo": null,
@@ -2093,7 +2093,7 @@
       "pairs": [
         {
           "a": "mcts:10",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "mcts:10",
           "b_bot": "random",
           "a_wins": 4,
@@ -2104,7 +2104,7 @@
         },
         {
           "a": "guided:1",
-          "b": "1.0",
+          "b": "0.1",
           "a_bot": "guided:1",
           "b_bot": "random",
           "a_wins": 4,
@@ -2136,7 +2136,7 @@
           "results": "dbaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.1",
+          "a": "2.1",
           "b": "guided:10",
           "a_bot": "guided:100",
           "b_bot": "guided:10",
@@ -2148,7 +2148,7 @@
         },
         {
           "a": "guided:300",
-          "b": "1.1",
+          "b": "2.1",
           "a_bot": "guided:300",
           "b_bot": "guided:100",
           "a_wins": 4,
@@ -2158,7 +2158,7 @@
           "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.2",
+          "a": "2.2",
           "b": "guided:300",
           "a_bot": "guided:1000",
           "b_bot": "guided:300",
@@ -2169,8 +2169,8 @@
           "results": "dab-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
         },
         {
-          "a": "1.3",
-          "b": "1.2",
+          "a": "2.3",
+          "b": "2.2",
           "a_bot": "guided:5000",
           "b_bot": "guided:1000",
           "a_wins": 0,
