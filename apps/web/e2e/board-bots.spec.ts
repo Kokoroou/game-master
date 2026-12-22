@@ -82,7 +82,6 @@ for (const [id, rule, step] of [
 test('Cờ lật 10×10: mức quá chậm bị tắt', async ({ page }) => {
   await page.goto('/play?game=reversi&rule=10x10&vs=bot&level=hard');
   const levels = page.getByRole('group', { name: 'Mức bot' });
-  await expect(levels.getByRole('radio', { name: 'Vừa' })).toBeDisabled();
+  await expect(levels.getByRole('radio', { name: 'Vừa' })).toBeChecked();
   await expect(levels.getByRole('radio', { name: 'Khó' })).toBeDisabled();
-  await expect(levels.getByRole('radio', { name: 'Dễ' })).toBeChecked();
 });

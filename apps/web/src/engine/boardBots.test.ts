@@ -46,10 +46,10 @@ describe('mức bot theo thời gian đo được', () => {
   it('mức vượt ngân sách thời gian bị tắt', () => {
     expect(allowed('kalah', 'chuan')).toEqual([...LEVELS]);
     expect(allowed('dots-and-boxes', 'chuan')).toEqual([...LEVELS]);
-    expect(allowed('dots-and-boxes', '5x5')).toEqual(['random', 'easy', 'medium']);
-    expect(allowed('reversi', 'chuan')).toEqual(['random', 'easy', 'medium']);
-    expect(allowed('reversi', '10x10')).toEqual(['random', 'easy']);
-    expect(clampLevel('hard', 'reversi', { preset: '10x10' }, 2)).toBe('easy');
+    expect(allowed('dots-and-boxes', '5x5')).toEqual([...LEVELS]);
+    expect(allowed('reversi', 'chuan')).toEqual([...LEVELS]);
+    expect(allowed('reversi', '10x10')).toEqual(['random', 'easy', 'medium']);
+    expect(clampLevel('hard', 'reversi', { preset: '10x10' }, 2)).toBe('medium');
   });
 
   it('admin đổi số vòng: game bàn cờ dùng guided:N, engine nhận được', async () => {
