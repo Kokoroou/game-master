@@ -49,3 +49,22 @@ test('số liệu admin tải lên thay cho bản trong mã nguồn; phần thi�
   await expect(chess.getByRole('row', { name: /2\.3 Hard/ })).toContainText('≥ 2222');
   await expect(chess.getByRole('row', { name: /2\.1 Easy/ })).toContainText('chưa đo');
 });
+
+test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, thời gian đo được và lợi thế đi trước', async ({ page }) => {
+  const openskill = { mu: 31.5, sigma: 1.8, ordinal: 26.1, status: 'ranked', wins: 7, draws: 2, losses: 1, opponents: 10, first_games: 5 };
+  const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'estimate', elo: 2222, ci95: [2100, 2300], games: 10, openskill }];
+  const scale = {
+    id: 'chess',
+    bots,
+    balance: { games: 80, first_score: 0.625, draw_rate: 0.3, advantage: 'slight' },
+    timing: [{ bot: 'guided:5000', bins: Array.from({ length: 48 }, (_, i) => (i === 30 ? 9 : 0)) }],
+  };
+  await fakeAdmin(page, { uploadedAt: 1, data: { scales: [scale] } });
+  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
+  const row = chess.getByRole('row', { name: /2\.3 Hard/ });
+  await expect(row).toContainText('26.1 (31.5 ± 1.8)');
+  await expect(row).toContainText('đã xếp hạng');
+  await expect(row).toContainText('7 / 2 / 1');
+  await expect(chess.getByRole('rowheader').first()).toContainText('2.3');
+  await expect(page.getByText('Ghế đi trước ghi 62.5% điểm, hoà 30.0%, trên 80 ván giữa các bot biết tìm kiếm: đi trước lợi nhẹ.')).toBeVisible();
+});
