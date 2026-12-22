@@ -107,7 +107,7 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `POST /api/admin/users/:id/unban` | Mở khoá |
 | `GET /api/admin/audit?targetId=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm) |
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot); `ratings` là Elo tải lên gần nhất hoặc `null` |
-| `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 512 KB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu ở bảng `bot_ratings`, ghi nhật ký `bots.ratings` |
+| `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
 quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho mọi game có bot trên web

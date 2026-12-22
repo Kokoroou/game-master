@@ -1,12 +1,12 @@
 /**
- * Elo của bot do `gm ratings` sinh ra (crates/gm-bot/src/ratings.rs, cùng định dạng với
- * docs/research/bot-ratings/ratings.json). Máy chủ không tính lại Elo, chỉ kiểm hình dạng và số ván khớp với kết quả từng ván.
+ * Elo và OpenSkill của bot do `gm ratings` sinh ra (crates/gm-bot/src/ratings.rs, cùng định dạng với
+ * docs/research/bot-ratings/ratings.json). Máy chủ không tính lại điểm, chỉ kiểm hình dạng và số ván khớp với kết quả từng ván.
  */
 import { z } from "zod";
 
 export const RATINGS_SCHEMA = 1;
-/** File đầy đủ hiện khoảng vài chục KB. */
-export const MAX_RATINGS_BYTES = 512 * 1024;
+/** File đầy đủ, kể cả kết quả từng ván, khoảng vài trăm KB. */
+export const MAX_RATINGS_BYTES = 1024 * 1024;
 
 const Id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const Version = z.string().regex(/^\d{1,3}\.\d{1,3}$/);
@@ -14,6 +14,37 @@ const Bot = z.string().regex(/^(random|(mcts|guided):\d{1,7}(:\d{1,3}(\.\d{1,6})
 const Entry = z.union([Version, Bot]);
 const Count = z.number().int().min(0).max(1_000_000);
 const Elo = z.number().min(-10_000).max(10_000);
+
+/** Số ô của biểu đồ thời gian mỗi nước (crates/gm-bot/src/timing.rs). */
+const TIMING_BINS = 48;
+const Share = z.number().min(0).max(1);
+
+const OpenSkill = z.strictObject({
+  mu: z.number().min(-1000).max(1000),
+  sigma: z.number().min(0).max(100),
+  ordinal: z.number().min(-1000).max(1000),
+  status: z.enum(["unranked", "provisional", "ranked", "established"]),
+  wins: Count,
+  draws: Count,
+  losses: Count,
+  opponents: Count,
+  first_games: Count,
+});
+
+const Balance = z.strictObject({
+  games: Count,
+  first_score: Share,
+  draw_rate: Share,
+  advantage: z.enum(["balanced", "slight", "large", "decisive"]).nullable(),
+});
+
+/** Thời gian mỗi nước của một bot trong một lần chạy. */
+const TimingRun = z.strictObject({
+  run: z.string().regex(/^[0-9a-f-]{1,64}$/),
+  bot: Bot,
+  speed: z.number().positive().max(10_000),
+  bins: z.array(z.number().int().min(0).max(1_000_000_000)).length(TIMING_BINS),
+});
 
 const BotRating = z
   .strictObject({
@@ -23,7 +54,9 @@ const BotRating = z
     elo: Elo.nullable(),
     ci95: z.tuple([Elo.nullable(), Elo.nullable()]),
     games: Count,
+    openskill: OpenSkill.optional(),
   })
+  .refine((b) => !b.openskill || b.openskill.wins + b.openskill.draws + b.openskill.losses === b.games, "thắng, hoà, thua không khớp số ván")
   .refine((b) => (b.bound === "unmeasured") === (b.elo === null), "elo phải trống đúng khi chưa đo")
   .refine((b) => b.bound !== "estimate" || (b.ci95[0] !== null && b.ci95[1] !== null), "thiếu khoảng tin cậy");
 
@@ -59,6 +92,8 @@ const Scale = z
     spec_hash: z.string().regex(/^[0-9a-f]{64}$/),
     bots: z.array(BotRating).min(1).max(50),
     pairs: z.array(Pair).max(200),
+    balance: Balance.optional(),
+    timing: z.array(TimingRun).max(2000).optional(),
   })
   .refine((s) => new Set(s.bots.map((b) => b.version)).size === s.bots.length, "phiên bản bị lặp")
   .refine(
