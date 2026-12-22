@@ -33,6 +33,8 @@ pub const BUILTIN: &[(&str, &str)] = &[
         "fox-and-hounds",
         include_str!("../../../games/fox-and-hounds/spec.json"),
     ),
+    ("chess", include_str!("../../../games/chess/spec.json")),
+    ("xiangqi", include_str!("../../../games/xiangqi/spec.json")),
 ];
 
 /// Spec JSON of the built-in game `id`.

@@ -57,18 +57,6 @@
       "note": "Game chiến thuật cổ của Ấn Độ (khoảng thế kỷ 6), thường được cho là tổ tiên của cờ vua, cờ tướng và shogi; luật ban đầu không còn biết đầy đủ"
     },
     {
-      "id": "chess",
-      "name": "Cờ vua",
-      "note": "Thường được cho là phát triển từ chaturanga qua shatranj của Ba Tư và thế giới Ả Rập; luật hiện đại định hình ở châu Âu cuối thế kỷ 15",
-      "lineage": { "variant_of": "chaturanga" }
-    },
-    {
-      "id": "xiangqi",
-      "name": "Cờ tướng",
-      "note": "Cờ Trung Quốc, rất phổ biến ở Việt Nam: quân đặt trên giao điểm, có sông và cung tướng. Thường được cho là cùng gốc với chaturanga, nhưng còn tranh luận",
-      "lineage": { "variant_of": "chaturanga" }
-    },
-    {
       "id": "shogi",
       "name": "Cờ Nhật (Shogi)",
       "note": "Quân bắt được có thể thả lại làm quân mình. Thường được cho là bắt nguồn từ chaturanga qua các nước châu Á; đường du nhập còn tranh luận",

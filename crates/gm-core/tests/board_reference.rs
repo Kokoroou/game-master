@@ -679,7 +679,10 @@ fn position_history_only_for_games_that_use_repetition() {
         let g = game(spec, &Variant::default());
         let (lo, _) = g.player_range();
         let json = State::new(&g, 0, lo).unwrap().to_json();
-        let uses = matches!(*id, "nine-mens-morris" | "draughts" | "co-ganh");
+        let uses = matches!(
+            *id,
+            "nine-mens-morris" | "draughts" | "co-ganh" | "chess" | "xiangqi"
+        );
         assert_eq!(json.contains("\"history\""), uses, "{id}");
     }
     // Restore checks the history entries.
@@ -701,7 +704,7 @@ fn position_history_only_for_games_that_use_repetition() {
     );
 }
 
-/// Spec hashes of the games that existed before ADR 0009 (defaults): the new optional fields
+/// Spec hashes of the games that existed before ADR 0009 or 0011 (defaults): the new optional fields
 /// are omitted when unused, so the canonical JSON and the hash stay the same.
 #[test]
 fn hashes_of_earlier_games_are_unchanged() {
@@ -729,6 +732,18 @@ fn hashes_of_earlier_games_are_unchanged() {
         (
             "dots-and-boxes",
             "b2445fc630c494a39ecd2cefa947bb8b9b7104d238e34c019a1cfc0cc8a2941b",
+        ),
+        (
+            "nine-mens-morris",
+            "8abd37eecef5e0904c24eece80b85c08f9ad406918bce45bae9b85c2f5eaf46c",
+        ),
+        (
+            "reversi",
+            "350dfe800edba3855b7b8a92e90e652661e4557ba58013ef193dcdc471557672",
+        ),
+        (
+            "draughts",
+            "adf17075f4826b7ed80d9406e05568571083e963a1a4f7aa15646772a7f2f662",
         ),
     ];
     for (id, hash) in want {

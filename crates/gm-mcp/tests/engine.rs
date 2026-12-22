@@ -82,7 +82,9 @@ fn list_games_has_mnk_and_ludo() {
             "co-ganh",
             "oware",
             "breakthrough",
-            "fox-and-hounds"
+            "fox-and-hounds",
+            "chess",
+            "xiangqi"
         ]
     );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
@@ -250,7 +252,7 @@ fn suggest_returns_stats_and_unknown_game_errors() {
     assert!(r.stats.is_empty());
     assert!(
         e.new_game(NewGameInput {
-            game: "chess".into(),
+            game: "no-such-game".into(),
             ..Default::default()
         })
         .unwrap_err()
@@ -526,7 +528,13 @@ fn sowing_games_explain_arrays_and_loops() {
 
 #[test]
 fn agent_plays_board_games_with_directions_and_piece_kinds() {
-    for game in ["nine-mens-morris", "reversi", "draughts"] {
+    for game in [
+        "nine-mens-morris",
+        "reversi",
+        "draughts",
+        "chess",
+        "xiangqi",
+    ] {
         let mut e = Engine::new();
         let v = new(&mut e, game, None, 2, 3);
         // The bot suggests a legal move (MCTS runs on the new primitives).
@@ -570,6 +578,23 @@ fn board_games_explain_new_primitives() {
     assert!(draughts.contains("còn nước `jump` hợp lệ"), "{draughts}");
     assert!(draughts.contains("có quân `king`"), "{draughts}");
     assert!(draughts.contains("chuyển quân ở"), "{draughts}");
+    let chess = text("chess");
+    for want in [
+        "Cách đi của quân `rook`: đi thẳng theo hướng số 0, 1, 4, 5, không giới hạn số ô",
+        "đi theo chuỗi hướng số 4→6",
+        "mà quân ở ô [`from`] đi tới được",
+        "Sau khi thực hiện `move`, thế cờ phải thoả: không phải (ô [nơi đứng của quân `king` của người vừa đi] bị quân của người đang đi tấn công)",
+        "tính là một phần của thế cờ",
+        "Nhóm ô `last_rows`",
+    ] {
+        assert!(chess.contains(want), "{want}\n{chess}");
+    }
+    let xiangqi = text("xiangqi");
+    assert!(
+        xiangqi.contains("phải nhảy qua đúng 1 quân bất kỳ; chỉ khi ăn"),
+        "{xiangqi}"
+    );
+    assert!(xiangqi.contains("chỉ khi ăn quân `general`"), "{xiangqi}");
 }
 
 #[test]
