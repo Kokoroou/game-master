@@ -7,7 +7,6 @@ import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
 import mnkSpec from '../../../../games/mnk/spec.json';
 import gravityDiff from '../../../../games/mnk/variants/mnk-gravity.json';
 import gravityRef from '../../../../games/mnk/variants/mnk-gravity.ref.json';
-import { applyDiff, type SpecDiff } from './diff';
 import { dropCellFor, dropTargets } from './drop';
 import type { GameState, Move } from './EngineClient';
 import { deltaOf, deltaText, describeHarvestMove, harvestView, moveLabel } from './harvest';
@@ -20,6 +19,7 @@ import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
 import { applyPlayQuery, DEFAULT_SETTINGS, gameTitle, parseSettings, playersOf, seatsOf, setupParams, variantLabel, withSeats } from '../components/play/settings';
 import { playHref } from '../lib/playLink';
 import { serverCanSave } from '../lib/archive';
+import { account } from '../i18n/account';
 
 let engine: WasmEngine;
 
@@ -27,7 +27,7 @@ beforeAll(async () => {
   const fs = (await import('node:fs' as string)) as { readFileSync(u: URL): Uint8Array };
   const url = new URL('../../../../crates/gm-wasm/pkg/web/gm_wasm_bg.wasm', import.meta.url);
   wasm.initSync({ module: fs.readFileSync(url) });
-  engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, specStrings())));
+  engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, specStrings(wasm))));
 });
 
 const C4 = { preset: 'connect-4' };
@@ -49,7 +49,7 @@ describe('danh mục game', () => {
     expect(isGameId('mnk-gravity')).toBe(true);
     expect(isGameId('harvest')).toBe(true);
     expect(isGameId('chess')).toBe(false);
-    expect(Object.keys(specStrings()).sort()).toEqual([...GAME_IDS].sort());
+    expect(Object.keys(specStrings(wasm)).sort()).toEqual([...GAME_IDS].sort());
   });
 
   it('spec caro thả quân giữ tham số của caro và có thêm preset connect-4', () => {
@@ -66,19 +66,29 @@ describe('danh mục game', () => {
     expect(gameTitle('mnk-gravity')).toBe('Thả 4 quân');
     expect(gameTitle('harvest')).toBe('Mùa vụ');
   });
+
+  it('trang admin có nhãn cho mọi game (không hiện id thô)', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      for (const g of GAME_IDS) expect(account[locale].games[g], `${locale} ${g}`).toBeTruthy();
+    }
+  });
 });
 
-describe('applyDiff (biến thể cấu trúc)', () => {
-  const diff = gravityDiff as unknown as SpecDiff;
+describe('applyDiff (biến thể cấu trúc, qua WASM)', () => {
+  const diffJson = JSON.stringify(gravityDiff);
 
-  it('không sửa spec gốc, đặt đầu spec theo diff', () => {
-    const before = JSON.stringify(mnkSpec);
-    const out = applyDiff(mnkSpec, diff) as typeof mnkSpec & { lineage: { variant_of: string } };
-    expect(JSON.stringify(mnkSpec)).toBe(before);
-    expect(out.id).toBe('mnk-gravity');
-    expect(out.name).toBe(diff.name);
+  it('đặt đầu spec theo diff; siêu dữ liệu của giao diện khớp spec engine dựng ra', () => {
+    const out = JSON.parse(wasm.applyDiff(JSON.stringify(mnkSpec), diffJson)) as typeof mnkSpec & { lineage: { variant_of: string } };
     expect(out.lineage.variant_of).toBe('mnk');
     expect(out.actions[0]!.precondition).toHaveLength(2);
+    const meta = SPECS['mnk-gravity'];
+    expect({ id: out.id, name: out.name, players: out.players, parameters: out.parameters, presets: out.presets }).toEqual({
+      id: meta.id,
+      name: meta.name,
+      players: meta.players,
+      parameters: meta.parameters,
+      presets: meta.presets,
+    });
   });
 
   it('cùng mã băm với `gm variant apply` của engine Rust', async () => {
@@ -87,14 +97,10 @@ describe('applyDiff (biến thể cấu trúc)', () => {
     expect(await engine.specHash('mnk-gravity', {})).toBe('1442273b583157a858fa9962667b58d80e9fa093403200e50de4ef50efa9b32d');
   });
 
-  it('báo lỗi rõ khi diff không áp được', () => {
-    expect(() => applyDiff({ id: 'ludo' }, diff)).toThrow(/is for base `mnk`/);
-    const bad: SpecDiff = { ...diff, ops: [{ op: 'remove', path: '/actions/@khong-co' }] };
-    expect(() => applyDiff(mnkSpec, bad)).toThrow(/op 0 `\/actions\/@khong-co`: no element with id `khong-co`/);
-    const dup: SpecDiff = { ...diff, ops: [{ op: 'add', path: '/presets/tictactoe', value: {} }] };
-    expect(() => applyDiff(mnkSpec, dup)).toThrow(/already exists/);
-    expect(() => applyDiff(mnkSpec, { ...diff, ops: [{ op: 'test', path: '/players/max', value: 3 }] })).toThrow(/test failed/);
-    expect(applyDiff(mnkSpec, { ...diff, ops: [{ op: 'replace', path: '/players/max', value: 2 }] }).players.max).toBe(2);
+  it('engine báo lỗi khi diff không áp được', () => {
+    expect(() => wasm.applyDiff(JSON.stringify({ ...mnkSpec, id: 'khac' }), diffJson)).toThrow(/mnk/);
+    const bad = { ...gravityDiff, ops: [{ op: 'remove', path: '/actions/@khong-co' }] };
+    expect(() => wasm.applyDiff(JSON.stringify(mnkSpec), JSON.stringify(bad))).toThrow(/khong-co/);
   });
 
   it('bộ test tham chiếu viết tay (mnk-gravity.ref.json) đúng trên spec dựng ra', async () => {
@@ -269,10 +275,8 @@ describe('Mùa vụ', () => {
     expect(clampLevel('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe('medium');
   });
 
-  it('máy chủ chưa lưu ván của game mới', () => {
-    expect(serverCanSave('mnk')).toBe(true);
-    expect(serverCanSave('harvest')).toBe(false);
-    expect(serverCanSave('mnk-gravity')).toBe(false);
+  it('máy chủ lưu được ván của mọi game trên web', () => {
+    for (const g of GAME_IDS) expect(serverCanSave(g), g).toBe(true);
   });
 });
 

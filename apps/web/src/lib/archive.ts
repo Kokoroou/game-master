@@ -11,7 +11,7 @@ import { effectiveParams, isGameId } from '../engine/specs';
  * Game mà máy chủ phát lại và lưu được (khớp `apps/api/src/engine/specs.ts`). Ván của game khác chơi được trên máy
  * nhưng không tự lưu lên máy chủ.
  */
-export const SERVER_GAMES: readonly string[] = ['mnk', 'ludo'];
+export const SERVER_GAMES: readonly string[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest'];
 
 export function serverCanSave(gameId: string): boolean {
   return SERVER_GAMES.includes(gameId);
