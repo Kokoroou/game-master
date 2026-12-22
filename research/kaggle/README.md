@@ -10,3 +10,5 @@ nước): Mùa vụ 2 người ~3 giây CPU mỗi ván. Cá ngựa với bot `ha
 có trong đợt này.
 
 GPU chưa cần: chỉ cần ở GĐ3 (mạng giá trị học qua self-play).
+
+Đánh giá bot (Elo, OpenSkill) và báo cáo cân bằng theo dòng game: xem [docs/research/bot-ratings](../../docs/research/bot-ratings/README.md#chạy-trên-kaggle).
