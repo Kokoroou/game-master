@@ -1,0 +1,2093 @@
+{
+  "families": [
+    { "id": "n-in-a-row", "name": "Xếp hàng", "definition": "Đặt quân để tạo một hàng đủ dài trước đối thủ" },
+    {
+      "id": "mancala",
+      "name": "Mancala (rải hạt)",
+      "definition": "Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiếp"
+    },
+    {
+      "id": "race",
+      "name": "Đua quân",
+      "definition": "Đưa quân đi hết đường theo kết quả xúc xắc, que hoặc vỏ ốc"
+    },
+    {
+      "id": "chess-like",
+      "name": "Cờ quân có cấp bậc",
+      "definition": "Mỗi loại quân đi một kiểu; phần lớn thắng bằng cách bắt quân chủ"
+    },
+    {
+      "id": "territory",
+      "name": "Vây đất, nối đường, lật quân",
+      "definition": "Thắng nhờ vùng chiếm được, đường nối được hoặc số quân trên bàn"
+    },
+    {
+      "id": "draughts-like",
+      "name": "Cờ đam và cờ nhảy",
+      "definition": "Quân giống nhau, đi từng bước hoặc nhảy qua quân khác"
+    },
+    {
+      "id": "mill-hunt",
+      "name": "Xếp cối, vây bắt, săn đuổi",
+      "definition": "Đi quân trên bàn đường kẻ hoặc hai bên không đều quân"
+    },
+    {
+      "id": "abstract",
+      "name": "Cờ trừu tượng khác",
+      "definition": "Thông tin đầy đủ, không may rủi, không thuộc các họ trên"
+    },
+    { "id": "deduction", "name": "Giấu và suy luận", "definition": "Trọng tâm là thông tin ẩn và loại trừ" },
+    { "id": "trick-taking", "name": "Bài ăn lượt", "definition": "Mỗi người ra bài, bộ mạnh nhất ăn cả lượt" },
+    { "id": "shedding", "name": "Bài đánh hết", "definition": "Ai hết bài trên tay trước thì thắng" },
+    {
+      "id": "melding",
+      "name": "Bài và quân ghép bộ",
+      "definition": "Bốc và đánh để ghép thành bộ giống nhau hoặc dây liên tiếp"
+    },
+    {
+      "id": "comparing",
+      "name": "So bài và bắt bài",
+      "definition": "So độ mạnh của bộ bài, hoặc dùng bài trên tay bắt bài trên bàn"
+    },
+    {
+      "id": "dice-tiles",
+      "name": "Xúc xắc và domino",
+      "definition": "Dụng cụ chính là xúc xắc hoặc quân domino, không thuộc họ đua quân"
+    },
+    {
+      "id": "modern",
+      "name": "Board game hiện đại",
+      "definition": "Game thương mại có tác giả hoặc nhà phát hành, thường kết hợp nhiều cơ chế"
+    }
+  ],
+  "mechanics": [
+    { "id": "placement", "name": "Đặt quân", "definition": "Đặt quân mới lên bàn" },
+    { "id": "movement", "name": "Đi quân", "definition": "Di chuyển quân đã có trên bàn" },
+    { "id": "capture", "name": "Ăn quân", "definition": "Loại, bắt hoặc đổi chủ quân (hạt) của đối phương" },
+    { "id": "alignment", "name": "Xếp hàng", "definition": "Tạo hàng quân thẳng" },
+    { "id": "connection", "name": "Nối đường", "definition": "Nối các vị trí thành một đường liền" },
+    { "id": "territory", "name": "Chiếm vùng", "definition": "Tính thắng thua hoặc điểm theo ô, vùng giữ được" },
+    { "id": "race", "name": "Đua đích", "definition": "Đưa quân tới đích trước" },
+    { "id": "sowing", "name": "Rải hạt", "definition": "Bốc hạt rồi rải vào các hố kế tiếp" },
+    { "id": "taking", "name": "Bốc bớt", "definition": "Lần lượt lấy vật khỏi đống chung" },
+    {
+      "id": "asymmetric",
+      "name": "Hai bên khác nhau",
+      "definition": "Các bên có quân, mục tiêu hoặc vai trò khác nhau"
+    },
+    { "id": "teams", "name": "Chia phe", "definition": "Có người chơi cùng phe" },
+    { "id": "cooperative", "name": "Hợp tác", "definition": "Mọi người cùng thắng hoặc cùng thua" },
+    { "id": "deduction", "name": "Suy luận", "definition": "Tìm thông tin ẩn qua manh mối" },
+    { "id": "bluffing", "name": "Nói dối, đánh lừa", "definition": "Có lợi khi làm người khác tin sai" },
+    {
+      "id": "bidding",
+      "name": "Gọi bài, đấu giá",
+      "definition": "Cam kết một mức để giành quyền hoặc hợp đồng"
+    },
+    { "id": "betting", "name": "Đặt cược", "definition": "Đặt điểm hoặc chip theo sức mạnh bài" },
+    { "id": "trick-taking", "name": "Ăn lượt", "definition": "Mỗi người ra bài, bộ mạnh nhất ăn cả lượt" },
+    { "id": "climbing", "name": "Đánh lớn dần", "definition": "Phải ra bộ cùng kiểu và lớn hơn, hoặc bỏ lượt" },
+    { "id": "shedding", "name": "Đánh hết bài", "definition": "Mục tiêu là hết bài hoặc quân trên tay" },
+    { "id": "melding", "name": "Ghép bộ", "definition": "Ghép bộ giống nhau hoặc dây liên tiếp" },
+    { "id": "fishing", "name": "Bắt bài trên bàn", "definition": "Dùng bài trên tay để lấy bài ngửa trên bàn" },
+    { "id": "comparing", "name": "So bộ", "definition": "So độ mạnh hoặc điểm của bộ bài" },
+    {
+      "id": "push-your-luck",
+      "name": "Thử vận",
+      "definition": "Chọn dừng để giữ điểm hoặc tiếp tục và có thể mất"
+    },
+    { "id": "dice-sets", "name": "Ghép mặt xúc xắc", "definition": "Gieo lại để tạo tổ hợp mặt" },
+    {
+      "id": "dice-production",
+      "name": "Xúc xắc sinh tài nguyên",
+      "definition": "Kết quả gieo quyết định ai nhận tài nguyên"
+    },
+    {
+      "id": "building",
+      "name": "Xây dựng, mua nâng cấp",
+      "definition": "Dùng tài nguyên lấy thứ giúp các lượt sau"
+    },
+    { "id": "trading", "name": "Trao đổi", "definition": "Người chơi đổi tài nguyên, tài sản với nhau" },
+    { "id": "route-building", "name": "Xây tuyến", "definition": "Chiếm cạnh trên bản đồ để nối các điểm" },
+    { "id": "tile-laying", "name": "Ghép mảnh", "definition": "Đặt mảnh hoặc chữ khớp với phần đã có" },
+    { "id": "set-collection", "name": "Gom bộ", "definition": "Gom thẻ cùng loại để đổi điểm hoặc quyền" },
+    { "id": "drafting", "name": "Chọn rồi chuyền bài", "definition": "Giữ một lá, chuyền phần còn lại" },
+    { "id": "deck-building", "name": "Xây bộ bài", "definition": "Mua thẻ vào bộ bài của mình trong ván" }
+  ],
+  "kinds": [
+    {
+      "id": "traditional",
+      "name": "Cổ điển, dân gian",
+      "definition": "Truyền thống hoặc không gắn với một nhà phát hành"
+    },
+    {
+      "id": "vietnamese",
+      "name": "Dân gian Việt Nam",
+      "definition": "Ra đời hoặc có luật riêng quen thuộc ở Việt Nam"
+    },
+    {
+      "id": "modern-open",
+      "name": "Hiện đại, tên gọi chung",
+      "definition": "Biết tác giả nhưng tên đã dùng chung, không coi là sản phẩm của một hãng"
+    },
+    {
+      "id": "commercial",
+      "name": "Thương mại",
+      "definition": "Sản phẩm của nhà phát hành; tên coi như nhãn hiệu"
+    }
+  ],
+  "needs": [
+    { "id": "E", "name": "Bước E", "definition": "Đếm quân đua trên ô, ràng buộc trên cả lượt" },
+    { "id": "F", "name": "Bước F", "definition": "Điều kiện sau nước đi, tấn công ô" },
+    { "id": "G", "name": "Bước G", "definition": "Vùng liên thông" },
+    { "id": "H", "name": "Bước H", "definition": "Quan sát theo ghế, bộ bài và túi rút" }
+  ],
+  "needs_other": [
+    { "id": "combos", "name": "Nước đi nhiều lá", "definition": "Một nước chọn tổ hợp nhiều lá hoặc quân" },
+    { "id": "interrupts", "name": "Chen lượt", "definition": "Người khác được phản ứng ngoài lượt" },
+    { "id": "simultaneous", "name": "Chọn đồng thời", "definition": "Mọi người chọn kín rồi cùng mở" },
+    { "id": "negotiation", "name": "Thương lượng", "definition": "Trao đổi nhiều bên trong lượt" },
+    { "id": "open-board", "name": "Bàn mở rộng", "definition": "Bàn lớn dần, không có kích thước cố định" },
+    { "id": "shapes", "name": "Mảnh nhiều ô", "definition": "Quân phủ nhiều ô, có xoay và lật" },
+    { "id": "card-effects", "name": "Thẻ có luật riêng", "definition": "Nhiều thẻ, mỗi thẻ một hiệu ứng" },
+    { "id": "word-list", "name": "Danh sách từ", "definition": "Cần từ điển để kiểm từ hợp lệ" }
+  ],
+  "popularity": {
+    "metric": "Số phiên bản ngôn ngữ khác có bài Wikipedia về game (langlinkscount của MediaWiki API)",
+    "as_of": "2026-12-22",
+    "threshold": 10
+  },
+  "excluded_specs": [
+    { "id": "harvest", "reason": "Game tự thiết kế cho dự án, không phải game phổ biến có sẵn" }
+  ],
+  "not_selected": [
+    {
+      "name": "Poker (nói chung)",
+      "article": "https://en.wikipedia.org/wiki/Poker",
+      "langlinks": 86,
+      "reason": "Đã đại diện bằng Texas Hold'em"
+    },
+    {
+      "name": "Senet",
+      "article": "https://en.wikipedia.org/wiki/Senet",
+      "langlinks": 35,
+      "reason": "Luật gốc không còn, chỉ có bản phục dựng"
+    },
+    {
+      "name": "Puerto Rico",
+      "article": "https://en.wikipedia.org/wiki/Puerto_Rico_(board_game)",
+      "langlinks": 21,
+      "reason": "Giữ cân bằng với game hiện đại đã chọn"
+    },
+    {
+      "name": "Agricola",
+      "article": "https://en.wikipedia.org/wiki/Agricola_(board_game)",
+      "langlinks": 16,
+      "reason": "Nhiều luật và thẻ riêng, giữ cân bằng"
+    },
+    {
+      "name": "Power Grid",
+      "article": "https://en.wikipedia.org/wiki/Power_Grid",
+      "langlinks": 16,
+      "reason": "Giữ cân bằng"
+    },
+    {
+      "name": "Terraforming Mars",
+      "article": "https://en.wikipedia.org/wiki/Terraforming_Mars_(board_game)",
+      "langlinks": 14,
+      "reason": "Nhiều thẻ có luật riêng, giữ cân bằng"
+    },
+    {
+      "name": "Wingspan",
+      "article": "https://en.wikipedia.org/wiki/Wingspan_(board_game)",
+      "langlinks": 13,
+      "reason": "Nhiều thẻ có luật riêng, giữ cân bằng"
+    },
+    {
+      "name": "Citadels",
+      "article": "https://en.wikipedia.org/wiki/Citadels_(card_game)",
+      "langlinks": 14,
+      "reason": "Giữ cân bằng"
+    },
+    {
+      "name": "Briscola",
+      "article": "https://en.wikipedia.org/wiki/Briscola",
+      "langlinks": 18,
+      "reason": "Họ ăn lượt đã có nhiều đại diện"
+    },
+    {
+      "name": "Pinochle",
+      "article": "https://en.wikipedia.org/wiki/Pinochle",
+      "langlinks": 11,
+      "reason": "Họ ăn lượt đã có nhiều đại diện"
+    },
+    {
+      "name": "Euchre",
+      "article": "https://en.wikipedia.org/wiki/Euchre",
+      "langlinks": 10,
+      "reason": "Họ ăn lượt đã có nhiều đại diện"
+    },
+    {
+      "name": "Mau-Mau",
+      "article": "https://en.wikipedia.org/wiki/Mau-Mau_(card_game)",
+      "langlinks": 14,
+      "reason": "Rất gần Crazy Eights"
+    },
+    {
+      "name": "Go Fish",
+      "article": "https://en.wikipedia.org/wiki/Go_Fish",
+      "langlinks": 12,
+      "reason": "Họ ghép bộ đã có nhiều đại diện"
+    },
+    {
+      "name": "Lines of Action",
+      "article": "https://en.wikipedia.org/wiki/Lines_of_Action",
+      "langlinks": 10,
+      "reason": "Vừa đủ ngưỡng; họ trừu tượng đã có đại diện"
+    }
+  ],
+  "games": [
+    {
+      "id": "tic-tac-toe",
+      "name": "Tic-tac-toe",
+      "aliases": ["Noughts and Crosses", "Cờ ca-rô 3×3"],
+      "node": "mnk/tictactoe",
+      "family": "n-in-a-row",
+      "mechanics": ["placement", "alignment"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Tic-tac-toe", "langlinks": 50 }
+    },
+    {
+      "id": "gomoku",
+      "name": "Cờ caro (Gomoku)",
+      "aliases": ["Five in a Row", "Omok"],
+      "node": "mnk/gomoku-freestyle",
+      "family": "n-in-a-row",
+      "mechanics": ["placement", "alignment"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Gomoku", "langlinks": 26 }
+    },
+    {
+      "id": "renju",
+      "name": "Renju (Liên Châu)",
+      "family": "n-in-a-row",
+      "mechanics": ["placement", "alignment"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Renju", "langlinks": 17 },
+      "created": { "when": "1899", "by": "Kuroiwa Ruikō đặt tên" },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "gomoku",
+          "note": "Thêm các nước cấm cho bên đi trước để giảm lợi thế; chơi trên bàn 15×15",
+          "source": "https://en.wikipedia.org/wiki/Renju"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Renju"],
+      "needs": ["F"]
+    },
+    {
+      "id": "connect-four",
+      "name": "Thả 4 quân",
+      "aliases": ["Connect Four", "Four in a Row"],
+      "node": "mnk-gravity",
+      "family": "n-in-a-row",
+      "mechanics": ["placement", "alignment"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "release_name": "Thả 4 quân",
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Connect_Four", "langlinks": 23 },
+      "created": { "when": "1974", "by": "Howard Wexler, Ned Strongin" }
+    },
+    {
+      "id": "quarto",
+      "name": "Quarto",
+      "family": "n-in-a-row",
+      "mechanics": ["placement", "alignment"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Quarto_(board_game)", "langlinks": 16 },
+      "created": { "by": "Blaise Müller" },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "tic-tac-toe",
+          "note": "Cùng mục tiêu xếp hàng, nhưng hai bên dùng chung một bộ quân, và đối thủ chọn quân cho mình đặt"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Quarto_(board_game)"],
+      "needs": []
+    },
+    {
+      "id": "kalah",
+      "name": "Kalah",
+      "family": "mancala",
+      "mechanics": ["sowing", "capture"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Kalah", "langlinks": 13 }
+    },
+    {
+      "id": "o-an-quan",
+      "name": "Ô ăn quan",
+      "family": "mancala",
+      "mechanics": ["sowing", "capture"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/%C3%94_%C4%83n_quan", "langlinks": 2 },
+      "editorial_reason": "Trò dân gian Việt Nam, đã có Rule Spec"
+    },
+    {
+      "id": "oware",
+      "name": "Oware",
+      "aliases": ["Awari", "Awalé"],
+      "family": "mancala",
+      "mechanics": ["sowing", "capture"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Oware", "langlinks": 20 }
+    },
+    {
+      "id": "bao",
+      "name": "Bao",
+      "family": "mancala",
+      "mechanics": ["sowing", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Bao_(game)", "langlinks": 12 },
+      "note": "Phổ biến ở Đông Phi, nhất là cộng đồng Swahili ở Tanzania và Kenya",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "mancala",
+          "note": "Mancala của Đông Phi",
+          "source": "https://en.wikipedia.org/wiki/Bao_(game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Bao_(game)"],
+      "needs": []
+    },
+    {
+      "id": "congkak",
+      "name": "Congkak",
+      "aliases": ["Congklak", "Dakon", "Sungka", "Mak khum"],
+      "family": "mancala",
+      "mechanics": ["sowing", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Southeast_Asian_mancala", "langlinks": 12 },
+      "note": "Nhóm mancala Đông Nam Á: khi rải có thả hạt vào kho của chính người chơi",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "mancala",
+          "note": "Mancala của Đông Nam Á",
+          "source": "https://en.wikipedia.org/wiki/Southeast_Asian_mancala"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Southeast_Asian_mancala"],
+      "needs": []
+    },
+    {
+      "id": "pachisi",
+      "name": "Pachisi",
+      "aliases": ["Chaupar (họ hàng gần)"],
+      "family": "race",
+      "mechanics": ["race", "capture"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Pachisi", "langlinks": 34 },
+      "needs": ["E"]
+    },
+    {
+      "id": "ludo-classic",
+      "name": "Ludo",
+      "family": "race",
+      "mechanics": ["race", "capture"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Ludo", "langlinks": 30 },
+      "needs": ["E"]
+    },
+    {
+      "id": "ludo",
+      "name": "Cờ cá ngựa",
+      "aliases": ["Petits chevaux"],
+      "family": "race",
+      "mechanics": ["race", "capture"],
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_c%C3%A1_ng%E1%BB%B1a", "langlinks": 5 },
+      "editorial_reason": "Rất quen thuộc ở Việt Nam, đã có Rule Spec"
+    },
+    {
+      "id": "backgammon",
+      "name": "Backgammon",
+      "family": "race",
+      "mechanics": ["race", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Backgammon", "langlinks": 98 },
+      "needs": ["E"]
+    },
+    {
+      "id": "royal-game-of-ur",
+      "name": "Trò chơi hoàng gia Ur",
+      "aliases": ["Royal Game of Ur"],
+      "family": "race",
+      "mechanics": ["race", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Royal_Game_of_Ur", "langlinks": 34 },
+      "created": { "when": "đầu thiên niên kỷ 3 TCN" },
+      "note": "Bàn cờ cổ được khai quật; luật chơi ngày nay là bản phục dựng, có nhiều cách hiểu",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "backgammon",
+          "note": "Đều là game đua hai người tung vật may rủi; không khẳng định game này sinh ra game kia",
+          "source": "https://en.wikipedia.org/wiki/Royal_Game_of_Ur"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Royal_Game_of_Ur"],
+      "needs": []
+    },
+    {
+      "id": "snakes-and-ladders",
+      "name": "Rắn và thang",
+      "aliases": ["Moksha Patam", "Chutes and Ladders"],
+      "family": "race",
+      "mechanics": ["race"],
+      "players": { "min": 2, "max": null },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Snakes_and_ladders", "langlinks": 39 },
+      "note": "Bắt nguồn từ Ấn Độ cổ; vào Anh thập niên 1890. Người chơi không có lựa chọn nào",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "game-of-the-goose",
+          "note": "Đều chỉ gieo xúc xắc rồi đi, có ô thưởng và ô phạt"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Snakes_and_ladders"],
+      "needs": []
+    },
+    {
+      "id": "game-of-the-goose",
+      "name": "Trò con ngỗng",
+      "aliases": ["Game of the Goose"],
+      "family": "race",
+      "mechanics": ["race"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Game_of_the_Goose", "langlinks": 24 },
+      "note": "Một trong những board game đầu tiên được sản xuất thương mại",
+      "sources": ["https://en.wikipedia.org/wiki/Game_of_the_Goose"],
+      "needs": [],
+      "players_note": "Nguồn đã xem không ghi giới hạn số người"
+    },
+    {
+      "id": "yunnori",
+      "name": "Yunnori",
+      "aliases": ["Yut", "Yutnori"],
+      "family": "race",
+      "mechanics": ["race", "capture", "teams"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Yunnori", "langlinks": 16 },
+      "note": "Trò truyền thống Triều Tiên, thường chơi dịp Tết; tung bốn que thay xúc xắc. Nguồn gốc chính xác chưa rõ",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "pachisi",
+          "note": "Cùng kiểu đua nhiều quân về đích và đá quân đối phương; không khẳng định cùng nguồn gốc"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Yunnori"],
+      "needs": ["E"],
+      "players_note": "Thường chia hai phe; nguồn đã xem không ghi số người"
+    },
+    {
+      "id": "chess",
+      "name": "Cờ vua",
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Chess", "langlinks": 201 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "shatranj",
+          "note": "Cờ vua hiện đại phát triển dần từ shatranj sau khi game này vào châu Âu",
+          "source": "https://en.wikipedia.org/wiki/Shatranj"
+        }
+      ],
+      "needs": ["F"]
+    },
+    {
+      "id": "chess960",
+      "name": "Cờ vua 960",
+      "aliases": ["Fischer Random"],
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "setup",
+      "hidden": false,
+      "kind": "modern-open",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Chess960", "langlinks": 42 },
+      "created": { "when": "1996", "by": "Bobby Fischer" },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "chess",
+          "note": "Xáo thứ tự quân ở hàng cuối đầu ván, còn lại theo luật cờ vua",
+          "source": "https://en.wikipedia.org/wiki/Chess960"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Chess960"],
+      "needs": ["F"]
+    },
+    {
+      "id": "shatranj",
+      "name": "Shatranj",
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Shatranj", "langlinks": 38 },
+      "note": "Dạng cờ vua cổ ở Ba Tư thời Sasan",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "chaturanga",
+          "note": "Bắt nguồn từ chaturanga của Ấn Độ",
+          "source": "https://en.wikipedia.org/wiki/Shatranj"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Shatranj"],
+      "needs": ["F"]
+    },
+    {
+      "id": "xiangqi",
+      "name": "Cờ tướng",
+      "aliases": ["Xiangqi", "Chinese chess"],
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Xiangqi", "langlinks": 57 },
+      "needs": ["F"]
+    },
+    {
+      "id": "co-up",
+      "name": "Cờ úp",
+      "aliases": ["Jieqi", "Cờ Triều Châu"],
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C3%BAp", "langlinks": 2 },
+      "editorial_reason": "Phổ biến với người chơi cờ tướng ở Việt Nam",
+      "note": "Thường được cho là phổ biến từ Hồng Kông; vào Việt Nam khoảng thập niên 1990",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "xiangqi",
+          "note": "Các quân trừ tướng đặt úp và xáo vị trí; quân đi theo vị trí ban đầu cho tới khi lật",
+          "source": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C3%BAp"
+        }
+      ],
+      "sources": ["https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C3%BAp"],
+      "needs": ["F", "H"]
+    },
+    {
+      "id": "janggi",
+      "name": "Cờ tướng Triều Tiên (Janggi)",
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Janggi", "langlinks": 24 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "xiangqi",
+          "note": "Rất giống cờ tướng, cùng cỡ bàn 9×10 nhưng không có sông",
+          "source": "https://en.wikipedia.org/wiki/Janggi"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Janggi"],
+      "needs": ["F"]
+    },
+    {
+      "id": "shogi",
+      "name": "Cờ Nhật (Shogi)",
+      "family": "chess-like",
+      "mechanics": ["movement", "capture", "placement"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Shogi", "langlinks": 54 },
+      "needs": ["F"]
+    },
+    {
+      "id": "makruk",
+      "name": "Cờ Thái (Makruk)",
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Makruk", "langlinks": 25 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "chaturanga",
+          "note": "Được cho là xuất phát từ chaturanga hoặc một game họ hàng gần của nó",
+          "source": "https://en.wikipedia.org/wiki/Makruk",
+          "disputed": true
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Makruk"],
+      "needs": ["F"]
+    },
+    {
+      "id": "jungle",
+      "name": "Cờ thú (Đấu thú kỳ)",
+      "aliases": ["Dou Shou Qi", "Jungle"],
+      "family": "chess-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Jungle_(board_game)", "langlinks": 11 },
+      "note": "Game Trung Quốc hiện đại, lịch sử không rõ",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "luzhanqi",
+          "note": "Đều so cấp bậc quân khi ăn; cờ thú để ngửa quân",
+          "source": "https://en.wikipedia.org/wiki/Luzhanqi"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Jungle_(board_game)"],
+      "needs": []
+    },
+    {
+      "id": "go",
+      "name": "Cờ vây",
+      "aliases": ["Weiqi", "Baduk", "Igo"],
+      "family": "territory",
+      "mechanics": ["placement", "capture", "territory"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Go_(game)", "langlinks": 120 },
+      "needs": ["G"]
+    },
+    {
+      "id": "reversi",
+      "name": "Cờ lật (Reversi)",
+      "aliases": ["Othello (tên thương mại của bản chuẩn hoá)"],
+      "family": "territory",
+      "mechanics": ["placement", "capture", "territory"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Reversi", "langlinks": 31 }
+    },
+    {
+      "id": "hex",
+      "name": "Hex",
+      "aliases": ["Nash"],
+      "family": "territory",
+      "mechanics": ["placement", "connection"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "modern-open",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Hex_(board_game)", "langlinks": 27 },
+      "created": { "when": "1942", "by": "Piet Hein" },
+      "note": "John Nash tìm ra lại độc lập và phổ biến",
+      "sources": ["https://en.wikipedia.org/wiki/Hex_(board_game)"],
+      "needs": ["G"]
+    },
+    {
+      "id": "dots-and-boxes",
+      "name": "Nối điểm tạo ô",
+      "family": "territory",
+      "mechanics": ["placement", "territory"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Dots_and_boxes", "langlinks": 21 }
+    },
+    {
+      "id": "blokus",
+      "name": "Blokus",
+      "family": "territory",
+      "mechanics": ["placement", "territory"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Blokus", "langlinks": 16 },
+      "created": { "when": "2000", "by": "Bernard Tavitian" },
+      "sources": ["https://en.wikipedia.org/wiki/Blokus"],
+      "needs": [],
+      "needs_other": ["shapes"]
+    },
+    {
+      "id": "draughts",
+      "name": "Cờ đam (8×8)",
+      "aliases": ["Checkers", "English draughts"],
+      "family": "draughts-like",
+      "mechanics": ["movement", "capture"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/English_draughts", "langlinks": 14 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "alquerque",
+          "note": "Alquerque thường được coi là tổ tiên của cờ đam",
+          "source": "https://en.wikipedia.org/wiki/Alquerque"
+        }
+      ]
+    },
+    {
+      "id": "international-draughts",
+      "name": "Cờ đam quốc tế (10×10)",
+      "aliases": ["Polish draughts"],
+      "family": "draughts-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/International_draughts", "langlinks": 12 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "draughts",
+          "note": "Cùng nhóm cờ đam: bàn 10×10, mỗi bên 20 quân, thay vì 8×8 và 12 quân",
+          "source": "https://en.wikipedia.org/wiki/International_draughts"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/International_draughts"],
+      "needs": ["E"]
+    },
+    {
+      "id": "alquerque",
+      "name": "Alquerque",
+      "aliases": ["Al-qirkat"],
+      "family": "draughts-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Alquerque", "langlinks": 20 },
+      "note": "Được cho là ra đời ở Trung Đông",
+      "sources": ["https://en.wikipedia.org/wiki/Alquerque"],
+      "needs": []
+    },
+    {
+      "id": "fanorona",
+      "name": "Fanorona",
+      "family": "draughts-like",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Fanorona", "langlinks": 15 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "alquerque",
+          "note": "Alquerque thường được coi là tổ tiên của fanorona",
+          "source": "https://en.wikipedia.org/wiki/Alquerque"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Fanorona"],
+      "needs": []
+    },
+    {
+      "id": "halma",
+      "name": "Halma",
+      "family": "draughts-like",
+      "mechanics": ["movement", "race"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "2 hoặc 4 người",
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Halma", "langlinks": 24 },
+      "created": { "when": "1883 hoặc 1884", "by": "George Howard Monks" },
+      "sources": ["https://en.wikipedia.org/wiki/Halma"],
+      "needs": []
+    },
+    {
+      "id": "chinese-checkers",
+      "name": "Cờ nhảy (bàn sao)",
+      "aliases": ["Chinese checkers", "Sternhalma"],
+      "family": "draughts-like",
+      "mechanics": ["movement", "race"],
+      "players": { "min": 2, "max": 6 },
+      "players_note": "2, 3, 4 hoặc 6 người",
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Chinese_checkers", "langlinks": 28 },
+      "note": "Ra đời ở Đức dù tên tiếng Anh gọi là \"Trung Quốc\"",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "halma",
+          "note": "Bản hiện đại, đơn giản hơn của Halma trên bàn hình sao",
+          "source": "https://en.wikipedia.org/wiki/Chinese_checkers"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Chinese_checkers"],
+      "needs": []
+    },
+    {
+      "id": "breakthrough",
+      "name": "Đột phá (Breakthrough)",
+      "family": "draughts-like",
+      "mechanics": ["movement", "capture", "race"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "modern-open",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Breakthrough_(board_game)", "langlinks": 6 },
+      "editorial_reason": "Đã có Rule Spec"
+    },
+    {
+      "id": "nine-mens-morris",
+      "name": "Cờ Mill (Nine Men's Morris)",
+      "aliases": ["Mühle", "Merels"],
+      "family": "mill-hunt",
+      "mechanics": ["placement", "movement", "alignment"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Nine_men's_morris", "langlinks": 39 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "tic-tac-toe",
+          "note": "Đều xếp ba quân thẳng hàng; Cờ Mill còn di chuyển quân và loại quân đối phương"
+        }
+      ]
+    },
+    {
+      "id": "co-ganh",
+      "name": "Cờ gánh",
+      "family": "mill-hunt",
+      "mechanics": ["movement", "capture"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_g%C3%A1nh", "langlinks": 1 },
+      "editorial_reason": "Cờ dân gian Việt Nam, đã có Rule Spec"
+    },
+    {
+      "id": "fox-and-geese",
+      "name": "Cáo và ngỗng",
+      "aliases": ["Fox and Geese"],
+      "family": "mill-hunt",
+      "mechanics": ["movement", "capture", "asymmetric"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Fox_games", "langlinks": 12 },
+      "sources": ["https://en.wikipedia.org/wiki/Fox_games"],
+      "needs": []
+    },
+    {
+      "id": "fox-and-hounds",
+      "name": "Cáo và chó săn",
+      "family": "mill-hunt",
+      "mechanics": ["movement", "asymmetric"],
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Fox_games", "langlinks": 12 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "fox-and-geese",
+          "note": "Cùng nhóm game cáo: một bên một quân, bên kia nhiều quân",
+          "source": "https://en.wikipedia.org/wiki/Fox_games"
+        }
+      ]
+    },
+    {
+      "id": "bagh-chal",
+      "name": "Cờ hổ và dê (Bagh-chal)",
+      "family": "mill-hunt",
+      "mechanics": ["placement", "movement", "capture", "asymmetric"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Bagh-chal", "langlinks": 14 },
+      "note": "Game Nepal: 4 hổ săn, 20 dê vây",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "fox-and-geese",
+          "note": "Đều là game săn đuổi hai bên không đều quân; không khẳng định cùng nguồn gốc"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Bagh-chal"],
+      "needs": []
+    },
+    {
+      "id": "tafl",
+      "name": "Tafl (Hnefatafl)",
+      "aliases": ["Hnefatafl", "Tablut"],
+      "family": "mill-hunt",
+      "mechanics": ["movement", "capture", "asymmetric"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Tafl_games", "langlinks": 19 },
+      "note": "Họ cờ cổ Bắc Âu; luật gốc không còn đầy đủ, bản chơi ngày nay là phục dựng",
+      "sources": ["https://en.wikipedia.org/wiki/Tafl_games"],
+      "needs": []
+    },
+    {
+      "id": "nim",
+      "name": "Nim (bốc sỏi)",
+      "family": "abstract",
+      "mechanics": ["taking"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Nim", "langlinks": 30 },
+      "sources": ["https://en.wikipedia.org/wiki/Nim"],
+      "needs": []
+    },
+    {
+      "id": "abalone",
+      "name": "Abalone",
+      "family": "abstract",
+      "mechanics": ["movement", "capture"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Abalone_(board_game)", "langlinks": 17 },
+      "created": { "when": "1987", "by": "Michel Lalet, Laurent Lévi" },
+      "sources": ["https://en.wikipedia.org/wiki/Abalone_(board_game)"],
+      "needs": []
+    },
+    {
+      "id": "quoridor",
+      "name": "Quoridor",
+      "family": "abstract",
+      "mechanics": ["movement", "placement", "race"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "2 hoặc 4 người",
+      "chance": "none",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Quoridor", "langlinks": 17 },
+      "created": { "by": "Mirko Marchesi" },
+      "sources": ["https://en.wikipedia.org/wiki/Quoridor"],
+      "needs": ["G"]
+    },
+    {
+      "id": "battleship",
+      "name": "Bắn tàu",
+      "aliases": ["Battleship"],
+      "family": "deduction",
+      "mechanics": ["deduction"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Battleship_(game)", "langlinks": 33 },
+      "needs": ["H"]
+    },
+    {
+      "id": "stratego",
+      "name": "Stratego",
+      "family": "deduction",
+      "mechanics": ["movement", "capture", "deduction", "bluffing"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Stratego", "langlinks": 25 },
+      "needs": ["H"]
+    },
+    {
+      "id": "luzhanqi",
+      "name": "Cờ lục chiến (Luzhanqi)",
+      "aliases": ["Lục chiến kỳ"],
+      "family": "deduction",
+      "mechanics": ["movement", "capture", "deduction", "bluffing"],
+      "players": { "min": 2, "max": 2 },
+      "players_note": "2 người, có thể thêm trọng tài; có bản 4 người",
+      "chance": "none",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Luzhanqi", "langlinks": 10 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "stratego",
+          "note": "Đều giấu cấp bậc quân và săn cờ của đối phương",
+          "source": "https://en.wikipedia.org/wiki/Luzhanqi"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Luzhanqi"],
+      "needs": ["H"]
+    },
+    {
+      "id": "cluedo",
+      "name": "Cluedo",
+      "aliases": ["Clue"],
+      "family": "deduction",
+      "mechanics": ["deduction", "movement"],
+      "players": { "min": 2, "max": 6 },
+      "players_note": "Tuỳ ấn bản: có bản ghi 3–6 người",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Cluedo", "langlinks": 40 },
+      "needs": ["H"]
+    },
+    {
+      "id": "mastermind",
+      "name": "Mastermind",
+      "aliases": ["Bulls and Cows (dạng giấy bút tương tự)"],
+      "family": "deduction",
+      "mechanics": ["deduction"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "none",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Mastermind_(board_game)", "langlinks": 25 },
+      "created": { "when": "1970", "by": "Mordecai Meirowitz" },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "cluedo",
+          "note": "Đều tìm đáp án ẩn bằng cách loại trừ qua từng câu trả lời"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Mastermind_(board_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "love-letter",
+      "name": "Love Letter",
+      "family": "deduction",
+      "mechanics": ["deduction", "bluffing"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "Bản hai: tới 6 người",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Love_Letter_(card_game)", "langlinks": 10 },
+      "created": { "when": "2012", "by": "Seiji Kanai" },
+      "sources": ["https://en.wikipedia.org/wiki/Love_Letter_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "hanabi",
+      "name": "Hanabi",
+      "family": "deduction",
+      "mechanics": ["cooperative", "deduction"],
+      "players": { "min": 2, "max": 5 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Hanabi_(card_game)", "langlinks": 14 },
+      "created": { "when": "2010", "by": "Antoine Bauza" },
+      "note": "Hợp tác: thấy bài của người khác, không thấy bài của mình",
+      "sources": ["https://en.wikipedia.org/wiki/Hanabi_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "scotland-yard",
+      "name": "Scotland Yard",
+      "family": "deduction",
+      "mechanics": ["movement", "deduction", "asymmetric", "teams"],
+      "players": { "min": 3, "max": 6 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Scotland_Yard_(board_game)", "langlinks": 12 },
+      "created": { "when": "1983", "by": "Ravensburger phát hành" },
+      "sources": ["https://en.wikipedia.org/wiki/Scotland_Yard_(board_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "whist",
+      "name": "Whist",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking", "teams"],
+      "players": { "min": 4, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Whist", "langlinks": 29 },
+      "note": "Rất phổ biến ở Anh thế kỷ 18–19",
+      "sources": ["https://en.wikipedia.org/wiki/Whist"],
+      "needs": ["H"]
+    },
+    {
+      "id": "contract-bridge",
+      "name": "Bridge",
+      "aliases": ["Contract bridge"],
+      "family": "trick-taking",
+      "mechanics": ["trick-taking", "bidding", "teams"],
+      "players": { "min": 4, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Contract_bridge", "langlinks": 56 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "whist",
+          "note": "Thuộc họ whist; thêm đấu giá để chọn hợp đồng",
+          "source": "https://en.wikipedia.org/wiki/Spades_(card_game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Contract_bridge"],
+      "needs": ["H"]
+    },
+    {
+      "id": "hearts",
+      "name": "Hearts",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking"],
+      "players": { "min": 3, "max": 6 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Hearts_(card_game)", "langlinks": 13 },
+      "created": { "when": "thập niên 1880", "by": "ghi nhận ở Mỹ" },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "whist",
+          "note": "Thuộc nhóm whist, nhưng tránh ăn các lá bị phạt",
+          "source": "https://en.wikipedia.org/wiki/Hearts_(card_game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Hearts_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "spades",
+      "name": "Spades",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking", "bidding", "teams"],
+      "players": { "min": 4, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Spades_(card_game)", "langlinks": 18 },
+      "created": { "when": "thập niên 1930", "by": "ở Mỹ" },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "whist",
+          "note": "Thuộc họ whist; bích luôn là chất chủ, mỗi bên gọi trước số lượt ăn",
+          "source": "https://en.wikipedia.org/wiki/Spades_(card_game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Spades_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "skat",
+      "name": "Skat",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking", "bidding"],
+      "players": { "min": 3, "max": 3 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Skat_(card_game)", "langlinks": 29 },
+      "created": { "when": "khoảng 1810", "by": "ở Altenburg, Đức" },
+      "sources": ["https://en.wikipedia.org/wiki/Skat_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "belote",
+      "name": "Belote",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking", "bidding", "melding", "teams"],
+      "players": { "min": 4, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Belote", "langlinks": 19 },
+      "created": { "when": "khoảng 1900", "by": "ở Pháp" },
+      "sources": ["https://en.wikipedia.org/wiki/Belote"],
+      "needs": ["H"]
+    },
+    {
+      "id": "tam-cuc",
+      "name": "Tam cúc",
+      "family": "trick-taking",
+      "mechanics": ["trick-taking"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://vi.wikipedia.org/wiki/Tam_c%C3%BAc", "langlinks": 2 },
+      "editorial_reason": "Bài lá dân gian miền Bắc Việt Nam",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "xiangqi",
+          "note": "Bộ bài 32 lá mang tên và số lượng quân như một bộ cờ tướng; cách chơi khác hẳn",
+          "source": "https://vi.wikipedia.org/wiki/Tam_c%C3%BAc"
+        }
+      ],
+      "sources": ["https://vi.wikipedia.org/wiki/Tam_c%C3%BAc"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "tien-len",
+      "name": "Tiến lên",
+      "aliases": ["Thirteen"],
+      "family": "shedding",
+      "mechanics": ["climbing", "shedding"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "Thường 4 người với một bộ bài",
+      "chance": "setup",
+      "hidden": true,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Ti%E1%BA%BFn_l%C3%AAn", "langlinks": 2 },
+      "editorial_reason": "Game bài phổ biến ở Việt Nam",
+      "sources": ["https://en.wikipedia.org/wiki/Ti%E1%BA%BFn_l%C3%AAn"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "big-two",
+      "name": "Big Two (Capsa)",
+      "aliases": ["Dai Di", "Pusoy Dos"],
+      "family": "shedding",
+      "mechanics": ["climbing", "shedding"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Big_two", "langlinks": 7 },
+      "editorial_reason": "Họ hàng gần của tiến lên, phổ biến ở Đông Á và Đông Nam Á",
+      "note": "Gốc Quảng Đông",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "tien-len",
+          "note": "Cùng kiểu đánh bài lớn dần, 2 là lá lớn nhất",
+          "source": "https://en.wikipedia.org/wiki/Big_two"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Big_two"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "dou-dizhu",
+      "name": "Đấu địa chủ",
+      "aliases": ["Dou Dizhu"],
+      "family": "shedding",
+      "mechanics": ["climbing", "shedding", "teams", "asymmetric", "bidding"],
+      "players": { "min": 3, "max": 3 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Dou_dizhu", "langlinks": 9 },
+      "editorial_reason": "Một trong những game bài phổ biến nhất Trung Quốc, họ hàng của tiến lên",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "tien-len",
+          "note": "Cùng kiểu đánh bài lớn dần; ở đây hai người hợp sức chống một \"địa chủ\"",
+          "source": "https://en.wikipedia.org/wiki/Ti%E1%BA%BFn_l%C3%AAn"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Dou_dizhu"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "president",
+      "name": "President",
+      "aliases": ["Daifugō (họ hàng Nhật)"],
+      "family": "shedding",
+      "mechanics": ["climbing", "shedding"],
+      "players": { "min": 3, "max": 8 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/President_(card_game)", "langlinks": 9 },
+      "editorial_reason": "Đại diện phương Tây của nhóm bài đánh lớn dần",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "tien-len",
+          "note": "Được mô tả là bản phương Tây của các game đánh lớn dần châu Á, trong đó có tiến lên",
+          "source": "https://en.wikipedia.org/wiki/President_(card_game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/President_(card_game)"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "crazy-eights",
+      "name": "Crazy Eights",
+      "family": "shedding",
+      "mechanics": ["shedding"],
+      "players": { "min": 2, "max": 7 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Crazy_Eights", "langlinks": 14 },
+      "sources": ["https://en.wikipedia.org/wiki/Crazy_Eights"],
+      "needs": ["H"]
+    },
+    {
+      "id": "uno",
+      "name": "Uno",
+      "family": "shedding",
+      "mechanics": ["shedding"],
+      "players": { "min": 2, "max": 10 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Uno_(card_game)", "langlinks": 45 },
+      "created": { "when": "1971", "by": "Merle Robbins" },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "crazy-eights",
+          "note": "Bộ bài riêng, phát triển từ họ crazy eights",
+          "source": "https://en.wikipedia.org/wiki/Uno_(card_game)"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Uno_(card_game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "durak",
+      "name": "Bài tấn (Durak)",
+      "aliases": ["Durak"],
+      "family": "shedding",
+      "mechanics": ["shedding"],
+      "players": { "min": 2, "max": 6 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Durak", "langlinks": 22 },
+      "note": "Game bài phổ biến ở Nga và nhiều nước hậu Xô viết",
+      "sources": ["https://en.wikipedia.org/wiki/Durak"],
+      "needs": ["H"]
+    },
+    {
+      "id": "rummy",
+      "name": "Rummy",
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Rummy", "langlinks": 35 },
+      "note": "Nhóm nhiều game cùng cơ chế ghép bộ; số người và bộ bài tuỳ bản, trang luật cần chọn một bản cụ thể",
+      "sources": ["https://en.wikipedia.org/wiki/Rummy"],
+      "needs": ["H"],
+      "needs_other": ["combos"],
+      "players_note": "Tuỳ bản chơi"
+    },
+    {
+      "id": "gin-rummy",
+      "name": "Gin Rummy",
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": { "min": 2, "max": 2 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Gin_rummy", "langlinks": 13 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "rummy",
+          "note": "Bản rummy cho hai người",
+          "source": "https://en.wikipedia.org/wiki/Gin_rummy"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Gin_rummy"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "canasta",
+      "name": "Canasta",
+      "family": "melding",
+      "mechanics": ["melding", "teams"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Canasta", "langlinks": 27 },
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "rummy",
+          "note": "Thuộc họ rummy, dùng hai bộ bài; được cho là biến thể của 500 rum",
+          "source": "https://en.wikipedia.org/wiki/Canasta"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Canasta"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "phom",
+      "name": "Phỏm (tá lả)",
+      "aliases": ["Tá lả", "Ù"],
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": { "min": 2, "max": null },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://vi.wikipedia.org/wiki/Ph%E1%BB%8Fm", "langlinks": 0 },
+      "editorial_reason": "Game bài phổ biến ở Việt Nam",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "rummy",
+          "note": "Cùng cách ghép bộ ba và dây, bốc và đánh một lá mỗi lượt; chưa tìm được nguồn về dòng dõi"
+        }
+      ],
+      "sources": ["https://vi.wikipedia.org/wiki/Ph%E1%BB%8Fm"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "to-tom",
+      "name": "Tổ tôm",
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": { "min": 5, "max": 5 },
+      "players_note": "Có cách chơi 4 người gọi là bí tứ",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/T%E1%BB%95_t%C3%B4m", "langlinks": 2 },
+      "editorial_reason": "Bài lá dân gian Việt Nam",
+      "sources": [
+        "https://en.wikipedia.org/wiki/T%E1%BB%95_t%C3%B4m",
+        "https://vi.wikipedia.org/wiki/T%E1%BB%95_t%C3%B4m"
+      ],
+      "needs": ["H"],
+      "needs_other": ["combos", "interrupts"]
+    },
+    {
+      "id": "chan",
+      "name": "Chắn",
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": { "min": 4, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "vietnamese",
+      "trademark": false,
+      "popularity": null,
+      "editorial_reason": "Bài lá dân gian miền Bắc Việt Nam; không có bài Wikipedia riêng nên không đo được",
+      "relations": [
+        {
+          "kind": "related",
+          "to": "to-tom",
+          "note": "Dùng bộ bài tổ tôm bỏ bớt 5 hàng quân, còn 100 lá",
+          "source": "https://vi.wikipedia.org/wiki/T%E1%BB%95_t%C3%B4m"
+        }
+      ],
+      "sources": ["https://vi.wikipedia.org/wiki/T%E1%BB%95_t%C3%B4m"],
+      "needs": ["H"],
+      "needs_other": ["combos", "interrupts"]
+    },
+    {
+      "id": "mahjong",
+      "name": "Mạt chược",
+      "aliases": ["Mahjong"],
+      "family": "melding",
+      "mechanics": ["melding"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Mahjong", "langlinks": 58 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "rummy",
+          "note": "Cùng kiểu bốc, đánh và ghép bộ; mạt chược dùng quân thay cho lá bài",
+          "source": "https://en.wikipedia.org/wiki/Mahjong"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Mahjong"],
+      "needs": ["H"],
+      "needs_other": ["combos", "interrupts"]
+    },
+    {
+      "id": "riichi-mahjong",
+      "name": "Mạt chược Nhật (Riichi)",
+      "family": "melding",
+      "mechanics": ["melding", "betting"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Japanese_mahjong", "langlinks": 8 },
+      "editorial_reason": "Biến thể mạt chược ngày càng được chơi nhiều nhờ manga, anime và nền tảng trực tuyến",
+      "relations": [
+        {
+          "kind": "variant_of",
+          "to": "mahjong",
+          "note": "Thêm riichi (đặt cược khi bài chờ) và dora (quân thưởng)",
+          "source": "https://en.wikipedia.org/wiki/Japanese_mahjong"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Japanese_mahjong"],
+      "needs": ["H"],
+      "needs_other": ["combos", "interrupts"],
+      "players_note": "Nguồn đã xem không ghi số người"
+    },
+    {
+      "id": "rummikub",
+      "name": "Rummikub",
+      "family": "melding",
+      "mechanics": ["melding", "shedding"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Rummikub", "langlinks": 27 },
+      "created": { "when": "thập niên 1950", "by": "Ephraim Hertzano" },
+      "relations": [
+        {
+          "kind": "combines",
+          "to": "rummy",
+          "note": "Ghép bộ và dây số như rummy",
+          "source": "https://en.wikipedia.org/wiki/Rummikub"
+        },
+        {
+          "kind": "combines",
+          "to": "mahjong",
+          "note": "Chơi bằng quân thay cho lá bài như mạt chược",
+          "source": "https://en.wikipedia.org/wiki/Rummikub"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Rummikub"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "texas-holdem",
+      "name": "Poker Texas Hold'em",
+      "family": "comparing",
+      "mechanics": ["comparing", "betting", "bluffing"],
+      "players": { "min": 2, "max": 10 },
+      "players_note": "Thường 2–10 người; không có giới hạn cứng",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Texas_hold_'em", "langlinks": 41 },
+      "sources": ["https://en.wikipedia.org/wiki/Texas_hold_'em"],
+      "needs": ["H"]
+    },
+    {
+      "id": "blackjack",
+      "name": "Blackjack",
+      "aliases": ["21", "Xì dách (bản châu Á)"],
+      "family": "comparing",
+      "mechanics": ["comparing", "betting", "push-your-luck", "asymmetric"],
+      "players": { "min": 2, "max": 7 },
+      "players_note": "Thường 2–7 người, gồm nhà cái",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Blackjack", "langlinks": 53 },
+      "sources": ["https://en.wikipedia.org/wiki/Blackjack"],
+      "needs": ["H"]
+    },
+    {
+      "id": "mau-binh",
+      "name": "Mậu binh",
+      "aliases": ["Binh xập xám", "Chinese poker"],
+      "family": "comparing",
+      "mechanics": ["comparing"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Chinese_poker", "langlinks": 11 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "texas-holdem",
+          "note": "Cùng bảng xếp hạng bộ bài poker, nhưng xếp 13 lá thành ba chi và không có vòng đặt cược",
+          "source": "https://en.wikipedia.org/wiki/Chinese_poker"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Chinese_poker"],
+      "needs": ["H"],
+      "needs_other": ["simultaneous", "combos"]
+    },
+    {
+      "id": "cribbage",
+      "name": "Cribbage",
+      "family": "comparing",
+      "mechanics": ["comparing"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "Gốc là 2 người",
+      "chance": "setup",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Cribbage", "langlinks": 15 },
+      "sources": ["https://en.wikipedia.org/wiki/Cribbage"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "scopa",
+      "name": "Scopa",
+      "family": "comparing",
+      "mechanics": ["fishing", "teams"],
+      "players": { "min": 2, "max": 6 },
+      "players_note": "2, 3, 4 hoặc 6 người",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Scopa", "langlinks": 18 },
+      "note": "Một trong ba game bài quốc gia của Ý",
+      "sources": ["https://en.wikipedia.org/wiki/Scopa"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "koi-koi",
+      "name": "Koi-Koi",
+      "aliases": ["Hanafuda Koi-Koi"],
+      "family": "comparing",
+      "mechanics": ["fishing", "push-your-luck"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Koi-Koi", "langlinks": 11 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "scopa",
+          "note": "Đều dùng bài trên tay để bắt bài ngửa trên bàn; bộ bài và cách tính điểm khác hẳn"
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Koi-Koi"],
+      "needs": ["H"],
+      "needs_other": ["combos"],
+      "players_note": "Nguồn đã xem không ghi số người"
+    },
+    {
+      "id": "go-stop",
+      "name": "Go-Stop",
+      "aliases": ["Godori", "Matgo"],
+      "family": "comparing",
+      "mechanics": ["fishing", "push-your-luck"],
+      "players": { "min": 2, "max": 4 },
+      "players_note": "Thường 3 người",
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Go-Stop", "langlinks": 12 },
+      "relations": [
+        {
+          "kind": "related",
+          "to": "koi-koi",
+          "note": "Cùng bộ bài hoa và cùng lựa chọn dừng hay chơi tiếp; nguồn ghi mỗi game chịu ảnh hưởng của game kia, thứ tự trước sau chưa rõ",
+          "source": "https://en.wikipedia.org/wiki/Go-Stop",
+          "disputed": true
+        }
+      ],
+      "sources": ["https://en.wikipedia.org/wiki/Go-Stop"],
+      "needs": ["H"],
+      "needs_other": ["combos"]
+    },
+    {
+      "id": "yahtzee",
+      "name": "Yahtzee",
+      "family": "dice-tiles",
+      "mechanics": ["dice-sets", "push-your-luck"],
+      "players": { "min": 2, "max": 10 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Yahtzee", "langlinks": 27 },
+      "created": { "when": "1956", "by": "Edwin S. Lowe đưa ra thị trường" },
+      "note": "Phát triển từ các game xúc xắc cũ hơn như Poker Dice, Yacht và Generala",
+      "sources": ["https://en.wikipedia.org/wiki/Yahtzee"],
+      "needs": []
+    },
+    {
+      "id": "liars-dice",
+      "name": "Xúc xắc nói dối (Liar's Dice)",
+      "aliases": ["Liar's Dice"],
+      "family": "dice-tiles",
+      "mechanics": ["bidding", "bluffing", "deduction"],
+      "players": { "min": 2, "max": null },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Liar's_dice", "langlinks": 7 },
+      "editorial_reason": "Đại diện cho cơ chế nói dối và bắt lỗi bằng xúc xắc",
+      "sources": ["https://en.wikipedia.org/wiki/Liar's_dice"],
+      "needs": ["H"]
+    },
+    {
+      "id": "dominoes",
+      "name": "Domino",
+      "family": "dice-tiles",
+      "mechanics": ["shedding"],
+      "players": null,
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "traditional",
+      "trademark": false,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Dominoes", "langlinks": 76 },
+      "note": "Tên chung của nhiều game dùng bộ quân domino; trang luật cần chọn một bản cụ thể",
+      "sources": ["https://en.wikipedia.org/wiki/Dominoes"],
+      "needs": ["H"],
+      "players_note": "Tuỳ bản chơi"
+    },
+    {
+      "id": "catan",
+      "name": "Catan",
+      "family": "modern",
+      "mechanics": ["dice-production", "building", "trading", "route-building"],
+      "players": { "min": 3, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Catan", "langlinks": 41 },
+      "needs": ["G", "H"],
+      "needs_other": ["negotiation"]
+    },
+    {
+      "id": "carcassonne",
+      "name": "Carcassonne",
+      "family": "modern",
+      "mechanics": ["tile-laying", "territory"],
+      "players": { "min": 2, "max": 5 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Carcassonne_(board_game)", "langlinks": 31 },
+      "needs": ["G", "H"],
+      "needs_other": ["open-board"]
+    },
+    {
+      "id": "monopoly",
+      "name": "Cờ tỷ phú (Monopoly)",
+      "aliases": ["Monopoly"],
+      "family": "modern",
+      "mechanics": ["race", "trading"],
+      "players": { "min": 2, "max": 6 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Monopoly_(game)", "langlinks": 75 },
+      "note": "Phát triển từ The Landlord's Game (Lizzie Magie, 1903)",
+      "sources": ["https://en.wikipedia.org/wiki/Monopoly_(game)"],
+      "needs": ["H"],
+      "needs_other": ["negotiation"],
+      "created": { "when": "1935", "by": "Parker Brothers phát hành" }
+    },
+    {
+      "id": "risk",
+      "name": "Risk",
+      "family": "modern",
+      "mechanics": ["movement", "capture", "territory"],
+      "players": { "min": 2, "max": 6 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Risk_(game)", "langlinks": 36 },
+      "created": { "when": "1957", "by": "Albert Lamorisse" },
+      "sources": ["https://en.wikipedia.org/wiki/Risk_(game)"],
+      "needs": ["G", "H"]
+    },
+    {
+      "id": "ticket-to-ride",
+      "name": "Ticket to Ride",
+      "family": "modern",
+      "mechanics": ["route-building", "set-collection"],
+      "players": { "min": 2, "max": 5 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Ticket_to_Ride_(board_game)", "langlinks": 25 },
+      "created": { "when": "2004", "by": "Alan R. Moon" },
+      "sources": [
+        "https://en.wikipedia.org/wiki/Ticket_to_Ride_(board_game)",
+        "https://daysofwonder.com/en/ticket-to-ride/"
+      ],
+      "needs": ["G", "H"]
+    },
+    {
+      "id": "pandemic",
+      "name": "Pandemic",
+      "family": "modern",
+      "mechanics": ["cooperative", "movement", "set-collection"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": false,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Pandemic_(board_game)", "langlinks": 20 },
+      "created": { "when": "2008", "by": "Matt Leacock" },
+      "sources": ["https://en.wikipedia.org/wiki/Pandemic_(board_game)"],
+      "needs": ["H"],
+      "needs_other": ["card-effects"]
+    },
+    {
+      "id": "splendor",
+      "name": "Splendor",
+      "family": "modern",
+      "mechanics": ["set-collection", "building"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Splendor_(game)", "langlinks": 16 },
+      "created": { "when": "2014", "by": "Marc André" },
+      "sources": ["https://en.wikipedia.org/wiki/Splendor_(game)"],
+      "needs": ["H"]
+    },
+    {
+      "id": "7-wonders",
+      "name": "7 Wonders",
+      "family": "modern",
+      "mechanics": ["drafting", "set-collection", "building"],
+      "players": { "min": 2, "max": 7 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/7_Wonders_(board_game)", "langlinks": 18 },
+      "created": { "when": "2010", "by": "Antoine Bauza" },
+      "sources": ["https://en.wikipedia.org/wiki/7_Wonders_(board_game)"],
+      "needs": ["H"],
+      "needs_other": ["simultaneous", "card-effects"]
+    },
+    {
+      "id": "dominion",
+      "name": "Dominion",
+      "family": "modern",
+      "mechanics": ["deck-building"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Dominion_(card_game)", "langlinks": 18 },
+      "created": { "when": "2008", "by": "Donald X. Vaccarino" },
+      "sources": ["https://en.wikipedia.org/wiki/Dominion_(card_game)"],
+      "needs": ["H"],
+      "needs_other": ["card-effects"]
+    },
+    {
+      "id": "exploding-kittens",
+      "name": "Exploding Kittens",
+      "family": "modern",
+      "mechanics": ["push-your-luck", "bluffing"],
+      "players": { "min": 2, "max": 5 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Exploding_Kittens", "langlinks": 15 },
+      "created": { "when": "2015", "by": "Matthew Inman, Elan Lee, Shane Small" },
+      "sources": ["https://en.wikipedia.org/wiki/Exploding_Kittens"],
+      "needs": ["H"],
+      "needs_other": ["interrupts", "card-effects"]
+    },
+    {
+      "id": "scrabble",
+      "name": "Scrabble",
+      "family": "modern",
+      "mechanics": ["tile-laying"],
+      "players": { "min": 2, "max": 4 },
+      "chance": "ongoing",
+      "hidden": true,
+      "kind": "commercial",
+      "trademark": true,
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Scrabble", "langlinks": 65 },
+      "created": { "when": "1931", "by": "Alfred Mosher Butts" },
+      "sources": ["https://en.wikipedia.org/wiki/Scrabble"],
+      "needs": ["H"],
+      "needs_other": ["word-list"]
+    }
+  ]
+}

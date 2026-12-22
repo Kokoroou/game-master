@@ -58,7 +58,9 @@ Test API chạy trong miniflare với D1 cục bộ và nhà cung cấp OAuth gi
 3. **Hướng dẫn chơi:** thêm `apps/web/src/content/guide/<id>.mdx` (frontmatter `title`, `summary`, `order`, `status`).
 4. **Phả hệ:** nếu game là biến thể hoặc kết hợp của game khác, ghi quan hệ vào `games/lineage.json` để hiện trên
    `/guide/tree` (định dạng ở [ROADMAP.md, mục 5](ROADMAP.md#5-interface-giữa-các-thành-phần)).
-5. Sinh báo cáo cân bằng nếu muốn có số liệu trên `/guide` ([docs/research/balance](docs/research/balance/README.md)).
+5. **Bản đồ game:** thêm mục vào `games/catalog.json` (hoặc `excluded_specs` kèm lý do), rồi chạy
+   `node apps/web/scripts/game-map.mjs` để sinh lại [docs/game-map.md](docs/game-map.md). Test của `apps/web` kiểm cả hai.
+6. Sinh báo cáo cân bằng nếu muốn có số liệu trên `/guide` ([docs/research/balance](docs/research/balance/README.md)).
 
 **Bản quyền:** chỉ đưa vào repo luật do bạn tự diễn đạt. Không chép nguyên văn rulebook, sách hướng dẫn hay mô tả game
 có bản quyền (kể cả từ các bộ sưu tập game có giấy phép hạn chế).
