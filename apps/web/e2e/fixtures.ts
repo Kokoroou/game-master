@@ -1,0 +1,35 @@
+import { test as base, expect } from '@playwright/test';
+
+const USER = { id: 'e2e-user', displayName: 'Người thử', handle: 'e2e', avatarUrl: null, providers: ['google'] };
+
+/** Phản hồi giả cho các `/api/*` mà trang gọi; khoá là "METHOD đường-dẫn". */
+const API: Record<string, unknown> = {
+  'GET /api/me': { user: USER },
+  'GET /api/config/bots': { config: { games: {} } },
+  'GET /api/archive': { games: [], ttlDays: 7 },
+};
+
+/**
+ * `page` đã giả lập API (không cần backend) và ghi lại lỗi JavaScript; test hỏng nếu trang ném lỗi hoặc gọi
+ * một API chưa được giả lập.
+ */
+export const test = base.extend<{ guard: void }>({
+  guard: [
+    async ({ page }, use) => {
+      const problems: string[] = [];
+      page.on('pageerror', (e) => problems.push(e.message));
+      await page.route('**/api/**', (route) => {
+        const req = route.request();
+        const key = `${req.method()} ${new URL(req.url()).pathname}`;
+        if (key in API) return route.fulfill({ json: API[key] });
+        problems.push(`API chưa giả lập: ${key}`);
+        return route.fulfill({ status: 404, json: { error: { code: 'not_found' } } });
+      });
+      await use();
+      expect(problems).toEqual([]);
+    },
+    { auto: true },
+  ],
+});
+
+export { expect };
