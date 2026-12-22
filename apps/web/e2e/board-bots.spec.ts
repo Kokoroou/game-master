@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Mười game bàn cờ chơi với bot. Fixture `guard` làm hỏng test nếu trang gửi ván lên một API chưa giả lập, nên mọi test
+ * Mười hai game bàn cờ chơi với bot. Fixture `guard` làm hỏng test nếu trang gửi ván lên một API chưa giả lập, nên mọi test
  * ở đây cũng kiểm rằng ván của các game này chỉ nằm trên máy người chơi.
  */
 
@@ -17,6 +17,8 @@ const GAMES = [
   ['oware', 'Oware', 'đỏ', 'xanh dương'],
   ['breakthrough', 'Đột phá', 'đen', 'trắng'],
   ['fox-and-hounds', 'Cáo và chó săn', 'cáo', 'chó săn'],
+  ['chess', 'Cờ vua', 'trắng', 'đen'],
+  ['xiangqi', 'Cờ tướng', 'đỏ', 'đen'],
 ] as const;
 
 const turnText = (page: Page) => page.locator('.turn-text');
@@ -79,9 +81,14 @@ for (const [id, rule, step] of [
   });
 }
 
-test('Cờ lật 10×10: mức quá chậm bị tắt', async ({ page }) => {
-  await page.goto('/play?game=reversi&rule=10x10&vs=bot&level=hard');
-  const levels = page.getByRole('group', { name: 'Mức bot' });
-  await expect(levels.getByRole('radio', { name: 'Trung bình' })).toBeChecked();
-  await expect(levels.getByRole('radio', { name: 'Khó' })).toBeDisabled();
-});
+for (const [name, query] of [
+  ['Cờ lật 10×10', 'game=reversi&rule=10x10'],
+  ['Cờ vua', 'game=chess'],
+] as const) {
+  test(`${name}: mức quá chậm bị tắt`, async ({ page }) => {
+    await page.goto(`/play?${query}&vs=bot&level=hard`);
+    const levels = page.getByRole('group', { name: 'Mức bot' });
+    await expect(levels.getByRole('radio', { name: 'Trung bình' })).toBeChecked();
+    await expect(levels.getByRole('radio', { name: 'Khó' })).toBeDisabled();
+  });
+}

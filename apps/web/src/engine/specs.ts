@@ -89,9 +89,8 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   oware: { bots: true },
   breakthrough: { bots: true },
   'fox-and-hounds': { bots: true },
-  // Chưa có `games/<id>/bot.json`; bot sẽ là MCTS thuần, chưa đo sức cờ.
-  chess: { bots: false },
-  xiangqi: { bots: false },
+  chess: { bots: true },
+  xiangqi: { bots: true },
 };
 
 export function hasBots(g: GameId): boolean {

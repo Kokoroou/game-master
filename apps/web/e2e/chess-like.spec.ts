@@ -6,8 +6,7 @@ import { expect, test } from './fixtures';
 async function start(page: Page, game: string) {
   await page.goto('/play');
   await page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: game, exact: true }).check();
-  await expect(page.getByText('Hai người thay lượt trên thiết bị này.')).toBeVisible();
-  await expect(page.getByRole('group', { name: 'Đối thủ' })).toHaveCount(0);
+  await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Người với người' }).check();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.getByRole('button', { name: 'Lịch sử' }).click();
 }
@@ -119,17 +118,14 @@ test('Cờ tướng: bàn phím, pháo ăn qua ngòi rồi chiếu hết', async
   await expect(seat(page, 2)).toHaveText('15 quân');
 });
 
-test('hướng dẫn hai ngôn ngữ: nút Chơi mở đúng game; link vs=bot không bật bot', async ({ page }) => {
-  for (const [slug, id, vi, en] of [['co-vua', 'chess', 'Cờ vua', 'Chess'], ['co-tuong', 'xiangqi', 'Cờ tướng', 'Xiangqi (Chinese chess)']] as const) {
+test('hướng dẫn hai ngôn ngữ: nút Chơi mở đúng game', async ({ page }) => {
+  for (const [slug, vi, en] of [['co-vua', 'Cờ vua', 'Chess'], ['co-tuong', 'Cờ tướng', 'Xiangqi (Chinese chess)']] as const) {
     await page.goto(`/en/guide/${slug}`);
     await expect(page.getByRole('heading', { level: 1, name: en })).toBeVisible();
     await page.goto(`/guide/${slug}`);
     await expect(page.getByRole('heading', { level: 1, name: vi })).toBeVisible();
     await page.getByRole('link', { name: `Chơi ${vi}` }).click();
     await expect(page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: vi, exact: true })).toBeChecked();
-    await page.goto(`/play?game=${id}&vs=bot&level=easy&side=second`);
-    await page.getByRole('button', { name: 'Bắt đầu' }).click();
-    await expect(turnText(page)).toHaveText(/^Lượt của người chơi (trắng|đỏ)/);
   }
 });
 
