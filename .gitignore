@@ -26,5 +26,10 @@ playwright-report/
 # WASM build
 crates/gm-wasm/pkg/
 
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+
 # Worktree tạm của agent
 .claude/worktrees/

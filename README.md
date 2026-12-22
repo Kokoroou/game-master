@@ -37,6 +37,7 @@ crates/gm-bot    bot ngẫu nhiên và MCTS, mô phỏng hàng loạt, Elo, báo
 crates/gm-cli    dòng lệnh `gm`
 crates/gm-wasm   binding WASM cho web và Worker
 crates/gm-mcp    máy chủ MCP (stdio) cho trợ lý AI
+crates/gm-py     binding Python (PyO3) cho self-play và huấn luyện
 games/           Rule Spec của từng game và biến thể
 apps/web         trang web: Astro + React
 apps/api         Cloudflare Worker (Hono) + D1: tài khoản, ván, xếp hạng
@@ -60,7 +61,7 @@ cd apps/web && npm ci && npm run dev
 ```
 
 API chạy cục bộ và cách cấu hình đăng nhập: [apps/api/README.md](apps/api/README.md). Dùng engine với trợ lý AI qua MCP:
-[crates/gm-mcp/README.md](crates/gm-mcp/README.md).
+[crates/gm-mcp/README.md](crates/gm-mcp/README.md). Dùng engine từ Python: [crates/gm-py/README.md](crates/gm-py/README.md).
 
 ## Tài liệu
 
