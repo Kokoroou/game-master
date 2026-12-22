@@ -1,0 +1,52 @@
+---
+title: "Cribbage"
+summary: "Game bài hai người ghi điểm bằng bảng cắm chốt: tổng 15, đôi, dây và chất."
+order: 134
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 20, max: 40 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 3
+  complexity: 3
+  age: 8
+---
+
+> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Trang này chọn bản 2 người chia 6 lá, chơi tới 121 điểm.
+
+## Luật chơi
+
+### Chia bài
+
+52 lá. A tính 1, J/Q/K tính 10 khi cộng; khi xét dây thì A, 2, …, 10, J, Q, K. Mỗi người 6 lá, bỏ 2 lá úp vào **crib** (của người chia). Cắt một **lá mở**; nếu là J, người chia được 2 điểm.
+
+### Đánh cộng dồn
+
+Người không chia đánh trước; lần lượt đánh từng lá, cộng tổng, không vượt 31.
+
+| Tạo được | Điểm |
+| --- | --- |
+| Tổng 15 | 2 |
+| Tổng đúng 31 | 2 |
+| Đôi / ba / bốn lá cùng hạng liên tiếp | 2 / 6 / 12 |
+| Dây từ 3 lá gần nhất (không cần đúng thứ tự) | bằng số lá |
+
+Không đánh được thì nói "go"; người kia đánh tiếp nếu còn được, ai đánh lá cuối được 1 điểm (đã tính 2 cho 31 thì thôi). Rồi đếm lại từ 0.
+
+### Đếm bài
+
+Đếm theo thứ tự: người không chia, người chia, rồi crib (của người chia). Mỗi tay 4 lá cộng lá mở:
+
+- Mỗi tổ hợp tổng 15: 2 điểm. Mỗi cặp: 2 điểm.
+- Dây từ 3 lá: 1 điểm mỗi lá.
+- 4 lá trên tay cùng chất: 4 điểm, thêm lá mở cùng chất: 5. Crib chỉ tính khi đủ 5.
+- J trên tay cùng chất lá mở: 1 điểm.
+
+Ai tới **121** trước thắng ngay, kể cả giữa chừng.
+
+## Chơi sao cho tốt
+
+- Giữ lá 5 và các cặp cộng thành 15.
+- Khi crib là của đối thủ, tránh bỏ vào đó lá 5 hay đôi.
+- Đừng ra lá làm tổng thành 5 hoặc 21.

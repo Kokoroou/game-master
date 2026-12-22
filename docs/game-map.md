@@ -9,10 +9,10 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 
 | Trạng thái | Số game |
 | --- | --- |
-| Có trang luật trên `/guide` | 31 |
+| Có trang luật trên `/guide` | 53 |
 | Có Rule Spec (dùng được qua engine và API) | 16 |
 | Chơi được trên web | 16 |
-| Chưa có gì trong ba mục trên | 69 |
+| Chưa có gì trong ba mục trên | 47 |
 
 | Loại | Số game | Nghĩa |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ thông tin mà chỉ một số người chơi biết. "Engine thiếu" là ư�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tic-tac-toe | đặt quân, xếp hàng | 2 | Không | Không | 50 | Có | Có | Có | — |
 | Cờ caro (Gomoku) | đặt quân, xếp hàng | 2 | Không | Không | 26 | Có | Có | Có | — |
-| Renju (Liên Châu) | đặt quân, xếp hàng | 2 | Không | Không | 17 | — | — | — | đủ (ước lượng) |
+| Renju (Liên Châu) | đặt quân, xếp hàng | 2 | Không | Không | 17 | Có | — | — | đủ (ước lượng) |
 | Thả 4 quân ™ | đặt quân, xếp hàng | 2 | Không | Không | 23 | Có | Có | Có | — |
 | Quarto ™ | đặt quân, xếp hàng | 2 | Không | Không | 16 | — | — | — | đủ (ước lượng) |
 
@@ -92,13 +92,13 @@ Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiế
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Pachisi | đua đích, ăn quân | 2–4 | Trong ván | Không | 34 | Có | — | — | E |
-| Ludo | đua đích, ăn quân | 2–4 | Trong ván | Không | 30 | — | — | — | E |
+| Ludo | đua đích, ăn quân | 2–4 | Trong ván | Không | 30 | Có | — | — | E |
 | Cờ cá ngựa | đua đích, ăn quân | 2–4 | Trong ván | Không | 5 ᵇ | Có | Có | Có | — |
 | Backgammon | đua đích, ăn quân | 2 | Trong ván | Không | 98 | Có | — | — | E |
 | Trò chơi hoàng gia Ur | đua đích, ăn quân | 2 | Trong ván | Không | 34 | Có | — | — | đủ (ước lượng) |
 | Rắn và thang | đua đích | 2+ | Trong ván | Không | 39 | Có | — | — | đủ (ước lượng) |
-| Trò con ngỗng | đua đích | chưa ghi | Trong ván | Không | 24 | — | — | — | đủ (ước lượng) |
-| Yunnori | đua đích, ăn quân, chia phe | chưa ghi | Trong ván | Không | 16 | — | — | — | E |
+| Trò con ngỗng | đua đích | chưa ghi | Trong ván | Không | 24 | Có | — | — | đủ (ước lượng) |
+| Yunnori | đua đích, ăn quân, chia phe | chưa ghi | Trong ván | Không | 16 | Có | — | — | E |
 
 ### Cờ quân có cấp bậc (9)
 
@@ -111,9 +111,9 @@ Mỗi loại quân đi một kiểu; phần lớn thắng bằng cách bắt qu�
 | Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | Có | — | — | đủ (ước lượng) |
 | Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | Có | Có | Có | — |
 | Cờ úp | đi quân, ăn quân | 2 | Đầu ván | Có | 2 ᵇ | — | — | — | H |
-| Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | — | — | — | đủ (ước lượng) |
+| Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | Có | — | — | đủ (ước lượng) |
 | Cờ Nhật (Shogi) | đi quân, ăn quân, đặt quân | 2 | Không | Không | 54 | Có | — | — | đủ (ước lượng) |
-| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | — | — | — | đủ (ước lượng) |
+| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | Có | — | — | đủ (ước lượng) |
 | Cờ thú (Đấu thú kỳ) | đi quân, ăn quân | 2 | Không | Không | 11 | — | — | — | đủ (ước lượng) |
 
 ### Vây đất, nối đường, lật quân (5)
@@ -124,7 +124,7 @@ Thắng nhờ vùng chiếm được, đường nối được hoặc số quân
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ vây | đặt quân, ăn quân, chiếm vùng | 2 | Không | Không | 120 | Có | — | — | G |
 | Cờ lật (Reversi) | đặt quân, ăn quân, chiếm vùng | 2 | Không | Không | 31 | Có | Có | Có | — |
-| Hex | đặt quân, nối đường | 2 | Không | Không | 27 | — | — | — | G |
+| Hex | đặt quân, nối đường | 2 | Không | Không | 27 | Có | — | — | G |
 | Nối điểm tạo ô | đặt quân, chiếm vùng | 2 | Không | Không | 21 | Có | Có | Có | — |
 | Blokus ™ | đặt quân, chiếm vùng | 2–4 | Không | Không | 16 | — | — | — | mảnh nhiều ô |
 
@@ -136,10 +136,10 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ đam (8×8) | đi quân, ăn quân | 2 | Không | Không | 14 | Có | Có | Có | — |
 | Cờ đam quốc tế (10×10) | đi quân, ăn quân | 2 | Không | Không | 12 | — | — | — | E |
-| Alquerque | đi quân, ăn quân | 2 | Không | Không | 20 | — | — | — | đủ (ước lượng) |
-| Fanorona | đi quân, ăn quân | 2 | Không | Không | 15 | — | — | — | đủ (ước lượng) |
-| Halma | đi quân, đua đích | 2–4 (*) | Không | Không | 24 | — | — | — | đủ (ước lượng) |
-| Cờ nhảy (bàn sao) | đi quân, đua đích | 2–6 (*) | Không | Không | 28 | — | — | — | đủ (ước lượng) |
+| Alquerque | đi quân, ăn quân | 2 | Không | Không | 20 | Có | — | — | đủ (ước lượng) |
+| Fanorona | đi quân, ăn quân | 2 | Không | Không | 15 | Có | — | — | đủ (ước lượng) |
+| Halma | đi quân, đua đích | 2–4 (*) | Không | Không | 24 | Có | — | — | đủ (ước lượng) |
+| Cờ nhảy (bàn sao) | đi quân, đua đích | 2–6 (*) | Không | Không | 28 | Có | — | — | đủ (ước lượng) |
 | Đột phá (Breakthrough) | đi quân, ăn quân, đua đích | 2 | Không | Không | 6 ᵇ | Có | Có | Có | — |
 
 ### Xếp cối, vây bắt, săn đuổi (6)
@@ -153,7 +153,7 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | Cáo và ngỗng | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
 | Cáo và chó săn | đi quân, hai bên khác nhau | 2 | Không | Không | 12 | Có | Có | Có | — |
 | Cờ hổ và dê (Bagh-chal) | đặt quân, đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 14 | — | — | — | đủ (ước lượng) |
-| Tafl (Hnefatafl) | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 19 | — | — | — | đủ (ước lượng) |
+| Tafl (Hnefatafl) | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 19 | Có | — | — | đủ (ước lượng) |
 
 ### Cờ trừu tượng khác (3)
 
@@ -186,12 +186,12 @@ Mỗi người ra bài, bộ mạnh nhất ăn cả lượt.
 
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Whist | ăn lượt, chia phe | 4 | Đầu ván | Có | 29 | — | — | — | H |
+| Whist | ăn lượt, chia phe | 4 | Đầu ván | Có | 29 | Có | — | — | H |
 | Bridge | ăn lượt, gọi bài, đấu giá, chia phe | 4 | Đầu ván | Có | 56 | Có | — | — | H |
-| Hearts | ăn lượt | 3–6 | Đầu ván | Có | 13 | — | — | — | H |
-| Spades | ăn lượt, gọi bài, đấu giá, chia phe | 4 | Đầu ván | Có | 18 | — | — | — | H |
-| Skat | ăn lượt, gọi bài, đấu giá | 3 | Đầu ván | Có | 29 | — | — | — | H |
-| Belote | ăn lượt, gọi bài, đấu giá, ghép bộ, chia phe | 4 | Đầu ván | Có | 19 | — | — | — | H |
+| Hearts | ăn lượt | 3–6 | Đầu ván | Có | 13 | Có | — | — | H |
+| Spades | ăn lượt, gọi bài, đấu giá, chia phe | 4 | Đầu ván | Có | 18 | Có | — | — | H |
+| Skat | ăn lượt, gọi bài, đấu giá | 3 | Đầu ván | Có | 29 | Có | — | — | H |
+| Belote | ăn lượt, gọi bài, đấu giá, ghép bộ, chia phe | 4 | Đầu ván | Có | 19 | Có | — | — | H |
 | Tam cúc | ăn lượt | 2–4 | Đầu ván | Có | 2 ᵇ | — | — | — | H, nước đi nhiều lá |
 
 ### Bài đánh hết (7)
@@ -200,13 +200,13 @@ Ai hết bài trên tay trước thì thắng.
 
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Tiến lên | đánh lớn dần, đánh hết bài | 2–4 (*) | Đầu ván | Có | 2 ᵇ | — | — | — | H, nước đi nhiều lá |
+| Tiến lên | đánh lớn dần, đánh hết bài | 2–4 (*) | Đầu ván | Có | 2 ᵇ | Có | — | — | H, nước đi nhiều lá |
 | Big Two (Capsa) | đánh lớn dần, đánh hết bài | 2–4 | Đầu ván | Có | 7 ᵇ | — | — | — | H, nước đi nhiều lá |
 | Đấu địa chủ | đánh lớn dần, đánh hết bài, chia phe, hai bên khác nhau, gọi bài, đấu giá | 3 | Đầu ván | Có | 9 ᵇ | — | — | — | H, nước đi nhiều lá |
 | President | đánh lớn dần, đánh hết bài | 3–8 | Đầu ván | Có | 9 ᵇ | — | — | — | H, nước đi nhiều lá |
 | Crazy Eights | đánh hết bài | 2–7 | Trong ván | Có | 14 | — | — | — | H |
 | Uno ™ | đánh hết bài | 2–10 | Trong ván | Có | 45 | — | — | — | H |
-| Bài tấn (Durak) | đánh hết bài | 2–6 | Trong ván | Có | 22 | — | — | — | H |
+| Bài tấn (Durak) | đánh hết bài | 2–6 | Trong ván | Có | 22 | Có | — | — | H |
 
 ### Bài và quân ghép bộ (9)
 
@@ -216,7 +216,7 @@ Bốc và đánh để ghép thành bộ giống nhau hoặc dây liên tiếp.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Rummy | ghép bộ | chưa ghi | Trong ván | Có | 35 | Có | — | — | H, nước đi nhiều lá |
 | Gin Rummy | ghép bộ | 2 | Trong ván | Có | 13 | — | — | — | H, nước đi nhiều lá |
-| Canasta | ghép bộ, chia phe | 2–4 | Trong ván | Có | 27 | — | — | — | H, nước đi nhiều lá |
+| Canasta | ghép bộ, chia phe | 2–4 | Trong ván | Có | 27 | Có | — | — | H, nước đi nhiều lá |
 | Phỏm (tá lả) | ghép bộ | 2+ | Trong ván | Có | 0 ᵇ | — | — | — | H, nước đi nhiều lá |
 | Tổ tôm | ghép bộ | 5 (*) | Trong ván | Có | 2 ᵇ | — | — | — | H, nước đi nhiều lá, chen lượt |
 | Chắn | ghép bộ | 4 | Trong ván | Có | ? ᵇ | — | — | — | H, nước đi nhiều lá, chen lượt |
@@ -233,8 +233,8 @@ So độ mạnh của bộ bài, hoặc dùng bài trên tay bắt bài trên b�
 | Poker Texas Hold'em | so bộ, đặt cược, nói dối, đánh lừa | 2–10 (*) | Trong ván | Có | 41 | Có | — | — | H |
 | Blackjack | so bộ, đặt cược, thử vận, hai bên khác nhau | 2–7 (*) | Trong ván | Có | 53 | Có | — | — | H |
 | Mậu binh | so bộ | 2–4 | Đầu ván | Có | 11 | — | — | — | H, chọn đồng thời, nước đi nhiều lá |
-| Cribbage | so bộ | 2–4 (*) | Đầu ván | Có | 15 | — | — | — | H, nước đi nhiều lá |
-| Scopa | bắt bài trên bàn, chia phe | 2–6 (*) | Trong ván | Có | 18 | — | — | — | H, nước đi nhiều lá |
+| Cribbage | so bộ | 2–4 (*) | Đầu ván | Có | 15 | Có | — | — | H, nước đi nhiều lá |
+| Scopa | bắt bài trên bàn, chia phe | 2–6 (*) | Trong ván | Có | 18 | Có | — | — | H, nước đi nhiều lá |
 | Koi-Koi | bắt bài trên bàn, thử vận | chưa ghi | Trong ván | Có | 11 | — | — | — | H, nước đi nhiều lá |
 | Go-Stop | bắt bài trên bàn, thử vận | 2–4 (*) | Trong ván | Có | 12 | — | — | — | H, nước đi nhiều lá |
 
@@ -456,8 +456,8 @@ Xếp theo đợt; trong mỗi đợt, game phổ biến hơn (theo số đo ở
 dùng chung cách giải thích.
 
 1. **Đã có Rule Spec, chưa có trang luật** (0): không còn.
-2. **Dân gian Việt Nam** (5): Tam cúc, Tiến lên, Tổ tôm, Phỏm (tá lả), Chắn.
-3. **Cổ điển và tên gọi chung** (39): Ludo, Skat, Whist, Cờ nhảy (bàn sao), Canasta, Hex, Cờ Thái (Makruk), Trò con ngỗng, Halma, Cờ tướng Triều Tiên (Janggi), Bài tấn (Durak), Alquerque, Belote, Tafl (Hnefatafl), Scopa, Spades, Renju (Liên Châu), Yunnori, Cribbage, Fanorona, Cờ hổ và dê (Bagh-chal), Crazy Eights, Gin Rummy, Hearts, Bao, Congkak, Cáo và ngỗng, Go-Stop, Cờ đam quốc tế (10×10), Cờ thú (Đấu thú kỳ), Koi-Koi, Mậu binh, Cờ lục chiến (Luzhanqi), Đấu địa chủ, President, Mạt chược Nhật (Riichi), Big Two (Capsa), Xúc xắc nói dối (Liar's Dice), Cờ úp.
+2. **Dân gian Việt Nam** (4): Tam cúc, Tổ tôm, Phỏm (tá lả), Chắn.
+3. **Cổ điển và tên gọi chung** (18): Cờ hổ và dê (Bagh-chal), Crazy Eights, Gin Rummy, Bao, Congkak, Cáo và ngỗng, Go-Stop, Cờ đam quốc tế (10×10), Cờ thú (Đấu thú kỳ), Koi-Koi, Mậu binh, Cờ lục chiến (Luzhanqi), Đấu địa chủ, President, Mạt chược Nhật (Riichi), Big Two (Capsa), Xúc xắc nói dối (Liar's Dice), Cờ úp.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
 Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 23 game sau được ước lượng là engine đã đủ
