@@ -104,10 +104,11 @@
 .lt-node-game .lt-name, .lt-node-family .lt-name { font-weight: var(--w-strong); }
 .lt-node-game .lt-name { -webkit-line-clamp: 2; line-clamp: 2; }
 .lt-tag { margin-top: auto; font-size: .6875rem; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
-/* Chưa chơi được (biến thể spec-diff, game chưa có giao diện chơi): cả thẻ xám. Chữ dùng --muted (đạt 4,5:1 trên
+/* Chưa chơi được (họ game, game chưa thi công, biến thể spec-diff, game chưa có giao diện chơi): cả thẻ xám. Chữ dùng --muted (đạt 4,5:1 trên
    --bg); hình đại diện bỏ màu và nhạt đi vì chỉ là trang trí. */
 .lt-node.is-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); color: var(--muted); }
 .lt-node.is-off .lt-thumb { filter: grayscale(1); opacity: .55; }
+.lt-node.is-off .lt-tag { color: var(--muted); }
 .lt-node.is-off:hover { border-color: var(--grid); }
 .lt-node.is-off.is-active { border-color: var(--grid); box-shadow: 0 0 0 3px var(--line), 0 4px 14px rgb(0 0 0 / .10); }
 

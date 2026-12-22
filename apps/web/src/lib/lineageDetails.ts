@@ -838,6 +838,14 @@ function rootGame(id: string, lineage: Lineage, src: DetailSources, seen = new S
 }
 
 /**
+ * Thẻ có hiện màu trên sơ đồ phả hệ không: chỉ khi đã có nút Chơi dẫn tới `/play`. Họ game, game chưa thi công và
+ * biến thể chưa chơi được đều hiện xám.
+ */
+export function isPlayableNode(detail: Pick<NodeDetail, 'play'> | undefined): boolean {
+  return !!detail?.play?.href;
+}
+
+/**
  * Đích của nút "Chơi" (suy từ dữ liệu, không ghi tay theo từng nút):
  * - nút `game` có spec mà web chơi được (`playable`) → game đó, preset mặc định;
  * - nút `preset` thuộc một game chơi được, và preset có thật trong spec của game đó → game + preset;

@@ -19,6 +19,7 @@ import {
   describeExpr,
   describePresetChanges,
   edgeKey,
+  isPlayableNode,
   loadDetailSources,
   loadLineageView,
   localizeLineage,
@@ -139,6 +140,16 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
     { id: 'ludo', title: 'Cờ cá ngựa', summary: 'Tóm tắt cá ngựa' },
   ];
   const view = loadLineageView(lineage, guides, ['mnk', 'ludo']);
+
+  it('chỉ nút có nút Chơi mới hiện màu; họ game và game chưa thi công hiện xám', () => {
+    const colored = lineage.nodes.filter((n) => isPlayableNode(view.nodes[n.id]));
+    expect(colored.length).toBeGreaterThan(0);
+    for (const n of colored) expect(view.nodes[n.id]!.play?.href).toMatch(/\/play/);
+    for (const n of lineage.nodes.filter((x) => x.kind === 'family')) expect(isPlayableNode(view.nodes[n.id])).toBe(false);
+    expect(isPlayableNode(view.nodes['harvest'])).toBe(false);
+    expect(isPlayableNode(view.nodes['mnk'])).toBe(true);
+    expect(isPlayableNode(undefined)).toBe(false);
+  });
 
   it('mỗi nút và mỗi cạnh đều có chi tiết', () => {
     expect(Object.keys(view.nodes).sort()).toEqual(lineage.nodes.map((n) => n.id).sort());
