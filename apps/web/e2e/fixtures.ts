@@ -7,6 +7,7 @@ const API: Record<string, unknown> = {
   'GET /api/me': { user: USER },
   'GET /api/config/bots': { config: { games: {} } },
   'GET /api/archive': { games: [], ttlDays: 7 },
+  'POST /api/archive': { id: 'e2e-game', notation: '', createdAt: 0, expiresAt: Date.now() + 7 * 86_400_000 },
 };
 
 /**

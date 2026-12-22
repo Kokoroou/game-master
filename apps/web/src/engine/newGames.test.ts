@@ -18,7 +18,6 @@ import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
 import { applyPlayQuery, DEFAULT_SETTINGS, gameTitle, parseSettings, playersOf, seatsOf, setupParams, variantLabel, withSeats } from '../components/play/settings';
 import { playHref } from '../lib/playLink';
-import { serverCanSave } from '../lib/archive';
 import { account } from '../i18n/account';
 
 let engine: WasmEngine;
@@ -273,12 +272,6 @@ describe('Mùa vụ', () => {
     expect(levelAllowed('hard', 'harvest', { preset: 'dai' }, 4)).toBe(true);
     expect(levelAllowed('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe(true);
     expect(clampLevel('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe('hard');
-  });
-
-  it('ván của các game bàn cờ chưa lưu lên máy chủ, kể cả ván với bot', () => {
-    // API (apps/api/src/engine/specs.ts) chưa nhận các game này.
-    const localOnly = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi'];
-    for (const g of GAME_IDS) expect(serverCanSave(g), g).toBe(!localOnly.includes(g));
   });
 });
 

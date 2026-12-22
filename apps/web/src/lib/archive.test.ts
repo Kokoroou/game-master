@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { botName } from '../engine/botNames';
 import { parseRecord } from '../engine/record';
-import { coreRecordText, recordKey } from './archive';
+import { coreRecordText, savePayload } from './archive';
 
 const apiRecord = {
   gameId: 'mnk',
@@ -28,10 +29,20 @@ describe('lib/archive', () => {
     expect(() => coreRecordText({ ...apiRecord, seed: '18446744073709551615' })).toThrow();
   });
 
-  it('khoá ván phân biệt nước đi', () => {
-    const a = JSON.parse(coreRecordText(apiRecord));
-    const b = { ...a, moves: a.moves.slice(0, 4) };
-    expect(recordKey(a)).not.toBe(recordKey(b));
-    expect(recordKey(a)).toBe(recordKey(JSON.parse(coreRecordText(apiRecord))));
+  it('ván dở dang: gửi result null, mở lại được', () => {
+    const rec = JSON.parse(coreRecordText({ ...apiRecord, moves: apiRecord.moves.slice(0, 2), result: null }));
+    expect(parseRecord(JSON.stringify(rec)).moves).toHaveLength(2);
+    const body = savePayload('id-1', rec, false, ['human', 'easy'], [1200.4, 30], 'u1');
+    expect(body).toMatchObject({ id: 'id-1', result: null, seed: '42', params: { m: 3, n: 3, k: 3 } });
+    expect(body.seats).toEqual([
+      { userId: 'u1', botLevel: null, thinkMs: 1200 },
+      { userId: null, botLevel: 1, botVersion: '1.1', thinkMs: 30 },
+    ]);
+    expect(savePayload('id-1', rec, true, ['human', 'easy'], [], 'u1').result).toEqual(rec.result);
+  });
+
+  it('tên bot theo game và phiên bản', () => {
+    expect(botName('chess', { preset: null, params: {} }, 'easy')).toBe('Chess GM Bot 1.1 (Dễ)');
+    expect(botName('mnk', { preset: null, params: { m: 3, n: 3, k: 3 } }, 'hard', '2.0', 'en')).toBe('TicTacToe GM Bot 2.0 (Hard)');
   });
 });

@@ -11,7 +11,7 @@ import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
 import StepBoard from './StepBoard';
 import ChessLikeBoard from './ChessLikeBoard';
-import GameArchive from './GameArchive';
+import GameArchive, { type SavedRef } from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
 import ModeTabs, { type PlayMode } from './play/ModeTabs';
@@ -37,7 +37,7 @@ import { capitalize, capturedBetween, dieFace, finishedCounts, pieceRef, piecesP
 import { dropTargets } from '../engine/drop';
 import { deltaOf, deltaText, harvestView, moveLabel } from '../engine/harvest';
 import { boardOf, cellText, winLineOf } from '../engine/mnk';
-import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
+import { buildRecord, parseRecord } from '../engine/record';
 import { effectiveParams, isBoardGame, isGridGame, type GameId } from '../engine/specs';
 import { kalahTargets, kalahView } from '../engine/kalah';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
@@ -53,6 +53,8 @@ import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/t
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
 import { fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
+import { exportUrl, savePayload, saveToArchive } from '../lib/archive';
+import { AutoSaver, type SaveStatus } from '../lib/autosave';
 import { FEATURES } from '../lib/features';
 import { parseMatchQuery } from '../lib/matches';
 import { online } from '../i18n/online';
@@ -76,6 +78,13 @@ interface Session {
   turns: Turn[];
   terminal: boolean;
   result: number[] | null;
+  /** Mã của ván trong lịch sử trên máy chủ; ván mới và nhánh rẽ có mã mới. */
+  saveId: string;
+  /** Số nước có sẵn khi mở ván hoặc rẽ nhánh; chỉ ván có thêm nước sau đó mới được lưu. */
+  openedAt: number;
+  /** Thời gian nghĩ (ms) của từng nước; `priorThinkMs`: tổng mỗi ghế trước khi mở lại ván từ lịch sử. */
+  thinkMs: number[];
+  priorThinkMs: number[];
 }
 
 type HumanStep =
@@ -92,6 +101,28 @@ type HumanStep =
 
 function newSeed(): number {
   return crypto.getRandomValues(new Uint32Array(1))[0]!;
+}
+
+/** Người chơi đã đi nước nào từ khi mở ván chưa (ván dở không có nước nào của người thì không đáng lưu). */
+function humanMoved(s: Session): boolean {
+  return s.states.slice(s.openedAt, -1).some((st) => s.seats[st.currentPlayer] === 'human' && snapshotOf(st).chance === null);
+}
+
+function saveBody(s: Session, userId: string): string {
+  const last = s.states[s.states.length - 1]!;
+  const snap = snapshotOf(last);
+  const record = buildRecord({
+    gameId: s.gameId,
+    params: s.params,
+    specHash: s.specHash,
+    seed: s.seed,
+    players: s.players,
+    moves: last.moves,
+    result: snap.terminal ? { winner: snap.winner, returns: snap.returns ?? [] } : null,
+    seats: s.seats,
+  });
+  const think = s.seats.map((_, p) => s.thinkMs.reduce((sum, ms, i) => (s.states[i]!.currentPlayer === p ? sum + ms : sum), s.priorThinkMs[p] ?? 0));
+  return JSON.stringify(savePayload(s.saveId, record, snap.terminal, s.seats, think, userId));
 }
 
 function sleep(ms: number): Promise<void> {
@@ -208,6 +239,17 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   /** Bản nháp thiết lập trong hộp thoại "Ván mới" (chỉ ghi vào settings khi bắt đầu). */
   const [draft, setDraft] = useState<Settings>(DEFAULT_SETTINGS);
+  const [saveStatus, setSaveStatus] = useState<SaveStatus | null>(null);
+  const [savedKey, setSavedKey] = useState(0);
+  const saver = useMemo(
+    () =>
+      new AutoSaver(saveToArchive, (s) => {
+        setSaveStatus((cur) => (s.id === sessionRef.current?.saveId ? s : cur));
+        if (s.state === 'saved') setSavedKey((n) => n + 1);
+      }),
+    [],
+  );
+  const humanSince = useRef(0);
   const token = useRef(0);
   const sessionRef = useRef<Session | null>(null);
   const rollBtn = useRef<HTMLButtonElement>(null);
@@ -251,8 +293,39 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   }, [settings]);
   useEffect(() => () => engine.cancel(), [engine]);
 
+  /** Ghi ván hiện tại vào lịch sử nếu đã xong, hoặc đang dở và người chơi đã đi. Gọi nhiều lần không tạo bản trùng. */
+  const saveCurrent = useCallback(
+    (keepalive = false) => {
+      const s = sessionRef.current;
+      if (!s || !saver.pending(s.saveId, s.states.length - 1) || !(s.terminal || humanMoved(s))) return;
+      void saver.save({ id: s.saveId, moves: s.states.length - 1, body: saveBody(s, user.id) }, keepalive);
+    },
+    [saver, user.id],
+  );
+  useEffect(() => {
+    if (session?.terminal) saveCurrent();
+  }, [session?.terminal, session?.saveId, saveCurrent]);
+  // Rời trang: `visibilitychange` là sự kiện cuối chắc chắn có trên điện thoại; `pagehide` cho trình duyệt cũ.
+  useEffect(() => {
+    const leave = () => saveCurrent(true);
+    const hidden = () => document.visibilityState === 'hidden' && leave();
+    const online = () => saver.retryFailed();
+    document.addEventListener('visibilitychange', hidden);
+    window.addEventListener('pagehide', leave);
+    window.addEventListener('online', online);
+    return () => {
+      document.removeEventListener('visibilitychange', hidden);
+      window.removeEventListener('pagehide', leave);
+      window.removeEventListener('online', online);
+    };
+  }, [saver, saveCurrent]);
+  useEffect(() => {
+    if (human) humanSince.current = performance.now();
+  }, [human]);
+
   const startGame = useCallback(
     async (g: GameId, p: GameParams, players: number, seatKinds: SeatKind[]) => {
+      saveCurrent();
       token.current += 1;
       const my = token.current;
       engine.cancel();
@@ -266,7 +339,22 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         const seed = newSeed();
         const [s0, specHash] = await Promise.all([engine.newGame(g, p, seed, players), engine.specHash(g, p)]);
         if (my !== token.current) return;
-        commit({ gameId: g, params: p, players, seats: seatKinds, seed, specHash, states: [s0], turns: [], terminal: false, result: null });
+        commit({
+          gameId: g,
+          params: p,
+          players,
+          seats: seatKinds,
+          seed,
+          specHash,
+          states: [s0],
+          turns: [],
+          terminal: false,
+          result: null,
+          saveId: crypto.randomUUID(),
+          openedAt: 0,
+          thinkMs: [],
+          priorThinkMs: [],
+        });
         setView(0);
         setStatus(L.newGameStatus(gameTitle(g, locale), players));
         requestAnimationFrame(() => stageRef.current?.focus());
@@ -276,7 +364,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         if (my === token.current) setStarting(false);
       }
     },
-    [engine, commit, L, locale],
+    [engine, commit, saveCurrent, L, locale],
   );
 
   function startFrom(s: Settings) {
@@ -297,6 +385,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
 
   /** Bỏ ván với bot đang chơi, chuyển sang sảnh chơi trực tuyến. */
   function goOnline() {
+    saveCurrent();
     token.current += 1;
     engine.cancel();
     closeNewGame();
@@ -314,7 +403,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
 
   /** Áp một nước lên state mới nhất của ván (nếu ván chưa đổi) rồi cập nhật lượt và thông báo. */
   const push = useCallback(
-    async (move: Move, my: number) => {
+    async (move: Move, my: number, thinkMs = 0) => {
       const cur = sessionRef.current;
       if (!cur || my !== token.current) return;
       const last = cur.states[cur.states.length - 1]!;
@@ -324,7 +413,14 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       const states = [...cur.states, next];
       const turns = buildTurns(cur.gameId, states, cur.turns, locale);
       const terminal = snap.terminal;
-      const updated: Session = { ...cur, states, turns, terminal, result: terminal ? (snap.returns ?? null) : null };
+      const updated: Session = {
+        ...cur,
+        states,
+        turns,
+        terminal,
+        result: terminal ? (snap.returns ?? null) : null,
+        thinkMs: [...cur.thinkMs, thinkMs],
+      };
       commit(updated);
       setView((v) => (v === cur.states.length - 1 ? states.length - 1 : v));
       setHuman(null);
@@ -367,10 +463,11 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         setThinking(Date.now());
         await sleep(delays.bot);
         if (!ok()) return;
+        const t0 = performance.now();
         const mv = await engine.botMove(st, kind);
         if (!ok()) return;
         setThinking(null);
-        await push(mv, my);
+        await push(mv, my, performance.now() - t0);
         return;
       }
       if (session.gameId === 'mnk') {
@@ -468,7 +565,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   function onHumanMove(move: Move) {
     if (!session || view !== session.states.length - 1) return;
     setHuman(null);
-    void push(move, token.current).catch((e) => setError((e as Error).message));
+    void push(move, token.current, performance.now() - humanSince.current).catch((e) => setError((e as Error).message));
   }
 
   function togglePause() {
@@ -491,31 +588,29 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     engine.cancel();
     const states = session.states.slice(0, view + 1);
     const snap = snapshotOf(states[states.length - 1]!);
-    commit({ ...session, states, turns: buildTurns(session.gameId, states, [], locale), terminal: snap.terminal, result: snap.terminal ? snap.returns : null });
+    // Nhánh mới là một ván khác: ván gốc trong lịch sử (nếu đã lưu) giữ nguyên.
+    const saveId = crypto.randomUUID();
+    saver.mark(saveId, view);
+    commit({
+      ...session,
+      states,
+      turns: buildTurns(session.gameId, states, [], locale),
+      terminal: snap.terminal,
+      result: snap.terminal ? snap.returns : null,
+      saveId,
+      openedAt: view,
+      thinkMs: session.thinkMs.slice(0, view),
+      priorThinkMs: [],
+    });
     setThinking(null);
     setHuman(null);
     setPaused(false);
     setStatus(L.continuedFrom(view));
   }
 
-  function currentRecord(): CoreRecord | null {
-    if (!session) return null;
-    const last = session.states[session.states.length - 1]!;
-    const snap = snapshotOf(last);
-    return buildRecord({
-      gameId: session.gameId,
-      params: session.params,
-      specHash: session.specHash,
-      seed: session.seed,
-      players: session.players,
-      moves: last.moves,
-      result: snap.terminal ? { winner: snap.winner, returns: snap.returns ?? [] } : null,
-      seats: session.seats,
-    });
-  }
-
   /** Mở ván để xem lại từ JSON `CoreRecord` (tệp JSON cũ, hoặc ván GMN1 do GameArchive đổi sang). */
-  async function openRecordText(text: string) {
+  async function openRecordText(text: string, saved?: SavedRef) {
+    saveCurrent();
     token.current += 1;
     const my = token.current;
     engine.cancel();
@@ -537,6 +632,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       if (my !== token.current) return;
       const snap = snapshotOf(s);
       const seatKinds = rec.seats ?? new Array<SeatKind>(rec.players).fill('human');
+      const saveId = saved?.id ?? crypto.randomUUID();
+      saver.mark(saveId, rec.moves.length);
       commit({
         gameId: rec.gameId,
         params: rec.params,
@@ -548,9 +645,13 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         turns: buildTurns(rec.gameId, states, [], locale),
         terminal: snap.terminal,
         result: snap.terminal ? snap.returns : null,
+        saveId,
+        openedAt: rec.moves.length,
+        thinkMs: rec.moves.map(() => 0),
+        priorThinkMs: saved?.thinkMs ?? [],
       });
       setView(0);
-      setPaused(!snap.terminal);
+      setPaused(!snap.terminal && seatKinds.some((k) => k !== 'human'));
       setHuman(null);
       setSettings((x) => ({ ...x, showHistory: true }));
       closeNewGame();
@@ -560,15 +661,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     }
   }
 
-  const archive = (finished: boolean) => (
-    <GameArchive
-      userId={user.id}
-      record={finished ? currentRecord() : null}
-      finished={finished}
-      seats={session?.seats ?? []}
-      onOpen={(text) => void openRecordText(text)}
-      locale={locale}
-    />
+  const archive = (
+    <GameArchive userId={user.id} savedKey={savedKey} onOpen={(text, saved) => void openRecordText(text, saved)} locale={locale} />
   );
 
   const dialog = (
@@ -622,7 +716,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         {modeTabs}
         <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
           {configReady ? (
-            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} tools={archive(false)} locale={locale} />
+            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} tools={archive} locale={locale} />
           ) : (
             <p className="muted" role="status">{L.loading}</p>
           )}
@@ -788,6 +882,24 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               </button>
               <button type="button" className="btn" onClick={openNewGame}>{L.changeSetup}</button>
             </div>
+          )}
+
+          {session.terminal && isLatest && saveStatus?.id === session.saveId && (
+            <p className={saveStatus.state === 'error' ? 'error' : 'hint'} role="status">
+              {saveStatus.state === 'saving' && L.saving}
+              {saveStatus.state === 'saved' && (
+                <>
+                  {L.savedFor(Math.ceil((saveStatus.expiresAt - Date.now()) / 86_400_000))}{' '}
+                  <a className="btn btn-sm" href={exportUrl(session.saveId)} download>{L.downloadGmnFile}</a>
+                </>
+              )}
+              {saveStatus.state === 'error' && (
+                <>
+                  {L.saveFailed(saveStatus.message)}{' '}
+                  <button type="button" className="btn btn-sm" onClick={() => saver.retry(session.saveId)}>{L.retry}</button>
+                </>
+              )}
+            </p>
           )}
 
           {sg === 'ludo' && (
@@ -982,7 +1094,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
                 onContinue={continueFromHere}
                 locale={locale}
               >
-                {archive(session.terminal)}
+                {archive}
               </MoveHistory>
             )}
           </div>
