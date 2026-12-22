@@ -16,10 +16,11 @@ import {
   type Page,
   type UserDetail,
 } from '../lib/admin';
+import LotsPanel from './LotsPanel';
 
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
-type Tab = 'users' | 'bots' | 'audit';
-const TAB_IDS: Tab[] = ['users', 'bots', 'audit'];
+type Tab = 'users' | 'bots' | 'lots' | 'audit';
+const TAB_IDS: Tab[] = ['users', 'bots', 'lots', 'audit'];
 
 /** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
 function useL() {
@@ -49,7 +50,7 @@ export default function AdminApp({ locale = 'vi' }: { locale?: Locale }) {
 
 function AdminInner() {
   const { locale, t, api, errorText } = useL();
-  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: id === 'users' ? t.tabUsers : id === 'bots' ? t.tabBots : t.tabAudit }));
+  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, audit: t.tabAudit }[id] }));
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('users');
 
@@ -111,6 +112,7 @@ function AdminInner() {
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="admin-panel">
         {tab === 'users' && <UsersPanel />}
         {tab === 'bots' && <BotsPanel />}
+        {tab === 'lots' && <LotsPanel locale={locale} />}
         {tab === 'audit' && <AuditPanel />}
       </section>
     </>

@@ -133,3 +133,27 @@ export function formatTime(ms: number | null | undefined, locale: Locale = 'vi')
   if (!f) dateFmts.set(locale, (f = new Intl.DateTimeFormat(INTL_TAG[locale], { dateStyle: 'short', timeStyle: 'short' })));
   return f.format(new Date(ms));
 }
+
+export interface Lot {
+  id: number;
+  scale: string;
+  botA: string;
+  botB: string;
+  from: number;
+  count: number;
+  worker: string;
+  state: 'claimed' | 'expired' | 'done' | 'cancelled';
+  claimedAt: number;
+  renewedAt: number;
+  expiresAt: number;
+  doneAt: number | null;
+}
+
+/** `GET /api/admin/lots`: tiến độ và các lô đấu bot đang chia cho nhiều máy. */
+export interface LotBoard {
+  now: number;
+  campaigns: { seed: number; build: string; createdAt: number }[];
+  scales: { seed: number; scale: string; done: number; total: number }[];
+  open: Lot[];
+  recent: Lot[];
+}
