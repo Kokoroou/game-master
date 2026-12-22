@@ -27,6 +27,10 @@ CI chạy đúng các lệnh này; hãy chạy phần liên quan trước khi m�
 # Rust
 cargo fmt --all --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace
 
+# Binding Python, khi sửa crates/gm-py (cần Python >= 3.10, maturin, pytest; lệnh Rust ở trên không kiểm phần này)
+cargo clippy -p gm-py --all-targets --features python -- -D warnings
+cd crates/gm-py && maturin develop --release && pytest
+
 # Web
 cd apps/web && npm ci && npm run check && npm test && npm run build
 # Web E2E, sau build (lần đầu: npx playwright install --with-deps chromium)

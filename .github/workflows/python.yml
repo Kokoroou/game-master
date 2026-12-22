@@ -1,0 +1,81 @@
+name: python
+
+# Binding Python (crates/gm-py): đóng một wheel abi3 manylinux2014 x86_64, rồi cài chính wheel đó và chạy test trên
+# Python cũ nhất và mới nhất được hỗ trợ. Workflow `rust` không bật feature `python` nên không kiểm phần này.
+on:
+  pull_request:
+    paths:
+      - "crates/gm-py/**"
+      - "crates/gm-core/**"
+      - "crates/gm-bot/**"
+      - "games/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/python.yml"
+  push:
+    branches: [main]
+    paths:
+      - "crates/gm-py/**"
+      - "crates/gm-core/**"
+      - "crates/gm-bot/**"
+      - "games/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "rust-toolchain.toml"
+      - ".github/workflows/python.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  MATURIN_VERSION: 1.17.0
+  PYTEST_VERSION: 9.2.0
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@e3de266d830a87de7ef0d2a8fd0427848d6e58f1 # stable
+        with:
+          toolchain: stable
+          components: clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: |
+            3.10
+            3.14
+      - name: Clippy (feature python)
+        run: cargo clippy -p gm-py --all-targets --features python -- -D warnings
+      # zig làm linker để wheel chạy được trên glibc cũ (manylinux2014) mà không cần Docker.
+      - name: Build wheel
+        run: |
+          pipx install "maturin[zig]==${MATURIN_VERSION}"
+          maturin build --release --locked --zig --compatibility manylinux2014 \
+            --manifest-path crates/gm-py/Cargo.toml --out dist
+      - name: Native games to compare with
+        run: cargo run --release -q -p gm-py --example native_games > "$RUNNER_TEMP/native.jsonl"
+      - name: Test the wheel
+        env:
+          GM_NATIVE_GAMES: ${{ runner.temp }}/native.jsonl
+        run: |
+          for py in 3.10 3.14; do
+            "python$py" -m venv "$RUNNER_TEMP/venv-$py"
+            "$RUNNER_TEMP/venv-$py/bin/pip" install --quiet "pytest==${PYTEST_VERSION}" dist/*.whl
+            "$RUNNER_TEMP/venv-$py/bin/pytest" crates/gm-py
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: gm-py-wheel
+          path: dist/*.whl
+          if-no-files-found: error

@@ -1,0 +1,20 @@
+[build-system]
+requires = ["maturin>=1.9.4,<2"]
+build-backend = "maturin"
+
+[project]
+name = "gm-py"
+description = "Game Master engine for Python: rules as data, bots, self-play"
+readme = "README.md"
+requires-python = ">=3.10"
+classifiers = ["Private :: Do Not Upload"]
+dynamic = ["version"]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.maturin]
+features = ["python"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests_py"]
