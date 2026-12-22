@@ -1,7 +1,7 @@
 /**
  * Quân đen và quân trắng của các game bàn cờ. Hai bên khác nhau cả về hình: quân đen khắc một vòng tròn, quân trắng có
  * một chấm ở tâm; vua đội vương miện (quân đen giữ vòng khắc, quân trắng thì không). Cáo là quân trắng mang hình đầu cáo
- * tai nhọn, chó săn là quân đen mang hình đầu chó tai cụp.
+ * tai nhọn, chó săn là quân đen mang hình đầu chó tai cụp. Quân đỏ (Cờ tướng) có nền sáng, viền và vòng khắc đỏ.
  */
 import type { Side } from '../../engine/sides';
 
@@ -20,7 +20,7 @@ export default function Disc({ side, cx, cy, r, king = false, className = '' }: 
   return (
     <g className={`disc disc-${tone}${className ? ` ${className}` : ''}`} transform={`translate(${cx} ${cy})`} aria-hidden="true">
       <circle className="disc-body" r={r} />
-      {tone === 'black' && !head && <circle className="disc-ring" r={r * 0.76} />}
+      {(tone === 'black' || tone === 'red') && !head && <circle className="disc-ring" r={r * 0.76} />}
       {head ? <path className="disc-mark" fillRule="evenodd" d={head} transform={`scale(${r / 17})`} /> : king ? <path className="disc-mark" d={CROWN} transform={`scale(${r / 19})`} /> : side === 'white' && <circle className="disc-mark" r={r * 0.17} />}
     </g>
   );

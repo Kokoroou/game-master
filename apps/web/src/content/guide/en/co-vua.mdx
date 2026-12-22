@@ -1,0 +1,94 @@
+---
+title: Chess
+game: chess
+summary: "A two-player game on an 8×8 board: every kind of piece moves its own way, and checkmating the opposing king wins. Includes castling, promotion and en passant."
+order: 15
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: published
+  luck: 1
+  complexity: 4
+  age: 6
+---
+
+> The rules below are written in our own words and describe exactly what the engine runs. Simplifications compared with tournament rules are listed under End of the game.
+
+## Rules
+
+### Board and pieces
+
+- An **8×8** board with files a to h and ranks 1 to 8. White is at the bottom (ranks 1 and 2), Black at the top. **White moves first.**
+- Each side has 16 pieces: 1 king, 1 queen, 2 rooks, 2 bishops, 2 knights and 8 pawns.
+
+### How each piece moves
+
+<div class="piece-table">
+
+| Piece | Move |
+| --- | --- |
+| King | One square in any direction |
+| Queen | Any distance, straight or diagonally |
+| Rook | Any distance along a rank or file |
+| Bishop | Any distance diagonally |
+| Knight | An L shape: two squares straight, then one sideways. It jumps over other pieces |
+| Pawn | One square forward, or two from its starting rank. It captures only one square **diagonally** forward |
+
+</div>
+
+Apart from the knight, no piece passes through another. Moving onto an opposing piece captures it. You cannot move onto your own piece.
+
+### Special moves
+
+- **Promotion**: a pawn reaching the last rank must at once become a queen, rook, bishop or knight, as you choose.
+- **En passant**: when an opposing pawn has just moved two squares and stands beside your pawn, you may move diagonally onto the square it passed over and capture it. This is allowed only on the very next move.
+- **Castling**: the king moves two squares towards a rook, and that rook jumps to the square on the king's other side. Neither piece may have moved before, the squares between them must be empty, and the king may not be in check, cross an attacked square or land on one.
+
+### Check
+
+A king attacked by an opposing piece is **in check**. You may never make a move that leaves your own king in check, so when you are in check you must answer it: move the king, block the line, or capture the attacker.
+
+### End of the game
+
+- **Checkmate**: in check with no legal move, you **lose**.
+- **Stalemate**: not in check but with no legal move, the game is a **draw**.
+- The game is also a **draw** when the same position occurs for the **third time**, or after **100 moves in a row** (50 each) with no capture and no pawn move.
+- It is a **draw** when there are not enough pieces to mate: only the two kings; kings plus one bishop or one knight; or kings plus bishops that all stand on one square colour.
+
+Unlike tournament rules, threefold repetition and the 50-move rule apply **at once**, without a claim. This page has no clock, resignation or draw by agreement yet.
+
+### On the play page
+
+Two players take turns on the same device; there is no bot yet. Pieces that can move have a purple outline: click one, then a square with a purple dot, or a crossed piece to capture it. To castle, select the king, then the square two files away. When a pawn reaches the last rank, buttons below the board ask which piece it becomes. A king in check has a red background, and the line above the board says so too. Keyboard: arrows, Home and End to pick a square, Enter or Space to select and move, Esc to deselect.
+
+## Balance
+
+In databases of games between serious players, White usually scores about **52% to 56%** of the points (a win counts 1, a draw a half), according to [this overview on Wikipedia](https://en.wikipedia.org/wiki/First-move_advantage_in_chess). Chess is not solved: nobody knows the result of perfect play.
+
+Over 1,000 games between two random bots on this engine, each side won 7.1% and the other 85.8% were draws, with 346 moves per game on average. That only shows that random play rarely delivers checkmate; it says nothing about games between people who know how to play.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Develop early and hold the centre
+
+Bring out knights and bishops first, and occupy or aim at the four centre squares. Don't keep moving one piece while the rest stay home.
+
+### 2. Castle early
+
+A king in the middle is easy to attack once files open. Castling tucks it into a corner and brings a rook out.
+
+### 3. Ask "what is the threat?" before every move
+
+Look at every check and capture your opponent has, then move. Most beginners' games are lost by leaving a piece undefended.
+
+### 4. Know what pieces are worth
+
+The usual count is pawn 1, knight and bishop 3, rook 5, queen 9. Trade when you gain from it or when you are already ahead.
+
+### 5. When you are ahead, watch for stalemate
+
+If your opponent has only a king, always leave it a square to go to unless your move gives check. Stalemate throws away half a point.

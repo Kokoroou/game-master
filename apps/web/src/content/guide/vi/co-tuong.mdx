@@ -1,0 +1,90 @@
+---
+title: Cờ tướng
+game: xiangqi
+summary: "Game hai người rất quen thuộc ở Việt Nam, trên bàn 9 cột × 10 hàng có sông và cung. Mỗi loại quân đi một kiểu; ai làm đối thủ hết nước đi thì thắng."
+order: 16
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 7
+---
+
+> Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Chỗ nào giản lược so với luật thi đấu được ghi rõ ở mục Kết thúc.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Quân đặt trên **giao điểm**, không đặt trong ô. Bàn có **9 cột và 10 hàng** giao điểm.
+- **Sông** là khoảng trống giữa hàng 5 và hàng 6. **Cung** là vùng 3×3 có hai đường chéo quanh tướng mỗi bên.
+- Mỗi bên có 16 quân: 1 tướng, 2 sĩ, 2 tượng, 2 mã, 2 xe, 2 pháo, 5 tốt. Đỏ ở phía dưới, Đen ở phía trên. **Đỏ đi trước.**
+
+### Nhận mặt quân và cách đi
+
+<div class="piece-table">
+
+| Quân | Chữ (Đỏ / Đen) | Cách đi |
+| --- | --- | --- |
+| Tướng | 帥 / 將 | Một bước ngang hoặc dọc, không ra khỏi cung |
+| Sĩ | 仕 / 士 | Một bước chéo, không ra khỏi cung |
+| Tượng | 相 / 象 | Đúng hai bước chéo, không qua sông. Có quân đứng ở điểm giữa (mắt tượng) thì không đi được |
+| Mã | 傌 / 馬 | Một bước thẳng rồi một bước chéo ra xa. Có quân đứng ngay ở bước thẳng (chân mã) thì không đi được hướng đó |
+| Xe | 俥 / 車 | Ngang hoặc dọc, bao nhiêu bước cũng được |
+| Pháo | 炮 / 砲 | Đi như xe. Muốn ăn thì phải nhảy qua **đúng một quân** bất kỳ (ngòi) |
+| Tốt | 兵 / 卒 | Tiến một bước. Qua sông rồi thì được đi ngang một bước. Không bao giờ lùi |
+
+</div>
+
+Đi vào điểm có quân đối thủ là bắt quân đó. Không được đi vào điểm có quân mình.
+
+### Chiếu tướng
+
+- Tướng bị quân đối thủ tấn công là **bị chiếu**. Không được đi nước nào khiến tướng mình bị chiếu.
+- **Hai tướng không được nhìn thẳng nhau**: trên cùng một cột phải có ít nhất một quân đứng giữa.
+
+### Kết thúc
+
+- Tới lượt mà **không còn nước hợp lệ** thì **thua**, dù có đang bị chiếu hay không. Khác Cờ vua, hết nước không phải là hoà.
+- Ván **hoà** khi cùng một thế cờ xuất hiện **lần thứ ba**, hoặc khi hai bên đã đi **120 nước liền** (60 nước mỗi bên) mà không ai bắt quân.
+- Ván **hoà** khi hai bên không còn xe, mã, pháo hay tốt nào.
+
+Khác với luật thi đấu: trang này **chưa phân xử chiếu dai và đuổi dai**. Bên chiếu mãi tới khi thế cờ lặp lần thứ ba được hoà, thay vì bị xử thua hoặc phải đổi nước. Giới hạn 120 nước là lựa chọn của trang này; các bộ luật thi đấu đặt con số khác nhau.
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị; bot chưa có. Quân Đỏ nền sáng, quân Đen nền tối. Quân đi được có viền tím: bấm quân, rồi bấm giao điểm có chấm tím, hoặc quân có dấu chéo để ăn. Tướng đang bị chiếu có vòng đỏ, dòng chữ trên bàn cũng báo. Hàng và cột trong lịch sử đếm từ góc trên bên trái. Bàn phím: mũi tên, Home, End để chọn giao điểm, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn.
+
+## Số liệu cân bằng
+
+Người chơi thường coi bên đi trước có chút lợi thế, nhưng trang này **chưa có phép đo** với bot giỏi, nên mức cân bằng ở trên chỉ là ước lượng.
+
+Trong 1.000 ván hai bot đi ngẫu nhiên bằng engine này, Đỏ thắng 23,1%, Đen thắng 25,8%, hoà 51,1%, trung bình 375 nước mỗi ván. Đi ngẫu nhiên không cho biết gì nhiều về ván giữa hai người biết chơi.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đưa xe ra sớm
+
+Xe là quân mạnh nhất. Để xe nằm ở góc quá lâu là chơi thiếu một quân.
+
+### 2. Giữ chân mã thông
+
+Trước khi nhảy mã, xem điểm sát cạnh nó có dễ bị chặn không. Ngược lại, chặn chân mã đối thủ là cách phòng thủ rẻ nhất.
+
+### 3. Pháo mạnh khi bàn còn đông
+
+Pháo cần ngòi để ăn, nên đầu ván có nhiều cơ hội hơn. Càng ít quân, mã càng dễ đi còn pháo càng khó ăn.
+
+### 4. Đừng bỏ sĩ và tượng
+
+Mất sĩ, tượng thì tướng trống trải trước xe và pháo. Chỉ đổi khi bạn tính được đòn tấn công đi kèm.
+
+### 5. Dùng luật hai tướng nhìn nhau
+
+Khi giữa hai tướng chỉ còn một quân, quân đó không rời cột được. Tướng của bạn khi ấy cũng là một quân tấn công, nhất là ở cuối ván.

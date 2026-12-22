@@ -6,7 +6,7 @@ import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
 import { BOARD_MS_PER_ITERATION, botSpec, clampLevel, LEVELS, levelAllowed, setBotConfig } from './bots';
 import type { BotLevel, GameParams, GameState } from './EngineClient';
-import { BOARD_GAME_IDS, SPECS, specStrings, type BoardGameId } from './specs';
+import { BOARD_GAME_IDS, hasBots, SPECS, specStrings, type BoardGameId } from './specs';
 import { buildTurns, turnSentence } from './turns';
 import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
@@ -63,7 +63,7 @@ describe('mức bot theo thời gian đo được', () => {
 });
 
 describe('bot chơi trọn ván', () => {
-  it.each([...BOARD_GAME_IDS])('%s: bot Dễ thắng bot Ngẫu nhiên ở phần lớn ván', async (g) => {
+  it.each(BOARD_GAME_IDS.filter(hasBots))('%s: bot Dễ thắng bot Ngẫu nhiên ở phần lớn ván', async (g) => {
     const params = setupParams({ ...DEFAULT_SETTINGS, gameId: g, boardPresets: { ...DEFAULT_SETTINGS.boardPresets, reversi: '6x6' } });
     let wins = 0;
     for (let seed = 1; seed <= 4; seed++) {

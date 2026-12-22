@@ -1,0 +1,94 @@
+---
+title: Cờ vua
+game: chess
+summary: "Game hai người trên bàn 8×8: mỗi loại quân đi một kiểu, ai chiếu hết vua đối thủ thì thắng. Có nhập thành, phong cấp và bắt tốt qua đường."
+order: 15
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: published
+  luck: 1
+  complexity: 4
+  age: 6
+---
+
+> Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Chỗ nào giản lược so với luật thi đấu được ghi rõ ở mục Kết thúc.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn **8×8**, cột ghi a đến h, hàng ghi 1 đến 8. Trắng ở phía dưới (hàng 1 và 2), Đen ở phía trên. **Trắng đi trước.**
+- Mỗi bên có 16 quân: 1 vua, 1 hậu, 2 xe, 2 tượng, 2 mã, 8 tốt.
+
+### Cách đi của từng quân
+
+<div class="piece-table">
+
+| Quân | Cách đi |
+| --- | --- |
+| Vua | Một ô theo mọi hướng |
+| Hậu | Thẳng hoặc chéo, bao nhiêu ô cũng được |
+| Xe | Thẳng theo hàng hoặc cột, bao nhiêu ô cũng được |
+| Tượng | Chéo, bao nhiêu ô cũng được |
+| Mã | Hình chữ L: hai ô theo một hướng thẳng rồi một ô sang ngang. Nhảy qua được quân khác |
+| Tốt | Tiến một ô; từ hàng xuất phát được tiến hai ô. Chỉ ăn khi tiến **chéo** một ô |
+
+</div>
+
+Trừ mã, không quân nào đi xuyên qua quân khác. Đi vào ô có quân đối thủ là bắt quân đó. Không được đi vào ô có quân mình.
+
+### Nước đặc biệt
+
+- **Phong cấp**: tốt tới hàng cuối phải đổi ngay thành hậu, xe, tượng hoặc mã, tuỳ bạn chọn.
+- **Bắt tốt qua đường**: tốt đối thủ vừa tiến hai ô và đứng ngay cạnh tốt của bạn thì bạn được đi chéo vào ô nó vừa lướt qua và bắt nó. Chỉ được làm ngay ở nước kế tiếp.
+- **Nhập thành**: vua đi hai ô về phía một xe, xe đó nhảy sang ô ngay bên kia vua. Điều kiện: vua và xe đó chưa đi lần nào, giữa hai quân không có quân nào, vua không đang bị chiếu, không đi qua và không tới ô bị đối thủ tấn công.
+
+### Chiếu
+
+Vua bị quân đối thủ tấn công là **bị chiếu**. Không được đi nước nào khiến vua mình bị chiếu, nên đang bị chiếu thì phải giải chiếu: đưa vua đi, chặn đường, hoặc bắt quân đang chiếu.
+
+### Kết thúc
+
+- **Chiếu hết**: đang bị chiếu mà không còn nước hợp lệ thì **thua**.
+- **Hết nước**: không bị chiếu mà không còn nước hợp lệ thì **hoà**.
+- Ván cũng **hoà** khi cùng một thế cờ xuất hiện **lần thứ ba**, hoặc khi hai bên đã đi **100 nước liền** (50 nước mỗi bên) mà không ai bắt quân và không tốt nào di chuyển.
+- Ván **hoà** khi không đủ quân để chiếu hết: chỉ còn hai vua; hai vua và một tượng hoặc một mã; hai vua và các tượng đứng cùng một màu ô.
+
+Khác với luật thi đấu: hoà do lặp thế cờ và do 50 nước được tính **ngay**, không cần ai yêu cầu. Trang này chưa có đồng hồ, xin thua hay thoả thuận hoà.
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị; bot chưa có. Quân đi được có viền tím: bấm quân, rồi bấm ô có chấm tím, hoặc quân có dấu chéo để ăn. Muốn nhập thành thì chọn vua rồi chọn ô cách hai cột. Tốt tới hàng cuối thì hàng nút dưới bàn hỏi phong thành quân nào. Vua đang bị chiếu có nền đỏ, dòng chữ trên bàn cũng báo. Bàn phím: mũi tên, Home, End để chọn ô, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn.
+
+## Số liệu cân bằng
+
+Trong các cơ sở dữ liệu ván của kỳ thủ, Trắng thường được khoảng **52% đến 56% số điểm** (thắng tính 1, hoà tính nửa điểm), theo [bài tổng hợp trên Wikipedia](https://en.wikipedia.org/wiki/First-move_advantage_in_chess). Cờ vua chưa có lời giải: chưa ai biết kết quả khi cả hai bên chơi hoàn hảo.
+
+Trong 1.000 ván hai bot đi ngẫu nhiên bằng engine này, mỗi bên thắng 7,1%, còn lại 85,8% là hoà, trung bình 346 nước mỗi ván. Con số đó chỉ nói rằng đi bừa thì hiếm khi chiếu hết được, không nói gì về ván giữa hai người biết chơi.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Ra quân sớm, giữ trung tâm
+
+Đưa mã và tượng ra trước, chiếm hoặc nhắm vào bốn ô giữa bàn. Đừng đi mãi một quân khi các quân khác còn ở nhà.
+
+### 2. Nhập thành sớm
+
+Vua ở giữa bàn dễ bị đánh khi các cột mở ra. Nhập thành vừa cất vua vào góc vừa đưa xe ra.
+
+### 3. Hỏi "đối thủ doạ gì?" trước mỗi nước
+
+Nhìn mọi nước chiếu và nước ăn của đối thủ rồi mới đi. Phần lớn ván của người mới thua vì để mất quân không.
+
+### 4. Biết giá trị quân khi đổi
+
+Cách tính quen dùng: tốt 1, mã và tượng 3, xe 5, hậu 9. Đổi quân khi bạn được lợi hoặc khi đang hơn quân.
+
+### 5. Hơn quân thì coi chừng hết nước
+
+Khi đối thủ chỉ còn vua, luôn chừa cho họ một ô để đi nếu nước của bạn không chiếu. Để họ hết nước là mất nửa điểm.

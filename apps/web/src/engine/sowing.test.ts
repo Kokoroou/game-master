@@ -42,12 +42,12 @@ async function playUntil(gameId: string, seed: number, stop: (before: GameState,
 }
 
 describe('danh mục game bàn cờ', () => {
-  it('có trong GAME_IDS, bật bot, không chơi trực tuyến, không lưu máy chủ', () => {
-    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds']);
+  it('có trong GAME_IDS, bật bot (trừ Cờ vua, Cờ tướng), không chơi trực tuyến, không lưu máy chủ', () => {
+    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi']);
     for (const g of BOARD_GAME_IDS) {
       expect(GAME_IDS).toContain(g);
       expect(isBoardGame(g)).toBe(true);
-      expect(hasBots(g)).toBe(true);
+      expect(hasBots(g), g).toBe(!['chess', 'xiangqi'].includes(g));
       expect(ONLINE_GAMES).not.toContain(g);
       expect(serverCanSave(g)).toBe(false);
     }
@@ -265,7 +265,7 @@ describe('Nối điểm tạo ô', () => {
 
 describe('thiết lập ván', () => {
   it('ghế bot theo thiết lập đã lưu và theo link; mức quá chậm bị hạ', () => {
-    for (const g of BOARD_GAME_IDS) {
+    for (const g of BOARD_GAME_IDS.filter(hasBots)) {
       const s = withSeats({ ...DEFAULT_SETTINGS, gameId: g }, ['human', 'hard']);
       expect(s.boardSeats[g]).toEqual(['human', 'hard']);
       const hard = levelAllowed('hard', g, setupParams(s), 2) ? 'hard' : 'medium';

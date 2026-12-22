@@ -9,9 +9,9 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 
 | Trạng thái | Số game |
 | --- | --- |
-| Có trang luật trên `/guide` | 29 |
+| Có trang luật trên `/guide` | 31 |
 | Có Rule Spec (dùng được qua engine và API) | 16 |
-| Chơi được trên web | 14 |
+| Chơi được trên web | 16 |
 | Chưa có gì trong ba mục trên | 69 |
 
 | Loại | Số game | Nghĩa |
@@ -106,10 +106,10 @@ Mỗi loại quân đi một kiểu; phần lớn thắng bằng cách bắt qu�
 
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cờ vua | đi quân, ăn quân | 2 | Không | Không | 201 | — | Có | — | — |
+| Cờ vua | đi quân, ăn quân | 2 | Không | Không | 201 | Có | Có | Có | — |
 | Cờ vua 960 | đi quân, ăn quân | 2 | Đầu ván | Không | 42 | Có | — | — | đủ (ước lượng) |
 | Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | Có | — | — | đủ (ước lượng) |
-| Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | — | Có | — | — |
+| Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | Có | Có | Có | — |
 | Cờ úp | đi quân, ăn quân | 2 | Đầu ván | Có | 2 ᵇ | — | — | — | H |
 | Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | — | — | — | đủ (ước lượng) |
 | Cờ Nhật (Shogi) | đi quân, ăn quân, đặt quân | 2 | Không | Không | 54 | Có | — | — | đủ (ước lượng) |
@@ -455,7 +455,7 @@ flowchart LR
 Xếp theo đợt; trong mỗi đợt, game phổ biến hơn (theo số đo ở trên) đi trước. Game liên quan với nhau nên viết liền nhau để
 dùng chung cách giải thích.
 
-1. **Đã có Rule Spec, chưa có trang luật** (2): Cờ vua, Cờ tướng.
+1. **Đã có Rule Spec, chưa có trang luật** (0): không còn.
 2. **Dân gian Việt Nam** (5): Tam cúc, Tiến lên, Tổ tôm, Phỏm (tá lả), Chắn.
 3. **Cổ điển và tên gọi chung** (39): Ludo, Skat, Whist, Cờ nhảy (bàn sao), Canasta, Hex, Cờ Thái (Makruk), Trò con ngỗng, Halma, Cờ tướng Triều Tiên (Janggi), Bài tấn (Durak), Alquerque, Belote, Tafl (Hnefatafl), Scopa, Spades, Renju (Liên Châu), Yunnori, Cribbage, Fanorona, Cờ hổ và dê (Bagh-chal), Crazy Eights, Gin Rummy, Hearts, Bao, Congkak, Cáo và ngỗng, Go-Stop, Cờ đam quốc tế (10×10), Cờ thú (Đấu thú kỳ), Koi-Koi, Mậu binh, Cờ lục chiến (Luzhanqi), Đấu địa chủ, President, Mạt chược Nhật (Riichi), Big Two (Capsa), Xúc xắc nói dối (Liar's Dice), Cờ úp.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
