@@ -155,11 +155,10 @@ describe('hình học bàn cá ngựa', () => {
 });
 
 describe('giới hạn mức bot', () => {
-  it('tắt Khó cho caro 15×15 và cá ngựa 4 người, giữ Vừa', () => {
+  it('Khó vẫn bật cho caro 15×15 và cá ngựa 4 người (dưới 10 giây mỗi nước)', () => {
     expect(levelAllowed('hard', 'mnk', { preset: 'tictactoe' }, 2)).toBe(true);
-    expect(levelAllowed('hard', 'mnk', { preset: 'gomoku-freestyle' }, 2)).toBe(false);
-    expect(levelAllowed('medium', 'mnk', { preset: 'gomoku-freestyle' }, 2)).toBe(true);
-    expect(clampLevel('hard', 'ludo', { preset: 'dan-gian' }, 4)).toBe('medium');
+    expect(levelAllowed('hard', 'mnk', { preset: 'gomoku-freestyle' }, 2)).toBe(true);
+    expect(clampLevel('hard', 'ludo', { preset: 'dan-gian' }, 4)).toBe('hard');
     expect(levelAllowed('hard', 'ludo', { preset: 'dan-gian' }, 2)).toBe(true);
   });
 });

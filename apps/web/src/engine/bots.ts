@@ -1,6 +1,6 @@
 /**
  * Mức bot và giới hạn theo cỡ bàn. Bot chạy trong trình duyệt của người chơi (Web Worker), nên mức quá chậm
- * với một cỡ bàn bị tắt thay vì để người chơi chờ nhiều giây mỗi nước.
+ * với một cỡ bàn bị tắt thay vì để người chơi chờ quá lâu mỗi nước (`THINK_BUDGET_MS`).
  */
 import { INTL_TAG, type Locale } from '../i18n';
 import type { BotLevel, GameParams } from './EngineClient';
@@ -102,8 +102,11 @@ export function botSpec(level: BotLevel, gameId: string): string {
   return level === 'random' || n === LEVEL_ITERATIONS[level] ? level : `${isBoardGame(gameId as GameId) ? 'guided' : 'mcts'}:${n}`;
 }
 
-/** Thời gian nghĩ tối đa chấp nhận được cho một nước, ước lượng trên máy tầm trung. */
-export const THINK_BUDGET_MS = 2000;
+/**
+ * Mức bot bị tắt khi thời gian đi nước ước lượng vượt ngưỡng này, coi như thời gian người chơi nghĩ một nước. So với p90
+ * (90% số nước không lâu hơn) ở các game bàn cờ có số đo, ước lượng trên máy tầm trung.
+ */
+export const THINK_BUDGET_MS = 10_000;
 
 /**
  * Thời gian một mô phỏng MCTS (ms), đo trong Node với gói wasm (opt-level 3), xem `crates/gm-wasm/README.md`:

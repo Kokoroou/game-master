@@ -268,11 +268,11 @@ describe('Mùa vụ', () => {
     expect(replay.ok).toBe(true);
   }, 30000);
 
-  it('mức bot hạ theo số người và độ dài ván', () => {
+  it('Khó bật cả ở thiết lập chậm nhất (4 người, 200 vòng: dưới 10 giây mỗi nước)', () => {
     expect(levelAllowed('hard', 'harvest', { preset: 'chuan' }, 2)).toBe(true);
     expect(levelAllowed('hard', 'harvest', { preset: 'dai' }, 4)).toBe(true);
-    expect(levelAllowed('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe(false);
-    expect(clampLevel('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe('medium');
+    expect(levelAllowed('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe(true);
+    expect(clampLevel('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe('hard');
   });
 
   it('ván của các game bàn cờ chưa lưu lên máy chủ, kể cả ván với bot', () => {

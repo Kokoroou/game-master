@@ -154,10 +154,10 @@ describe('link sâu vào /play', () => {
   });
 
   it('mức bot trong link vẫn bị hạ theo cỡ bàn và cấu hình server', () => {
-    // 25×25 Khó quá chậm → seatsOf hạ xuống mức cao nhất được phép.
-    const big = applyPlayQuery(DEFAULT_SETTINGS, '?game=mnk&size=25x25&k=5&vs=bot&level=hard');
-    expect(big.mnkSeats).toEqual(['human', 'hard']);
-    expect(seatsOf(big)[1]).not.toBe('hard');
+    // Cờ lật 10×10 Khó quá chậm → seatsOf hạ xuống mức cao nhất được phép.
+    const big = applyPlayQuery(DEFAULT_SETTINGS, '?game=reversi&rule=10x10&vs=bot&level=hard');
+    expect(big.boardSeats.reversi).toEqual(['human', 'hard']);
+    expect(seatsOf(big)).toEqual(['human', 'medium']);
     const lv = (enabled = true) => ({ enabled, iterations: 100 });
     setBotConfig({ games: { mnk: { defaultLevel: 'easy', levels: { random: lv(), easy: lv(), medium: lv(false), hard: lv(false) } } } });
     try {
