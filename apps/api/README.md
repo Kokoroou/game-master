@@ -244,6 +244,9 @@ header `Retry-After` (số giây tới cửa sổ kế tiếp).
 | `auth` | `/api/auth/*` | 20 |
 | `default` | còn lại (`/api/me`, `/api/admin/*`…) | 60 |
 
+**Hạn mức tổng** (chặn đầy D1, trả `409`): mỗi người tạo tối đa 50 ván `/api/matches` chưa kết thúc
+(`too_many_matches`) và ghi tối đa 200 ván qua `/api/games` trong 24 giờ (`too_many_games`).
+
 Đổi ngưỡng ở `DEFAULT_RATE_LIMITS` (`src/rate-limit.ts`) hoặc qua `createApp({ rateLimits })`.
 
 **Cách làm:** cửa sổ cố định trong D1 (bảng `game_master_rate_limits`, migration `0002`), không dùng binding Workers Rate
