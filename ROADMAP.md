@@ -75,6 +75,26 @@ docs/research/     kết quả đo đã công bố (báo cáo cân bằng)
 | 4 | Tích hợp và mở rộng | ⬜ | Thêm game mới chỉ bằng spec, không sửa lõi; xếp hạng giữa người chạy ổn định |
 | 5 | Phát hành | ⬜ | Bộ biến thể chuẩn công khai; launch |
 
+### Ưu tiên hiện tại: tích hợp và danh mục luật
+
+Mục tiêu trước mắt: người dùng gắn được Game Master vào ứng dụng của họ. Hai mảng dưới đây làm trước các mục còn lại
+của GĐ 1–5.
+
+**API nước đi (tài liệu trước, bot sau)**
+- ⬜ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công
+- ⬜ Tạo ván, liệt kê nước đi hợp lệ, áp nước đi: người tích hợp không phải tự dựng JSON trạng thái
+- ⬜ Nhận trạng thái, trả về một nước đi **ngẫu nhiên** trong các nước hợp lệ (engine kiểm trạng thái đầu vào); chưa chạy
+  bot trên máy chủ
+- ⬜ Khoá API theo tài khoản và hạn mức gọi
+- ⬜ Giữ nguyên hình request/response khi thay nước ngẫu nhiên bằng bot
+- ⬜ Sau đó: MCP từ xa qua HTTP, dùng chung hợp đồng với API
+
+**Danh mục khoảng 100 game phổ biến**
+- ⬜ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game
+- ⬜ Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web
+- ⬜ Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web
+- ⬜ Luật tự viết bằng tiếng Việt, không chép rulebook có bản quyền
+
 ### GĐ 0 · Nền móng ✅
 
 **Engine (`crates/gm-core`, `crates/gm-cli`)**
