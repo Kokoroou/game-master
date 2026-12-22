@@ -231,13 +231,31 @@ impl StateSpec {
 }
 
 /// An integer state variable, either one global value or one value per player.
+///
+/// With `size`, a global field is an *array* of `size` integers (cells holding counts, edges
+/// drawn, …): every element starts at `init`, then the `init_at` overrides apply in order.
+/// Elements are read and written with an `index` (see [`VarTarget`], [`VarAssign`]).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct StateField {
     pub name: String,
     pub scope: Scope,
-    /// Initial value (constant expression).
+    /// Initial value (constant expression); for an array, the value of every element.
     pub init: IntExpr,
+    /// Number of elements (constant expression, `1..=4096`); only for `global` fields.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub size: Option<IntExpr>,
+    /// Initial values of single array elements, applied after `init`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub init_at: Vec<InitAt>,
+}
+
+/// Initial value of one array element (both constant expressions).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct InitAt {
+    pub index: IntExpr,
+    pub value: IntExpr,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -398,8 +416,10 @@ pub struct Scoring {
 
 /// Integer expression. JSON forms: a number, a keyword string (see [`Special`]),
 /// `{"param": name}`, `{"arg": name}`, `{"var": name, "player"?: PlayerRef}`,
-/// `{"add": [..]}`, `{"sub": [a, b]}`, `{"mul": [..]}`, `{"min": [..]}`, `{"max": [..]}`,
-/// and for track pieces `{"progress": PieceRef}`, `{"track_cell": {piece, progress}}`,
+/// `{"var": name, "index": expr}` (array element), `{"add": [..]}`, `{"sub": [a, b]}`,
+/// `{"mul": [..]}`, `{"div": [a, b]}`, `{"mod": [a, b]}`, `{"min": [..]}`, `{"max": [..]}`,
+/// `{"sum": {var, from, to}}` (sum of array elements), and for track pieces
+/// `{"progress": PieceRef}`, `{"track_cell": {piece, progress}}`,
 /// `{"count_pieces": {kind, owner, min_progress?, max_progress?}}`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
@@ -417,6 +437,41 @@ pub enum IntExpr {
     Progress(ProgressExpr),
     TrackCell(TrackCellExpr),
     CountPieces(CountPiecesExpr),
+    Div(DivExpr),
+    Mod(ModExpr),
+    Sum(SumExpr),
+}
+
+/// Integer division rounded toward negative infinity (`a.div_euclid(b)`, `b > 0`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct DivExpr {
+    pub div: Box<(IntExpr, IntExpr)>,
+}
+
+/// Non-negative remainder (`a.rem_euclid(b)`, `b > 0`): `{"mod": [-1, 12]}` is 11, which makes
+/// stepping around a ring of cells in either direction one expression.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ModExpr {
+    #[serde(rename = "mod")]
+    pub modulo: Box<(IntExpr, IntExpr)>,
+}
+
+/// Sum of the elements `from..=to` of an array field (`0` when `from > to`).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SumExpr {
+    pub sum: Box<SumArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SumArgs {
+    /// Name of a global array field.
+    pub var: String,
+    pub from: IntExpr,
+    pub to: IntExpr,
 }
 
 /// Smallest of a non-empty list.
@@ -512,13 +567,16 @@ pub struct ArgRef {
 }
 
 /// Reference to a state variable. `player` is required for `per_player` fields and forbidden
-/// for `global` ones.
+/// for `global` ones; `index` is required for array fields and forbidden otherwise.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct VarTarget {
     pub var: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerRef>,
+    /// Element of an array field (`0..size`; outside is a rule error).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index: Option<Box<IntExpr>>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -670,6 +728,48 @@ pub enum Effect {
     /// Run the effects once for every seat `0..players`, in seat order, with `"each"` naming
     /// that seat. Loops do not nest.
     ForEachPlayer(Vec<Effect>),
+    /// Run `do` `times` times (evaluated once; `<= 0` runs nothing, more than
+    /// [`MAX_LOOP_ITERATIONS`] is a rule error).
+    Repeat(RepeatEffect),
+    /// Set the global scalar `var` to `from`, `from + 1`, …, `to` (bounds evaluated once,
+    /// inclusive; nothing when `from > to`) and run `do` for each value. More than
+    /// [`MAX_LOOP_ITERATIONS`] values is a rule error.
+    ForRange(ForRangeEffect),
+    /// Run `do` while `cond` holds, at most `max` times (a constant upper bound written in the
+    /// spec); after `max` rounds the loop stops even if `cond` still holds.
+    While(WhileEffect),
+}
+
+/// Upper bound on the number of rounds of one `repeat`, `for_range` or `while` loop.
+pub const MAX_LOOP_ITERATIONS: i64 = 1 << 16;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RepeatEffect {
+    pub times: IntExpr,
+    #[serde(rename = "do")]
+    pub body: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct ForRangeEffect {
+    /// A global scalar state field used as the loop variable.
+    pub var: String,
+    pub from: IntExpr,
+    pub to: IntExpr,
+    #[serde(rename = "do")]
+    pub body: Vec<Effect>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WhileEffect {
+    pub cond: Cond,
+    /// Most rounds (`1..=MAX_LOOP_ITERATIONS`).
+    pub max: u32,
+    #[serde(rename = "do")]
+    pub body: Vec<Effect>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -696,5 +796,8 @@ pub struct VarAssign {
     pub var: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub player: Option<PlayerRef>,
+    /// Element of an array field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub index: Option<IntExpr>,
     pub value: IntExpr,
 }

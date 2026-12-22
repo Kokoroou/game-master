@@ -22,26 +22,9 @@
       "note": "Đặt quân hai mặt, kẹp quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; Othello là bản chuẩn hoá phổ biến từ Nhật Bản đầu thập niên 1970"
     },
     {
-      "id": "dots-and-boxes",
-      "name": "Dots and Boxes (Nối điểm tạo ô)",
-      "note": "Lần lượt nối hai điểm kề nhau, ai khép được ô thì giành ô và đi tiếp. Thường được cho là do Édouard Lucas giới thiệu cuối thế kỷ 19"
-    },
-    {
       "id": "mancala",
       "name": "Mancala",
       "note": "Họ game rải hạt qua các hố, rất cổ, phổ biến ở châu Phi, Trung Đông và châu Á; nguồn gốc chính xác còn tranh luận"
-    },
-    {
-      "id": "kalah",
-      "name": "Kalah",
-      "note": "Bản mancala hiện đại có một kho ở mỗi đầu bàn, do William Julius Champion Jr. tạo ra và phổ biến ở Mỹ từ giữa thế kỷ 20",
-      "lineage": { "variant_of": "mancala" }
-    },
-    {
-      "id": "o-an-quan",
-      "name": "Ô ăn quan",
-      "note": "Game dân gian Việt Nam thuộc họ mancala: rải quân quanh bàn gồm các ô dân và hai ô quan, ăn quân để tính điểm. Đây không phải Kalah: bàn, cách ăn quân và cách kết thúc đều khác",
-      "lineage": { "variant_of": "mancala" }
     },
     {
       "id": "draughts",
@@ -144,5 +127,5 @@
       "note": "Gần với Ludo phương Tây: được đi qua quân khác, có ô an toàn; thưởng lượt khi đá quân tuỳ bản Ludo. Preset này không có khối chặn bằng hai quân cùng màu như nhiều bản Ludo"
     }
   ],
-  "base_presets": ["ludo/dan-gian", "harvest/chuan"]
+  "base_presets": ["ludo/dan-gian", "harvest/chuan", "kalah/chuan", "o-an-quan/chuan", "dots-and-boxes/chuan"]
 }

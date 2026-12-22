@@ -149,7 +149,7 @@ fn fake_agent_plays_tictactoe_and_ludo_over_stdio() {
     let mut c = Client::start();
     c.initialize();
     let games = c.call("list_games", json!({})).unwrap();
-    assert_eq!(games["games"].as_array().unwrap().len(), 3);
+    assert_eq!(games["games"].as_array().unwrap().len(), 6);
 
     // Tic-tac-toe with bot suggestions.
     let v = c

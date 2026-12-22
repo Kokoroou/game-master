@@ -407,9 +407,14 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   pachisi: { en: 'Pachisi / Chaupar' },
   reversi: { en: 'Reversi / Othello' },
   'dots-and-boxes': { en: 'Dots and Boxes' },
+  'dots-and-boxes/2x2': { en: '2×2 boxes (3×3 dots), very short game' },
+  'dots-and-boxes/5x5': { en: '5×5 boxes (6×6 dots)' },
   mancala: { en: 'Mancala' },
   kalah: { en: 'Kalah' },
+  'kalah/3-hat': { en: '6 pits, 3 seeds each (short game)' },
+  'kalah/6-hat': { en: '6 pits, 6 seeds each (long game)' },
   'o-an-quan': { en: 'O an quan (Vietnamese mancala)' },
+  'o-an-quan/khong-quan-non': { en: 'No young-mandarin rule: a mandarin square can be captured at any time' },
   draughts: { en: 'Draughts / Checkers' },
   backgammon: { en: 'Backgammon' },
   battleship: { en: 'Battleship' },
@@ -550,6 +555,47 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
       chuan: 'Standard: 10 points, 30 rounds, 3 actions per turn',
       nhanh: 'Quick game: 7 points, trade 2 for 1',
       dai: 'Long game: 15 points, up to 6 buildings of each type',
+    },
+  },
+  kalah: {
+    description:
+      'A two-player seed-sowing game of the mancala family (rules paraphrased). Each player has a row of pits on their side and a store at the right end of that row; by default 6 pits with 4 seeds each. On your turn, pick a pit on your side that has seeds, take them all and sow them one by one into the following pits counter-clockwise, including your own store but skipping your opponent’s. If the last seed lands in your store, you move again. If the last seed lands in an empty pit on your side and the opposite pit has seeds, you capture that seed and all the seeds opposite into your store. When one side has no seeds left in its pits, each player moves the seeds left on their side into their own store and the game ends; the player with more seeds in their store wins, equal stores are a draw.',
+    params: { pits: 'Pits per side', seeds: 'Starting seeds per pit' },
+    actions: { sow: 'Take all seeds from pit `pit` on your side (0 = first pit in sowing order) and sow them' },
+    presets: {
+      chuan: 'Kalah with 6 pits, 4 seeds each',
+      '3-hat': '6 pits, 3 seeds each (short game)',
+      '6-hat': '6 pits, 6 seeds each (long game)',
+    },
+  },
+  'o-an-quan': {
+    description:
+      'A Vietnamese folk game for two players from the mancala family (one common rule set, paraphrased). The board has 10 villager squares in two rows, 5 on each player’s side, and a mandarin square at each end. At the start each villager square holds 5 villagers and each mandarin square holds 1 mandarin. On your turn, pick a villager square on your side that has pieces and a direction, take them all and sow one villager per square in that direction (mandarin squares included). After sowing, if the next square is a villager square with pieces, pick it up and keep sowing; if it is a mandarin square with pieces, the turn ends. If the next square is empty and the one after it has pieces, capture them all; after a capture, another empty square followed by a square with pieces is captured too. Two empty squares in a row end the turn. A mandarin square that still holds its mandarin but fewer than 5 villagers is a young mandarin and cannot be captured. If all 5 squares on your side are empty when your turn comes, place one captured villager on each, borrowing from your opponent if you are short and paying it back at the end. When both mandarin squares are empty the game ends and the villagers left on each side go to that side’s player. A mandarin counts as 10 villagers; the higher score wins.',
+    params: {
+      dan_per_cell: 'Starting villagers per villager square',
+      quan_value: 'Villagers one mandarin is worth',
+      quan_non: 'A mandarin square holding its mandarin and fewer villagers than this is young and cannot be captured yet (0 = no young-mandarin rule)',
+      max_turns: 'Maximum turns; the game then ends as if the mandarins were gone',
+    },
+    actions: {
+      sow: 'Take villager square `cell` on your side (0..4, in increasing square order) and sow in direction `dir` (1 = increasing square order, -1 = decreasing)',
+    },
+    presets: {
+      chuan: '5 villagers per square, a mandarin worth 10, young-mandarin rule on',
+      'khong-quan-non': 'No young-mandarin rule: a mandarin square can be captured at any time',
+    },
+  },
+  'dots-and-boxes': {
+    description:
+      'A two-player pencil-and-paper game (rules paraphrased), usually called Dots and Boxes. The board is a grid of dots forming square boxes, by default 3×3 boxes (4×4 dots). On your turn, join two neighbouring dots horizontally or vertically with a line that is not drawn yet. If your line completes one or more boxes (all four sides drawn), you claim them, score one point per box and must move again; otherwise it is your opponent’s turn. When every line is drawn the game ends; the player with more boxes wins, equal counts are a draw.',
+    params: { rows: 'Rows of boxes', cols: 'Columns of boxes' },
+    actions: {
+      draw: 'Draw line `edge`: horizontal line (row r, column c) is r·cols + c with r = 0..rows; vertical line (row r, column c) is (rows+1)·cols + r·(cols+1) + c with c = 0..cols',
+    },
+    presets: {
+      chuan: '3×3 boxes (4×4 dots)',
+      '2x2': '2×2 boxes (3×3 dots), very short game',
+      '5x5': '5×5 boxes (6×6 dots)',
     },
   },
 };

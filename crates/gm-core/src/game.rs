@@ -16,6 +16,8 @@ pub const MAX_CELLS: i64 = 1 << 16;
 pub const MAX_PIECES_PER_PLAYER: i64 = 64;
 /// Maximum length of one track path.
 pub const MAX_TRACK_LEN: i64 = 1 << 12;
+/// Maximum number of elements of one array state field.
+pub const MAX_ARRAY_LEN: i64 = 1 << 12;
 
 pub(crate) const NO_CELL: u32 = u32::MAX;
 
@@ -51,6 +53,8 @@ pub(crate) struct GameDef {
     pub tokens: Vec<TokenKind>,
     pub globals: Vec<(Name, i64)>,
     pub per_player: Vec<(Name, i64)>,
+    /// Array fields, stored after the per-player fields in declaration order.
+    pub arrays: Vec<ArrayDef>,
     pub phases: Vec<CPhase>,
     pub actions: Vec<CAction>,
     pub chance: Vec<CChance>,
@@ -62,6 +66,14 @@ pub(crate) struct GameDef {
     pub chance_action: Name,
     pub chance_arg: Name,
     pub pass_action: Name,
+}
+
+pub(crate) struct ArrayDef {
+    pub name: Name,
+    /// Initial elements.
+    pub init: Vec<i64>,
+    /// Offset of element 0 within the array region of the state variables.
+    pub offset: usize,
 }
 
 pub(crate) struct TokenKind {
@@ -106,6 +118,8 @@ pub(crate) enum IPlayer {
 pub(crate) enum IVar {
     Global(usize),
     PerPlayer(usize, IPlayer),
+    /// Array field and element index.
+    Array(usize, Box<IExpr>),
 }
 
 pub(crate) enum IExpr {
@@ -126,6 +140,10 @@ pub(crate) enum IExpr {
         min: Option<Box<IExpr>>,
         max: Option<Box<IExpr>>,
     },
+    Div(Box<(IExpr, IExpr)>),
+    Mod(Box<(IExpr, IExpr)>),
+    /// Array field, first and last index (inclusive).
+    Sum(usize, Box<(IExpr, IExpr)>),
 }
 
 /// A track piece reference: kind index, owner, index among the owner's pieces of the kind.
@@ -172,6 +190,10 @@ pub(crate) enum IEffect {
     Capture(IExpr, IPlayer),
     If(ICond, Vec<IEffect>, Vec<IEffect>),
     ForEachPlayer(Vec<IEffect>),
+    Repeat(IExpr, Vec<IEffect>),
+    /// Loop variable (global scalar index), first and last value.
+    ForRange(usize, IExpr, IExpr, Vec<IEffect>),
+    While(ICond, u32, Vec<IEffect>),
 }
 
 #[derive(Clone, Copy)]
@@ -245,6 +267,7 @@ fn intern(s: &str) -> Result<Name, SpecError> {
 struct Ctx<'a> {
     globals: &'a [(Name, i64)],
     per_player: &'a [(Name, i64)],
+    arrays: &'a [ArrayDef],
     phases: &'a [Name],
     pieces: &'a [Name],
     tokens: &'a [TokenKind],
@@ -442,20 +465,54 @@ fn compile(
     // State fields.
     let mut globals = Vec::new();
     let mut per_player = Vec::new();
+    let mut arrays: Vec<ArrayDef> = Vec::new();
+    let mut array_len = 0usize;
     for f in &spec.state.fields {
         let n = intern(&f.name)?;
         if globals
             .iter()
             .chain(per_player.iter())
             .any(|(g, _)| *g == n)
+            || arrays.iter().any(|a| a.name == n)
         {
             return err(format!("duplicate state field `{}`", f.name));
         }
-        let init =
-            const_eval(&f.init).map_err(|e| e.context(&format!("state field `{}`", f.name)))?;
-        match f.scope {
-            Scope::Global => globals.push((n, init)),
-            Scope::PerPlayer => per_player.push((n, init)),
+        let what = format!("state field `{}`", f.name);
+        let init = const_eval(&f.init).map_err(|e| e.context(&what))?;
+        match (&f.size, f.scope) {
+            (None, scope) => {
+                if !f.init_at.is_empty() {
+                    return err(format!("{what}: `init_at` needs `size`"));
+                }
+                match scope {
+                    Scope::Global => globals.push((n, init)),
+                    Scope::PerPlayer => per_player.push((n, init)),
+                }
+            }
+            (Some(_), Scope::PerPlayer) => {
+                return err(format!("{what}: arrays (`size`) must be global"));
+            }
+            (Some(size), Scope::Global) => {
+                let size = const_eval(size).map_err(|e| e.context(&what))?;
+                if !(1..=MAX_ARRAY_LEN).contains(&size) {
+                    return err(format!("{what}: size must be 1..={MAX_ARRAY_LEN}"));
+                }
+                let mut values = vec![init; size as usize];
+                for at in &f.init_at {
+                    let i = const_eval(&at.index).map_err(|e| e.context(&what))?;
+                    let v = const_eval(&at.value).map_err(|e| e.context(&what))?;
+                    if !(0..size).contains(&i) {
+                        return err(format!("{what}: init_at index {i} out of range"));
+                    }
+                    values[i as usize] = v;
+                }
+                arrays.push(ArrayDef {
+                    name: n,
+                    init: values,
+                    offset: array_len,
+                });
+                array_len += size as usize;
+            }
         }
     }
 
@@ -482,6 +539,7 @@ fn compile(
     let base_ctx = Ctx {
         globals: &globals,
         per_player: &per_player,
+        arrays: &arrays,
         phases: &phase_names,
         pieces: &pieces,
         tokens: &tokens,
@@ -571,13 +629,20 @@ fn compile(
                 let faces = dice.get(die.as_str()).ok_or_else(|| {
                     SpecError::new(format!("chance `{}`: unknown die `{die}`", c.id))
                 })?;
-                let target = var(&into.var, into.player.as_ref(), &base_ctx).map_err(wrap)?;
+                if into.index.is_some() {
+                    return err(format!(
+                        "chance `{}`: a die rolls into a scalar field",
+                        c.id
+                    ));
+                }
+                let target = var(&into.var, into.player.as_ref(), None, &base_ctx).map_err(wrap)?;
                 faces
                     .iter()
                     .map(|f| {
                         let t = match &target {
                             IVar::Global(i) => IVar::Global(*i),
                             IVar::PerPlayer(i, p) => IVar::PerPlayer(*i, *p),
+                            IVar::Array(..) => unreachable!("rejected above"),
                         };
                         (1, vec![IEffect::SetVar(t, IExpr::Lit(*f))])
                     })
@@ -636,6 +701,7 @@ fn compile(
         tokens,
         globals,
         per_player,
+        arrays,
         phases,
         actions,
         chance,
@@ -703,7 +769,23 @@ fn player(p: &PlayerRef, ctx: &Ctx) -> Result<IPlayer, SpecError> {
     })
 }
 
-fn var(name: &str, p: Option<&PlayerRef>, ctx: &Ctx) -> Result<IVar, SpecError> {
+fn var(
+    name: &str,
+    p: Option<&PlayerRef>,
+    index: Option<&IntExpr>,
+    ctx: &Ctx,
+) -> Result<IVar, SpecError> {
+    if let Some(i) = ctx.arrays.iter().position(|a| a.name.as_str() == name) {
+        if p.is_some() {
+            return err(format!("array `{name}` takes no player"));
+        }
+        let index =
+            index.ok_or_else(|| SpecError::new(format!("array `{name}` needs an `index`")))?;
+        return Ok(IVar::Array(i, Box::new(expr(index, ctx)?)));
+    }
+    if index.is_some() {
+        return err(format!("variable `{name}` is not an array; drop `index`"));
+    }
     if let Some(i) = ctx.globals.iter().position(|(n, _)| n.as_str() == name) {
         if p.is_some() {
             return err(format!("global variable `{name}` takes no player"));
@@ -717,6 +799,13 @@ fn var(name: &str, p: Option<&PlayerRef>, ctx: &Ctx) -> Result<IVar, SpecError> 
         return Ok(IVar::PerPlayer(i, player(p, ctx)?));
     }
     err(format!("unknown variable `{name}`"))
+}
+
+fn array_index(name: &str, ctx: &Ctx) -> Result<usize, SpecError> {
+    ctx.arrays
+        .iter()
+        .position(|a| a.name.as_str() == name)
+        .ok_or_else(|| SpecError::new(format!("`{name}` is not an array field")))
 }
 
 fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
@@ -734,7 +823,7 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
                 .ok_or_else(|| SpecError::new(format!("unknown argument `{}`", a.arg)))?;
             IExpr::Arg(i)
         }
-        IntExpr::Var(v) => IExpr::Var(var(&v.var, v.player.as_ref(), ctx)?),
+        IntExpr::Var(v) => IExpr::Var(var(&v.var, v.player.as_ref(), v.index.as_deref(), ctx)?),
         IntExpr::Add(a) => IExpr::Add(
             a.add
                 .iter()
@@ -767,6 +856,12 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
                 max: bound(&c.max_progress)?,
             }
         }
+        IntExpr::Div(d) => IExpr::Div(Box::new((expr(&d.div.0, ctx)?, expr(&d.div.1, ctx)?))),
+        IntExpr::Mod(m) => IExpr::Mod(Box::new((expr(&m.modulo.0, ctx)?, expr(&m.modulo.1, ctx)?))),
+        IntExpr::Sum(s) => IExpr::Sum(
+            array_index(&s.sum.var, ctx)?,
+            Box::new((expr(&s.sum.from, ctx)?, expr(&s.sum.to, ctx)?)),
+        ),
     })
 }
 
@@ -865,12 +960,14 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
             }
         }
         Effect::ClearCell(c) => IEffect::ClearCell(expr(c, ctx)?),
-        Effect::SetVar(a) => {
-            IEffect::SetVar(var(&a.var, a.player.as_ref(), ctx)?, expr(&a.value, ctx)?)
-        }
-        Effect::AddVar(a) => {
-            IEffect::AddVar(var(&a.var, a.player.as_ref(), ctx)?, expr(&a.value, ctx)?)
-        }
+        Effect::SetVar(a) => IEffect::SetVar(
+            var(&a.var, a.player.as_ref(), a.index.as_ref(), ctx)?,
+            expr(&a.value, ctx)?,
+        ),
+        Effect::AddVar(a) => IEffect::AddVar(
+            var(&a.var, a.player.as_ref(), a.index.as_ref(), ctx)?,
+            expr(&a.value, ctx)?,
+        ),
         Effect::Chance(id) => IEffect::Chance(
             ctx.chance
                 .iter()
@@ -905,5 +1002,34 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
                     .collect::<Result<_, _>>()?,
             )
         }
+        Effect::Repeat(r) => IEffect::Repeat(expr(&r.times, ctx)?, effects(&r.body, ctx)?),
+        Effect::ForRange(f) => {
+            let i = ctx
+                .globals
+                .iter()
+                .position(|(n, _)| n.as_str() == f.var)
+                .ok_or_else(|| {
+                    SpecError::new(format!(
+                        "for_range: `{}` must be a global scalar state field",
+                        f.var
+                    ))
+                })?;
+            IEffect::ForRange(
+                i,
+                expr(&f.from, ctx)?,
+                expr(&f.to, ctx)?,
+                effects(&f.body, ctx)?,
+            )
+        }
+        Effect::While(w) => {
+            if w.max == 0 || w.max as i64 > MAX_LOOP_ITERATIONS {
+                return err(format!("while: max must be 1..={MAX_LOOP_ITERATIONS}"));
+            }
+            IEffect::While(cond(&w.cond, ctx)?, w.max, effects(&w.body, ctx)?)
+        }
     })
+}
+
+fn effects(v: &[Effect], ctx: &Ctx) -> Result<Vec<IEffect>, SpecError> {
+    v.iter().map(|e| effect(e, ctx)).collect()
 }

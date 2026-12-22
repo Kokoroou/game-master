@@ -8,9 +8,10 @@ còn thiếu gì cho từng game. Giai đoạn và trạng thái chính thức n
 
 Rule Spec v0 ([`spec.rs`](../crates/gm-core/src/spec.rs), ADR [0002](adr/0002-rule-spec-v0.md),
 [0004](adr/0004-ludo-primitives.md), [0006](adr/0006-structural-variants.md),
-[0007](adr/0007-harvest-and-for-each-player.md)) có: bàn lưới hoặc bàn đồ thị (nhãn ô, đường đua), mỗi ô một quân đặt
-hoặc nhiều quân đua, biến số nguyên, pha trong lượt, xúc xắc và sự kiện có trọng số, điều kiện hàng thẳng, đá quân,
-`if`, `for_each_player`.
+[0007](adr/0007-harvest-and-for-each-player.md), [0008](adr/0008-arrays-and-bounded-loops.md)) có: bàn lưới hoặc bàn
+đồ thị (nhãn ô, đường đua), mỗi ô một quân đặt hoặc nhiều quân đua, biến số nguyên (cả mảng đánh chỉ số), pha trong
+lượt, xúc xắc và sự kiện có trọng số, điều kiện hàng thẳng, đá quân, `if`, `for_each_player`, vòng lặp có chặn
+(`repeat`, `for_range`, `while`), `sum`, `div`, `mod`.
 
 Đã chơi được:
 
@@ -21,6 +22,9 @@ hoặc nhiều quân đua, biến số nguyên, pha trong lượt, xúc xắc v�
 | Thả 4 quân (kiểu Connect Four) | Biến thể `mnk-gravity`, preset `connect-4` (CLI; chưa có trên web) |
 | Ludo / cờ cá ngựa | `games/ludo`, 2–4 người |
 | Mùa vụ | `games/harvest` (game tự thiết kế; chưa có trên web) |
+| Kalah | `games/kalah` (chưa có trên web) |
+| Ô ăn quan | `games/o-an-quan` (chưa có trên web) |
+| Dots and Boxes | `games/dots-and-boxes` (chưa có trên web) |
 
 Khả năng biểu đạt của primitive hiện tại:
 
@@ -32,7 +36,7 @@ Khả năng biểu đạt của primitive hiện tại:
 | Phân biệt loại quân trên ô (vua, xe, mã…) | Chưa: điều kiện chỉ xét chủ quân |
 | Ô kề trên bàn đồ thị | Chưa: phải liệt kê từng cặp ô |
 | Lật quân, nhảy ăn, đi trượt theo hướng | Chưa thực tế: không quét được theo hướng |
-| Rải hạt | Chưa: không có ô chứa nhiều hạt kiểu này, biến đánh chỉ số hay vòng lặp qua ô |
+| Rải hạt | Có: mảng số đếm, vòng lặp có chặn (ADR 0008) |
 | Vùng liên thông (khí, vùng đất, đường dài nhất) | Chưa |
 | Lặp thế cờ (ko, hoà do lặp) | Chưa: không có lịch sử thế cờ; chỉ giới hạn được bằng số nước |
 | "Còn nước đi không", "nước này để vua bị chiếu" | Chưa |

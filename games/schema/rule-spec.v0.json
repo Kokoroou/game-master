@@ -601,6 +601,29 @@
         "faces"
       ]
     },
+    "DivExpr": {
+      "description": "Integer division rounded toward negative infinity (`a.div_euclid(b)`, `b > 0`).",
+      "type": "object",
+      "properties": {
+        "div": {
+          "type": "array",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "$ref": "#/$defs/IntExpr"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "div"
+      ]
+    },
     "Domain": {
       "oneOf": [
         {
@@ -812,7 +835,74 @@
           "required": [
             "for_each_player"
           ]
+        },
+        {
+          "description": "Run `do` `times` times (evaluated once; `<= 0` runs nothing, more than\n[`MAX_LOOP_ITERATIONS`] is a rule error).",
+          "type": "object",
+          "properties": {
+            "repeat": {
+              "$ref": "#/$defs/RepeatEffect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "repeat"
+          ]
+        },
+        {
+          "description": "Set the global scalar `var` to `from`, `from + 1`, …, `to` (bounds evaluated once,\ninclusive; nothing when `from > to`) and run `do` for each value. More than\n[`MAX_LOOP_ITERATIONS`] values is a rule error.",
+          "type": "object",
+          "properties": {
+            "for_range": {
+              "$ref": "#/$defs/ForRangeEffect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "for_range"
+          ]
+        },
+        {
+          "description": "Run `do` while `cond` holds, at most `max` times (a constant upper bound written in the\nspec); after `max` rounds the loop stops even if `cond` still holds.",
+          "type": "object",
+          "properties": {
+            "while": {
+              "$ref": "#/$defs/WhileEffect"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "while"
+          ]
         }
+      ]
+    },
+    "ForRangeEffect": {
+      "type": "object",
+      "properties": {
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "from": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "to": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "var": {
+          "description": "A global scalar state field used as the loop variable.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "from",
+        "to",
+        "do"
       ]
     },
     "GraphBoard": {
@@ -918,8 +1008,25 @@
         "cond"
       ]
     },
+    "InitAt": {
+      "description": "Initial value of one array element (both constant expressions).",
+      "type": "object",
+      "properties": {
+        "index": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "value": {
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "index",
+        "value"
+      ]
+    },
     "IntExpr": {
-      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"add\": [..]}`, `{\"sub\": [a, b]}`, `{\"mul\": [..]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\nand for track pieces `{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`.",
+      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"var\": name, \"index\": expr}` (array element), `{\"add\": [..]}`, `{\"sub\": [a, b]}`,\n`{\"mul\": [..]}`, `{\"div\": [a, b]}`, `{\"mod\": [a, b]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\n`{\"sum\": {var, from, to}}` (sum of array elements), and for track pieces\n`{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`.",
       "anyOf": [
         {
           "type": "integer",
@@ -960,6 +1067,15 @@
         },
         {
           "$ref": "#/$defs/CountPiecesExpr"
+        },
+        {
+          "$ref": "#/$defs/DivExpr"
+        },
+        {
+          "$ref": "#/$defs/ModExpr"
+        },
+        {
+          "$ref": "#/$defs/SumExpr"
         }
       ]
     },
@@ -1041,6 +1157,29 @@
       "additionalProperties": false,
       "required": [
         "min"
+      ]
+    },
+    "ModExpr": {
+      "description": "Non-negative remainder (`a.rem_euclid(b)`, `b > 0`): `{\"mod\": [-1, 12]}` is 11, which makes\nstepping around a ring of cells in either direction one expression.",
+      "type": "object",
+      "properties": {
+        "mod": {
+          "type": "array",
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "$ref": "#/$defs/IntExpr"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "mod"
       ]
     },
     "MulExpr": {
@@ -1323,6 +1462,25 @@
         "progress"
       ]
     },
+    "RepeatEffect": {
+      "type": "object",
+      "properties": {
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "times": {
+          "$ref": "#/$defs/IntExpr"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "times",
+        "do"
+      ]
+    },
     "Ring": {
       "type": "object",
       "properties": {
@@ -1420,18 +1578,36 @@
       ]
     },
     "StateField": {
-      "description": "An integer state variable, either one global value or one value per player.",
+      "description": "An integer state variable, either one global value or one value per player.\n\nWith `size`, a global field is an *array* of `size` integers (cells holding counts, edges\ndrawn, …): every element starts at `init`, then the `init_at` overrides apply in order.\nElements are read and written with an `index` (see [`VarTarget`], [`VarAssign`]).",
       "type": "object",
       "properties": {
         "init": {
-          "description": "Initial value (constant expression).",
+          "description": "Initial value (constant expression); for an array, the value of every element.",
           "$ref": "#/$defs/IntExpr"
+        },
+        "init_at": {
+          "description": "Initial values of single array elements, applied after `init`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/InitAt"
+          }
         },
         "name": {
           "type": "string"
         },
         "scope": {
           "$ref": "#/$defs/Scope"
+        },
+        "size": {
+          "description": "Number of elements (constant expression, `1..=4096`); only for `global` fields.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
         }
       },
       "additionalProperties": false,
@@ -1474,6 +1650,40 @@
       "additionalProperties": false,
       "required": [
         "sub"
+      ]
+    },
+    "SumArgs": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "to": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "var": {
+          "description": "Name of a global array field.",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "var",
+        "from",
+        "to"
+      ]
+    },
+    "SumExpr": {
+      "description": "Sum of the elements `from..=to` of an array field (`0` when `from > to`).",
+      "type": "object",
+      "properties": {
+        "sum": {
+          "$ref": "#/$defs/SumArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "sum"
       ]
     },
     "TerminalRule": {
@@ -1625,6 +1835,17 @@
     "VarAssign": {
       "type": "object",
       "properties": {
+        "index": {
+          "description": "Element of an array field.",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "player": {
           "anyOf": [
             {
@@ -1649,9 +1870,20 @@
       ]
     },
     "VarTarget": {
-      "description": "Reference to a state variable. `player` is required for `per_player` fields and forbidden\nfor `global` ones.",
+      "description": "Reference to a state variable. `player` is required for `per_player` fields and forbidden\nfor `global` ones; `index` is required for array fields and forbidden otherwise.",
       "type": "object",
       "properties": {
+        "index": {
+          "description": "Element of an array field (`0..size`; outside is a rule error).",
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "player": {
           "anyOf": [
             {
@@ -1689,6 +1921,32 @@
       "additionalProperties": false,
       "required": [
         "weight"
+      ]
+    },
+    "WhileEffect": {
+      "type": "object",
+      "properties": {
+        "cond": {
+          "$ref": "#/$defs/Cond"
+        },
+        "do": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Effect"
+          }
+        },
+        "max": {
+          "description": "Most rounds (`1..=MAX_LOOP_ITERATIONS`).",
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cond",
+        "max",
+        "do"
       ]
     }
   }

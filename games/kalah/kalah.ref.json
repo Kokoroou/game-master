@@ -1,0 +1,417 @@
+{
+  "ref_version": "0",
+  "variant": "kalah",
+  "base": "kalah",
+  "rule_text": "Game rải hạt hai người thuộc họ mancala (luật diễn đạt lại). Mỗi người có một hàng hố ở phía mình và một kho ở đầu bên phải hàng đó; mặc định 6 hố, mỗi hố 4 hạt. Đến lượt, chọn một hố còn hạt bên mình, bốc hết rồi rải từng hạt sang các hố kế tiếp ngược chiều kim đồng hồ, rải cả vào kho mình nhưng bỏ qua kho đối thủ. Hạt cuối rơi vào kho mình thì được đi thêm lượt. Hạt cuối rơi vào một hố trống bên mình mà hố đối diện có hạt thì ăn cả hạt đó lẫn số hạt ở hố đối diện, cho vào kho. Khi một bên hết hạt trong các hố, mỗi người dồn số hạt còn lại phía mình vào kho mình và ván kết thúc; ai nhiều hạt trong kho hơn thì thắng, bằng nhau thì hoà.",
+  "cases": [
+    {
+      "name": "mở đầu: 6 nước, mỗi hố 4 hạt, kho trống",
+      "moves": [],
+      "expect": {
+        "legal_count": 6,
+        "terminal": false,
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "arrays": {
+              "board": [
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hạt cuối vào kho mình thì đi thêm lượt",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 5,
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 2
+            }
+          }
+        ],
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "arrays": {
+              "board": [
+                4,
+                4,
+                0,
+                5,
+                5,
+                5,
+                1,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hạt cuối không vào kho thì đổi lượt",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                5,
+                5,
+                5,
+                5,
+                4,
+                0,
+                4,
+                4,
+                4,
+                4,
+                4,
+                4,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ghế 1 rải sang phía đối thủ và vào kho của mình",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "arrays": {
+              "board": [
+                5,
+                5,
+                1,
+                5,
+                5,
+                0,
+                2,
+                5,
+                5,
+                5,
+                5,
+                4,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hạt cuối vào hố trống bên mình thì ăn cả hố đối diện",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                6,
+                2,
+                6,
+                6,
+                0,
+                8,
+                0,
+                5,
+                5,
+                5,
+                4,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hố trống bên mình nhưng hố đối diện trống thì không ăn",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 4
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "board": [
+                1,
+                7,
+                0,
+                7,
+                7,
+                1,
+                8,
+                0,
+                0,
+                6,
+                6,
+                0,
+                1,
+                4
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rải qua vòng thì bỏ qua kho đối thủ",
+      "params": {
+        "seeds": 10
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "vars": {
+            "arrays": {
+              "board": [
+                11,
+                11,
+                11,
+                10,
+                10,
+                0,
+                1,
+                11,
+                11,
+                11,
+                11,
+                11,
+                11,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "một bên hết hạt thì dồn hạt còn lại vào kho và kết thúc",
+      "params": {
+        "pits": 2,
+        "seeds": 1
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ],
+        "legal_count": 0,
+        "state": {
+          "current_player": null,
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                3,
+                0,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hai kho bằng nhau thì hoà",
+      "params": {
+        "pits": 1,
+        "seeds": 1
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                1,
+                0,
+                1
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

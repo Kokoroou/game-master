@@ -1,0 +1,1289 @@
+{
+  "spec_version": "0",
+  "id": "o-an-quan",
+  "name": "Ô ăn quan",
+  "description": "Game dân gian Việt Nam cho hai người thuộc họ mancala (một bộ luật phổ biến, diễn đạt lại). Bàn có 10 ô dân chia hai hàng, mỗi người giữ 5 ô phía mình, và 2 ô quan ở hai đầu. Đầu ván mỗi ô dân có 5 dân, mỗi ô quan có 1 quan. Đến lượt, chọn một ô dân còn quân bên mình và một hướng, bốc hết rồi rải mỗi ô một dân theo hướng đó (rải cả vào ô quan). Rải xong, nếu ô kế tiếp là ô dân còn quân thì bốc ô đó rải tiếp; nếu là ô quan còn quân thì dừng lượt. Nếu ô kế tiếp trống mà ô sau nó có quân thì ăn hết quân ô đó; sau khi ăn, nếu lại gặp một ô trống rồi một ô có quân thì ăn tiếp. Gặp hai ô trống liền nhau thì dừng. Ô quan còn quan mà có ít hơn 5 dân là quan non, không được ăn. Đến lượt mà 5 ô bên mình đều trống thì lấy 5 dân đã ăn rải mỗi ô một dân, thiếu thì vay của đối thủ và trả lại khi hết ván. Khi cả hai ô quan đều hết quân thì ván kết thúc, dân còn bên nào thuộc về người bên đó. Mỗi quan tính bằng 10 dân; ai nhiều điểm hơn thì thắng.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "dan_per_cell",
+      "description": "Số dân ban đầu mỗi ô dân",
+      "type": "int",
+      "default": 5,
+      "min": 1,
+      "max": 10
+    },
+    {
+      "name": "quan_value",
+      "description": "Một quan tính bằng bao nhiêu dân",
+      "type": "int",
+      "default": 10,
+      "min": 1,
+      "max": 50
+    },
+    {
+      "name": "quan_non",
+      "description": "Ô quan còn quan có ít hơn số dân này thì là quan non, chưa được ăn (0 = bỏ luật quan non)",
+      "type": "int",
+      "default": 5,
+      "min": 0,
+      "max": 50
+    },
+    {
+      "name": "max_turns",
+      "description": "Số lượt tối đa; tới đó ván kết thúc như khi hết quan",
+      "type": "int",
+      "default": 300,
+      "min": 10,
+      "max": 2000
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "5 dân mỗi ô, quan bằng 10 dân, có luật quan non",
+      "params": {
+        "dan_per_cell": 5,
+        "quan_value": 10,
+        "quan_non": 5,
+        "max_turns": 300
+      }
+    },
+    "khong-quan-non": {
+      "description": "Bỏ luật quan non: ô quan ăn được bất cứ lúc nào",
+      "params": {
+        "quan_non": 0
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 12,
+        "tags": {
+          "quan": [
+            0,
+            6
+          ]
+        }
+      }
+    }
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "cells",
+        "scope": "global",
+        "init": {
+          "param": "dan_per_cell"
+        },
+        "size": 12,
+        "init_at": [
+          {
+            "index": 0,
+            "value": 0
+          },
+          {
+            "index": 6,
+            "value": 0
+          }
+        ]
+      },
+      {
+        "name": "quan",
+        "scope": "global",
+        "init": 0,
+        "size": 12,
+        "init_at": [
+          {
+            "index": 0,
+            "value": 1
+          },
+          {
+            "index": 6,
+            "value": 1
+          }
+        ]
+      },
+      {
+        "name": "dan",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "quan_won",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "debt",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "score",
+        "scope": "per_player",
+        "init": 0
+      },
+      {
+        "name": "dir",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "pos",
+        "scope": "global",
+        "init": -1
+      },
+      {
+        "name": "hand",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "next",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "target",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "step",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "refill",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "borrow",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "i",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "turns",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "over",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "sow"
+        ]
+      }
+    ],
+    "no_moves": "draw"
+  },
+  "actions": [
+    {
+      "id": "sow",
+      "description": "Bốc ô dân thứ `cell` bên mình (0..4, theo chiều tăng của chỉ số ô) và rải theo hướng `dir` (1 = chiều tăng chỉ số ô, -1 = chiều giảm)",
+      "args": [
+        {
+          "name": "cell",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": 4
+            }
+          }
+        },
+        {
+          "name": "dir",
+          "domain": {
+            "range": {
+              "min": -1,
+              "max": 1
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "arg": "dir"
+            },
+            "op": "ne",
+            "right": 0
+          }
+        },
+        {
+          "compare": {
+            "left": {
+              "var": "cells",
+              "index": {
+                "add": [
+                  {
+                    "add": [
+                      1,
+                      {
+                        "mul": [
+                          6,
+                          "current_player"
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "arg": "cell"
+                  }
+                ]
+              }
+            },
+            "op": "gt",
+            "right": 0
+          }
+        }
+      ],
+      "effects": [
+        {
+          "set_var": {
+            "var": "dir",
+            "value": {
+              "arg": "dir"
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "pos",
+            "value": {
+              "add": [
+                {
+                  "add": [
+                    1,
+                    {
+                      "mul": [
+                        6,
+                        "current_player"
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "arg": "cell"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "hand",
+            "value": {
+              "var": "cells",
+              "index": {
+                "var": "pos"
+              }
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "cells",
+            "index": {
+              "var": "pos"
+            },
+            "value": 0
+          }
+        },
+        {
+          "set_var": {
+            "var": "step",
+            "value": 1
+          }
+        },
+        {
+          "while": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "step"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "max": 1000,
+            "do": [
+              {
+                "repeat": {
+                  "times": {
+                    "var": "hand"
+                  },
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "pos",
+                        "value": {
+                          "mod": [
+                            {
+                              "add": [
+                                {
+                                  "var": "pos"
+                                },
+                                {
+                                  "var": "dir"
+                                }
+                              ]
+                            },
+                            12
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "cells",
+                        "index": {
+                          "var": "pos"
+                        },
+                        "value": 1
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "set_var": {
+                  "var": "hand",
+                  "value": 0
+                }
+              },
+              {
+                "set_var": {
+                  "var": "next",
+                  "value": {
+                    "mod": [
+                      {
+                        "add": [
+                          {
+                            "var": "pos"
+                          },
+                          {
+                            "var": "dir"
+                          }
+                        ]
+                      },
+                      12
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "add": [
+                          {
+                            "var": "cells",
+                            "index": {
+                              "var": "next"
+                            }
+                          },
+                          {
+                            "var": "quan",
+                            "index": {
+                              "var": "next"
+                            }
+                          }
+                        ]
+                      },
+                      "op": "gt",
+                      "right": 0
+                    }
+                  },
+                  "then": [
+                    {
+                      "if": {
+                        "cond": {
+                          "compare": {
+                            "left": {
+                              "mod": [
+                                {
+                                  "var": "next"
+                                },
+                                6
+                              ]
+                            },
+                            "op": "eq",
+                            "right": 0
+                          }
+                        },
+                        "then": [
+                          {
+                            "set_var": {
+                              "var": "step",
+                              "value": 0
+                            }
+                          }
+                        ],
+                        "else": [
+                          {
+                            "set_var": {
+                              "var": "pos",
+                              "value": {
+                                "var": "next"
+                              }
+                            }
+                          },
+                          {
+                            "set_var": {
+                              "var": "hand",
+                              "value": {
+                                "var": "cells",
+                                "index": {
+                                  "var": "pos"
+                                }
+                              }
+                            }
+                          },
+                          {
+                            "set_var": {
+                              "var": "cells",
+                              "index": {
+                                "var": "pos"
+                              },
+                              "value": 0
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "set_var": {
+                        "var": "step",
+                        "value": 2
+                      }
+                    },
+                    {
+                      "while": {
+                        "cond": {
+                          "compare": {
+                            "left": {
+                              "var": "step"
+                            },
+                            "op": "eq",
+                            "right": 2
+                          }
+                        },
+                        "max": 12,
+                        "do": [
+                          {
+                            "set_var": {
+                              "var": "target",
+                              "value": {
+                                "mod": [
+                                  {
+                                    "add": [
+                                      {
+                                        "var": "next"
+                                      },
+                                      {
+                                        "var": "dir"
+                                      }
+                                    ]
+                                  },
+                                  12
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "if": {
+                              "cond": {
+                                "compare": {
+                                  "left": {
+                                    "add": [
+                                      {
+                                        "var": "cells",
+                                        "index": {
+                                          "var": "target"
+                                        }
+                                      },
+                                      {
+                                        "var": "quan",
+                                        "index": {
+                                          "var": "target"
+                                        }
+                                      }
+                                    ]
+                                  },
+                                  "op": "eq",
+                                  "right": 0
+                                }
+                              },
+                              "then": [
+                                {
+                                  "set_var": {
+                                    "var": "step",
+                                    "value": 0
+                                  }
+                                }
+                              ],
+                              "else": [
+                                {
+                                  "if": {
+                                    "cond": {
+                                      "all": [
+                                        {
+                                          "compare": {
+                                            "left": {
+                                              "var": "quan",
+                                              "index": {
+                                                "var": "target"
+                                              }
+                                            },
+                                            "op": "eq",
+                                            "right": 1
+                                          }
+                                        },
+                                        {
+                                          "compare": {
+                                            "left": {
+                                              "var": "cells",
+                                              "index": {
+                                                "var": "target"
+                                              }
+                                            },
+                                            "op": "lt",
+                                            "right": {
+                                              "param": "quan_non"
+                                            }
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "then": [
+                                      {
+                                        "set_var": {
+                                          "var": "step",
+                                          "value": 0
+                                        }
+                                      }
+                                    ],
+                                    "else": [
+                                      {
+                                        "add_var": {
+                                          "var": "dan",
+                                          "player": "current",
+                                          "value": {
+                                            "var": "cells",
+                                            "index": {
+                                              "var": "target"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "add_var": {
+                                          "var": "quan_won",
+                                          "player": "current",
+                                          "value": {
+                                            "var": "quan",
+                                            "index": {
+                                              "var": "target"
+                                            }
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "set_var": {
+                                          "var": "cells",
+                                          "index": {
+                                            "var": "target"
+                                          },
+                                          "value": 0
+                                        }
+                                      },
+                                      {
+                                        "set_var": {
+                                          "var": "quan",
+                                          "index": {
+                                            "var": "target"
+                                          },
+                                          "value": 0
+                                        }
+                                      },
+                                      {
+                                        "set_var": {
+                                          "var": "next",
+                                          "value": {
+                                            "mod": [
+                                              {
+                                                "add": [
+                                                  {
+                                                    "var": "target"
+                                                  },
+                                                  {
+                                                    "var": "dir"
+                                                  }
+                                                ]
+                                              },
+                                              12
+                                            ]
+                                          }
+                                        }
+                                      },
+                                      {
+                                        "if": {
+                                          "cond": {
+                                            "compare": {
+                                              "left": {
+                                                "add": [
+                                                  {
+                                                    "var": "cells",
+                                                    "index": {
+                                                      "var": "next"
+                                                    }
+                                                  },
+                                                  {
+                                                    "var": "quan",
+                                                    "index": {
+                                                      "var": "next"
+                                                    }
+                                                  }
+                                                ]
+                                              },
+                                              "op": "gt",
+                                              "right": 0
+                                            }
+                                          },
+                                          "then": [
+                                            {
+                                              "set_var": {
+                                                "var": "step",
+                                                "value": 0
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "set_var": {
+            "var": "step",
+            "value": 0
+          }
+        },
+        {
+          "add_var": {
+            "var": "turns",
+            "value": 1
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "any": [
+                {
+                  "compare": {
+                    "left": {
+                      "add": [
+                        {
+                          "add": [
+                            {
+                              "var": "cells",
+                              "index": 0
+                            },
+                            {
+                              "var": "quan",
+                              "index": 0
+                            }
+                          ]
+                        },
+                        {
+                          "add": [
+                            {
+                              "var": "cells",
+                              "index": 6
+                            },
+                            {
+                              "var": "quan",
+                              "index": 6
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    "op": "eq",
+                    "right": 0
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "turns"
+                    },
+                    "op": "ge",
+                    "right": {
+                      "param": "max_turns"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "over",
+                  "value": 1
+                }
+              }
+            ],
+            "else": [
+              "end_turn",
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "sum": {
+                          "var": "cells",
+                          "from": {
+                            "add": [
+                              1,
+                              {
+                                "mul": [
+                                  6,
+                                  "current_player"
+                                ]
+                              }
+                            ]
+                          },
+                          "to": {
+                            "add": [
+                              {
+                                "add": [
+                                  1,
+                                  {
+                                    "mul": [
+                                      6,
+                                      "current_player"
+                                    ]
+                                  }
+                                ]
+                              },
+                              4
+                            ]
+                          }
+                        }
+                      },
+                      "op": "eq",
+                      "right": 0
+                    }
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "refill",
+                        "value": {
+                          "min": [
+                            5,
+                            {
+                              "add": [
+                                {
+                                  "var": "dan",
+                                  "player": "current"
+                                },
+                                {
+                                  "var": "dan",
+                                  "player": "next"
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "if": {
+                        "cond": {
+                          "compare": {
+                            "left": {
+                              "var": "refill"
+                            },
+                            "op": "eq",
+                            "right": 0
+                          }
+                        },
+                        "then": [
+                          {
+                            "set_var": {
+                              "var": "over",
+                              "value": 1
+                            }
+                          }
+                        ],
+                        "else": [
+                          {
+                            "set_var": {
+                              "var": "borrow",
+                              "value": {
+                                "max": [
+                                  0,
+                                  {
+                                    "sub": [
+                                      {
+                                        "var": "refill"
+                                      },
+                                      {
+                                        "var": "dan",
+                                        "player": "current"
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "add_var": {
+                              "var": "debt",
+                              "player": "current",
+                              "value": {
+                                "var": "borrow"
+                              }
+                            }
+                          },
+                          {
+                            "add_var": {
+                              "var": "dan",
+                              "player": "next",
+                              "value": {
+                                "sub": [
+                                  0,
+                                  {
+                                    "var": "borrow"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "add_var": {
+                              "var": "dan",
+                              "player": "current",
+                              "value": {
+                                "sub": [
+                                  {
+                                    "var": "borrow"
+                                  },
+                                  {
+                                    "var": "refill"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "for_range": {
+                              "var": "i",
+                              "from": 0,
+                              "to": {
+                                "sub": [
+                                  {
+                                    "var": "refill"
+                                  },
+                                  1
+                                ]
+                              },
+                              "do": [
+                                {
+                                  "add_var": {
+                                    "var": "cells",
+                                    "index": {
+                                      "add": [
+                                        {
+                                          "add": [
+                                            1,
+                                            {
+                                              "mul": [
+                                                6,
+                                                "current_player"
+                                              ]
+                                            }
+                                          ]
+                                        },
+                                        {
+                                          "var": "i"
+                                        }
+                                      ]
+                                    },
+                                    "value": 1
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "over"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "dan",
+                  "player": {
+                    "seat": 0
+                  },
+                  "value": {
+                    "sum": {
+                      "var": "cells",
+                      "from": 1,
+                      "to": {
+                        "add": [
+                          1,
+                          4
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "add_var": {
+                  "var": "dan",
+                  "player": {
+                    "seat": 1
+                  },
+                  "value": {
+                    "sum": {
+                      "var": "cells",
+                      "from": 7,
+                      "to": {
+                        "add": [
+                          7,
+                          4
+                        ]
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "for_range": {
+                  "var": "i",
+                  "from": 1,
+                  "to": 5,
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "cells",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "for_range": {
+                  "var": "i",
+                  "from": 7,
+                  "to": 11,
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "cells",
+                        "index": {
+                          "var": "i"
+                        },
+                        "value": 0
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "add_var": {
+                  "var": "dan",
+                  "player": {
+                    "seat": 0
+                  },
+                  "value": {
+                    "sub": [
+                      {
+                        "var": "debt",
+                        "player": {
+                          "seat": 1
+                        }
+                      },
+                      {
+                        "var": "debt",
+                        "player": {
+                          "seat": 0
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "add_var": {
+                  "var": "dan",
+                  "player": {
+                    "seat": 1
+                  },
+                  "value": {
+                    "sub": [
+                      {
+                        "var": "debt",
+                        "player": {
+                          "seat": 0
+                        }
+                      },
+                      {
+                        "var": "debt",
+                        "player": {
+                          "seat": 1
+                        }
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "set_var": {
+                  "var": "debt",
+                  "player": {
+                    "seat": 0
+                  },
+                  "value": 0
+                }
+              },
+              {
+                "set_var": {
+                  "var": "debt",
+                  "player": {
+                    "seat": 1
+                  },
+                  "value": 0
+                }
+              },
+              {
+                "set_var": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  },
+                  "value": {
+                    "add": [
+                      {
+                        "var": "dan",
+                        "player": {
+                          "seat": 0
+                        }
+                      },
+                      {
+                        "mul": [
+                          {
+                            "param": "quan_value"
+                          },
+                          {
+                            "var": "quan_won",
+                            "player": {
+                              "seat": 0
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "set_var": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  },
+                  "value": {
+                    "add": [
+                      {
+                        "var": "dan",
+                        "player": {
+                          "seat": 1
+                        }
+                      },
+                      {
+                        "mul": [
+                          {
+                            "param": "quan_value"
+                          },
+                          {
+                            "var": "quan_won",
+                            "player": {
+                              "seat": 1
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "var": "over"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 0
+          }
+        }
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "var": "over"
+                },
+                "op": "eq",
+                "right": 1
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "var": "score",
+                  "player": {
+                    "seat": 1
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "var": "score",
+                  "player": {
+                    "seat": 0
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 1
+          }
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "over"
+            },
+            "op": "eq",
+            "right": 1
+          }
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "variant_of": "mancala",
+    "relation_note": "Game dân gian Việt Nam thuộc họ mancala: rải quân quanh bàn gồm các ô dân và hai ô quan, ăn quân để tính điểm. Đây không phải Kalah: bàn, cách ăn quân và cách kết thúc đều khác"
+  }
+}

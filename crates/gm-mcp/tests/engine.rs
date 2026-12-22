@@ -67,7 +67,17 @@ fn play_out(e: &mut Engine, mut v: GameView, suggest: bool) -> GameView {
 fn list_games_has_mnk_and_ludo() {
     let g = Engine::new().list_games().unwrap().games;
     let ids: Vec<_> = g.iter().map(|g| g.id.as_str()).collect();
-    assert_eq!(ids, ["mnk", "ludo", "harvest"]);
+    assert_eq!(
+        ids,
+        [
+            "mnk",
+            "ludo",
+            "harvest",
+            "kalah",
+            "o-an-quan",
+            "dots-and-boxes"
+        ]
+    );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
     assert_eq!((g[1].min_players, g[1].max_players), (2, 4));
 }
@@ -114,6 +124,23 @@ fn agent_plays_harvest_three_players_with_suggestions() {
     let end = play_out(&mut e, v, true);
     let r = e.get_record(&end.game_id).unwrap();
     replay_record(&end.game_id, &r.record, Some("nhanh"));
+}
+
+#[test]
+fn agent_plays_sowing_and_dots_games_with_suggestions() {
+    for game in ["kalah", "o-an-quan", "dots-and-boxes"] {
+        let mut e = Engine::new();
+        let v = new(&mut e, game, None, 2, 11);
+        assert!(
+            v.description.contains("Array `"),
+            "{game}: {}",
+            v.description
+        );
+        let end = play_out(&mut e, v, true);
+        assert!(end.terminal);
+        let r = e.get_record(&end.game_id).unwrap();
+        replay_record(&end.game_id, &r.record, None);
+    }
 }
 
 #[test]
@@ -460,4 +487,32 @@ fn bad_variants_are_rejected() {
         })
         .unwrap_err();
     assert!(err.contains("available: place"), "{err}");
+}
+
+#[test]
+fn sowing_games_explain_arrays_and_loops() {
+    let e = Engine::new();
+    for game in ["kalah", "o-an-quan", "dots-and-boxes"] {
+        let out = e
+            .explain_rules(ExplainInput {
+                game: Some(game.into()),
+                topic: Some(Topic::Actions),
+                ..Default::default()
+            })
+            .unwrap();
+        let t = texts(&out);
+        assert!(!out.clauses.is_empty(), "{game}: no clauses");
+        assert!(t.contains('['), "{game}: array elements are not named\n{t}");
+    }
+    let kalah = texts(
+        &e.explain_rules(ExplainInput {
+            game: Some("kalah".into()),
+            ..Default::default()
+        })
+        .unwrap(),
+    );
+    assert!(
+        kalah.contains("lặp") || kalah.contains("chạy từ"),
+        "{kalah}"
+    );
 }
