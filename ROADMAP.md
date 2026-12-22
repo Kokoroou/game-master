@@ -146,10 +146,10 @@ Quản lý bot:
 - ✅ Chọn phiên bản bot cho mỗi mức thay vì sửa số vòng tự do
 - ⬜ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
 - ✅ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình
-- ⬜ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot (kết quả từng cặp đã có trong `ratings.json`)
+- ✅ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot
 - ⬜ Cấu hình bot cho từng tier của API (`realtime`, `standard`, `deep`) theo từng game; hiện gợi ý chỉ chơi ngẫu nhiên.
   Cần chỗ chạy bot phía máy chủ trong ngân sách CPU của hạ tầng trước khi mở các tier này
-- ⬜ Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới)
+- 🟡 Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới): đã tính và hiện cạnh Elo; số liệu mới chờ đợt đấu
 
 **Xếp hạng bằng OpenSkill Plackett-Luce**
 
@@ -184,13 +184,13 @@ Trạng thái của người chơi theo số ván: 0–9 chưa xếp hạng, 10�
 
 Việc cần làm:
 
-- ⬜ Phân loại từng thang theo số liệu đo (tỉ lệ thắng theo ghế, tỉ lệ hoà), ghi trong dữ liệu xếp hạng ngoài Rule Spec để
+- ✅ Phân loại từng thang theo số liệu đo (tỉ lệ thắng theo ghế, tỉ lệ hoà), ghi trong dữ liệu xếp hạng ngoài Rule Spec để
   không đổi `spec_hash` làm mất kết quả đã đo
-- ⬜ Đủ đối thủ: mỗi game hiện có 4 bot đăng ký và mỗi bot gặp nhiều nhất 3 đối thủ, chưa đạt mốc 5 và 10. Thêm bot (nhiều
-  số vòng, nhiều thuật toán), đấu vòng tròn trước, sau đó ghép cặp kiểu Swiss; giữ vài bot chuẩn cố định làm tham chiếu
-- ⬜ Thứ tự cập nhật cố định và `tau = 0` cho bot (một phiên bản không đổi sức mạnh): rating kiểu này phụ thuộc thứ tự ván,
+- 🟡 Đủ đối thủ: kế hoạch đấu của dòng tic-tac-toe đã có đấu vòng tròn đủ để đạt mốc đối thủ, chờ chạy. Còn lại: các game
+  khác, ghép cặp kiểu Swiss, bot chuẩn cố định làm tham chiếu
+- ✅ Thứ tự cập nhật cố định và `tau = 0` cho bot (một phiên bản không đổi sức mạnh): rating kiểu này phụ thuộc thứ tự ván,
   mà cùng kết quả phải ra cùng số trên mọi máy
-- ⬜ Chuyển `ratings.json`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
+- ✅ Chuyển `ratings.json`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
 - ⬜ Trước khi người chơi vào chung bảng với bot: máy chủ phải xác nhận được ván (nước của cả người và bot). Hiện ván với
   bot chạy trong trình duyệt, tự khai và không tính hạng; chỉ ván qua `/api/matches` tính hạng
 
@@ -204,15 +204,14 @@ là số suy ra, tính lại được từ sổ.
 | Ván đấu | Mã ván, các nước đi | Tối đa 7 ngày |
 | Kết quả đấu | Kết quả cuối trận, không có nước đi | Lâu dài |
 
-Đã có một phần: `ratings.json` ghi kết quả từng ván bot theo cặp (cấu hình hai bot, thắng, hoà, thua, chạm giới hạn nước;
-ghế đầu trận suy được từ số thứ tự ván). Chưa có mã trận chung tăng dần và thời điểm; ván bị bỏ khỏi kế hoạch hoặc đổi
-luật không được mang sang file mới. Ván của người chỉ có kết quả trong dữ liệu ván, nên mất theo khi ván hết hạn.
+Đã có một phần: máy chủ ghi mỗi ván bot được tải lên thành một dòng (thang, game, preset, `spec_hash`, seed, cấu hình hai
+bot, ghế đi trước, kết quả, thời điểm). Chưa có số nước, thời gian nghĩ và phiên bản bot trên từng dòng. Ván của người chỉ có kết quả trong dữ liệu ván, nên mất theo khi ván hết hạn.
 
-- ⬜ Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
+- 🟡 Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
   theo thứ tự đầu trận (người hay bot, phiên bản và cấu hình bot); thứ hạng cuối trận của từng ghế; lý do kết thúc (luật,
   chạm giới hạn nước, bỏ cuộc), số nước, số nước và tổng thời gian nghĩ của từng ghế, thời điểm, nguồn và mức xác thực; lượt đấu hai ván thì ghi mã lượt
-- ⬜ Gửi lại cùng kết quả không tạo dòng mới; kết quả từ nhiều máy được cấp mã theo một thứ tự cố định
-- ⬜ Nạp các kết quả bot đã có trong `ratings.json` vào sổ
+- ✅ Gửi lại cùng kết quả không tạo dòng mới; kết quả từ nhiều máy được cấp mã theo một thứ tự cố định
+- 🟡 Nạp các kết quả bot đã có trong `ratings.json` vào sổ (nạp ở lần tải kết quả đầu tiên)
 - ⬜ Ghi kết quả ván của người ngay từ đầu dù chưa đưa lên bảng. Ván với bot do trình duyệt tự khai được đánh dấu chưa
   xác thực, không tính hạng
 - ⬜ Áp hạn 7 ngày cho mọi nơi đang giữ nước đi, kể cả ván người với người (hiện giữ lâu dài). Ghi kết quả vào sổ trước
@@ -240,12 +239,12 @@ chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
 Đo tốc độ bot:
 
 - ⬜ Trong sổ kết quả, mỗi ghế chỉ ghi số nước và tổng thời gian nghĩ
-- ⬜ Client đếm thời gian từng nước vào biểu đồ tần suất có các ô cố định theo thang log, gửi kèm lô; máy chủ cộng dồn
+- 🟡 Client đếm thời gian từng nước vào biểu đồ tần suất có các ô cố định theo thang log, gửi kèm lô; máy chủ cộng dồn
   theo (phiên bản bot, thang, bản build). Lấy trung vị và p90 từ đó: vài nước chậm bất thường không làm lệch, dung lượng
   không tăng theo số ván, không lưu thời gian từng nước
-- ⬜ Chuẩn hoá theo máy: trước khi nhận việc client chạy một bài đo ngắn cố định, thời gian được quy về máy chuẩn trước
+- 🟡 Chuẩn hoá theo máy: trước khi nhận việc client chạy một bài đo ngắn cố định, thời gian được quy về máy chuẩn trước
   khi vào ô. Số ván chạy song song không vượt số lõi vật lý
-- ⬜ Trang quản trị hiện trung vị và p90 đo được thay cho ước lượng trong `apps/web/src/engine/bots.ts`, có hệ số quy đổi
+- 🟡 Trang quản trị hiện trung vị và p90 đo được thay cho ước lượng trong `apps/web/src/engine/bots.ts`, có hệ số quy đổi
   sang trình duyệt
 
 Quản lý người chơi và ván:
