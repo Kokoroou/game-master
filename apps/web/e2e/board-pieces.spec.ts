@@ -21,7 +21,7 @@ test('Cờ Mill: đặt quân, xếp cối, bắt quân', async ({ page }) => {
   const board = page.getByRole('group', { name: /^Bàn Cờ Mill/ });
   const point = (name: string) => board.getByRole('button', { name: new RegExp(`^${name},`) });
   await expect(turnText(page)).toHaveText('Lượt của người chơi trắng: đặt một quân');
-  await expect(seat(page, 1)).toHaveText('0 trên bàn, 9 chờ đặt');
+  await expect(seat(page, 1)).toHaveText('9 chờ đặt');
 
   await point('góc trên trái vòng ngoài').click(); // trắng
   await expect(turnText(page)).toHaveText('Lượt của người chơi đen: đặt một quân');
@@ -41,7 +41,7 @@ test('Cờ Mill: đặt quân, xếp cối, bắt quân', async ({ page }) => {
   await point('giữa cạnh trái vòng ngoài').click();
   await expect(turnText(page)).toHaveText('Lượt của người chơi đen: đặt một quân');
   await expect(point('giữa cạnh trái vòng ngoài')).toHaveAccessibleName(/trống/);
-  await expect(seat(page, 2)).toHaveText('1 trên bàn, 7 chờ đặt');
+  await expect(seat(page, 2)).toHaveText('7 chờ đặt');
   await expect(turns(page).nth(4)).toContainText('xếp được cối, bắt quân ở giữa cạnh trái vòng ngoài');
 });
 

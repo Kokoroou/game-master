@@ -114,6 +114,7 @@
 .disc-white .disc-mark { fill: var(--disc-white-line); }
 .side-icon .disc-body { stroke-width: 1.5; }
 .side-icon .disc-ring { stroke-width: 1; }
+.turn-text { text-wrap: balance; }
 .seat.is-side.is-active { border-bottom-color: var(--accent); }
 
 .pc-board { width: 100%; max-width: 560px; -webkit-tap-highlight-color: transparent; }
@@ -134,7 +135,8 @@
 .pc-from { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 3 4; }
 .pc-from-square { fill: none; stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 4; }
 .pc-cross { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; pointer-events: none; }
-.pc-cross.is-on-piece { stroke-width: 4; paint-order: stroke; }
+.pc-badge { pointer-events: none; }
+.pc-badge circle { fill: var(--surface); }
 
 /* Cờ Mill */
 .mm-lines { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
@@ -150,9 +152,7 @@
 .rv { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
 .rv-grid { fill: none; stroke: var(--grid); stroke-width: 1; }
 .rv-back { display: none; }
-.rv-pass { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-2) var(--s-4); }
-.rv-pass p { margin: 0; }
-.rv-pass .btn { touch-action: manipulation; }
+.rv-pass { touch-action: manipulation; }
 
 /* Cờ đam: ô tối gạch chéo như tô bút chì */
 .dr-dark { fill: color-mix(in srgb, var(--grid) 22%, var(--surface)); }
@@ -177,13 +177,16 @@
 
 @media (max-width: 30rem) {
   .pc-coords text { font-size: 17px; }
+  /* Tên, số quân của hai bên vừa một hàng */
+  .turn:has(.is-side) { gap: var(--s-2); }
+  .seat.is-side { padding-inline: var(--s-1); gap: var(--s-1); }
 }
 
 @media (forced-colors: active) {
   .disc { forced-color-adjust: none; --disc-black: #000; --disc-black-line: #fff; --disc-white: #fff; --disc-white-line: #000; }
   .disc-body { stroke: CanvasText; }
   .mm-lines, .rv-grid, .dr-hatch { stroke: CanvasText; }
-  .dr-dark { fill: Canvas; }
+  .dr-dark, .pc-badge circle { fill: Canvas; }
   .mm-point { fill: CanvasText; }
   .mm-point.is-open, .pc-goal, .pc-last { fill: Highlight; }
   .pc-ring, .pc-cross, .pc-from, .pc-from-square, .mm-mill, .pc-cell:focus-visible .pc-hit { stroke: Highlight; }

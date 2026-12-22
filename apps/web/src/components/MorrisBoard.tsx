@@ -3,7 +3,7 @@
  * ba quân. Điểm đặt được, quân đi được và quân bắt được đều lấy từ nước hợp lệ của engine (`morrisTargets`).
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import Disc from './play/Disc';
+import Disc, { CrossBadge } from './play/Disc';
 import type { Move } from '../engine/EngineClient';
 import { MORRIS_LINKS, MORRIS_POINTS, MORRIS_RC, MORRIS_SPAN, morrisStep, morrisView, newMills, pointText, type MorrisTargets } from '../engine/morris';
 import { sideName, sideOf } from '../engine/sides';
@@ -141,7 +141,7 @@ export default function MorrisBoard({ snap, lastMove, targets, onMove, locale = 
               {canRemove && (
                 <>
                   <circle className="pc-ring is-remove" cx={p.x} cy={p.y} r={R + 5} />
-                  <path className="pc-cross is-on-piece" d={`M${p.x - 8} ${p.y - 8}l16 16m0 -16l-16 16`} />
+                  <CrossBadge x={p.x} y={p.y} />
                 </>
               )}
             </g>

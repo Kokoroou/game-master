@@ -17,6 +17,16 @@ export default function Disc({ side, cx, cy, r, king = false, className = '' }: 
   );
 }
 
+/** Dấu chéo trên quân sắp bị bắt; nền giấy phía sau để dấu nổi trên cả quân đen lẫn quân trắng. */
+export function CrossBadge({ x, y }: { x: number; y: number }) {
+  return (
+    <g className="pc-badge" aria-hidden="true">
+      <circle cx={x} cy={y} r="13" />
+      <path className="pc-cross" d={`M${x - 6} ${y - 6}l12 12m0 -12l-12 12`} />
+    </g>
+  );
+}
+
 /** Quân nhỏ đặt cạnh tên người chơi. */
 export function SideIcon({ side }: { side: Side }) {
   return (

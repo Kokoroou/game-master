@@ -860,7 +860,6 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               lastMove={lastMoveOfView}
               targets={boardLegal ? reversiTargets(boardLegal) : null}
               onMove={onHumanMove}
-              who={activeSeat !== null ? owners[activeSeat]! : ''}
               locale={locale}
             />
           )}

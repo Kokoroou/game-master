@@ -3,7 +3,7 @@
  * thì hiện ô đích và dấu chéo trên quân sẽ bị ăn. Khi phải ăn tiếp, quân đó được chọn sẵn. Mọi nước lấy từ engine.
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import Disc from './play/Disc';
+import Disc, { CrossBadge } from './play/Disc';
 import GridMarks from './play/GridMarks';
 import { DRAUGHTS_SIZE as N, draughtsPath, draughtsStep, draughtsView, isDarkSquare, type DraughtsTargets } from '../engine/draughts';
 import type { Move } from '../engine/EngineClient';
@@ -146,7 +146,7 @@ export default function DraughtsBoard({ snap, prev, lastMove, targets, onMove, l
               <rect className="pc-hit" x={p.x - S / 2 + 1.5} y={p.y - S / 2 + 1.5} width={S - 3} height={S - 3} />
               {goal && <circle className="pc-goal" cx={p.x} cy={p.y} r="10" />}
               {canPick && <circle className="pc-ring" cx={p.x} cy={p.y} r={R + 4} />}
-              {doomed.has(i) && <path className="pc-cross is-on-piece" d={`M${p.x - 9} ${p.y - 9}l18 18m0 -18l-18 18`} />}
+              {doomed.has(i) && <CrossBadge x={p.x} y={p.y} />}
             </g>
           );
         })}

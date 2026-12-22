@@ -21,8 +21,6 @@ interface Props {
   lastMove: Move | null;
   targets: ReversiTargets | null;
   onMove: (move: Move) => void;
-  /** Tên người đang tới lượt ("người chơi đen"), dùng trong lời nhắc bỏ lượt. */
-  who: string;
   locale?: Locale;
 }
 
@@ -30,7 +28,7 @@ const PAD = 24;
 const EDGE = 4;
 const side = (seat: number) => sideOf('reversi', seat)!;
 
-export default function ReversiBoard({ snap, prev, lastMove, targets, onMove, who, locale = 'vi' }: Props) {
+export default function ReversiBoard({ snap, prev, lastMove, targets, onMove, locale = 'vi' }: Props) {
   const L = play[locale];
   const v = reversiView(snap);
   const n = v.size;
@@ -158,10 +156,7 @@ export default function ReversiBoard({ snap, prev, lastMove, targets, onMove, wh
         </svg>
       </div>
       {pass && (
-        <div className="rv-pass">
-          <p>{capitalize(L.reversiMustPass(who))}.</p>
-          <button ref={passBtn} type="button" className="btn btn-primary" onClick={onPass}>{L.reversiPass}</button>
-        </div>
+        <button ref={passBtn} type="button" className="btn btn-primary rv-pass" onClick={onPass}>{L.reversiPass}</button>
       )}
     </div>
   );

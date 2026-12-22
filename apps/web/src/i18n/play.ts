@@ -208,7 +208,7 @@ export const play = defineDict({
     morrisMove: (who: string) => `Lượt của ${who}: đi một quân`,
     morrisRemove: (who: string) => `${who} xếp được cối: bắt một quân đối thủ`,
     morrisBoard: 'Bàn Cờ Mill: ba hình vuông lồng nhau, 24 điểm',
-    morrisHand: (hand: number, board: number) => (hand > 0 ? `${board} trên bàn, ${hand} chờ đặt` : `${board} quân`),
+    morrisHand: (hand: number, board: number) => (hand > 0 ? `${hand} chờ đặt` : `${board} quân`),
     hintMorris:
       'Đặt hết quân trong tay rồi đi quân theo đường kẻ; xếp được ba quân thẳng hàng thì bắt một quân đối thủ. Bàn phím: mũi tên để chọn điểm, Enter hoặc phím cách để đặt, chọn quân, đi hoặc bắt; Esc để bỏ chọn.',
     reversiTurn: (who: string) => `Lượt của ${who}: đặt một quân`,
@@ -216,7 +216,7 @@ export const play = defineDict({
     reversiPass: 'Bỏ lượt',
     reversiBoard: (n: number) => `Bàn Cờ lật ${n}×${n}`,
     hintReversi:
-      'Đặt quân vào ô có chấm để kẹp và lật quân đối thủ. Không có ô nào đặt được thì bấm "Bỏ lượt". Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để đặt.',
+      'Đặt quân vào ô có chấm để kẹp và lật quân đối thủ. Không có ô nào đặt được thì bấm “Bỏ lượt”. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để đặt.',
     draughtsTurn: (who: string) => `Lượt của ${who}: đi một quân`,
     draughtsMust: (who: string) => `Lượt của ${who}: bắt buộc ăn quân`,
     draughtsChain: (who: string, where: string) => `${who} phải ăn tiếp bằng quân ở ${where}`,
@@ -497,7 +497,7 @@ export const play = defineDict({
     morrisMove: (who: string) => `Turn: ${who}, move a piece`,
     morrisRemove: (who: string) => `${who} made a mill: remove an opposing piece`,
     morrisBoard: "Nine Men's Morris board: three nested squares, 24 points",
-    morrisHand: (hand: number, board: number) => (hand > 0 ? `${board} on board, ${hand} to place` : `${board} ${board === 1 ? 'piece' : 'pieces'}`),
+    morrisHand: (hand: number, board: number) => (hand > 0 ? `${hand} to place` : `${board} ${board === 1 ? 'piece' : 'pieces'}`),
     hintMorris:
       'Place all the pieces in your hand, then move them along the lines; three in a row lets you remove an opposing piece. Keyboard: arrows to pick a point, Enter or Space to place, select, move or remove; Esc to deselect.',
     reversiTurn: (who: string) => `Turn: ${who}, place a disc`,
@@ -505,7 +505,7 @@ export const play = defineDict({
     reversiPass: 'Pass',
     reversiBoard: (n: number) => `Reversi board, ${n}×${n}`,
     hintReversi:
-      'Place a disc on a dotted square to trap and flip opposing discs. If no square is available, press "Pass". Keyboard: arrows, Home, End to pick a square; Enter or Space to place.',
+      'Place a disc on a dotted square to trap and flip opposing discs. If no square is available, press “Pass”. Keyboard: arrows, Home, End to pick a square; Enter or Space to place.',
     draughtsTurn: (who: string) => `Turn: ${who}, move a piece`,
     draughtsMust: (who: string) => `Turn: ${who}, you must capture`,
     draughtsChain: (who: string, where: string) => `${who} must keep capturing with the piece at ${where}`,
