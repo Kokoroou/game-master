@@ -8,13 +8,18 @@ Chạy từ gốc repo:
 Với `--line`, báo cáo cân bằng của từng thang được sinh trước (báo cáo đã có thì bỏ qua), rồi đấu xếp hạng trong thời gian
 còn lại. Engine và bot chạy bằng CPU, nên GPU không làm nhanh hơn. Chạy lại lệnh thì tiếp tục từ kết quả đang có;
 `--previous <thư mục>` lấy thêm kết quả của lần chạy trước (ví dụ Output cũ gắn làm Input trên Kaggle).
+
+Với `--dispatch`, máy chủ chia việc thành lô: nhiều máy cùng chạy không đấu trùng, lô xong được nộp ngay nên mất phiên chỉ
+mất lô đang dở. `--release` huỷ khoá các lô đang giữ (chỉ của `--worker` nếu có) rồi thoát.
 Khoá API của admin đọc từ biến môi trường GM_API_KEY hoặc Kaggle Secrets cùng tên; không nhận qua tham số dòng lệnh,
 không in ra và không ghi vào file.
 """
 
 import argparse
+import hashlib
 import json
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -32,6 +37,9 @@ BOTS = REPO / "games/bots.json"
 REPORT_SEED = 20261219
 KEY_NAME = "GM_API_KEY"
 URL = "https://game.kokoroou.com/api/admin/bot-ratings"
+LOTS_URL = "https://game.kokoroou.com/api/admin/bot-lots"
+# Khoá lô trên máy chủ dài 20 phút.
+RENEW_SECONDS = 300
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -53,6 +61,139 @@ def read_key():
     if not key:
         sys.exit(f"Thiếu khoá API: đặt biến môi trường hoặc Kaggle Secret tên {KEY_NAME}.")
     return key.strip()
+
+
+class ServerError(Exception):
+    def __init__(self, status, message):
+        super().__init__(f"HTTP {status}: {message}" if status else message)
+        self.status = status
+
+
+def call(path, key, payload, tries=4):
+    """POST tới máy chủ chia việc; lỗi mạng hoặc 5xx thì thử lại."""
+    request = urllib.request.Request(
+        f"{LOTS_URL}/{path}",
+        data=json.dumps(payload, separators=(",", ":")).encode(),
+        method="POST",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json", "User-Agent": "game-master-ratings/1"},
+    )
+    for attempt in range(1, tries + 1):
+        try:
+            with urllib.request.build_opener(NoRedirect).open(request, timeout=60) as res:
+                return json.load(res)
+        except urllib.error.HTTPError as e:
+            error = ServerError(e.code, e.read(2000).decode(errors="replace"))
+            if e.code < 500:
+                raise error
+        except (urllib.error.URLError, OSError, ValueError) as e:
+            error = ServerError(0, str(getattr(e, "reason", e)))
+        if attempt < tries:
+            time.sleep(5 * attempt)
+    raise error
+
+
+def build_id():
+    """Mã của engine, bot và luật game: khác nhau thì cùng seed không còn ra cùng ván."""
+    paths = ["HEAD:crates", "HEAD:games", "HEAD:Cargo.lock"]
+    out = subprocess.run(["git", "rev-parse", *paths], cwd=REPO, capture_output=True, text=True, check=True).stdout
+    return hashlib.sha256(out.encode()).hexdigest()[:16]
+
+
+def dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline):
+    """Xin lô, đấu, nộp cho tới khi hết việc hoặc hết giờ; rồi gộp kết quả của mọi máy vào `ratings`."""
+    threads = os.cpu_count() or 1
+    base = [gm, "ratings", "--plan", str(args.plan.resolve()), "--out", str(ratings)]
+    ids_arg = ",".join(ids)
+    quiet = {"cwd": REPO, "env": env, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
+    subprocess.run([*base, "--no-play", "--merge", ",".join(map(str, merge))], cwd=REPO, env=env, check=True)
+    file = ratings.with_suffix(".json")
+    local = json.loads(file.read_text())
+    pairs = [
+        {"scale": s["id"], "game": s["game"], "preset": s["preset"], "spec_hash": s["spec_hash"],
+         "bot_a": p["a_bot"], "bot_b": p["b_bot"], "results": p["results"]}
+        for s in local["scales"] if s["id"] in ids
+        for p in s["pairs"] if p["results"]
+    ]
+    call("plan", key, {"seed": seed, "build": build_id(), "pairs": pairs})
+    worker, run = args.worker, secrets.token_hex(8)
+    print(f"Nhận việc từ máy chủ với tên `{worker}`.", flush=True)
+    done = 0
+    try:
+        while (left := deadline - time.monotonic()) > 30:
+            seconds = max(10, int(min(args.lot_seconds, left)))
+            answer = call("claim", key, {"seed": seed, "build": build_id(), "worker": worker, "threads": threads,
+                                         "seconds": seconds, "scales": ids})
+            lot = answer["lot"]
+            if lot is None:
+                if not answer["pending"]:
+                    print("Không còn ván nào chưa đấu.")
+                    break
+                print(f"{answer['pending']} ván đang do máy khác giữ, chờ…", flush=True)
+                time.sleep(min(60, max(0, left - 30)))
+                continue
+            span = f"{lot['scale']},{lot['bot_a']},{lot['bot_b']},{lot['from']},{lot['count']}"
+            start = time.monotonic()
+            process = subprocess.Popen([*base, "--lot", span, "--run-id", run, "--threads", str(threads)], **quiet)
+            gone = False
+            try:
+                while process.poll() is None:
+                    try:
+                        process.wait(RENEW_SECONDS)
+                    except subprocess.TimeoutExpired:
+                        try:
+                            call("renew", key, {"lot": lot["id"], "worker": worker})
+                        except ServerError as e:
+                            # Mất mạng thì cứ đấu tiếp; chỉ bỏ khi máy chủ nói lô không còn là của mình.
+                            if e.status == 409:
+                                gone = True
+                                process.kill()
+            finally:
+                if process.poll() is None:
+                    process.kill()
+            if gone:
+                print(f"Lô #{lot['id']} đã bị huỷ, bỏ qua.")
+                continue
+            if process.returncode != 0:
+                sys.exit(f"Đấu lô #{lot['id']} lỗi ({span}).")
+            elapsed = time.monotonic() - start
+            scale = next(s for s in json.loads(file.read_text())["scales"] if s["id"] == lot["scale"])
+            pair = next(p for p in scale["pairs"] if (p["a_bot"], p["b_bot"]) == (lot["bot_a"], lot["bot_b"]))
+            results = pair["results"][lot["from"]:lot["from"] + lot["count"]]
+            timing = [t for t in scale.get("timing", []) if t["run"] == run and t["bot"] in (lot["bot_a"], lot["bot_b"])]
+            try:
+                call("submit", key, {"lot": lot["id"], "worker": worker, "results": results,
+                                     "seconds": round(elapsed, 3), "threads": threads, "timing": timing})
+                done += len(results)
+                print(f"Lô #{lot['id']}: {lot['scale']} {lot['bot_a']} – {lot['bot_b']}, {len(results)} ván, {elapsed:.0f}s "
+                      f"(tổng {done} ván).", flush=True)
+            except ServerError as e:
+                if e.status != 409:
+                    raise
+                print(f"Lô #{lot['id']} đã bị huỷ, kết quả không được nhận.")
+    finally:
+        # Trả lô đang dở (dừng notebook, lỗi). Phiên bị tắt đột ngột thì khoá tự hết hạn.
+        try:
+            call("release", key, {"seed": seed, "worker": worker}, tries=1)
+        except ServerError as e:
+            print(f"CẢNH BÁO: không trả được lô: {e}")
+
+    server = call("results", key, {"seed": seed, "scales": ids})
+    local = json.loads(file.read_text())
+    letters = {(p["scale"], p["bot_a"], p["bot_b"], p["spec_hash"]): p["results"] for p in server["pairs"]}
+    for scale in local["scales"]:
+        for p in scale["pairs"]:
+            theirs = letters.get((scale["id"], p["a_bot"], p["b_bot"], scale["spec_hash"]), "")
+            mine = p["results"]
+            p["results"] = "".join(c if c != "-" or i >= len(theirs) else theirs[i] for i, c in enumerate(mine))
+        times = {(t["run"], t["bot"]): t for t in scale.get("timing", [])}
+        for t in server["timing"]:
+            key_ = (t["run"], t["bot"])
+            if t["scale"] == scale["id"] and sum(t["bins"]) > sum(times.get(key_, {}).get("bins", [])):
+                times[key_] = {k: t[k] for k in ("run", "bot", "speed", "bins")}
+        if times:
+            scale["timing"] = list(times.values())
+    file.write_text(json.dumps(local))
+    subprocess.run([*base, "--no-play"], cwd=REPO, env=env, check=True)
 
 
 def upload(path, key):
@@ -150,10 +291,25 @@ def main():
     p.add_argument("--previous", type=Path, help="thư mục chứa kết quả lần chạy trước")
     p.add_argument("--plan", type=Path, default=PLAN, help="kế hoạch đấu")
     p.add_argument("--upload", action="store_true", help="tải kết quả lên sau khi đấu")
+    p.add_argument("--dispatch", action="store_true", help="nhận việc theo lô từ máy chủ (không dùng --shard)")
+    p.add_argument("--worker", help="tên máy khi nhận lô (mặc định: tên ngẫu nhiên)")
+    p.add_argument("--lot-seconds", type=int, default=300, choices=range(10, 601), metavar="10..600", help="cỡ lô theo giây")
+    p.add_argument("--release", action="store_true", help="huỷ khoá các lô đang giữ rồi thoát")
     args = p.parse_args()
 
     # Đọc khoá và kế hoạch trước: sai thì báo ngay thay vì sau nhiều giờ đấu.
-    key = read_key() if args.upload else None
+    key = read_key() if args.upload or args.dispatch or args.release else None
+    if args.release:
+        plan_seed = json.loads(args.plan.read_text())["seed"]
+        worker = {"worker": args.worker} if args.worker else {}
+        try:
+            print(f"Đã huỷ khoá {call('release', key, {'seed': plan_seed, **worker})['cancelled']} lô.")
+        except ServerError as e:
+            sys.exit(f"Không huỷ được: {e}")
+        return
+    if args.dispatch and args.shard != "1/1":
+        sys.exit("`--dispatch` đã chia việc, không dùng cùng `--shard`.")
+    args.worker = args.worker or f"may-{secrets.token_hex(3)}"
     scales = line_scales(args.plan, args.line) if args.line else []
     seed = json.loads(args.plan.read_text())["seed"]
     # Tiến trình con không cần khoá.
@@ -176,19 +332,26 @@ def main():
 
     merge = [PUBLISHED, *(m.resolve() for m in args.merge), *previous_files(args.previous, seed)]
     ratings = out / "bot-ratings"
-    cmd = [gm, "ratings", "--plan", str(args.plan.resolve()), "--out", str(ratings), "--shard", args.shard]
-    cmd += ["--time-limit", str(max(0, int(deadline - time.monotonic()))), "--merge", ",".join(map(str, merge))]
     only = args.only or ",".join(bots["id"] for bots, _ in scales)
-    if only:
-        cmd += ["--only", only]
-    subprocess.run(cmd, cwd=REPO, env=env, check=True)
+    if args.dispatch:
+        ids = only.split(",") if only else [s["id"] for s in json.loads(args.plan.read_text())["scales"]]
+        try:
+            dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline)
+        except ServerError as e:
+            sys.exit(f"Máy chủ chia việc: {e}")
+    else:
+        cmd = [gm, "ratings", "--plan", str(args.plan.resolve()), "--out", str(ratings), "--shard", args.shard]
+        cmd += ["--time-limit", str(max(0, int(deadline - time.monotonic()))), "--merge", ",".join(map(str, merge))]
+        if only:
+            cmd += ["--only", only]
+        subprocess.run(cmd, cwd=REPO, env=env, check=True)
 
     archive = out.with_name(f"{out.name}.tar.gz")
     with tarfile.open(archive, "w:gz") as tar:
         tar.add(out, arcname=out.name)
     print(f"Kết quả ở {out} và {archive}.")
 
-    if key:
+    if args.upload:
         # Không làm hỏng cả đợt chạy vì lỗi tải lên: kết quả đã nằm trong Output, gửi lại được sau.
         error = upload(ratings.with_suffix(".json"), key)
         if error:

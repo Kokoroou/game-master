@@ -111,6 +111,16 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
   đã có được giữ nguyên, chỉ ván còn thiếu được đấu bằng bản mới.
 - Toàn bộ kế hoạch (bỏ `--line`): thêm khoảng 8 tới 10 giờ cho các game còn lại, Cờ vua và Cờ tướng chiếm hơn một phần ba.
 
+### Chia việc qua máy chủ
+
+Thêm `--dispatch` (trong notebook: `MODE = '--dispatch'`) để máy chủ giao việc theo lô, thay cho `--shard`:
+
+- Mỗi lô là một dải ván của một cặp bot, cỡ khoảng `--lot-seconds` giây; xong lô nào nộp lô đó. Mất phiên chỉ mất lô đang dở.
+- Lô bị khoá 20 phút và được gia hạn khi còn chạy. Muốn lấy lại sớm: nút "Huỷ khoá" ở tab "Lô đấu" của trang quản trị, hoặc
+  `run.py --release` (thêm `--worker <tên>` để chỉ huỷ của một máy).
+- Máy chủ chỉ giao cho một bản build (engine, bot, luật). Đổi mã thì bấm "Đổi bản build" ở trang quản trị.
+- Cuối đợt, mỗi máy gộp kết quả của mọi máy rồi mới tải xếp hạng lên.
+
 ## Nhận xét từ lần đo đầu
 
 - Nhiều vòng tìm kiếm hơn không luôn mạnh hơn. Ở Cờ Mill, `guided:300` thua `guided:100` 88 trên 100 ván, và mức Trung bình
