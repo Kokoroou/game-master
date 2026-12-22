@@ -1,0 +1,99 @@
+/*
+  Bàn Kalah, Ô ăn quan, Nối điểm tạo ô: nét mực trên giấy kẻ ô như phần còn lại của site. Hạt là chấm mực đen, quan
+  là giọt mực tím (màu nhấn); màu người chơi chỉ dùng cho viền hàng, kho, nét đã nối và ô đã khép — luôn đi kèm con
+  số hoặc ký hiệu, không chỉ dựa vào màu.
+*/
+
+.sow-wrap { width: 100%; }
+.sow-board { width: 100%; }
+.board.kalah { max-width: 640px; }
+.board.oaq-board { max-width: 620px; }
+.board.dots-board { max-width: 520px; }
+.sow-board g[role='button']:focus, .dots-board g[role='button']:focus { outline: none; }
+/* Chạm trên điện thoại: không chờ double-tap zoom, không chớp nền xám (đã có viền hover/focus riêng) */
+.sow-board, .dots-board { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.oaq-dirbar .btn { touch-action: manipulation; }
+
+/* Thân bàn và hố */
+.sow-body { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
+.sow-row-line { stroke: var(--seat); stroke-width: 3; stroke-linecap: round; }
+.sow-hit { fill: transparent; }
+.sow-pit-body { fill: color-mix(in srgb, var(--seat) 6%, var(--surface)); stroke: var(--grid); stroke-width: 1.25; }
+.seed { fill: var(--ink); opacity: .82; }
+.seed-faint { opacity: .22; }
+.sow-count { fill: var(--muted); font: var(--w-strong) 13px var(--font); font-variant-numeric: tabular-nums; }
+.sow-store-body { fill: color-mix(in srgb, var(--seat) 10%, var(--surface)); stroke: var(--seat); stroke-width: 1.5; }
+.sow-store-count {
+  fill: var(--ink); font: var(--w-strong) 22px var(--font); font-variant-numeric: tabular-nums;
+  paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round;
+}
+.sow-store-label { fill: var(--muted); font: 13px var(--font); }
+
+/* Hố bấm được: viền mực tím; rê chuột hoặc focus thì tô nền */
+.sow-pit, .oaq-cell, .dots-edge { cursor: default; }
+.sow-pit.can-sow, .oaq-cell.can-sow, .dots-edge.can-draw { cursor: pointer; }
+.sow-pit.can-sow .sow-pit-body { stroke: var(--accent); stroke-width: 2; }
+.sow-pit.can-sow:hover .sow-pit-body { fill: var(--accent-soft); }
+.sow-pit:focus-visible .sow-hit { stroke: var(--accent); stroke-width: 3; }
+.sow-pit.is-captured .sow-pit-body { stroke: var(--ink); stroke-dasharray: 4 3; }
+
+/* Ô ăn quan */
+.oaq { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
+.oaq-lines { fill: none; stroke: var(--ink); stroke-width: 1.5; }
+.oaq-cell-bg { fill: transparent; stroke: none; }
+.oaq-cell.can-sow .oaq-cell-bg { fill: color-mix(in srgb, var(--accent) 6%, var(--surface)); stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.oaq-cell.can-sow:hover .oaq-cell-bg { fill: var(--accent-soft); }
+.oaq-cell.is-selected .oaq-cell-bg { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: none; }
+.oaq-cell:focus-visible .oaq-cell-bg { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
+.oaq-quan-disc { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.oaq-arrow { cursor: pointer; }
+.oaq-arrow circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.oaq-arrow path { fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.oaq-player {
+  display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); margin: 0; width: min(100%, 620px);
+  padding: var(--s-1) var(--s-3); border-left: 4px solid var(--seat); font-size: var(--fs-sm); color: var(--muted);
+}
+.oaq-player[aria-current='true'] { color: var(--ink); background: color-mix(in srgb, var(--seat) 7%, transparent); }
+.oaq-player-name { font-weight: var(--w-strong); color: var(--ink); margin-right: auto; }
+.oaq-player-stats { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-variant-numeric: tabular-nums; }
+.oaq-debt { color: var(--p1); font-weight: var(--w-strong); }
+.oaq-score { color: var(--ink); font-weight: var(--w-strong); }
+.oaq-dirbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2); min-height: var(--control-h); }
+.oaq-dirbar[hidden] { display: none; }
+.oaq-dirbar .btn svg { flex: none; }
+
+/* Nối điểm tạo ô */
+.dots-dot { fill: var(--ink); pointer-events: none; }
+.dots-hit { fill: transparent; }
+.dots-line { stroke: var(--line); stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: .07 .093; pointer-events: none; }
+.dots-edge.can-draw:hover .dots-line, .dots-edge.can-draw:focus-visible .dots-line { stroke: var(--accent); stroke-width: 4; stroke-dasharray: none; opacity: .55; }
+.dots-edge:focus-visible .dots-hit { stroke: var(--accent); stroke-width: 2; }
+.dots-edge.is-drawn .dots-line { stroke: var(--seat); stroke-width: 5; stroke-dasharray: none; opacity: 1; }
+.dots-box rect { fill: color-mix(in srgb, var(--seat) 16%, var(--surface)); }
+.dots-box-mark { fill: var(--seat); }
+
+/* Chuyển động: hạt rơi vào từng ô theo thứ tự rải, nét vừa nối được kẻ ra, ô vừa khép hiện dần */
+@media (prefers-reduced-motion: no-preference) {
+  .is-sown .sow-pop { transform-box: fill-box; transform-origin: center; animation: sow-pop 280ms var(--ease) both; animation-delay: calc(var(--d, 0) * 60ms); }
+  .is-sown .sow-pit-body, .is-sown .oaq-cell-bg, .is-sown.sow-store .sow-store-body { animation: sow-flash 520ms ease-out both; animation-delay: calc(var(--d, 0) * 60ms); }
+  .dots-edge.is-last .dots-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 300ms var(--ease) forwards; }
+  .dots-box.is-new rect { animation: sow-fade 360ms var(--ease) 200ms both; }
+  .sow-pit-body, .oaq-cell-bg { transition: fill var(--dur-fast); }
+}
+@keyframes sow-pop { from { opacity: .15; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes sow-flash { from { stroke: var(--accent); stroke-width: 3; } }
+@keyframes sow-fade { from { opacity: 0; } }
+
+@media (max-width: 30rem) {
+  .sow-count { font-size: 15px; }
+  .sow-store-label { font-size: 15px; }
+}
+
+@media (forced-colors: active) {
+  .sow-body, .oaq-lines, .sow-pit-body, .sow-store-body { stroke: CanvasText; }
+  .seed, .dots-dot { fill: CanvasText; }
+  .oaq-quan-disc, .oaq-arrow circle { fill: Highlight; }
+  .sow-pit.can-sow .sow-pit-body, .oaq-cell.can-sow .oaq-cell-bg, .oaq-cell.is-selected .oaq-cell-bg { stroke: Highlight; }
+  .dots-edge.is-drawn .dots-line { forced-color-adjust: none; }
+  .dots-box rect { forced-color-adjust: none; }
+}

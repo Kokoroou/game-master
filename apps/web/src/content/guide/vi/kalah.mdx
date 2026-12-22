@@ -1,0 +1,80 @@
+---
+title: Kalah
+game: kalah
+summary: "Game rải hạt hai người thuộc họ mancala: mỗi người một hàng 6 hố và một kho; bốc hết hạt một hố rồi rải từng hạt sang các hố kế tiếp, tìm cách dồn nhiều hạt nhất về kho của mình."
+order: 5
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Kalah là một game hiện đại trong họ mancala, họ game rải hạt rất lâu đời. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
+
+## Luật chơi
+
+### Bàn và hạt
+
+- Bàn có **hai hàng hố**, mỗi người giữ hàng phía mình (mặc định **6 hố**), và mỗi người có một **kho** ở đầu bên phải hàng của mình.
+- Đầu ván mỗi hố có **4 hạt** (tuỳ cấu hình), hai kho trống. Người chơi thứ nhất (đỏ) đi trước.
+
+### Một lượt
+
+1. Chọn một hố **còn hạt** ở hàng của mình, bốc hết hạt trong hố đó.
+2. Rải lần lượt **mỗi hố một hạt** sang các hố kế tiếp theo **ngược chiều kim đồng hồ**: dọc hàng mình về phía kho, vào **kho của mình**, rồi sang hàng đối phương.
+3. **Bỏ qua kho của đối phương**: không bao giờ rải hạt vào đó.
+4. Nhiều hạt tới mức đi trọn một vòng thì vẫn rải tiếp, kể cả vào hố vừa bốc.
+
+### Đi thêm lượt và ăn hạt
+
+- **Hạt cuối rơi vào kho mình**: được đi thêm một lượt nữa.
+- **Hạt cuối rơi vào một hố đang trống ở hàng mình**, và hố đối diện (cùng cột, ở hàng đối phương) **có hạt**: ăn hạt vừa rơi xuống cùng toàn bộ hạt ở hố đối diện, cho tất cả vào kho mình.
+- Hố đối diện trống thì không ăn gì; hạt cuối nằm lại trong hố.
+
+### Kết thúc
+
+- Sau mỗi nước, nếu **một bên không còn hạt nào trong các hố** của mình thì ván kết thúc: mỗi người dồn hết hạt còn ở hàng mình vào kho mình.
+- Kho nhiều hạt hơn thì **thắng**; hai kho bằng nhau thì **hoà**.
+
+### Cấu hình
+
+| Cấu hình | Số hố mỗi bên | Hạt mỗi hố |
+| --- | --- | --- |
+| Luật chuẩn | 6 | 4 |
+| Ván ngắn | 6 | 3 |
+| Ván dài | 6 | 6 |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị: người chơi đỏ giữ hàng dưới (kho ở bên phải), người chơi xanh giữ hàng trên (kho ở bên trái). Đến lượt ai, các hố bấm được của người đó có viền tím. Mỗi hố ghi số hạt bên cạnh; sau mỗi nước, các hố vừa nhận hạt sáng lên lần lượt theo đường rải. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải. Giai đoạn này chưa có bot cho Kalah.
+
+## Số liệu cân bằng
+
+Kalah 6 hố, 4 hạt đã được **giải bằng máy tính** (Irving, Donkers và Uiterwijk, 2000): với bộ luật họ dùng, nếu cả hai chơi hoàn hảo thì **người đi trước thắng**. Kết quả này chỉ nói về chơi hoàn hảo; ván của người chơi bình thường vẫn rất mở.
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Kalah.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đếm để hạt cuối vào kho
+
+Hố cách kho đúng bằng số hạt trong nó (ví dụ hố sát kho có 1 hạt, hố kế đó có 2 hạt) cho bạn thêm lượt. Đi những hố như vậy trước, từ hố gần kho nhất, để một lượt nối thành nhiều nước.
+
+### 2. Canh hố trống của đối phương
+
+Trước mỗi nước, xem hàng đối phương có hố trống nào mà họ có thể thả hạt cuối vào để ăn hố đối diện của bạn. Hố nhiều hạt nằm đối diện một hố trống là mục tiêu dễ bị ăn.
+
+### 3. Giữ hạt ở phía mình khi gần cuối ván
+
+Ván kết thúc khi một bên hết hạt, và hạt còn trên hàng của ai thì về kho người đó. Gần cuối ván, giữ được nhiều hạt ở hàng mình (và để đối phương rải hạt sang bạn) thường có lợi.
+
+### 4. Đừng rải quá nhiều hạt sang đối phương
+
+Bốc một hố rất đầy sẽ rải nhiều hạt sang hàng đối phương. Đôi khi giữ hố đầy làm "kho dự trữ" cho cuối ván tốt hơn là bốc sớm.

@@ -23,7 +23,8 @@ export interface Snapshot {
   phase: string;
   chance: string | null;
   board: { rows: number; cols: number; cells: ({ piece: string; owner: number } | null)[] };
-  vars: { global: Record<string, number>; per_player: Record<string, number[]> };
+  /** `arrays`: biến mảng (ADR 0008), chỉ có ở game khai báo mảng (Kalah, Ô ăn quan, Nối điểm tạo ô). */
+  vars: { global: Record<string, number>; per_player: Record<string, number[]>; arrays?: Record<string, number[]> };
   pieces?: PieceSnapshot[];
   move_count: number;
   last_cell: number | null;

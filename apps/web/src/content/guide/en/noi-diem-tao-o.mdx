@@ -1,0 +1,61 @@
+---
+title: Dots and Boxes
+game: dots-and-boxes
+summary: "A two-player pencil-and-paper game: take turns joining two neighbouring dots on a grid; whoever closes a square claims it and moves again. Most boxes wins."
+order: 7
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 15 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Dots and Boxes is a familiar pencil-and-paper game in many countries (in Vietnamese, Game Master calls it "Nối điểm tạo ô"). The rules below are written in our own words and describe exactly what Game Master's engine runs.
+
+## Rules
+
+- The board is a **grid of dots** forming squares, **3×3 boxes** by default (4×4 dots). No lines are drawn at the start. The first player (red) moves first.
+- On your turn, draw **one line that is not drawn yet** between two neighbouring dots, horizontally or vertically (never diagonally).
+- If your line **closes a box** (the box now has all four sides), you **claim that box** and **move again**. One line can close two boxes at once; you claim both and still get just one extra move.
+- If your line closes no box, it is the other player's turn.
+- When **every line is drawn**, the game ends. The player with **more boxes** wins; equal counts (possible when the number of boxes is even) are a draw.
+
+### Setups
+
+| Setup | Boxes | Dots |
+| --- | --- | --- |
+| 3×3 boxes (standard) | 9 | 4×4 |
+| 2×2 boxes | 4 | 3×3 |
+| 5×5 boxes | 25 | 6×6 |
+
+### On the play page
+
+Two players take turns on the same device. Click the gap between two neighbouring dots to draw a line; lines you can still draw show as faint dots and light up when you hover or select them with the keyboard. Drawn lines take the colour of the player who drew them; claimed boxes are tinted and carry their owner's symbol (a circle for red, a square for blue). The number of boxes each player has claimed shows in the name bar above the board. Keyboard: arrows to jump to the nearest line in that direction, Enter or Space to draw. There is no bot for this game yet.
+
+## Balance
+
+This page does not have an engine-measured report for Dots and Boxes yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Don't draw the third side of a box
+
+A box with three sides is a free box for the next player. Early on, draw lines that leave no box with three sides.
+
+### 2. See the chains
+
+Later in the game boxes link up into chains: whoever opens a chain (draws a third side at one end) lets the opponent take the whole chain. Count the chains and their lengths to work out who will eventually be forced to open a long one.
+
+### 3. Give away two boxes to keep control
+
+When taking a long chain, it is sometimes better to leave the last two boxes (draw the middle line so your opponent takes those two). Trading two boxes for making your opponent open the next chain often beats taking everything.
+
+### 4. Take free boxes when it costs nothing
+
+If a box has three sides and taking it does not force you to open another chain, take it: one more box and you keep the move.

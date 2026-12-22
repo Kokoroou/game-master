@@ -3,13 +3,15 @@ import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, LEVE
 import type { BotLevel } from '../../engine/EngineClient';
 import { capitalize, colorName } from '../../engine/ludo';
 import { MARK, MNK_LIMITS } from '../../engine/mnk';
-import { effectiveParams, GAME_IDS, isGridGame, SPECS, type GameId } from '../../engine/specs';
+import { effectiveParams, GAME_IDS, hasBots, isBoardGame, isGridGame, SPECS, type GameId } from '../../engine/specs';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
 import type { Thumb } from '../../lib/lineageDetails';
 import LineageThumb from '../guide/LineageThumb';
 import { seatSymbol } from './icons';
 import {
+  boardPresetDesc,
+  boardPresetLabel,
   describeSeats,
   gameTitle,
   GRAVITY_PRESET,
@@ -44,6 +46,9 @@ const GAME_THUMB: Record<GameId, Thumb> = {
   'mnk-gravity': { kind: 'grid', rows: 6, cols: 7, line: 4, mark: 'gravity' },
   ludo: { kind: 'race', seats: 4, pieces: 4 },
   harvest: { kind: 'dice', badge: 10 },
+  kalah: { kind: 'glyph', glyph: 'kalah' },
+  'o-an-quan': { kind: 'glyph', glyph: 'o-an-quan' },
+  'dots-and-boxes': { kind: 'glyph', glyph: 'dots-and-boxes' },
 };
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */
@@ -77,6 +82,8 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
   const partyPlayers = g === 'harvest' ? s.harvestPlayers : s.ludoPlayers;
   const partyPreset = g === 'harvest' ? s.harvestPreset : s.ludoPreset;
   const gravity = g === 'mnk-gravity' ? effectiveParams('mnk-gravity', { preset: GRAVITY_PRESET }) : null;
+  // Game chưa bật bot (GAME_FEATURES): ẩn phần chọn đối thủ, mọi ghế là người.
+  const bots = hasBots(g);
 
   function onSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -180,33 +187,56 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
             <p id={`${uid}-variant-desc`} className="hint">{presetDesc(partyPreset)}</p>
           </div>
         </>
+      ) : isBoardGame(g) ? (
+        <div className="field setup-block setup-select">
+          <label htmlFor={`${uid}-variant`}>{L.rules}</label>
+          <select
+            id={`${uid}-variant`}
+            value={s.boardPresets[g]}
+            aria-describedby={`${uid}-variant-desc`}
+            onChange={(e) => update({ boardPresets: { ...s.boardPresets, [g]: e.target.value } })}
+          >
+            {Object.keys(SPECS[g].presets).map((name) => (
+              <option key={name} value={name}>
+                {boardPresetLabel(g, name, locale)}
+              </option>
+            ))}
+          </select>
+          <p id={`${uid}-variant-desc`} className="hint">{boardPresetDesc(g, s.boardPresets[g], locale)}</p>
+        </div>
       ) : null}
 
-      <fieldset className="seg seg-opponent" aria-describedby={oppHintId}>
-        <legend>{L.opponent}</legend>
-        {(
-          [
-            ['bot', L.oppBot],
-            ['local', L.oppLocal],
-            ['custom', L.oppCustom],
-          ] as const
-        ).map(([o, label]) => (
-          <label key={o}>
-            <input
-              type="radio"
-              name={`${uid}-opponent`}
-              checked={opponent === o}
-              onChange={() => (o === 'custom' ? setCustomOpen(true) : setQuick(o))}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
-      <p id={oppHintId} className="hint setup-hint">
-        {L.opponentHint[opponent]}
-      </p>
+      {!bots && <p className="hint setup-hint setup-local">{L.localOnly}</p>}
 
-      {opponent === 'bot' && (
+      {bots && (
+        <>
+          <fieldset className="seg seg-opponent" aria-describedby={oppHintId}>
+            <legend>{L.opponent}</legend>
+            {(
+              [
+                ['bot', L.oppBot],
+                ['local', L.oppLocal],
+                ['custom', L.oppCustom],
+              ] as const
+            ).map(([o, label]) => (
+              <label key={o}>
+                <input
+                  type="radio"
+                  name={`${uid}-opponent`}
+                  checked={opponent === o}
+                  onChange={() => (o === 'custom' ? setCustomOpen(true) : setQuick(o))}
+                />
+                <span>{label}</span>
+              </label>
+            ))}
+          </fieldset>
+          <p id={oppHintId} className="hint setup-hint">
+            {L.opponentHint[opponent]}
+          </p>
+        </>
+      )}
+
+      {bots && opponent === 'bot' && (
         <>
           <fieldset className="seg">
             <legend>{L.botLevel}</legend>
@@ -237,7 +267,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
         </>
       )}
 
-      {opponent === 'custom' && (
+      {bots && opponent === 'custom' && (
         <fieldset className="seats">
           <legend>
             {L.seatsLegend} {party ? L.redFirst : ''}
@@ -266,7 +296,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
         </fieldset>
       )}
 
-      {opponent !== 'local' && slowLevels.length > 0 && (
+      {bots && opponent !== 'local' && slowLevels.length > 0 && (
         <p className="hint setup-hint">
           {L.slowHint(
             slowLevels.map((l) => L.botName(levelLabel(l, locale))).join(', '),

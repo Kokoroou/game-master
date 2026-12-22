@@ -44,8 +44,8 @@ async function playOut(s: GameState, levels: string[], limit = 5000): Promise<Ga
 }
 
 describe('danh mục game', () => {
-  it('có đủ bốn game, id hợp lệ', () => {
-    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest']);
+  it('có đủ bảy game, id hợp lệ', () => {
+    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes']);
     expect(isGameId('mnk-gravity')).toBe(true);
     expect(isGameId('harvest')).toBe(true);
     expect(isGameId('chess')).toBe(false);

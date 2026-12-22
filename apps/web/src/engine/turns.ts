@@ -2,10 +2,13 @@
 import type { Locale } from '../i18n';
 import type { SeatKind } from './bots';
 import type { GameState } from './EngineClient';
+import { describeDotsMove } from './dots';
 import { describeHarvestMove } from './harvest';
+import { describeKalahMove } from './kalah';
 import { capitalize, colorName, describeLudoMove, joinTurnParts } from './ludo';
 import { cellText, dropText, MARK } from './mnk';
-import { isGridGame, type GameId } from './specs';
+import { describeOAnQuanMove } from './oAnQuan';
+import { effectiveParams, isGridGame, type GameId } from './specs';
 import { snapshotOf } from './WasmEngine';
 
 export interface Turn {
@@ -48,6 +51,12 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
   }
   if (gameId === 'mnk-gravity') return dropText(Number(move.args['cell']), before.board.cols, locale);
   if (gameId === 'harvest') return describeHarvestMove(before, move, after, locale);
+  if (gameId === 'kalah') return describeKalahMove(before, move, after, locale);
+  if (gameId === 'o-an-quan') return describeOAnQuanMove(before, move, after, locale);
+  if (gameId === 'dots-and-boxes') {
+    const p = effectiveParams('dots-and-boxes', states[i]!.params);
+    return describeDotsMove(before, move, after, p['rows']!, p['cols']!, locale);
+  }
   return describeLudoMove(before, move, after, locale);
 }
 
