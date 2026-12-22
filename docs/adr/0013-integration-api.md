@@ -1,6 +1,6 @@
 # ADR 0013: API tích hợp cho ứng dụng bên ngoài
 
-- Trạng thái: đề xuất, chưa thi công
+- Trạng thái: chấp nhận; đã thi công `gm-core`, `gm-wasm`, `apps/api`, chưa có trang quản lý khoá
 - Ngày: 2026-12-22
 - Phạm vi: `/api/v1/*` và `/api/me/api-keys` trong `apps/api`; hợp đồng dùng chung với `crates/gm-mcp`
 - Hợp đồng: [openapi.yaml](../api/openapi.yaml). Hướng dẫn: [docs/api/README.md](../api/README.md)
@@ -74,7 +74,7 @@ nhận `ply` (số mục client đã biết) cùng `moves` (các nước kể t�
 
 - `rewind` tăng `revision`. Request mang `revision` cũ bị từ chối (`409 stale_revision`), để một request đến trễ không áp
   vào nhánh mới. Bỏ `revision` nghĩa là 0.
-- Máy chủ ghi phiên có điều kiện theo (`revision`, `ply`). Hai request đồng thời thì một request thắng, request kia được xử
+- Máy chủ ghi phiên có điều kiện theo số phiên bản, tăng ở mỗi lần ghi (nước mới, lùi, lưu gợi ý). Hai request đồng thời thì một request thắng, request kia được xử
   lý lại theo bảng trên.
 - Gợi ý gần nhất được lưu theo (`revision`, `ply`, `tier`, `top`). Gọi lại trả đúng kết quả cũ và không trừ credit.
 
@@ -149,6 +149,7 @@ trả `422 spec_hash_mismatch`.
 apps/api/src/v1/
   core/                 app Hono: route, kiểm đầu vào, luồng phiên, hạn mức. Không import gì của Cloudflare
   ports.ts              interface mà core cần
+  adapters/wasm/        port Engine bằng gm-wasm và danh mục game, dùng chung cho mọi nền tảng
   adapters/cloudflare/  D1, nạp WASM, gắn vào Worker hiện có
   adapters/node/        entrypoint cho container (@hono/node-server), nạp WASM từ tệp, kho dữ liệu
 ```
@@ -199,6 +200,33 @@ Các phần dưới **chỉ cộng thêm**, không đổi đường dẫn hay tr
 Để giữ đường mở rộng, lớp `core` không giả định ghế luân phiên, không giả định mọi mục lịch sử do client gửi, và lấy phản
 hồi thế cờ qua một hàm duy nhất (sau này nhận thêm ghế đang xem).
 
+### 14. Giới hạn vì CPU
+
+Đo trong workerd cục bộ trên máy dev (không phải máy Cloudflare), trung bình 10 lần, kho phiên trong bộ nhớ, chưa có trần:
+
+| Caro | Ghi một nước | Khôi phục từ `transcript` |
+| --- | --- | --- |
+| 15×15 | 1–2 ms | 39 nước: 10 ms; 77 nước: 19–20 ms |
+| 19×19 | 2 ms | 109 nước: 29–36 ms |
+| 32×32 | 4 ms | 29 nước: 27–30 ms |
+| 64×64 | 16–28 ms (phản hồi 275 KB) | 10 nước: 52–67 ms |
+
+Cả hai đều vượt 10 ms, nên có trần, với `size` là số ô hoặc số nước hợp lệ nếu nhiều hơn:
+
+| Trần | Giá trị | Caro 15×15 | Caro 19×19 | Cờ vua |
+| --- | --- | --- | --- | --- |
+| Cỡ bàn | 400 ô | | | |
+| Số nước trong `transcript` | `5000 / (size + 60)` | 17 | 11 | 40 |
+| Số nước mới mỗi request | `3300 / (size + 40)` | 12 | 8 | 31 |
+
+Ở đúng trần, các game đo được từ 2 tới 8 ms, có lần nhiễu tới 16 ms (cờ lật 16×16). Đo lại bằng `apps/api/test/v1/cpu.test.ts`.
+
+- Phần đắt là sinh mã cho **mọi** nước hợp lệ ở từng thế cờ, không phải kiểm luật. Vì vậy `transcript` trong phản hồi được
+  ghép từ mã của từng nước (cách nhau bằng dấu cách, luôn có `M<n>`), không mã hoá lại cả ván.
+- Ván dài hơn trần được khôi phục bằng cách gửi lại các nước theo lô; client đã có danh sách nước vì tự gửi mọi nước.
+- Cứ 50 nước phiên giữ một bản chụp thế cờ, để `rewind` không dựng lại cả ván.
+- Khi engine đọc GMN1 rẻ hơn thì nới các trần này mà không đổi hợp đồng.
+
 ## Thi công
 
 Việc ở engine (`gm-core`, `gm-wasm`):
@@ -213,8 +241,7 @@ Thứ tự, mỗi PR một thành phần:
 3. `apps/web`: trang quản lý khoá.
 4. Adapter Node và Dockerfile, khi cần chạy ngoài Cloudflare.
 
-Phải đo trên workerd trước khi mở: CPU khi tạo phiên từ `transcript` dài và khi ghi phiên lớn (bàn caro 64×64). Nếu vượt
-10 ms thì giới hạn độ dài `transcript` và cỡ bàn.
+CPU khi tạo phiên từ `transcript` dài và khi ghi phiên lớn đã đo trên workerd cục bộ; kết quả và các trần ở mục 14.
 
 ## Phương án đã loại
 

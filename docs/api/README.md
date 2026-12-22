@@ -1,7 +1,6 @@
 # Tích hợp Game Master vào ứng dụng của bạn
 
-> **API này chưa hoạt động.** Trang này mô tả hợp đồng dự kiến để bạn xem trước và góp ý. Chưa đường dẫn `/api/v1` nào trả
-> lời trên máy chủ thật, và chưa tạo được khoá API.
+> Trang quản lý khoá trên web chưa có. Khoá được tạo bằng phiên đăng nhập qua `POST /api/me/api-keys`.
 
 API cho ứng dụng của bạn tạo ván, biết các nước đi hợp lệ, gửi nước đi và xin gợi ý. Engine giữ luật và
 kiểm mọi nước đi, nên bạn không phải viết luật.
@@ -33,7 +32,8 @@ Bốn quy tắc:
 
 1. **Gửi mọi nước, kể cả nước của bạn.** Nước gợi ý không tự được áp.
 2. **Luôn gửi `ply`** lấy từ phản hồi gần nhất. Mất phản hồi thì gửi lại đúng request cũ: nước không bị áp hai lần.
-3. **Lưu `transcript`.** Phiên hết hạn thì tạo phiên mới bằng chuỗi này.
+3. **Lưu `transcript` và danh sách nước.** Phiên hết hạn thì tạo phiên mới bằng chuỗi này; ván dài thì gửi lại các nước
+   theo lô (xem [Giới hạn kích thước](#giới-hạn-kích-thước)).
 4. **Sau khi `rewind`,** gửi kèm `revision` mới.
 
 Mọi lần gọi cần header `Authorization: Bearer <khoá>`. Khoá tạo ở trang tài khoản và chỉ hiện một lần lúc tạo.
@@ -144,6 +144,18 @@ Danh mục đang mở rộng; `GET /api/v1/games` trả danh sách mới nhất 
 Mỗi tài khoản, tính chung mọi khoá, tính lại lúc 0 giờ UTC (7 giờ sáng ở Việt Nam): 5.000 lần gọi và 1.000 credit mỗi
 ngày ở mức miễn phí. Chỉ gợi ý chạy bot mới trừ credit. Một request `legal-moves` gửi được nhiều nước một lúc.
 
+## Giới hạn kích thước
+
+Bàn tối đa 400 ô. Với `size` là số ô của bàn, hoặc số nước hợp lệ nếu nhiều hơn (làm tròn xuống):
+
+| | Công thức | Caro 15×15 | Caro 19×19 | Cờ vua |
+| --- | --- | --- | --- | --- |
+| Số nước trong `transcript` khi tạo phiên | `5000 / (size + 60)` | 17 | 11 | 40 |
+| Số nước mới trong một request | `3300 / (size + 40)` | 12 | 8 | 31 |
+
+Quá thì trả `413 too_large`. Để khôi phục ván dài hơn, tạo phiên từ thế đầu ván (cùng `game`, `preset`, `params`) rồi gửi
+lại danh sách nước bạn đã lưu qua `legal-moves`, mỗi lần một lô.
+
 ## Xử lý lỗi
 
 Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. Cả lô được áp hoặc không áp nước nào.
@@ -161,7 +173,7 @@ Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. 
 | 409 | `ply_conflict`, `ply_ahead`, `stale_revision` | Đọc lại phiên rồi gửi tiếp |
 | 409 | `game_over` | Dừng |
 | 409 | `too_many_sessions` | Xoá bớt phiên bằng `DELETE`; tìm `session_id` bằng `GET /api/v1/sessions` |
-| 413 | `too_large` | Gửi ít dữ liệu hơn |
+| 413 | `too_large` | Gửi ít nước hơn; xem [Giới hạn kích thước](#giới-hạn-kích-thước) |
 | 422 | `illegal_move`, `bad_move_code`, `wrong_seat` | Đối chiếu `legal_moves`; có thể bạn đã sót nước |
 | 422 | `unknown_game`, `bad_variant`, `bad_players`, `bad_transcript` | Đối chiếu danh mục và chuỗi đã lưu |
 | 422 | `spec_hash_mismatch` | Luật của ván không còn; tạo ván mới |

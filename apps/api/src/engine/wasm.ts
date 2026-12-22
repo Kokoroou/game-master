@@ -45,6 +45,19 @@ export function wasmNotationEncode(specJson: string, variantJson: string, record
   return glue.notationEncode(specJson, variantJson, recordJson, optionsJson);
 }
 
+/** Như `wasmNotationEncode` nhưng nhận các nước đã đi, kể cả khi ván chưa kết thúc. */
+export function wasmNotationEncodeMoves(
+  specJson: string,
+  variantJson: string,
+  seed: bigint | number | string,
+  players: number,
+  movesJson: string,
+  optionsJson: string,
+): string {
+  ensureInit();
+  return glue.notationEncodeMoves(specJson, variantJson, seed, players, movesJson, optionsJson);
+}
+
 export function wasmNotationHeader(text: string): string {
   ensureInit();
   return glue.notationHeader(text);
