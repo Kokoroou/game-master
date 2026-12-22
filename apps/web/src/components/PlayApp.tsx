@@ -6,6 +6,8 @@ import LudoBoard, { type PieceOption } from './LudoBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
+import ModeTabs, { type PlayMode } from './play/ModeTabs';
+import OnlineMatch, { type RoomTarget } from './play/OnlineMatch';
 import { ICON, seatSymbol, StepIcon } from './play/icons';
 import {
   applyPlayQuery,
@@ -33,6 +35,8 @@ import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/t
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
 import { fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
+import { parseMatchQuery } from '../lib/matches';
+import { online } from '../i18n/online';
 
 /** Độ trễ (ms) trước nước của bot / kết quả xúc xắc, để mắt kịp theo. */
 const DELAY: Record<Speed, { bot: number; chance: number; pass: number }> = {
@@ -155,6 +159,14 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const newGameBtn = useRef<HTMLButtonElement>(null);
   const settingsLoaded = useRef(false);
+  /** Chế độ ở bước "trước ván": với bot / trên máy này, hoặc trực tuyến (`?mode=online`, link mời `?match=`). */
+  const [mode, setMode] = useState<PlayMode>('local');
+  const [room, setRoom] = useState<RoomTarget | null>(null);
+  useEffect(() => {
+    const q = parseMatchQuery(location.search);
+    if (q.matchId) setRoom({ matchId: q.matchId, invite: q.invite });
+    if (q.matchId || new URLSearchParams(location.search).get('mode') === 'online') setMode('online');
+  }, []);
 
   const commit = useCallback((s: Session | null) => {
     sessionRef.current = s;
@@ -225,6 +237,23 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   function closeNewGame() {
     dialogRef.current?.close();
   }
+
+  /** Bỏ ván với bot đang chơi, chuyển sang sảnh chơi trực tuyến. */
+  function goOnline() {
+    token.current += 1;
+    engine.cancel();
+    closeNewGame();
+    commit(null);
+    setRoom(null);
+    setMode('online');
+  }
+
+  function changeMode(m: PlayMode) {
+    setMode(m);
+    if (m === 'local') history.replaceState(history.state, '', location.pathname);
+  }
+
+  const modeTabs = <ModeTabs mode={mode} onChange={changeMode} locale={locale} />;
 
   /** Áp một nước lên state mới nhất của ván (nếu ván chưa đổi) rồi cập nhật lượt và thông báo. */
   const push = useCallback(
@@ -505,6 +534,9 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           }}
         />
       )}
+      <p className="dialog-alt">
+        <button type="button" className="btn btn-sm" onClick={goOnline}>{online[locale].playOnline}</button>
+      </p>
     </dialog>
   );
 
@@ -516,10 +548,12 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   );
 
   // ---------- Bước 1: trước ván ----------
+  if (!session && mode === 'online') return <OnlineMatch user={user} locale={locale} initial={room} modeTabs={modeTabs} />;
   if (!session) {
     return (
       <div className="play-setup">
         <h1>{L.newGame}</h1>
+        {modeTabs}
         <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
           {configReady ? (
             <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} tools={archive(false)} locale={locale} />

@@ -77,3 +77,33 @@
   .game-card input:checked + .game-card-body { border-color: Highlight; }
   .game-card-body .th { forced-color-adjust: none; }
 }
+
+/* Chuyển chế độ: với bot / trên máy này ↔ chơi với người trực tuyến */
+.mode-tabs { justify-content: center; border: 0; padding: 0; margin: 0 0 var(--s-4); }
+
+/* Hộp thoại "Ván mới": lối sang chơi trực tuyến */
+.dialog-alt { text-align: center; margin: var(--s-4) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
+
+/* Sảnh chơi trực tuyến */
+.online-intro { text-align: center; margin: 0 0 var(--s-5); }
+.online-h { font-size: var(--fs-md, 1.05rem); margin: 0 0 var(--s-3); text-align: center; }
+.online-join, .online-mine { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.online-join-row { display: flex; gap: var(--s-2); align-items: stretch; flex-wrap: wrap; }
+.online-join-row input { flex: 1 1 14rem; min-width: 0; }
+.online-mine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
+.online-mine-head .online-h { margin: 0; }
+.online-list { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: grid; gap: var(--s-2); }
+.online-list li {
+  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
+  padding: var(--s-2) var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm);
+}
+.online-list-name { flex: 1 1 12rem; min-width: 0; }
+.online-badge { font-size: var(--fs-sm); padding: 0 var(--s-2); border-radius: var(--radius-sm); border: 1px solid var(--grid); color: var(--muted); }
+.online-badge.is-turn { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: var(--w-strong); }
+
+/* Trong ván trực tuyến */
+.online-invite { margin: var(--s-3) 0; padding: var(--s-3); border: 1px dashed var(--accent); border-radius: var(--radius); }
+.online-invite p { margin: 0 0 var(--s-2); }
+.online-invite .hint { margin: var(--s-2) 0 0; }
+.seat.is-empty { opacity: .6; font-style: italic; }
+.online-sync { margin-top: var(--s-3); }

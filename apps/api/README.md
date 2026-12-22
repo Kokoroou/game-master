@@ -33,6 +33,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF).
+Request ghi bị giới hạn tần suất (xem "Giới hạn tần suất").
 
 Quy tắc tài khoản: phiên là token ngẫu nhiên 32 byte trong cookie `gm_session` (`HttpOnly; Secure; SameSite=Lax`), D1 chỉ lưu
 SHA-256 của token, hạn 30 ngày và gia hạn trượt. Hiện chỉ có Google. Mã tách nhà cung cấp sau interface `OAuthProvider` và có sẵn logic liên kết nhiều nhà cung cấp vào một người
@@ -215,8 +216,30 @@ Mỗi nước là một request; engine (WASM) kiểm nước bằng `apply`. B�
   vấn con trả NULL vào cột NOT NULL làm cả batch huỷ; dòng mới dùng INSERT không ON CONFLICT); huỷ thì đọc lại và tính
   lại, tối đa 5 lần.
 
+## Giới hạn tần suất
+
+Mọi request ghi (`POST`, `PUT`, `PATCH`, `DELETE`) dưới `/api/*` được đếm theo user id, chưa đăng nhập thì theo IP
+(`CF-Connecting-IP`; D1 chỉ lưu SHA-256). `GET` không bị chặn. Vượt ngưỡng → `429` với `error.code = "rate_limited"` và
+header `Retry-After` (số giây tới cửa sổ kế tiếp).
+
+| Nhóm | Route | Ngưỡng mỗi 60 giây |
+| --- | --- | --- |
+| `moves` | `/api/matches/:id/moves` | 120 |
+| `matches` | tạo, tham gia ván | 20 |
+| `games` | `/api/games` | 20 |
+| `archive` | `/api/archive/*` | 30 |
+| `auth` | `/api/auth/*` | 20 |
+| `default` | còn lại (`/api/me`, `/api/admin/*`…) | 60 |
+
+Đổi ngưỡng ở `DEFAULT_RATE_LIMITS` (`src/rate-limit.ts`) hoặc qua `createApp({ rateLimits })`.
+
+**Cách làm:** cửa sổ cố định trong D1 (bảng `game_master_rate_limits`, migration `0002`), không dùng binding Workers Rate
+Limiting. Lý do: binding đếm riêng theo từng vị trí Cloudflare, chỉ xấp xỉ và chỉ có chu kỳ 10 hoặc 60 giây; bộ đếm D1
+chính xác, chạy được trong pool test hiện có và không cần thêm dịch vụ. Đổi lại, mỗi request ghi được nhận tốn thêm một
+lần ghi D1 (request bị từ chối không ghi thêm), và ở ranh giới hai cửa sổ có thể lọt tối đa gấp đôi ngưỡng.
+
 ## Dọn dữ liệu định kỳ
 
 Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá ván trong
 `archived_games` quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match),
-phiên và đăng ký dở dang đã hết hạn. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.

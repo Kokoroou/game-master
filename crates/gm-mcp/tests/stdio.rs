@@ -127,10 +127,12 @@ fn handshake_and_tools_list() {
     assert_eq!(
         names,
         [
+            "explain_rules",
             "get_record",
             "get_state",
             "legal_moves",
             "list_games",
+            "load_variant",
             "new_game",
             "play",
             "suggest_move"
@@ -178,4 +180,34 @@ fn fake_agent_plays_tictactoe_and_ludo_over_stdio() {
         )
         .unwrap_err();
     assert!(err.contains("game is over"), "{err}");
+}
+
+#[test]
+fn load_variant_then_play_and_explain_over_stdio() {
+    let mut c = Client::start();
+    c.initialize();
+    let diff: Value =
+        serde_json::from_str(include_str!("../../../games/mnk/variants/mnk-misere.json")).unwrap();
+    let v = c
+        .call("load_variant", json!({"diff": diff, "preset": "tictactoe"}))
+        .unwrap();
+    assert_eq!(v["spec_id"], "mnk-misere");
+    let rules = c
+        .call(
+            "explain_rules",
+            json!({"variant_id": v["variant_id"], "topic": "end"}),
+        )
+        .unwrap();
+    assert!(
+        rules["clauses"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("người đang đi thắng"),
+        "{rules}"
+    );
+    let game = c
+        .call("new_game", json!({"variant_id": v["variant_id"]}))
+        .unwrap();
+    let end = agent_plays(&mut c, game, false);
+    assert_eq!(end["terminal"], json!(true));
 }

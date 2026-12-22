@@ -7,15 +7,21 @@ use std::collections::BTreeMap;
 
 use gm_bot::{Bot, Level, MctsBot, MctsConfig, RandomBot};
 use gm_core::builtin::BUILTIN;
+use gm_core::diff::{SpecDiff, apply_diff};
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
 use crate::describe::{chance_value, describe_state};
+use crate::explain::{Clause, Topic, change_clauses, change_lines, clauses, search};
 
 /// Maximum number of simultaneous games in one process.
 pub const MAX_SESSIONS: usize = 256;
+/// Maximum number of distinct variants loaded in one process.
+pub const MAX_VARIANTS: usize = 256;
+/// Maximum number of chance events resolved in a row before a spec is considered broken.
+const MAX_CHANCE_CHAIN: usize = 1000;
 /// Number of legal moves listed inside an "illegal move" error message.
 const ERROR_MOVE_LIST: usize = 40;
 /// Number of root moves returned by `suggest_move`.
@@ -82,8 +88,14 @@ pub struct ListGamesOutput {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
 pub struct NewGameInput {
-    /// Game id from `list_games`, for example `"mnk"` or `"ludo"`.
+    /// Game id from `list_games`, for example `"mnk"` or `"ludo"`. May be omitted when
+    /// `variant_id` is given.
+    #[serde(default)]
     pub game: String,
+    /// A `variant_id` returned by `load_variant`. It fixes the rules, so `preset` and `params`
+    /// must then be omitted.
+    #[serde(default)]
+    pub variant_id: Option<String>,
     /// Preset name from `list_games`, for example `"tictactoe"`. Optional.
     #[serde(default)]
     pub preset: Option<String>,
@@ -97,6 +109,80 @@ pub struct NewGameInput {
     /// Defaults to the number of games created so far in this process.
     #[serde(default)]
     pub seed: Option<u64>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct LoadVariantInput {
+    /// Base game id from `list_games`. May be omitted when `diff` names it in `base`.
+    #[serde(default)]
+    pub game: Option<String>,
+    /// Structural variant: operations on the base game's spec (`games/schema/spec-diff.v0.json`,
+    /// same format and checks as `gm variant apply`).
+    #[serde(default)]
+    pub diff: Option<SpecDiff>,
+    /// Preset of the base game, or one added by `diff`.
+    #[serde(default)]
+    pub preset: Option<String>,
+    /// Parameter overrides applied after the preset.
+    #[serde(default)]
+    pub params: Option<BTreeMap<String, i64>>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct VariantOutput {
+    /// Pass this to `new_game` or `explain_rules`. The same rules give the same id.
+    pub variant_id: String,
+    /// Id of the built-in base game.
+    pub game: String,
+    /// Id of the loaded spec: the diff's `id`, or the base game id without a diff.
+    pub spec_id: String,
+    pub name: String,
+    pub description: String,
+    /// Content hash of the resolved rules; game records of this variant carry the same value.
+    pub spec_hash: String,
+    /// Bound parameter values.
+    pub params: BTreeMap<String, i64>,
+    pub min_players: u8,
+    pub max_players: u8,
+    /// One line per operation of the diff (empty for a parameter variant).
+    pub changes: Vec<String>,
+}
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ExplainInput {
+    /// Game id from `list_games`. May be omitted when `variant_id` is given.
+    #[serde(default)]
+    pub game: Option<String>,
+    /// A `variant_id` returned by `load_variant`; then omit `preset` and `params`.
+    #[serde(default)]
+    pub variant_id: Option<String>,
+    /// Preset of the game.
+    #[serde(default)]
+    pub preset: Option<String>,
+    /// Parameter overrides applied after the preset.
+    #[serde(default)]
+    pub params: Option<BTreeMap<String, i64>>,
+    /// Only clauses of this aspect.
+    #[serde(default)]
+    pub topic: Option<Topic>,
+    /// Only clauses about this action id, for example `"place"`.
+    #[serde(default)]
+    pub action: Option<String>,
+    /// Keywords or a short question, preferably in Vietnamese (the language of the clauses).
+    /// Returns the clauses that share the most words with it.
+    #[serde(default)]
+    pub query: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ExplainOutput {
+    /// Id of the explained spec.
+    pub spec_id: String,
+    pub spec_hash: String,
+    /// Action ids usable in `action`.
+    pub actions: Vec<String>,
+    /// Matching rule clauses; all of them when no filter is given, empty when nothing matches.
+    pub clauses: Vec<Clause>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -230,10 +316,44 @@ struct Session {
     moves: Vec<Move>,
 }
 
-/// All games of one server process.
+/// Resolved rules plus where they come from.
+#[derive(Clone)]
+struct Loaded {
+    base: String,
+    game: Game,
+    diff: Option<SpecDiff>,
+}
+
+impl Loaded {
+    /// Applies `diff` (if any) to the built-in game `base`, then the preset and parameters.
+    fn build(
+        base: &str,
+        diff: Option<SpecDiff>,
+        preset: Option<String>,
+        params: Option<BTreeMap<String, i64>>,
+    ) -> Result<Loaded, String> {
+        let mut spec = parse_spec(base)?;
+        if let Some(d) = &diff {
+            spec = apply_diff(&spec, d).map_err(|e| e.to_string())?;
+        }
+        let variant = Variant {
+            preset,
+            params: params.unwrap_or_default(),
+        };
+        let game = Game::new(&spec, &variant).map_err(|e| e.to_string())?;
+        Ok(Loaded {
+            base: base.to_string(),
+            game,
+            diff,
+        })
+    }
+}
+
+/// All games and loaded variants of one server process.
 #[derive(Default)]
 pub struct Engine {
     sessions: BTreeMap<String, Session>,
+    variants: BTreeMap<String, Loaded>,
     created: u64,
 }
 
@@ -297,12 +417,14 @@ impl Engine {
                 "too many open games ({MAX_SESSIONS}); restart the server or finish games"
             ));
         }
-        let spec = parse_spec(&input.game)?;
-        let variant = Variant {
-            preset: input.preset,
-            params: input.params.unwrap_or_default(),
-        };
-        let game = Game::new(&spec, &variant).map_err(|e| e.to_string())?;
+        let game = self
+            .rules(
+                Some(input.game).filter(|g| !g.is_empty()),
+                input.variant_id,
+                input.preset,
+                input.params,
+            )?
+            .game;
         let players = input.players.unwrap_or(game.player_range().0);
         let seed = input.seed.unwrap_or(self.created);
         let state = gm_core::new_game(&game, seed, players).map_err(|e| e.to_string())?;
@@ -317,6 +439,110 @@ impl Engine {
         let view = view_of(&id, &session, chance);
         self.sessions.insert(id, session);
         Ok(view)
+    }
+
+    /// Loads a parameter or structural variant so that `new_game` and `explain_rules` can use it.
+    pub fn load_variant(&mut self, input: LoadVariantInput) -> Result<VariantOutput, String> {
+        let base = match (&input.game, &input.diff) {
+            (Some(g), Some(d)) if *g != d.base => {
+                return Err(format!(
+                    "`game` is `{g}` but the diff is for base `{}`",
+                    d.base
+                ));
+            }
+            (Some(g), _) => g.clone(),
+            (None, Some(d)) => d.base.clone(),
+            (None, None) => return Err("give `game` or `diff`".to_string()),
+        };
+        let loaded = Loaded::build(&base, input.diff, input.preset, input.params)?;
+        let game = &loaded.game;
+        let spec = game.spec();
+        let variant_id = format!("v-{}", &game.spec_hash()[..16]);
+        let out = VariantOutput {
+            variant_id: variant_id.clone(),
+            game: base,
+            spec_id: spec.id.clone(),
+            name: spec.name.clone(),
+            description: spec.description.clone(),
+            spec_hash: game.spec_hash().to_string(),
+            params: game.params().clone(),
+            min_players: spec.players.min,
+            max_players: spec.players.max,
+            changes: loaded.diff.as_ref().map(change_lines).unwrap_or_default(),
+        };
+        if self.variants.len() >= MAX_VARIANTS && !self.variants.contains_key(&variant_id) {
+            return Err(format!(
+                "too many loaded variants ({MAX_VARIANTS}); restart the server"
+            ));
+        }
+        self.variants.insert(variant_id, loaded);
+        Ok(out)
+    }
+
+    /// The rule clauses of a game or loaded variant that match the filters.
+    pub fn explain_rules(&self, input: ExplainInput) -> Result<ExplainOutput, String> {
+        let loaded = self.rules(input.game, input.variant_id, input.preset, input.params)?;
+        let spec = loaded.game.spec();
+        let actions: Vec<String> = spec.actions.iter().map(|a| a.id.clone()).collect();
+        if let Some(a) = &input.action
+            && !actions.contains(a)
+        {
+            return Err(format!(
+                "unknown action `{a}`; available: {}",
+                actions.join(", ")
+            ));
+        }
+        let mut found = clauses(spec);
+        if let Some(d) = &loaded.diff {
+            found.extend(change_clauses(d));
+        }
+        found.retain(|c| {
+            input.topic.is_none_or(|t| c.topic == t)
+                && (input.action.is_none() || c.action == input.action)
+        });
+        if let Some(q) = input.query.as_deref().filter(|q| !q.trim().is_empty()) {
+            found = search(found, q);
+        }
+        Ok(ExplainOutput {
+            spec_id: spec.id.clone(),
+            spec_hash: loaded.game.spec_hash().to_string(),
+            actions,
+            clauses: found,
+        })
+    }
+
+    /// The rules named by a loaded variant id, or by a built-in game with preset and parameters.
+    fn rules(
+        &self,
+        game: Option<String>,
+        variant_id: Option<String>,
+        preset: Option<String>,
+        params: Option<BTreeMap<String, i64>>,
+    ) -> Result<Loaded, String> {
+        let Some(id) = variant_id else {
+            let game = game.ok_or("give `game` or `variant_id`")?;
+            return Loaded::build(&game, None, preset, params);
+        };
+        if preset.is_some() || params.is_some() {
+            return Err(
+                "`preset` and `params` are fixed by `variant_id`; pass them to load_variant"
+                    .to_string(),
+            );
+        }
+        let loaded = self
+            .variants
+            .get(&id)
+            .ok_or_else(|| format!("unknown variant_id `{id}`; create one with load_variant"))?;
+        if let Some(g) = game
+            && g != loaded.base
+            && g != loaded.game.spec().id
+        {
+            return Err(format!(
+                "variant `{id}` is based on `{}`, not `{g}`",
+                loaded.base
+            ));
+        }
+        Ok(loaded.clone())
     }
 
     pub fn get_state(&self, game_id: &str) -> Result<GameView, String> {
@@ -444,6 +670,12 @@ fn list_for_error(legal: &[Move]) -> String {
 fn resolve_chance(s: &mut Session) -> Result<Vec<ChanceInfo>, String> {
     let mut out = Vec::new();
     while !s.state.is_terminal() && s.state.is_chance_node() {
+        // A loaded diff may chain chance events without ever asking a player.
+        if out.len() >= MAX_CHANCE_CHAIN {
+            return Err(format!(
+                "more than {MAX_CHANCE_CHAIN} chance events in a row; check the variant's rules"
+            ));
+        }
         let event = s.state.snapshot().chance.unwrap_or_default();
         let mv = s
             .state
