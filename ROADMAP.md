@@ -53,11 +53,11 @@ crates/gm-bot      bot (ngẫu nhiên, MCTS), mô phỏng hàng loạt, Elo, bá
 crates/gm-cli      dòng lệnh: chơi, mô phỏng, phát lại, benchmark, báo cáo
 crates/gm-wasm     binding WASM cho web và Worker
 crates/gm-mcp      máy chủ MCP qua stdio
-crates/gm-py       (GĐ3) binding PyO3
+crates/gm-py       binding PyO3 cho Python
 games/             Rule Spec của từng game và biến thể (dữ liệu, không phải code)
 apps/web           Astro: landing, /guide, /play
 apps/api           Cloudflare Worker: tài khoản, ván, xếp hạng; migration D1
-pipeline/          (GĐ2) Python: luật chữ → spec/diff
+pipeline/          Python: luật chữ → spec/diff
 docs/adr/          quyết định kiến trúc
 docs/research/     kết quả đo đã công bố (báo cáo cân bằng)
 ```
@@ -69,9 +69,9 @@ docs/research/     kết quả đo đã công bố (báo cáo cân bằng)
 | GĐ | Tên | Trạng thái | Tiêu chí hoàn thành |
 | --- | --- | --- | --- |
 | 0 | Nền móng | ✅ | Phát lại ván đúng kết quả; ≥ 1.000 ván ngẫu nhiên/giây/lõi với caro; web + API chạy cục bộ; CI xanh |
-| 1 | Chơi được trên web, bot và đo lường | 🟡 | Site chạy thật; chơi trọn ván caro và cá ngựa với bot MCTS; agent chơi hết ván chỉ qua MCP; số liệu có khoảng tin cậy |
+| 1 | Chơi được trên web, bot và đo lường | ✅ | Site chạy thật; chơi trọn ván caro và cá ngựa với bot MCTS; agent chơi hết ván chỉ qua MCP; số liệu có khoảng tin cậy |
 | 2 | Luật chữ thành spec | 🟡 | Biến thể mô tả bằng lời được dịch thành spec qua bộ test tham chiếu viết tay |
-| 3 | Thích ứng với biến thể | ⬜ | So sánh bot zero-shot / tinh chỉnh / học lại trên nhiều biến thể, có mốc và thống kê |
+| 3 | Thích ứng với biến thể | 🟡 | So sánh bot zero-shot / tinh chỉnh / học lại trên nhiều biến thể, có mốc và thống kê |
 | 4 | Tích hợp và mở rộng | ⬜ | Thêm game mới chỉ bằng spec, không sửa lõi; xếp hạng giữa người chạy ổn định |
 | 5 | Phát hành | ⬜ | Bộ biến thể chuẩn công khai; launch |
 
@@ -82,18 +82,19 @@ của GĐ 1–5.
 
 **API nước đi (tài liệu trước, bot sau)**
 
-Bản đầu đã có trong `apps/api` (`/api/v1`), chỉ cho game tất định, thông tin đầy đủ.
+API v1 đã chạy trên máy chủ. Bản đầu chỉ cho game tất định, thông tin đầy đủ.
 
 - ✅ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công: [docs/api](docs/api/README.md),
-  [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất; thứ tự thi công ở cuối ADR)
+  [ADR 0013](docs/adr/0013-integration-api.md)
 - ✅ GMN1 cho ván chưa kết thúc và mã của từng nước
 - ✅ Phiên ván 24 giờ (tối đa 10 mỗi tài khoản): tạo, liệt kê, xoá, gửi nước, lùi nước, khôi phục bằng `transcript`
 - ✅ Gợi ý nước **ngẫu nhiên**; chưa chạy bot trên máy chủ
-- ✅ Khoá API theo tài khoản, hạn mức lần gọi và credit
+- ✅ Khoá API theo tài khoản (trang `/account/api-keys`), hạn mức lần gọi và credit
 - ✅ Lớp `core` tách khỏi Cloudflare để sau đóng gói được thành container image
+- ⬜ Nới trần cỡ bàn và độ dài `transcript`: sinh mã nước trong engine cần rẻ hơn
 - ⬜ Sau đó: bot theo tier, game có ngẫu nhiên hoặc thông tin ẩn, MCP từ xa dùng chung hợp đồng
 
-**Mức bot và bảng xếp hạng bot**
+**Mức bot và bảng xếp hạng bot** (định hướng, chưa thi công)
 
 Trên web, hầu hết các game có ba mức, lấy người chơi trung bình làm mốc:
 
@@ -113,14 +114,15 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 | Suy nghĩ vừa | Từ 1 tới 10 giây |
 | Suy nghĩ kỹ | Trên 10 giây, dưới 1 phút |
 
-- ✅ Web chỉ còn ba mức Dễ, Trung bình, Khó: bỏ mức Ngẫu nhiên khỏi lựa chọn, đổi tên "Vừa" thành "Trung bình"
+- ✅ Web chỉ còn ba mức Dễ, Trung bình, Khó
 - ✅ Trên web, một mức bot chỉ bị tắt khi p90 thời gian đi nước trên 10 giây (90% số nước không lâu hơn), coi như thời
-  gian người chơi quyết định nước tiếp theo. Còn tắt: Khó ở Cờ lật 10×10
-- 🟡 Ghi kết quả ván người với bot cho mọi game trên web, kèm mức, phiên bản bot và thời gian nghĩ. Ván đã vào lịch sử
-  (`/api/archive`) nhưng chỉ giữ 7 ngày; chưa có bản ghi kết quả lâu dài để thống kê
+  gian người chơi quyết định nước tiếp theo. Còn tắt: Khó ở Cờ lật 10×10 và Cờ vua
+- 🟡 Ván với bot của mọi game tự ghi vào lịch sử, kèm mức, phiên bản bot và thời gian nghĩ (giữ 7 ngày); chưa
+  lưu lâu dài để thống kê
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
-- ✅ Đánh số phiên bản bot; ván đã ghi luôn biết do phiên bản nào chơi
-- ✅ Bảng xếp hạng bot ở trang quản trị: Elo, khoảng tin cậy, số ván, thời gian mỗi nước ước lượng
+- ✅ Đánh số phiên bản bot (`games/bots.json`); ván đã ghi luôn biết do phiên bản nào chơi
+- 🟡 Trang quản trị: bảng xếp hạng bot theo game (Elo, thời gian mỗi nước); còn một số game chưa đo
+  ([cách chạy](docs/research/bot-ratings/README.md))
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
 
 **Trang quản trị** (`/admin`)
@@ -136,13 +138,12 @@ Số liệu:
 
 Quản lý bot:
 - ✅ Cấu hình cho mọi game có bot trên web
-- ⬜ Hiện thuật toán và cấu hình của từng phiên bản (ngẫu nhiên, MCTS/UCT, tìm kiếm có hàm đánh giá; số vòng) và mô tả
-  ngắn từng thuật toán; có trang chi tiết cho một bot: lịch sử phiên bản, kết quả đối đầu với các bot khác
-- ⬜ Đánh dấu bot mạnh nhất của mỗi game
-- ⬜ Gắn cấu hình với danh sách bot: chọn phiên bản cho mỗi mức thay vì sửa số vòng tự do. Hiện đổi số vòng thì ván vẫn
-  được ghi theo phiên bản cũ, và Elo không áp dụng cho cấu hình mới
+- ✅ Mỗi game một bảng, hiện thuật toán và số vòng của từng phiên bản; số major của phiên bản là thuật toán
+- ⬜ Trang chi tiết cho một bot: lịch sử phiên bản, kết quả đối đầu với các bot khác
+- ✅ Đánh dấu bot có Elo cao nhất của mỗi bảng
+- ✅ Chọn phiên bản bot cho mỗi mức thay vì sửa số vòng tự do
 - ⬜ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
-- ⬜ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình (người chơi không còn chọn được)
+- ✅ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình
 
 Quản lý người chơi và ván:
 - ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
@@ -183,10 +184,9 @@ Tài khoản:
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- 🟡 Mỗi game có trang luật trên `/guide` (đã có 53); **chưa cần chơi được** trên web
-- 🟡 Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web (đã có trong bản đồ,
-  chưa hiện trên `/guide`)
-- ⬜ Luật tự viết bằng tiếng Việt, không chép rulebook có bản quyền
+- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (53 trên 100 game đã có)
+- ✅ Ghi rõ trạng thái từng game trên `/guide`: chỉ có luật, có Rule Spec, chơi được trên web
+- 🟡 Luật tự viết, không chép rulebook có bản quyền; các trang "chỉ có luật" cần được rà lại, nhất là chỗ có dị bản
 
 ### GĐ 0 · Nền móng ✅
 
@@ -235,7 +235,7 @@ với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí m�
 chỉ ván qua `/api/matches` tính hạng. **Chơi người với người trực tuyến và xếp hạng đang tạm ẩn trên web** (cờ trong
 `apps/web/src/lib/features.ts`; API vẫn giữ), trọng tâm hiện tại là chơi trên cùng một máy. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
 trang quản trị, ký hiệu ghi ván GMN1 ([ADR 0005](docs/adr/0005-game-notation.md)), lưu ván 7 ngày kèm tải/nhập ván.
-Danh mục hiện có 16 game chơi được trên `/play`, đều có bot. Còn lại: thử đăng nhập trọn vòng trên site thật.
+Danh mục hiện có 16 game chơi được trên `/play`, đều có bot. Đăng nhập Google và chơi trên site thật đã được kiểm.
 
 **Engine và bot**
 - ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
@@ -256,14 +256,14 @@ Danh mục hiện có 16 game chơi được trên `/play`, đều có bot. Còn
 - ✅ Thả 4 quân, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn trên
   `/play` và `/guide`
 - ✅ Bot có hàm đánh giá cho mười game bàn cờ ([ADR 0010](docs/adr/0010-bot-heuristics.md))
-- ✅ Giao diện Cờ vua, Cờ tướng
-- ✅ Lưu ván của mọi game lên máy chủ (lịch sử 7 ngày)
+- ✅ Giao diện và bot Cờ vua, Cờ tướng
+- ✅ Lưu ván của mọi game lên máy chủ
 
 **API và triển khai**
 - ✅ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
 - ✅ Chơi người với người không đồng bộ (mỗi nước là một request)
 - ✅ Elo cho game 2 người, Weng-Lin cho game từ 3 người, cập nhật trong Worker (bảng `rating_events`, idempotent; chỉ ván `verified`)
-- 🟡 Cấu hình OAuth và triển khai lần đầu lên `game.kokoroou.com`
+- ✅ Cấu hình OAuth và triển khai lần đầu lên `game.kokoroou.com`
 - ✅ Deploy từ GitHub Actions khi merge vào `main` (`.github/workflows/deploy.yml`)
 - ✅ Tài khoản người chơi (tạo khi đăng nhập lần đầu), `/login`, `/account`; chơi cần đăng nhập. Đăng nhập email: mới có interface
 - ✅ Trang quản trị `/admin` (quyền theo danh sách email phía máy chủ): khoá tài khoản, nhật ký, cấu hình bot
@@ -283,15 +283,15 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 - ✅ Game thứ ba "Mùa vụ": xúc xắc thu thập tài nguyên, tự thiết kế ([ADR 0007](docs/adr/0007-harvest-and-for-each-player.md)); có trên web
 - ✅ Biến thể cấu trúc trong Rule Spec: diff trên spec, `gm variant apply|diff` ([ADR 0006](docs/adr/0006-structural-variants.md))
 - ✅ Phả hệ game trong spec (`lineage`), `gm lineage`
-- ⬜ `pipeline/` Python: nhập → phân rã mệnh đề → sinh spec/diff → kiểm schema → sinh test → chạy test trên engine → sửa (≤ 3 vòng) → mô phỏng bắt lỗi cấu trúc → hỏi người dùng khi mơ hồ → chốt phiên bản kèm lịch sử
+- 🟡 `pipeline/` Python: nhập → phân rã mệnh đề → sinh spec/diff → kiểm schema → sinh test → chạy test trên engine → sửa (≤ 3 vòng) → mô phỏng bắt lỗi cấu trúc → hỏi người dùng khi mơ hồ → chốt phiên bản kèm lịch sử. Mới kiểm với LLM giả; chỉ dịch biến thể của game đã có spec
 - ✅ Bộ 10 biến thể có test tham chiếu viết tay (`gm reftest`), viết **trước** khi chạy pipeline
-- ⬜ Cache spec đã chốt; giới hạn chi phí LLM mỗi biến thể
+- ✅ Cache spec đã chốt; giới hạn chi phí LLM mỗi biến thể
 - ✅ MCP: `load_variant`, `explain_rules` (chỉ trả mệnh đề luật khớp, không gọi LLM khi chạy)
 - ⬜ Web: trang tải biến thể từ mô tả bằng lời (chỉ người đã đăng nhập, có hạn mức)
 
 ### GĐ 3 · Thích ứng với biến thể
 
-- ⬜ `crates/gm-py` (PyO3 + maturin); wheel build trong CI
+- ✅ `crates/gm-py` (PyO3 + maturin); wheel build trong CI
 - ⬜ Bot bậc 3: MCTS + mạng giá trị nhỏ học qua self-play; quần thể đối thủ cho game từ 3 người
 - ⬜ Notebook huấn luyện
 - ⬜ So sánh zero-shot / tinh chỉnh / học lại: số ván self-play để đạt Elo mục tiêu

@@ -1,6 +1,6 @@
 [workspace]
 resolver = "3"
-members = ["crates/gm-core", "crates/gm-bot", "crates/gm-cli", "crates/gm-wasm", "crates/gm-mcp"]
+members = ["crates/gm-core", "crates/gm-bot", "crates/gm-cli", "crates/gm-wasm", "crates/gm-mcp", "crates/gm-py"]
 
 [workspace.package]
 version = "0.1.0"
@@ -25,6 +25,7 @@ rayon = "1"
 wasm-bindgen = "=0.2.130"
 js-sys = "=0.3.107"
 wasm-bindgen-test = "=0.3.80"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
 
 [profile.release]
 codegen-units = 1
