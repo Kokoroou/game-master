@@ -138,7 +138,6 @@
   ],
   "needs": [
     { "id": "E", "name": "Bước E", "definition": "Đếm quân đua trên ô, ràng buộc trên cả lượt" },
-    { "id": "F", "name": "Bước F", "definition": "Điều kiện sau nước đi, tấn công ô" },
     { "id": "G", "name": "Bước G", "definition": "Vùng liên thông" },
     { "id": "H", "name": "Bước H", "definition": "Quan sát theo ghế, bộ bài và túi rút" }
   ],
@@ -294,7 +293,7 @@
         }
       ],
       "sources": ["https://en.wikipedia.org/wiki/Renju"],
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "connect-four",
@@ -562,7 +561,6 @@
       "name": "Cờ vua",
       "family": "chess-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
@@ -575,8 +573,7 @@
           "note": "Cờ vua hiện đại phát triển dần từ shatranj sau khi game này vào châu Âu",
           "source": "https://en.wikipedia.org/wiki/Shatranj"
         }
-      ],
-      "needs": ["F"]
+      ]
     },
     {
       "id": "chess960",
@@ -600,7 +597,7 @@
         }
       ],
       "sources": ["https://en.wikipedia.org/wiki/Chess960"],
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "shatranj",
@@ -623,7 +620,7 @@
         }
       ],
       "sources": ["https://en.wikipedia.org/wiki/Shatranj"],
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "xiangqi",
@@ -631,13 +628,11 @@
       "aliases": ["Xiangqi", "Chinese chess"],
       "family": "chess-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
-      "popularity": { "article": "https://en.wikipedia.org/wiki/Xiangqi", "langlinks": 57 },
-      "needs": ["F"]
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Xiangqi", "langlinks": 57 }
     },
     {
       "id": "co-up",
@@ -662,7 +657,7 @@
         }
       ],
       "sources": ["https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C3%BAp"],
-      "needs": ["F", "H"]
+      "needs": ["H"]
     },
     {
       "id": "janggi",
@@ -684,7 +679,7 @@
         }
       ],
       "sources": ["https://en.wikipedia.org/wiki/Janggi"],
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "shogi",
@@ -697,7 +692,7 @@
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Shogi", "langlinks": 54 },
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "makruk",
@@ -720,7 +715,7 @@
         }
       ],
       "sources": ["https://en.wikipedia.org/wiki/Makruk"],
-      "needs": ["F"]
+      "needs": []
     },
     {
       "id": "jungle",

@@ -9,10 +9,10 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 
 | Trạng thái | Số game |
 | --- | --- |
-| Có trang luật trên `/guide` | 10 |
-| Có Rule Spec (dùng được qua engine và API) | 14 |
-| Chơi được trên web | 10 |
-| Chưa có gì trong ba mục trên | 86 |
+| Có trang luật trên `/guide` | 14 |
+| Có Rule Spec (dùng được qua engine và API) | 16 |
+| Chơi được trên web | 14 |
+| Chưa có gì trong ba mục trên | 84 |
 
 | Loại | Số game | Nghĩa |
 | --- | --- | --- |
@@ -69,7 +69,7 @@ thông tin mà chỉ một số người chơi biết. "Engine thiếu" là ư�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Tic-tac-toe | đặt quân, xếp hàng | 2 | Không | Không | 50 | Có | Có | Có | — |
 | Cờ caro (Gomoku) | đặt quân, xếp hàng | 2 | Không | Không | 26 | Có | Có | Có | — |
-| Renju (Liên Châu) | đặt quân, xếp hàng | 2 | Không | Không | 17 | — | — | — | F |
+| Renju (Liên Châu) | đặt quân, xếp hàng | 2 | Không | Không | 17 | — | — | — | đủ (ước lượng) |
 | Thả 4 quân ™ | đặt quân, xếp hàng | 2 | Không | Không | 23 | Có | Có | Có | — |
 | Quarto ™ | đặt quân, xếp hàng | 2 | Không | Không | 16 | — | — | — | đủ (ước lượng) |
 
@@ -81,7 +81,7 @@ Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiế
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Kalah | rải hạt, ăn quân | 2 | Không | Không | 13 | Có | Có | Có | — |
 | Ô ăn quan | rải hạt, ăn quân | 2 | Không | Không | 2 ᵇ | Có | Có | Có | — |
-| Oware | rải hạt, ăn quân | 2 | Không | Không | 20 | — | Có | — | — |
+| Oware | rải hạt, ăn quân | 2 | Không | Không | 20 | Có | Có | Có | — |
 | Bao | rải hạt, ăn quân | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
 | Congkak | rải hạt, ăn quân | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
 
@@ -106,14 +106,14 @@ Mỗi loại quân đi một kiểu; phần lớn thắng bằng cách bắt qu�
 
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Cờ vua | đi quân, ăn quân | 2 | Không | Không | 201 | — | — | — | F |
-| Cờ vua 960 | đi quân, ăn quân | 2 | Đầu ván | Không | 42 | — | — | — | F |
-| Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | — | — | — | F |
-| Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | — | — | — | F |
-| Cờ úp | đi quân, ăn quân | 2 | Đầu ván | Có | 2 ᵇ | — | — | — | F, H |
-| Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | — | — | — | F |
-| Cờ Nhật (Shogi) | đi quân, ăn quân, đặt quân | 2 | Không | Không | 54 | — | — | — | F |
-| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | — | — | — | F |
+| Cờ vua | đi quân, ăn quân | 2 | Không | Không | 201 | — | Có | — | — |
+| Cờ vua 960 | đi quân, ăn quân | 2 | Đầu ván | Không | 42 | — | — | — | đủ (ước lượng) |
+| Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | — | — | — | đủ (ước lượng) |
+| Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | — | Có | — | — |
+| Cờ úp | đi quân, ăn quân | 2 | Đầu ván | Có | 2 ᵇ | — | — | — | H |
+| Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | — | — | — | đủ (ước lượng) |
+| Cờ Nhật (Shogi) | đi quân, ăn quân, đặt quân | 2 | Không | Không | 54 | — | — | — | đủ (ước lượng) |
+| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | — | — | — | đủ (ước lượng) |
 | Cờ thú (Đấu thú kỳ) | đi quân, ăn quân | 2 | Không | Không | 11 | — | — | — | đủ (ước lượng) |
 
 ### Vây đất, nối đường, lật quân (5)
@@ -140,7 +140,7 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | Fanorona | đi quân, ăn quân | 2 | Không | Không | 15 | — | — | — | đủ (ước lượng) |
 | Halma | đi quân, đua đích | 2–4 (*) | Không | Không | 24 | — | — | — | đủ (ước lượng) |
 | Cờ nhảy (bàn sao) | đi quân, đua đích | 2–6 (*) | Không | Không | 28 | — | — | — | đủ (ước lượng) |
-| Đột phá (Breakthrough) | đi quân, ăn quân, đua đích | 2 | Không | Không | 6 ᵇ | — | Có | — | — |
+| Đột phá (Breakthrough) | đi quân, ăn quân, đua đích | 2 | Không | Không | 6 ᵇ | Có | Có | Có | — |
 
 ### Xếp cối, vây bắt, săn đuổi (6)
 
@@ -149,9 +149,9 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ Mill (Nine Men's Morris) | đặt quân, đi quân, xếp hàng | 2 | Không | Không | 39 | Có | Có | Có | — |
-| Cờ gánh | đi quân, ăn quân | 2 | Không | Không | 1 ᵇ | — | Có | — | — |
+| Cờ gánh | đi quân, ăn quân | 2 | Không | Không | 1 ᵇ | Có | Có | Có | — |
 | Cáo và ngỗng | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
-| Cáo và chó săn | đi quân, hai bên khác nhau | 2 | Không | Không | 12 | — | Có | — | — |
+| Cáo và chó săn | đi quân, hai bên khác nhau | 2 | Không | Không | 12 | Có | Có | Có | — |
 | Cờ hổ và dê (Bagh-chal) | đặt quân, đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 14 | — | — | — | đủ (ước lượng) |
 | Tafl (Hnefatafl) | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 19 | — | — | — | đủ (ước lượng) |
 
@@ -455,13 +455,13 @@ flowchart LR
 Xếp theo đợt; trong mỗi đợt, game phổ biến hơn (theo số đo ở trên) đi trước. Game liên quan với nhau nên viết liền nhau để
 dùng chung cách giải thích.
 
-1. **Đã có Rule Spec, chưa có trang luật** (4): Oware, Cáo và chó săn, Đột phá (Breakthrough), Cờ gánh.
+1. **Đã có Rule Spec, chưa có trang luật** (2): Cờ vua, Cờ tướng.
 2. **Dân gian Việt Nam** (5): Tam cúc, Tiến lên, Tổ tôm, Phỏm (tá lả), Chắn.
-3. **Cổ điển và tên gọi chung** (56): Cờ vua, Cờ vây, Backgammon, Domino, Mạt chược, Cờ tướng, Bridge, Cờ Nhật (Shogi), Blackjack, Cờ vua 960, Poker Texas Hold'em, Rắn và thang, Shatranj, Rummy, Pachisi, Trò chơi hoàng gia Ur, Ludo, Nim (bốc sỏi), Skat, Whist, Cờ nhảy (bàn sao), Canasta, Hex, Cờ Thái (Makruk), Trò con ngỗng, Halma, Cờ tướng Triều Tiên (Janggi), Bài tấn (Durak), Alquerque, Belote, Tafl (Hnefatafl), Scopa, Spades, Renju (Liên Châu), Yunnori, Cribbage, Fanorona, Cờ hổ và dê (Bagh-chal), Crazy Eights, Gin Rummy, Hearts, Bao, Congkak, Cáo và ngỗng, Go-Stop, Cờ đam quốc tế (10×10), Cờ thú (Đấu thú kỳ), Koi-Koi, Mậu binh, Cờ lục chiến (Luzhanqi), Đấu địa chủ, President, Mạt chược Nhật (Riichi), Big Two (Capsa), Xúc xắc nói dối (Liar's Dice), Cờ úp.
+3. **Cổ điển và tên gọi chung** (54): Cờ vây, Backgammon, Domino, Mạt chược, Bridge, Cờ Nhật (Shogi), Blackjack, Cờ vua 960, Poker Texas Hold'em, Rắn và thang, Shatranj, Rummy, Pachisi, Trò chơi hoàng gia Ur, Ludo, Nim (bốc sỏi), Skat, Whist, Cờ nhảy (bàn sao), Canasta, Hex, Cờ Thái (Makruk), Trò con ngỗng, Halma, Cờ tướng Triều Tiên (Janggi), Bài tấn (Durak), Alquerque, Belote, Tafl (Hnefatafl), Scopa, Spades, Renju (Liên Châu), Yunnori, Cribbage, Fanorona, Cờ hổ và dê (Bagh-chal), Crazy Eights, Gin Rummy, Hearts, Bao, Congkak, Cáo và ngỗng, Go-Stop, Cờ đam quốc tế (10×10), Cờ thú (Đấu thú kỳ), Koi-Koi, Mậu binh, Cờ lục chiến (Luzhanqi), Đấu địa chủ, President, Mạt chược Nhật (Riichi), Big Two (Capsa), Xúc xắc nói dối (Liar's Dice), Cờ úp.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
-Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 17 game sau được ước lượng là engine đã đủ
-primitive (chưa thử viết spec): Quarto, Bao, Congkak, Trò chơi hoàng gia Ur, Rắn và thang, Trò con ngỗng, Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Nim (bốc sỏi), Abalone, Yahtzee.
+Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 23 game sau được ước lượng là engine đã đủ
+primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Congkak, Trò chơi hoàng gia Ur, Rắn và thang, Trò con ngỗng, Cờ vua 960, Shatranj, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ Thái (Makruk), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Nim (bốc sỏi), Abalone, Yahtzee.
 
 ## Chọn theo biên tập
 

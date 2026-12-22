@@ -29,7 +29,7 @@ describe('games/catalog.json', () => {
   it('trạng thái suy từ repo', () => {
     expect(statusOf(game(src, 'connect-four'), src)).toEqual({ spec: true, guide: 'tha-4-quan', web: true });
     expect(statusOf(game(src, 'gomoku'), src)).toEqual({ spec: true, guide: 'caro', web: true });
-    expect(statusOf(game(src, 'chess'), src)).toEqual({ spec: false, guide: null, web: false });
+    expect(statusOf(game(src, 'renju'), src)).toEqual({ spec: false, guide: null, web: false });
   });
 
   it('mỗi game chưa có trang luật nằm trong đúng một đợt viết', () => {
