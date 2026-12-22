@@ -7,6 +7,8 @@ import {
   lineageUi,
   NODE_NAMES,
   NODE_NOTES_EN,
+  RELATED_NOTES_EN,
+  relatedKey,
   SPEC_TEXT_EN,
   VARIANT_TEXT_EN,
   type LineageUi,
@@ -83,6 +85,24 @@ export interface DetailSources {
   guides: GuideInfo[];
   /** Id các game có giao diện chơi ở `/play?game=<id>` (xem `GAME_IDS`). */
   playable: string[];
+  /** Liên kết ngoài (wiki, hướng dẫn chơi) theo id nút (`games/links.json`; thiếu file thì không có). */
+  links?: Record<string, ExternalLink[]>;
+}
+
+export interface ExternalLink {
+  title: string;
+  url: string;
+  lang: Locale;
+}
+
+/** Chỉ giữ liên kết `https:` có tiêu đề. */
+export function safeLinks(raw: unknown): ExternalLink[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.flatMap((l): ExternalLink[] => {
+    if (!isRecord(l) || typeof l.title !== 'string' || !l.title || typeof l.url !== 'string') return [];
+    if (!URL.canParse(l.url) || new URL(l.url).protocol !== 'https:') return [];
+    return [{ title: l.title, url: l.url, lang: l.lang === 'en' ? 'en' : 'vi' }];
+  });
 }
 
 // ---------- Kiểu dữ liệu đầu ra (truyền cho island) ----------
@@ -100,11 +120,35 @@ export type ThumbMark =
   | 'catchup'
   | 'cowrie';
 
+/** Họ game chưa có bộ luật: hình vẽ riêng theo id nút (xem LineageThumb). */
+export const GLYPHS = [
+  'reversi',
+  'dots-and-boxes',
+  'mancala',
+  'kalah',
+  'o-an-quan',
+  'draughts',
+  'backgammon',
+  'battleship',
+  'catan',
+  'carcassonne',
+  'stratego',
+  'cluedo',
+  'chaturanga',
+  'chess',
+  'xiangqi',
+  'shogi',
+  'nine-mens-morris',
+  'go',
+] as const;
+export type GlyphId = (typeof GLYPHS)[number];
+
 /** Mô tả hình đại diện; island vẽ SVG từ đây. `family`: vẽ kiểu họ game (đơn sắc, xếp chồng). */
 export type Thumb =
   | { kind: 'grid'; rows: number; cols: number; line: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'race'; seats: number; pieces: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'dice'; badge?: number; mark?: ThumbMark; family?: boolean }
+  | { kind: 'glyph'; glyph: GlyphId; family: true }
   | { kind: 'none' };
 
 export interface Fact {
@@ -155,6 +199,8 @@ export interface NodeDetail {
   params: ParamRow[];
   paramsTitle?: string;
   presets: string[];
+  /** Liên kết ngoài về game thật dùng luật này. */
+  links: ExternalLink[];
   /** Các thay đổi so với game cha (biến thể cấu trúc). */
   changes: string[];
   /** Liên kết tới trang luật đầy đủ; `own`: trang hướng dẫn của chính nút này. */
@@ -212,13 +258,22 @@ function tr(ctx: TextCtx, vi: string, en: string | undefined): string {
   return vi;
 }
 
+const BASE_PREFIX = /^(?:như (?:luật gốc|bản gốc)(?: nhưng| và)?|(?:same as|like) (?:the )?(?:base|original)(?: rules)?,?(?: but| and)?)[\s,:]*/i;
+
+/** Tên biến thể không lặp "Như luật gốc…": đường nối từ luật gốc đã nói điều đó. */
+export function stripBasePrefix(name: string): string {
+  const rest = name.replace(BASE_PREFIX, '');
+  return rest === name || rest === '' ? name : rest.charAt(0).toUpperCase() + rest.slice(1);
+}
+
 /** Tên hiển thị của một nút theo id: tên thông dụng (nếu có) hoặc bản dịch, rơi về tên trong dữ liệu. */
 export function nodeName(id: string, dataName: string, locale: Locale, ctx?: TextCtx): string {
   const entry = NODE_NAMES[id];
-  if (locale === 'vi') return entry?.vi ?? dataName;
-  if (entry?.en) return entry.en;
-  ctx?.fallback.add(entry?.vi ?? dataName);
-  return entry?.vi ?? dataName;
+  const vi = stripBasePrefix(entry?.vi ?? dataName);
+  if (locale === 'vi') return vi;
+  if (entry?.en) return stripBasePrefix(entry.en);
+  ctx?.fallback.add(vi);
+  return vi;
 }
 
 /** Ghi chú quan hệ của một nút theo ngôn ngữ. */
@@ -241,7 +296,7 @@ export function localizeLineage(lineage: Lineage, locale: Locale, ctx: TextCtx =
       }
       return out;
     }),
-    edges: lineage.edges,
+    edges: lineage.edges.map((e) => (e.note ? { ...e, note: tr(ctx, e.note, RELATED_NOTES_EN[relatedKey(e.from, e.to)]) } : e)),
   };
 }
 
@@ -343,7 +398,7 @@ function specParamLabel(ctx: TextCtx, spec: SpecDoc | undefined, p: SpecParam): 
 }
 
 function specPresetText(ctx: TextCtx, spec: SpecDoc, key: string, vi: string): string {
-  return tr(ctx, vi, SPEC_TEXT_EN[spec.id]?.presets?.[key]);
+  return stripBasePrefix(tr(ctx, stripBasePrefix(vi), SPEC_TEXT_EN[spec.id]?.presets?.[key]));
 }
 
 // ---------- Diễn đạt biểu thức và hiệu ứng bằng lời ----------
@@ -826,15 +881,16 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
     if (!r.base) continue;
     const t = thumbFromSpec(r.base, r.params);
     const mark = THUMB_MARKS[n.id];
-    thumbs.set(n.id, mark && t.kind !== 'none' ? { ...t, mark } : t);
+    thumbs.set(n.id, mark && t.kind !== 'none' && t.kind !== 'glyph' ? { ...t, mark } : t);
   }
   const familyThumb = (id: string): Thumb => {
+    if ((GLYPHS as readonly string[]).includes(id)) return { kind: 'glyph', glyph: id as GlyphId, family: true };
     const queue = [...childrenOf(lineage, id)];
     const seen = new Set<string>(queue);
     while (queue.length) {
       const c = queue.shift()!;
       const t = thumbs.get(c);
-      if (t && t.kind !== 'none' && kinds.get(c) === 'game') {
+      if (t && t.kind !== 'none' && t.kind !== 'glyph' && kinds.get(c) === 'game') {
         const base = { ...t };
         delete (base as { mark?: ThumbMark }).mark;
         const mark = THUMB_MARKS[id];
@@ -849,18 +905,19 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
   for (const n of lineage.nodes) {
     const r = resolved.get(n.id)!;
     const kind = kinds.get(n.id)!;
-    const isRoot = parentsOf(lineage, n.id).length === 0;
     const name = names.get(n.id)!;
     const detail: NodeDetail = {
       id: n.id,
       name,
       shortName: shortName(name, kind),
       type: kind,
-      kind: kind === 'game' && isRoot ? T.kind.root : T.kind[kind],
+      // Nút game chính là luật gốc của họ biến thể bên dưới nó.
+      kind: T.kind[kind],
       facts: [],
       params: [],
       presets: [],
       changes: [],
+      links: safeLinks(src.links?.[n.id]),
       thumb: thumbs.get(n.id) ?? familyThumb(n.id),
     };
     const parentName = parentsOf(lineage, n.id, 'variant_of').map((p) => names.get(p) ?? p)[0];
@@ -931,11 +988,15 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
       kind: e.kind,
       childKind: kind,
       relation:
-        e.kind === 'combines' ? T.relCombines : kind === 'preset' ? T.relPreset : kind === 'variant' ? T.relVariant : T.relOther,
+        e.kind === 'related' ? T.relRelated : e.kind === 'combines' ? T.relCombines : kind === 'preset' ? T.relPreset : kind === 'variant' ? T.relVariant : T.relOther,
       changes: [],
       params: [],
     };
-    if (kind === 'preset' && r.spec && child.preset) {
+    if (e.kind === 'related') {
+      const note = shown.edges.find((x) => edgeKey(x) === key)?.note;
+      if (note) d.note = note;
+      else d.empty = T.emptyNote;
+    } else if (kind === 'preset' && r.spec && child.preset) {
       d.params = describePresetChanges(r.spec, child.preset, ctx);
       const desc = r.spec.presets?.[child.preset]?.description;
       if (desc) d.note = specPresetText(ctx, r.spec, child.preset, desc);
@@ -1003,7 +1064,9 @@ export function loadDetailSources(guides: GuideInfo[], playable: string[]): Deta
     if (key.endsWith('.ref.json')) refs[(doc as RefDoc).variant ?? idFromKey(key)] = doc as RefDoc;
     else diffs[(doc as DiffDoc).id ?? idFromKey(key)] = doc as DiffDoc;
   }
-  return { specs, diffs, refs, guides, playable };
+  // Glob: chưa có `links.json` thì chỉ là không có liên kết.
+  const linkFiles = import.meta.glob<Record<string, ExternalLink[]>>('../../../../games/links.json', { eager: true, import: 'default' });
+  return { specs, diffs, refs, guides, playable, links: Object.values(linkFiles)[0] ?? {} };
 }
 
 /** Nạp dữ liệu từ `games/` rồi dựng chi tiết theo ngôn ngữ. */

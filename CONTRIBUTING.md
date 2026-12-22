@@ -48,6 +48,8 @@ Test API chạy trong miniflare với D1 cục bộ và nhà cung cấp OAuth gi
 ## Thêm game hoặc biến thể
 
 1. **Biến thể tham số** của game đã có: thêm một mục vào `presets` trong `games/<game>/spec.json` (tên, mô tả, `params`).
+   Thêm cho preset đó một mã luật mới trong `games/rule-codes.json` (vd `ludo06`), dùng trong link `/play`. Mã đã công bố
+   thì không đổi và không dùng lại cho luật khác.
 2. **Game mới:** tạo `games/<id>/spec.json` theo schema `games/schema/rule-spec.v0.json`
    ([ADR 0002](docs/adr/0002-rule-spec-v0.md) mô tả từng phần). Thêm test tham chiếu viết tay cho các tình huống luật
    quan trọng.

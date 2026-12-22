@@ -10,7 +10,7 @@ import ludoRetreat from '../../../../games/ludo/variants/ludo-retreat.json';
 import harvestCalm from '../../../../games/harvest/variants/harvest-calm.json';
 import lineageJson from '../../../../games/lineage.json';
 import familiesJson from '../../../../games/families.json';
-import { NODE_NAMES, NODE_NOTES_EN } from '../i18n/lineage';
+import { NODE_NAMES, NODE_NOTES_EN, RELATED_NOTES_EN, relatedKey } from '../i18n/lineage';
 import { GAME_IDS } from '../engine/specs';
 import { loadLineage, parseLineage } from './lineage';
 import {
@@ -29,6 +29,8 @@ import {
   textCtx,
   pointerSegments,
   resolvePointer,
+  safeLinks,
+  stripBasePrefix,
   thumbFromSpec,
   type DiffDoc,
   type SpecDoc,
@@ -159,9 +161,9 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
 
   it('preset của game chơi được: link chơi chọn sẵn preset; nút con trỏ về luật của game gốc', () => {
     const d = view.nodes['mnk/tictactoe']!;
-    expect(d.play?.href).toBe('/play?game=mnk&rule=tictactoe');
+    expect(d.play?.href).toBe('/play?game=mnk&rule=mnk01');
     expect(d.guide).toEqual({ href: '/guide/caro', label: 'Luật Cờ caro', own: false });
-    expect(view.nodes['ludo/nhanh-2-ngua']!.play?.href).toBe('/play?game=ludo&rule=nhanh-2-ngua');
+    expect(view.nodes['ludo/nhanh-2-ngua']!.play?.href).toBe('/play?game=ludo&rule=ludo05');
   });
 
   it('biến thể cấu trúc: nút chơi xám (không có href), có rule_text và hình của game gốc kèm dấu hiệu', () => {
@@ -213,7 +215,7 @@ describe('nút Chơi suy từ dữ liệu', () => {
       else if (n.kind === 'game') expect(t, n.id).toEqual({ game: n.id });
       else expect(t, n.id).toEqual({ game, rule: n.preset });
     }
-    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/chuan')!, lineage, src)).toBeNull();
+    expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest/nhanh')!, lineage, src)).toBeNull();
     expect(playTargetOf(lineage.nodes.find((n) => n.id === 'harvest')!, lineage, src)).toBeNull();
   });
 
@@ -233,7 +235,7 @@ describe('nút Chơi suy từ dữ liệu', () => {
   it('bản tiếng Anh: link chơi có tiền tố /en', () => {
     const v = buildLineageView(lineage, src, 'en');
     expect(v.nodes['mnk']!.play?.href).toBe('/en/play?game=mnk');
-    expect(v.nodes['ludo/dan-gian']!.play?.href).toBe('/en/play?game=ludo&rule=dan-gian');
+    expect(v.nodes['ludo/ra-quan-1-6']!.play?.href).toBe('/en/play?game=ludo&rule=ludo03');
     expect(v.nodes['ludo-retreat']!.play?.href).toBeUndefined();
   });
 });
@@ -250,6 +252,8 @@ describe('song ngữ', () => {
   it('mọi ghi chú trong dữ liệu có bản dịch tiếng Anh', () => {
     const withNote = [...lineageJson.nodes, ...familiesJson.families].filter((n) => 'note' in n && n.note).map((n) => n.id);
     expect(withNote.filter((id) => !NODE_NOTES_EN[id])).toEqual([]);
+    const related = lineage.edges.filter((e) => e.kind === 'related' && e.note);
+    expect(related.filter((e) => !RELATED_NOTES_EN[relatedKey(e.from, e.to)])).toEqual([]);
   });
 
   it('tên thông dụng thay tên trong dữ liệu; nút chưa có bản dịch rơi về tên gốc tiếng Việt', () => {
@@ -267,7 +271,8 @@ describe('song ngữ', () => {
     const guides = [{ id: 'caro', title: 'Caro', summary: 'Caro summary', game: 'mnk', lang: 'en' as const }];
     const v = loadLineageView(lineage, guides, [...GAME_IDS], 'en');
     expect(v.fallback).toEqual([]);
-    const all = JSON.stringify(v);
+    // Liên kết ngoài giữ tiêu đề gốc của trang đích (có `lang` riêng), không tính.
+    const all = JSON.stringify(v, (k, x) => (k === 'links' ? undefined : (x as unknown)));
     // Không còn chữ cái tiếng Việt có dấu đặc trưng trong toàn bộ view tiếng Anh.
     expect(all).not.toMatch(/[ạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹđơư]/i);
   });
@@ -277,7 +282,7 @@ describe('song ngữ', () => {
     const v = loadLineageView(lineage, guides, [...GAME_IDS], 'en');
     const mnkNode = v.nodes['mnk']!;
     expect(mnkNode.name).toBe('Caro (Gomoku)');
-    expect(mnkNode.kind).toBe('Game');
+    expect(mnkNode.kind).toBe('Base rules');
     expect(mnkNode.guide).toEqual({ href: '/en/guide/caro', label: 'Read the full rules', own: true });
     expect(mnkNode.facts.find((f) => f.label === 'Board')?.value).toBe('15 × 15 grid');
     expect(mnkNode.facts.find((f) => f.label === 'Belongs to')?.value).toBe('N-in-a-row games');
@@ -321,5 +326,37 @@ describe('chọn trang hướng dẫn theo ngôn ngữ', () => {
     const entries = [e('caro', { game: 'mnk' }), e('ludo'), e('sap-co', { status: 'soon' })];
     expect(pickGuides(entries, 'vi').map((g) => g.id)).toEqual(['caro', 'ludo']);
     expect(pickGuides(entries, 'en').every((g) => g.lang === 'vi')).toBe(true);
+  });
+});
+
+describe('tên không lặp "Như luật gốc", liên kết ngoài, cạnh liên quan', () => {
+  const { lineage } = loadLineage();
+
+  it('bỏ tiền tố "Như luật gốc"/"Same as base" khỏi tên', () => {
+    expect(stripBasePrefix('Như luật gốc nhưng dư bước vẫn vào đích')).toBe('Dư bước vẫn vào đích');
+    expect(stripBasePrefix('Same as base, but with safe squares')).toBe('With safe squares');
+    expect(stripBasePrefix('Luật chuẩn')).toBe('Luật chuẩn');
+    for (const locale of ['vi', 'en'] as const) {
+      const v = loadLineageView(lineage, [], [...GAME_IDS], locale);
+      for (const n of Object.values(v.nodes)) {
+        for (const text of [n.name, ...n.presets]) expect(text).not.toMatch(/^(như luật gốc|same as base|like the original)/i);
+      }
+    }
+  });
+
+  it('chỉ giữ liên kết https', () => {
+    const ok = { title: 'T', url: 'https://example.org/x', lang: 'en' };
+    expect(safeLinks([ok, { ...ok, url: 'http://example.org' }, { ...ok, url: 'javascript:alert(1)' }, { ...ok, url: 'x' }])).toEqual([ok]);
+    expect(safeLinks(undefined)).toEqual([]);
+  });
+
+  it('cạnh related: không đổi cha/con, panel có ghi chú', () => {
+    const l = parseLineage({
+      nodes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
+      edges: [{ from: 'a', to: 'b', kind: 'related', note: 'giống nhau' }],
+    });
+    const v = buildLineageView(l, { specs: {}, diffs: {}, refs: {}, guides: [], playable: [], links: {} });
+    expect(v.edges[edgeKey(l.edges[0]!)]).toMatchObject({ relation: 'Liên quan với', note: 'giống nhau' });
+    expect(v.nodes['a']!.facts).toEqual([]);
   });
 });

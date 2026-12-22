@@ -27,6 +27,11 @@ Lệnh `npm` tự build gói WASM (`crates/gm-wasm/pkg/web`) khi thiếu hoặc 
 [CONTRIBUTING.md](../../CONTRIBUTING.md#chuẩn-bị-môi-trường). Khi chưa chạy API, `/login` báo máy chủ đăng nhập
 chưa dùng được và `/play` không vào được (trang chơi bắt buộc đăng nhập).
 
+## Link vào trang chơi
+
+Dạng `/play?game=ludo&rule=ludo01`; `rule` là mã luật ngắn trong `games/rule-codes.json`. Tạo link bằng `playHref`
+(`src/lib/playLink.ts`, nơi ghi đầy đủ các tham số); link cũ ghi khoá preset hoặc `preset=` vẫn chạy.
+
 ## Thêm hướng dẫn cho game mới
 
 Tạo file `.md` hoặc `.mdx` trong `src/content/guide/` với frontmatter `title`, `summary`, `order`, `status` (`available` hoặc `soon`).

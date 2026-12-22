@@ -11,6 +11,12 @@
 .legend-preset { border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); background: var(--bg); }
 .legend-family { border-style: dashed; }
 .legend-combines { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
+.legend-variant-line { stroke: var(--grid); stroke-width: 1.5; }
+.legend-arrow { fill: var(--grid); }
+.legend-related { stroke: var(--grid); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.lt-lang { font-size: .6875rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; }
+.lt-links a { overflow-wrap: anywhere; }
+.lineage-links { font-size: var(--fs-sm); margin-top: var(--s-4); }
 .lineage-caption { margin-top: var(--s-3); font-size: var(--fs-sm); color: var(--muted); }
 /* Chưa chơi được: thẻ xám (xem .lt-node.is-off). */
 .legend-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); }
@@ -22,14 +28,15 @@
 }
 
 .lt-blocks { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; align-items: flex-start; }
-@media (min-width: 64rem) { .lt-blocks { justify-content: flex-start; } }
 /* Mỗi họ game là một khối: khung chứa thẻ (toạ độ tuyệt đối tính lúc build) + nút mở/thu gọn ở đáy.
    Thu gọn: khung co về một thẻ (nút đại diện), các thẻ và đường nối khác ẩn hẳn (không nhận focus). */
 .lt-block {
   flex: none; display: flex; flex-direction: column; min-width: 10rem; max-width: 100%;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
-.lt-canvas { position: relative; flex: none; align-self: center; width: var(--w); height: var(--h); }
+/* Cây rộng hơn màn hình (họ lồng nhiều nhánh) thì cuộn ngang ngay trong khối. */
+.lt-scroll { max-width: 100%; overflow-x: auto; }
+.lt-canvas { position: relative; flex: none; margin: 0 auto; width: var(--w); height: var(--h); }
 .lt-block.is-collapsed .lt-canvas { width: var(--wc); height: var(--hc); }
 .lt-block.is-collapsed .lt-collapsible { display: none; }
 .lt-block.is-collapsed .lt-node.is-primary { left: var(--xc); top: var(--yc); }
@@ -52,7 +59,9 @@
 .lt-edge { cursor: pointer; outline: none; }
 .lt-edge-line { fill: none; stroke: var(--grid); stroke-width: 1.5; }
 .lt-edge-combines .lt-edge-line { stroke: var(--accent); stroke-dasharray: 6 4; stroke-width: 2; }
-.lt-edge-hit { fill: none; stroke: transparent; stroke-width: 18; stroke-linecap: round; pointer-events: stroke; }
+.lt-edge-arrow { fill: var(--grid); stroke: none; }
+.lt-edge-related .lt-edge-line { stroke-dasharray: 5 4; }
+.lt-edge-hit { fill: none; stroke: transparent; stroke-width: 12; stroke-linecap: round; pointer-events: stroke; }
 .lt-edge-halo { fill: transparent; stroke: none; pointer-events: all; }
 .lt-edge-handle {
   fill: var(--surface); stroke: var(--grid); stroke-width: 1.5; pointer-events: all;
@@ -64,6 +73,12 @@
 .lt-edge:focus-visible .lt-edge-halo { stroke: var(--accent); stroke-width: 2; }
 .lt-edge:focus-visible .lt-edge-handle { stroke: var(--accent); stroke-width: 2.5; }
 .lt-edge:focus-visible .lt-edge-line { stroke: var(--accent); stroke-width: 2.5; }
+/* Làm nổi liên kết của nút/đường đang rê chuột, focus hoặc chọn; các đường khác mờ đi. */
+.lt-canvas.has-focus .lt-edge-layer:not(.is-linked) { opacity: .3; }
+.lt-edge-layer.is-linked .lt-edge-line { stroke: var(--accent); stroke-width: 2.5; }
+.lt-edge-layer.is-linked .lt-edge-arrow { fill: var(--accent); }
+.lt-edge:hover .lt-edge-arrow, .lt-edge.is-active .lt-edge-arrow, .lt-edge:focus-visible .lt-edge-arrow { fill: var(--accent); }
+.lt-node.is-linked { box-shadow: 0 0 0 3px var(--accent-soft); border-color: var(--accent); }
 
 /* Thẻ game: ô hình vuông cố định + tên tối đa 3 dòng. */
 .lt-node {
@@ -87,6 +102,8 @@
   font-size: .8125rem; line-height: 1.25; overflow-wrap: anywhere; text-wrap: balance;
 }
 .lt-node-game .lt-name, .lt-node-family .lt-name { font-weight: var(--w-strong); }
+.lt-node-game .lt-name { -webkit-line-clamp: 2; line-clamp: 2; }
+.lt-tag { margin-top: auto; font-size: .6875rem; line-height: 1.2; letter-spacing: .03em; text-transform: uppercase; color: var(--accent); }
 /* Chưa chơi được (biến thể spec-diff, game chưa có giao diện chơi): cả thẻ xám. Chữ dùng --muted (đạt 4,5:1 trên
    --bg); hình đại diện bỏ màu và nhạt đi vì chỉ là trang trí. */
 .lt-node.is-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); color: var(--muted); }
@@ -253,6 +270,17 @@
 .th-sun-ray { stroke: var(--p4); stroke-width: 1.3; stroke-linecap: round; }
 .th-fish { fill: var(--p2); }
 
+/* Hình vẽ tay cho họ game chưa có bộ luật. */
+.th-fill-1 { fill: var(--p1); }
+.th-fill-2 { fill: var(--p2); }
+.th-fill-ink { fill: var(--ink); }
+.th-fill-paper { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; }
+.th-fill-soft { fill: var(--accent-soft); stroke: var(--grid); stroke-width: .8; }
+.th-fill-grid { fill: var(--grid); opacity: .35; }
+.th-line { fill: none; stroke: var(--grid); stroke-width: 1; }
+.th-line-bold { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.th-glyph-text { fill: var(--ink); font: 700 9px var(--font); }
+
 /* Họ game: đơn sắc để phân biệt với game có luật đầy đủ. */
 .th-family .th-p1, .th-family .th-p2, .th-family .th-p3, .th-family .th-p4 { fill: var(--grid); }
 .th-family .th-p1:nth-child(odd), .th-family .th-home:nth-child(odd) { fill: var(--muted); }
@@ -270,6 +298,8 @@
   .lt-edge-line { stroke: CanvasText; }
   .lt-edge-combines .lt-edge-line { stroke: LinkText; }
   .lt-edge-handle { fill: Canvas; stroke: CanvasText; }
+  .lt-edge-arrow, .legend-arrow { fill: CanvasText; }
+  .legend-variant-line, .legend-related { stroke: CanvasText; }
   .lt-edge:hover .lt-edge-line, .lt-edge.is-active .lt-edge-line, .lt-edge:focus-visible .lt-edge-line { stroke: Highlight; }
   .lt-edge.is-active .lt-edge-handle, .lt-edge:focus-visible .lt-edge-handle, .lt-edge:focus-visible .lt-edge-halo { stroke: Highlight; }
   .lt-panel.is-open { border-color: CanvasText; }

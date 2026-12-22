@@ -5,7 +5,7 @@
 import '../../styles/lineage.css';
 import LineageExplorer from './LineageExplorer';
 import { lineageUi, THUMB_TEXT } from '../../i18n/lineage';
-import { layoutLineage, type Lineage } from '../../lib/lineage';
+import type { Lineage } from '../../lib/lineage';
 import { localizeLineage, type LineageView } from '../../lib/lineageDetails';
 
 interface Props {
@@ -16,7 +16,9 @@ interface Props {
 const { lineage, view } = Astro.props;
 const locale = view.locale;
 const T = lineageUi[locale].tree;
-const layout = layoutLineage(localizeLineage(lineage, locale));
+const localized = localizeLineage(lineage, locale);
+const hasRelated = lineage.edges.some((e) => e.kind === 'related');
+const linked = Object.values(view.nodes).filter((n) => n.links.length > 0);
 const hasCombines = lineage.edges.some((e) => e.kind === 'combines');
 const plays = Object.values(view.nodes).flatMap((n) => (n.play ? [n.play] : []));
 const hasPlayable = plays.some((p) => p.href);
@@ -30,12 +32,14 @@ const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 
     <li><span class="legend-card legend-variant" aria-hidden="true"></span> {T.legendVariant}</li>
     <li><span class="legend-card legend-preset" aria-hidden="true"></span> {T.legendPreset}</li>
     <li><span class="legend-card legend-family" aria-hidden="true"></span> {T.legendFamily}</li>
+    <li><svg width="32" height="10" aria-hidden="true"><path class="legend-variant-line" d="M0 5H26" /><path class="legend-arrow" d="M25 1L32 5L25 9Z" /></svg> {T.legendVariantOf}</li>
+    {hasRelated && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-related" x1="0" y1="5" x2="32" y2="5" /></svg> {T.legendRelated}</li>}
     {hasCombines && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-combines" x1="0" y1="5" x2="32" y2="5" /></svg> {T.legendCombines}</li>}
     {hasPlayable && <li><span class="lt-badge legend-badge is-playable" aria-hidden="true" set:html={playIcon} /> {T.legendPlayable}</li>}
     {hasOff && <li><span class="legend-card legend-off" aria-hidden="true"></span> {T.legendNotPlayable}</li>}
   </ul>
 
-  <LineageExplorer client:load layout={layout} view={view} ui={lineageUi[locale].panel} loseText={THUMB_TEXT[locale].lose} />
+  <LineageExplorer client:load lineage={localized} view={view} ui={lineageUi[locale].panel} loseText={THUMB_TEXT[locale].lose} />
 
   <figcaption class="lineage-caption">{T.caption}</figcaption>
 </figure>
@@ -49,4 +53,18 @@ const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 
     .lt-block.is-collapsed .lt-edge-layer.lt-collapsible { display: block; }
     .lt-toggle { display: none; }
   </style>
+  {linked.length > 0 && (
+    <section class="lineage-links">
+      <h2>{T.linksHeading}</h2>
+      <ul>
+        {linked.map((n) => (
+          <li>
+            {n.name}: {n.links.map((l, i) => (
+              <Fragment>{i > 0 && ', '}<a href={l.url} target="_blank" rel="noopener noreferrer" lang={l.lang}>{l.title}</a> ({l.lang.toUpperCase()})</Fragment>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
 </noscript>

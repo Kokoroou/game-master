@@ -1,0 +1,11 @@
+{
+  "mnk": { "mnk01": "tictactoe", "mnk02": "gomoku-freestyle", "mnk03": "caro-19" },
+  "ludo": {
+    "ludo01": "dan-gian",
+    "ludo02": "ve-dich-tu-do",
+    "ludo03": "ra-quan-1-6",
+    "ludo04": "nhay-qua-o-an-toan",
+    "ludo05": "nhanh-2-ngua"
+  },
+  "harvest": { "harvest01": "chuan", "harvest02": "nhanh", "harvest03": "dai" }
+}

@@ -110,7 +110,7 @@ describe('link sâu vào /play', () => {
   it('mã luật: `rule` là tên chính, `preset` là bí danh cũ', () => {
     expect(applyPlayQuery(saved, '?game=mnk&rule=caro-19')).toMatchObject({ gameId: 'mnk', mnkPreset: 'custom', custom: { m: 19, n: 19, k: 5 } });
     expect(applyPlayQuery(saved, '?rule=nhanh-2-ngua&players=2')).toMatchObject({ gameId: 'ludo', ludoPreset: 'nhanh-2-ngua', ludoPlayers: 2 });
-    expect(playHref('vi', { game: 'ludo', rule: 'dan-gian', players: 4 })).toBe('/play?game=ludo&rule=dan-gian&players=4');
+    expect(playHref('vi', { game: 'ludo', rule: 'dan-gian', players: 4 })).toBe('/play?game=ludo&rule=ludo01&players=4');
   });
 
   it('caro: size=MxN và k khi không có mã luật; sai luật thì bỏ qua', () => {
