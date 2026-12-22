@@ -179,7 +179,8 @@ describe('link sâu vào /play', () => {
       expect(a).toMatchObject({ gameId: 'mnk', mnkPreset: '15x15', mnkSeats: ['easy', 'human'] });
       expect(b).toMatchObject({ gameId: 'mnk', mnkPreset: 'custom', custom: { m: 10, n: 12, k: 4 }, mnkSeats: ['human', 'human'] });
       expect(c).toMatchObject({ gameId: 'ludo', ludoPreset: 'nhanh-2-ngua', ludoPlayers: 3 });
-      expect(seatsOf(c!)).toEqual(['random', 'human', 'random']);
+      // Link cũ có `level=random` vẫn đọc được; người chơi nhận mức Dễ.
+      expect(seatsOf(c!)).toEqual(['easy', 'human', 'easy']);
     }
     // Thứ tự tham số cố định.
     expect(playHref('en', { game: 'mnk', side: 0, level: 'hard', vs: 'bot', k: 4, n: 12, m: 10 })).toBe('/en/play?game=mnk&size=10x12&k=4&vs=bot&level=hard&side=0');
@@ -190,6 +191,15 @@ describe('link sâu vào /play', () => {
   it('kết quả vẫn qua được parseSettings (lưu lại an toàn)', () => {
     const s = applyPlayQuery(saved, '?game=mnk&preset=caro-19');
     expect(parseSettings(JSON.stringify(s))).toEqual(s);
+  });
+});
+
+describe('mức random cũ', () => {
+  it('cài đặt đã lưu vẫn đọc được và chuyển thành Dễ, kể cả khi cỡ bàn nhập sai', () => {
+    const s = parseSettings(JSON.stringify({ ...DEFAULT_SETTINGS, mnkSeats: ['random', 'human'] }));
+    expect(s.mnkSeats).toEqual(['random', 'human']);
+    expect(seatsOf(s)).toEqual(['easy', 'human']);
+    expect(seatsOf({ ...s, mnkPreset: 'custom', custom: { m: 1, n: 1, k: 9 } })).toEqual(['easy', 'human']);
   });
 });
 

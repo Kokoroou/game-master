@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, LEVELS, seatKindLabel, type SeatKind } from '../../engine/bots';
+import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, PLAYER_LEVELS, seatKindLabel, type SeatKind } from '../../engine/bots';
 import type { BotLevel } from '../../engine/EngineClient';
 import { capitalize } from '../../engine/ludo';
 import { MARK, MNK_LIMITS } from '../../engine/mnk';
@@ -72,7 +72,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
   const [customOpen, setCustomOpen] = useState(detected.opponent === 'custom');
   const opponent: Opponent = customOpen ? 'custom' : detected.opponent;
   const { level, humanSeat } = detected;
-  const disabledLevels = paramError ? LEVELS.filter((l) => !levelEnabled(l, g)) : LEVELS.filter((l) => !levelAllowed(l, g, params, players));
+  const disabledLevels = paramError ? PLAYER_LEVELS.filter((l) => !levelEnabled(l, g)) : PLAYER_LEVELS.filter((l) => !levelAllowed(l, g, params, players));
   const slowLevels = disabledLevels.filter((l) => levelEnabled(l, g));
   const update = (patch: Partial<Settings>) => onChange({ ...s, ...patch });
   const setSeats = (next: SeatKind[]) => onChange(withSeats(s, next));
@@ -248,7 +248,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
         <>
           <fieldset className="seg">
             <legend>{L.botLevel}</legend>
-            {LEVELS.map((l) => (
+            {PLAYER_LEVELS.map((l) => (
               <label key={l}>
                 <input
                   type="radio"
@@ -292,7 +292,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
                 onChange={(e) => setSeats(seats.map((x, j) => (j === i ? (e.target.value as SeatKind) : x)))}
               >
                 <option value="human">{L.human}</option>
-                {LEVELS.map((l) => (
+                {PLAYER_LEVELS.map((l) => (
                   <option key={l} value={l} disabled={disabledLevels.includes(l)}>
                     {seatKindLabel(l, locale)}
                     {disabledLevels.includes(l) ? (levelEnabled(l, g) ? L.tooSlow : L.turnedOff) : ''}

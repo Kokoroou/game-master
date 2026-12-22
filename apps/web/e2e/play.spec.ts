@@ -6,16 +6,16 @@ async function choose(page: Page, group: string, option: string) {
   await page.getByRole('group', { name: group }).getByRole('radio', { name: option, exact: true }).check();
 }
 
-async function chooseRandomBot(page: Page) {
+async function chooseEasyBot(page: Page) {
   await choose(page, 'Đối thủ', 'Bot');
-  await choose(page, 'Mức bot', 'Ngẫu nhiên');
+  await choose(page, 'Mức bot', 'Dễ');
 }
 
-test('cờ caro 3×3 với bot Ngẫu nhiên: chơi tới hết ván', async ({ page }) => {
+test('cờ caro 3×3 với bot Dễ: chơi tới hết ván', async ({ page }) => {
   await page.goto('/play');
   await choose(page, 'Trò chơi', 'Cờ caro');
   await choose(page, 'Cỡ bàn', '3×3');
-  await chooseRandomBot(page);
+  await chooseEasyBot(page);
   await choose(page, 'Bạn đi', 'Trước (X)');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
@@ -35,11 +35,11 @@ test('cờ caro 3×3 với bot Ngẫu nhiên: chơi tới hết ván', async ({ 
   await expect(page.getByRole('alert').filter({ hasText: /^Ván kết thúc\. (Bạn thắng!|Bot \(O\) thắng\.|Hoà: bàn đã đầy\.)$/ })).toHaveCount(1);
 });
 
-test('cờ cá ngựa với bot Ngẫu nhiên: chơi vài lượt', async ({ page }) => {
+test('cờ cá ngựa với bot Dễ: chơi vài lượt', async ({ page }) => {
   await page.goto('/play');
   await choose(page, 'Trò chơi', 'Cờ cá ngựa');
   await choose(page, 'Số người', '2 người');
-  await chooseRandomBot(page);
+  await chooseEasyBot(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
   // Bot đi tức thì và hiện lịch sử để đếm lượt.

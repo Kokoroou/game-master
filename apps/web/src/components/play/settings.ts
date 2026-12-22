@@ -1,5 +1,5 @@
 /** Thiết lập ván ở bước "trước ván" và cài đặt trong ván; lưu trong localStorage. Không phụ thuộc React. */
-import { clampLevel, DEFAULT_LEVEL, defaultLevel, LEVELS, type SeatKind } from '../../engine/bots';
+import { clampLevel, DEFAULT_LEVEL, defaultLevel, LEVELS, playerLevel, type SeatKind } from '../../engine/bots';
 import type { BotLevel, GameParams } from '../../engine/EngineClient';
 import { mnkParamError } from '../../engine/mnk';
 import { BOARD_GAME_IDS, effectiveParams, hasBots, isBoardGame, isGameId, SPECS, type BoardGameId, type GameId } from '../../engine/specs';
@@ -217,7 +217,7 @@ export function seatsOf(s: Settings, gameId: GameId = s.gameId): SeatKind[] {
   // Game chưa bật bot: mọi ghế là người (hai người thay lượt trên cùng một máy).
   if (!hasBots(gameId)) return new Array<SeatKind>(players).fill('human');
   const raw = savedSeats(s, gameId).slice(0, players);
-  if (paramErrorOf(s, gameId)) return raw;
+  if (paramErrorOf(s, gameId)) return raw.map((k) => (k === 'human' ? k : playerLevel(k)));
   const params = setupParams(s, gameId);
   return raw.map((k) => (k === 'human' ? k : clampLevel(k, gameId, params, players)));
 }

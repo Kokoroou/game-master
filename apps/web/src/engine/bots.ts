@@ -9,10 +9,17 @@ import { effectiveParams, isBoardGame, type BoardGameId, type GameId } from './s
 export type SeatKind = 'human' | BotLevel;
 
 export const LEVELS: readonly BotLevel[] = ['random', 'easy', 'medium', 'hard'];
-export const LEVEL_LABEL: Record<BotLevel, string> = { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Vừa', hard: 'Khó' };
+/** Mức người chơi được chọn. `random` chỉ còn để đọc dữ liệu cũ (cài đặt, link, ván đã lưu, cấu hình quản trị) và cho test. */
+export const PLAYER_LEVELS: readonly BotLevel[] = LEVELS.filter((l) => l !== 'random');
+
+/** Mức tương ứng trong lựa chọn của người chơi: `random` thành `easy`. */
+export function playerLevel(level: BotLevel): BotLevel {
+  return level === 'random' ? 'easy' : level;
+}
+export const LEVEL_LABEL: Record<BotLevel, string> = { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' };
 export const LEVEL_LABEL_EN: Record<BotLevel, string> = { random: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard' };
 
-/** Tên mức bot theo ngôn ngữ ("Vừa" / "Medium"). */
+/** Tên mức bot theo ngôn ngữ ("Trung bình" / "Medium"). */
 export function levelLabel(level: BotLevel, locale: Locale = 'vi'): string {
   return (locale === 'en' ? LEVEL_LABEL_EN : LEVEL_LABEL)[level];
 }
@@ -110,8 +117,8 @@ export const THINK_BUDGET_MS = 10_000;
 
 /**
  * Thời gian một mô phỏng MCTS (ms), đo trong Node với gói wasm (opt-level 3), xem `crates/gm-wasm/README.md`:
- * caro tỉ lệ với số ô (15×15 Vừa ≈ 0,6 s/nước; caro thả quân dùng cùng công thức), cá ngựa theo số người
- * (4 người Vừa ≈ 0,85 s/nước có lựa chọn), Mùa vụ theo số người và số vòng tối đa (ván mô phỏng dài).
+ * caro tỉ lệ với số ô (15×15 Trung bình ≈ 0,6 s/nước; caro thả quân dùng cùng công thức), cá ngựa theo số người
+ * (4 người Trung bình ≈ 0,85 s/nước có lựa chọn), Mùa vụ theo số người và số vòng tối đa (ván mô phỏng dài).
  */
 export function msPerIteration(gameId: GameId, params: GameParams, players: number): number {
   if (gameId === 'mnk' || gameId === 'mnk-gravity') {
@@ -162,12 +169,15 @@ export function levelAllowed(level: BotLevel, gameId: GameId, params: GameParams
   return levelEnabled(level, gameId) && estimateMs(level, gameId, params, players) <= THINK_BUDGET_MS;
 }
 
-/** Mức cao nhất được phép, không vượt `level`; nếu không có thì mức thấp nhất được phép, cuối cùng là 'random'. */
+/**
+ * Mức người chơi cao nhất được phép, không vượt `level`; nếu không có thì mức thấp nhất được phép, cuối cùng là 'easy'.
+ * Không bao giờ trả về 'random' (xem `playerLevel`).
+ */
 export function clampLevel(level: BotLevel, gameId: GameId, params: GameParams, players: number): BotLevel {
-  for (let i = LEVELS.indexOf(level); i >= 0; i--) {
-    if (levelAllowed(LEVELS[i]!, gameId, params, players)) return LEVELS[i]!;
+  for (let i = PLAYER_LEVELS.indexOf(playerLevel(level)); i >= 0; i--) {
+    if (levelAllowed(PLAYER_LEVELS[i]!, gameId, params, players)) return PLAYER_LEVELS[i]!;
   }
-  return LEVELS.find((l) => levelAllowed(l, gameId, params, players)) ?? 'random';
+  return PLAYER_LEVELS.find((l) => levelAllowed(l, gameId, params, players)) ?? 'easy';
 }
 
 export function seatKindLabel(kind: SeatKind, locale: Locale = 'vi'): string {

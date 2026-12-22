@@ -177,7 +177,7 @@ export const account = defineDict({
     reasonInline: ' (lý do: {reason})',
     // Nhãn dùng chung
     games: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn' } as Record<string, string>,
-    levels: { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Vừa', hard: 'Khó' } as Record<string, string>,
+    levels: { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' } as Record<string, string>,
     actions: {
       'user.ban': 'Khoá tài khoản',
       'user.unban': 'Mở khoá tài khoản',
