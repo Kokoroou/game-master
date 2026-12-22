@@ -4,7 +4,7 @@
  */
 import { INTL_TAG, type Locale } from '../i18n';
 import type { BotLevel, GameParams } from './EngineClient';
-import { effectiveParams, type GameId } from './specs';
+import { effectiveParams, isBoardGame, type GameId } from './specs';
 
 export type SeatKind = 'human' | BotLevel;
 
@@ -112,6 +112,7 @@ export function msPerIteration(gameId: GameId, params: GameParams, players: numb
     const p = effectiveParams(gameId, params);
     return p['m']! * p['n']! * 0.0027;
   }
+  if (isBoardGame(gameId)) return BOARD_MS_PER_ITERATION;
   if (gameId === 'harvest') {
     const p = effectiveParams('harvest', params);
     return HARVEST_MS_PER_ROUND_PLAYER * players * p['max_rounds']!;
@@ -119,6 +120,12 @@ export function msPerIteration(gameId: GameId, params: GameParams, players: numb
   const pieces = effectiveParams('ludo', params)['pieces']!;
   return 0.28 * (players - 1) * (pieces / 4);
 }
+
+/**
+ * Kalah, Ô ăn quan, Nối điểm tạo ô: ước lượng thô (chưa đo trong trình duyệt). Giai đoạn này các game đó chỉ chơi
+ * người với người (`GAME_FEATURES`), nên giá trị chỉ dùng khi bật bot; đo lại trước khi bật.
+ */
+export const BOARD_MS_PER_ITERATION = 0.01;
 
 /** Mùa vụ: ms mỗi mô phỏng chia cho (số người × số vòng tối đa), đo bằng gói wasm trong Node. */
 export const HARVEST_MS_PER_ROUND_PLAYER = 0.0015;

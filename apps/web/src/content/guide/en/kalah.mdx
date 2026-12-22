@@ -1,0 +1,80 @@
+---
+title: Kalah
+game: kalah
+summary: "A two-player seed-sowing game from the mancala family: each player has a row of 6 pits and a store; take all the seeds from a pit, sow them one by one into the following pits, and try to collect the most seeds in your store."
+order: 5
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Kalah is a modern game in the mancala family, a very old family of seed-sowing games. The rules below are written in our own words and describe exactly what Game Master's engine runs.
+
+## Rules
+
+### Board and seeds
+
+- The board has **two rows of pits**; each player owns the row on their side (**6 pits** by default) and a **store** at the right end of that row.
+- At the start every pit holds **4 seeds** (depending on the setup) and both stores are empty. The first player (red) moves first.
+
+### A turn
+
+1. Choose a pit **with seeds** in your row and take all of them.
+2. Sow **one seed per pit** into the following pits **counter-clockwise**: along your row towards your store, into **your own store**, then on into your opponent's row.
+3. **Skip your opponent's store**: seeds never go there.
+4. With enough seeds to go all the way round, keep sowing, including into the pit you emptied.
+
+### Extra turns and captures
+
+- **Last seed in your store**: you move again.
+- **Last seed in an empty pit in your row**, and the opposite pit (same column, in your opponent's row) **has seeds**: capture that last seed together with every seed in the opposite pit and put them all in your store.
+- If the opposite pit is empty, nothing is captured and the last seed stays where it landed.
+
+### End of the game
+
+- After every move, if **one side has no seeds left in its pits**, the game ends: each player moves the seeds still in their row into their own store.
+- The bigger store **wins**; equal stores are a **draw**.
+
+### Setups
+
+| Setup | Pits per side | Seeds per pit |
+| --- | --- | --- |
+| Standard | 6 | 4 |
+| Short game | 6 | 3 |
+| Long game | 6 | 6 |
+
+### On the play page
+
+Two players take turns on the same device: red owns the bottom row (store on the right), blue owns the top row (store on the left). The pits you can pick on your turn have a purple outline. Each pit shows its seed count next to it; after each move the pits that received seeds light up one after another along the sowing path. Keyboard: arrows to pick a pit, Enter or Space to sow. There is no Kalah bot yet.
+
+## Balance
+
+Kalah with 6 pits and 4 seeds has been **solved by computer** (Irving, Donkers and Uiterwijk, 2000): under the rules they studied, the **first player wins** with perfect play. That result is about perfect play only; games between ordinary players remain wide open.
+
+This page does not have an engine-measured report for Kalah yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Count so the last seed lands in your store
+
+A pit whose seed count equals its distance to your store (1 seed in the pit next to the store, 2 in the one before it, and so on) gives you another turn. Play those pits first, starting with the one closest to the store, to chain several moves in one turn.
+
+### 2. Watch your opponent's empty pits
+
+Before each move, check which empty pits in your opponent's row they could drop a last seed into to capture your opposite pit. A full pit opposite an empty one is an easy target.
+
+### 3. Keep seeds on your side near the end
+
+The game ends when one side runs out, and the seeds left in each row go to that row's owner. Near the end, keeping many seeds in your row (and letting your opponent sow seeds over to you) is often good.
+
+### 4. Don't feed your opponent
+
+Emptying a very full pit sows many seeds into your opponent's row. Sometimes keeping a full pit as a reserve for the endgame beats playing it early.

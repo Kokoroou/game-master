@@ -1,0 +1,61 @@
+---
+title: Nối điểm tạo ô
+game: dots-and-boxes
+summary: "Game giấy bút hai người (thường gọi là Dots and Boxes): lần lượt nối hai điểm kề nhau trên lưới; ai khép kín một ô vuông thì giành ô đó và đi tiếp. Nhiều ô hơn thì thắng."
+order: 7
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 15 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Nối điểm tạo ô là trò chơi giấy bút quen thuộc ở nhiều nơi. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
+
+## Luật chơi
+
+- Bàn là một **lưới điểm** tạo thành các ô vuông, mặc định **3×3 ô** (tức 4×4 điểm). Ban đầu chưa có cạnh nào. Người chơi thứ nhất (đỏ) đi trước.
+- Đến lượt, nối **một cạnh chưa nối** giữa hai điểm kề nhau theo hàng ngang hoặc hàng dọc (không nối chéo).
+- Cạnh vừa nối mà **khép kín một ô** (ô đã có đủ cả bốn cạnh) thì người nối **giành ô đó** và **đi thêm một lượt**. Một cạnh có thể khép hai ô cùng lúc; khi đó giành cả hai ô và vẫn chỉ đi thêm một lượt.
+- Cạnh vừa nối không khép ô nào thì đến lượt người kia.
+- Khi **mọi cạnh đã nối**, ván kết thúc. Ai giành được **nhiều ô hơn** thì thắng; bằng nhau (có thể xảy ra khi số ô là chẵn) thì hoà.
+
+### Cấu hình
+
+| Cấu hình | Số ô | Số điểm |
+| --- | --- | --- |
+| 3×3 ô (chuẩn) | 9 | 4×4 |
+| 2×2 ô | 4 | 3×3 |
+| 5×5 ô | 25 | 6×6 |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Bấm vào khoảng giữa hai điểm kề nhau để nối; cạnh còn nối được hiện chấm mờ, rê chuột hoặc chọn bằng bàn phím thì cạnh sáng lên. Nét đã nối mang màu người nối; ô đã khép được tô màu nhạt và có ký hiệu của chủ ô (tròn cho người chơi đỏ, vuông cho người chơi xanh). Số ô mỗi người đã giành hiện ở thanh tên phía trên bàn. Bàn phím: mũi tên để chuyển sang cạnh gần nhất theo hướng đó, Enter hoặc phím cách để nối. Giai đoạn này chưa có bot cho game này.
+
+## Số liệu cân bằng
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Nối điểm tạo ô.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đừng nối cạnh thứ ba của một ô
+
+Ô đã có ba cạnh thì người đi sau chỉ cần một nét là giành được. Đầu ván, hãy nối những cạnh không làm ô nào có đủ ba cạnh.
+
+### 2. Nhìn ra các "chuỗi"
+
+Về sau, các ô thường nối với nhau thành chuỗi: ai mở một chuỗi (nối cạnh thứ ba ở đầu chuỗi) thì đối phương có thể ăn liền cả chuỗi. Đếm số chuỗi và độ dài của chúng để biết cuối cùng ai sẽ buộc phải mở chuỗi dài.
+
+### 3. Nhường hai ô để giữ quyền chủ động
+
+Khi ăn một chuỗi dài, đôi khi nên chừa lại hai ô cuối (nối cạnh giữa để đối phương ăn hai ô đó). Đổi hai ô lấy việc đối phương phải mở chuỗi kế tiếp thường có lợi hơn ăn hết.
+
+### 4. Ăn ô "miễn phí" khi không mất gì
+
+Ô có ba cạnh mà ăn xong không buộc bạn phải mở chuỗi khác thì cứ ăn: được thêm ô và vẫn còn lượt.

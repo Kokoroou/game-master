@@ -8,7 +8,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan và Nối điểm tạo ô ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -24,7 +24,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -42,6 +42,13 @@ export const play = defineDict({
     } as Record<string, string>,
     /** Mô tả preset Mùa vụ; tiếng Việt lấy từ spec nên để trống ở đây. */
     harvestPresetDesc: {} as Record<string, string>,
+    boardPresetLabel: {
+      kalah: { chuan: 'Luật chuẩn (4 hạt)', '3-hat': 'Ván ngắn (3 hạt)', '6-hat': 'Ván dài (6 hạt)' },
+      'o-an-quan': { chuan: 'Luật chuẩn', 'khong-quan-non': 'Bỏ luật quan non' },
+      'dots-and-boxes': { chuan: '3×3 ô', '2x2': '2×2 ô', '5x5': '5×5 ô' },
+    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+    /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {} } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -144,6 +151,43 @@ export const play = defineDict({
     harvestTrade: 'Đổi',
     harvestNothing: 'Chưa đủ tài nguyên để xây hay đổi.',
     harvestEnd: 'Kết thúc lượt',
+    localOnly: 'Hai người thay lượt trên thiết bị này. Chơi với bot sẽ có sau.',
+    drawScore: 'Hoà: hai bên bằng điểm.',
+    kalahTurn: (who: string) => `Lượt của ${who}: chọn một hố bên mình`,
+    hintKalah:
+      'Bấm một hố còn hạt bên mình để bốc hết và rải ngược chiều kim đồng hồ. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.',
+    kalahBoard: (pits: number) => `Bàn Kalah, mỗi bên ${pits} hố`,
+    kalahPit: (owner: string, n: number, seeds: number) => `Hố ${n} của ${owner}, ${seeds} hạt`,
+    kalahStore: (owner: string, seeds: number) => `Kho của ${owner}, ${seeds} hạt`,
+    kalahSow: 'bấm để rải',
+    kalahLast: 'hạt cuối rơi vào đây',
+    kalahStoreShort: 'Kho',
+    seeds: (n: number) => `${n} hạt`,
+    oaqTurn: (who: string) => `Lượt của ${who}: chọn ô dân rồi chọn hướng rải`,
+    hintOAnQuan:
+      'Chọn một ô dân còn quân bên mình, rồi chọn rải sang trái hay sang phải. Bàn phím: mũi tên để chọn ô, Enter để chọn, rồi Tab tới nút hướng; Esc để chọn lại.',
+    oaqBoard: 'Bàn Ô ăn quan: 10 ô dân và 2 ô quan',
+    oaqCell: (owner: string, k: number, dan: number) => `Ô dân ${k} của ${owner}, ${dan} dân`,
+    oaqQuanCell: (side: 'left' | 'right', dan: number, hasQuan: boolean) =>
+      `Ô quan bên ${side === 'left' ? 'trái' : 'phải'}, ${hasQuan ? 'còn quan, ' : 'hết quan, '}${dan} dân`,
+    oaqLeft: 'trái',
+    oaqRight: 'phải',
+    oaqSelected: 'đang chọn',
+    oaqChooseDir: (k: number) => `Rải ô ${k} theo hướng nào?`,
+    oaqDir: (side: string) => `Rải sang ${side}`,
+    oaqCancel: 'Chọn ô khác',
+    oaqDan: (n: number) => `${n} dân`,
+    oaqQuan: (n: number) => `${n} quan`,
+    oaqDebt: (n: number) => `nợ ${n} dân`,
+    oaqScore: (n: number) => `${n} điểm`,
+    dotsTurn: (who: string) => `Lượt của ${who}: nối một cạnh`,
+    hintDots:
+      'Bấm vào khoảng giữa hai điểm kề nhau để nối. Khép kín một ô thì được ô đó và đi tiếp. Bàn phím: mũi tên để chọn cạnh, Enter hoặc phím cách để nối.',
+    dotsBoard: (rows: number, cols: number) => `Lưới ${rows}×${cols} ô`,
+    dotsFree: 'chưa nối',
+    dotsDrawnBy: (who: string) => `${who} đã nối`,
+    dotsLast: 'nét vừa nối',
+    dotsBoxes: (n: number) => `${n} ô`,
     playerN: (n: number) => `Người ${n}`,
     pausedStatus: 'Đã tạm dừng ván.',
     continuedFrom: (n: number) => `Chơi tiếp từ sau nước thứ ${n}.`,
@@ -197,7 +241,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan and Dots and Boxes right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -218,7 +262,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or other people. You need an account to save games and get a rating; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -244,6 +288,19 @@ export const play = defineDict({
       nhanh: 'Quick game: 7 points to win, trade 2 for 1',
       dai: 'Long game: 15 points to win, up to 6 buildings of each kind',
     } as Record<string, string>,
+    boardPresetLabel: {
+      kalah: { chuan: 'Standard (4 seeds)', '3-hat': 'Short game (3 seeds)', '6-hat': 'Long game (6 seeds)' },
+      'o-an-quan': { chuan: 'Standard rules', 'khong-quan-non': 'No young-mandarin rule' },
+      'dots-and-boxes': { chuan: '3×3 boxes', '2x2': '2×2 boxes', '5x5': '5×5 boxes' },
+    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
+    boardPresetDesc: {
+      kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
+      'o-an-quan': {
+        chuan: '5 villagers per square, a mandarin is worth 10 villagers, young-mandarin rule on',
+        'khong-quan-non': 'No young-mandarin rule: a mandarin square can be captured at any time',
+      },
+      'dots-and-boxes': { chuan: '3×3 boxes (4×4 dots)', '2x2': '2×2 boxes (3×3 dots), a very short game', '5x5': '5×5 boxes (6×6 dots)' },
+    } as Record<'kalah' | 'o-an-quan' | 'dots-and-boxes', Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
     speed: { normal: 'Normal', fast: 'Fast', instant: 'Instant' },
@@ -344,6 +401,42 @@ export const play = defineDict({
     harvestTrade: 'Trade',
     harvestNothing: 'Not enough resources to build or trade.',
     harvestEnd: 'End turn',
+    localOnly: 'Two players take turns on this device. Playing against a bot is coming later.',
+    drawScore: 'Draw: both sides have the same score.',
+    kalahTurn: (who: string) => `Turn: ${who}, choose a pit on your side`,
+    hintKalah: 'Click a pit on your side that has seeds to take them all and sow counter-clockwise. Keyboard: arrows to pick a pit, Enter or Space to sow.',
+    kalahBoard: (pits: number) => `Kalah board, ${pits} pits per side`,
+    kalahPit: (owner: string, n: number, seeds: number) => `Pit ${n} of ${owner}, ${seeds} ${seeds === 1 ? 'seed' : 'seeds'}`,
+    kalahStore: (owner: string, seeds: number) => `Store of ${owner}, ${seeds} ${seeds === 1 ? 'seed' : 'seeds'}`,
+    kalahSow: 'press to sow',
+    kalahLast: 'last seed landed here',
+    kalahStoreShort: 'Store',
+    seeds: (n: number) => `${n} ${n === 1 ? 'seed' : 'seeds'}`,
+    oaqTurn: (who: string) => `Turn: ${who}, choose a square, then a direction`,
+    hintOAnQuan:
+      'Choose a villager square on your side that has pieces, then sow to the left or to the right. Keyboard: arrows to pick a square, Enter to select, then Tab to a direction button; Esc to choose again.',
+    oaqBoard: 'O an quan board: 10 villager squares and 2 mandarin squares',
+    oaqCell: (owner: string, k: number, dan: number) => `Villager square ${k} of ${owner}, ${dan} ${dan === 1 ? 'villager' : 'villagers'}`,
+    oaqQuanCell: (side: 'left' | 'right', dan: number, hasQuan: boolean) =>
+      `${side === 'left' ? 'Left' : 'Right'} mandarin square, ${hasQuan ? 'mandarin present, ' : 'no mandarin, '}${dan} ${dan === 1 ? 'villager' : 'villagers'}`,
+    oaqLeft: 'left',
+    oaqRight: 'right',
+    oaqSelected: 'selected',
+    oaqChooseDir: (k: number) => `Which way to sow square ${k}?`,
+    oaqDir: (side: string) => `Sow to the ${side}`,
+    oaqCancel: 'Choose another square',
+    oaqDan: (n: number) => `${n} ${n === 1 ? 'villager' : 'villagers'}`,
+    oaqQuan: (n: number) => `${n} ${n === 1 ? 'mandarin' : 'mandarins'}`,
+    oaqDebt: (n: number) => `owes ${n}`,
+    oaqScore: (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`,
+    dotsTurn: (who: string) => `Turn: ${who}, draw a line`,
+    hintDots:
+      'Click the gap between two neighbouring dots to join them. Close a box to claim it and move again. Keyboard: arrows to pick a line, Enter or Space to draw.',
+    dotsBoard: (rows: number, cols: number) => `Grid of ${rows}×${cols} boxes`,
+    dotsFree: 'not drawn',
+    dotsDrawnBy: (who: string) => `drawn by ${who}`,
+    dotsLast: 'last line',
+    dotsBoxes: (n: number) => `${n} ${n === 1 ? 'box' : 'boxes'}`,
     playerN: (n: number) => `Player ${n}`,
     pausedStatus: 'Game paused.',
     continuedFrom: (n: number) => `Continuing from after move ${n}.`,

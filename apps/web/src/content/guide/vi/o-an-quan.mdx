@@ -1,0 +1,86 @@
+---
+title: Ô ăn quan
+game: o-an-quan
+summary: "Trò chơi dân gian Việt Nam cho hai người: bàn 10 ô dân và 2 ô quan, bốc quân một ô rồi rải theo hướng mình chọn, ăn quân sau ô trống. Hết quan thì hết ván; một quan bằng 10 dân."
+order: 6
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 25 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 3
+  age: 7
+---
+
+> Ô ăn quan có nhiều bộ luật khác nhau tuỳ vùng. Game Master chọn **một bộ luật cụ thể** (mô tả dưới đây bằng lời của chúng tôi) và engine chạy đúng bộ luật đó: **một quan bằng 10 dân**, **quan non** là ô quan còn quan mà **ít hơn 5 dân** thì chưa được ăn, và **được vay quân** để rải lại khi hết dân.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn là hình chữ nhật chia **2 hàng × 5 ô dân**, hai đầu là **hai ô quan** hình bán nguyệt. Mỗi người giữ **5 ô dân ở hàng phía mình**; hai ô quan không thuộc riêng ai.
+- Đầu ván mỗi ô dân có **5 dân**, mỗi ô quan có **1 quan** (quân lớn) và chưa có dân. Người chơi thứ nhất (đỏ) đi trước.
+
+### Một lượt: bốc và rải
+
+1. Chọn một **ô dân còn quân ở hàng mình** và một **hướng** (sang trái hoặc sang phải). Không được bốc ô quan.
+2. Bốc hết dân trong ô đó, rải lần lượt **mỗi ô một dân** theo hướng đã chọn, đi vòng quanh bàn, **kể cả ô quan**.
+3. Rải xong, nhìn **ô ngay sau** ô vừa rải dân cuối cùng (theo cùng hướng):
+   - **Ô dân còn quân**: bốc hết ô đó và rải tiếp theo cùng hướng.
+   - **Ô quan còn quân** (còn quan hoặc còn dân): dừng, hết lượt.
+   - **Ô trống**: nếu ô ngay sau ô trống đó có quân thì **ăn hết** quân ở ô ấy (cả dân lẫn quan).
+
+### Ăn liên tiếp
+
+Ăn xong, nếu tiếp theo lại là **một ô trống rồi một ô có quân** thì ăn tiếp ô có quân đó, cứ thế. Chuỗi ăn dừng khi gặp **hai ô trống liền nhau** hoặc khi ô kế tiếp **có quân** (không có ô trống xen giữa). Sau khi ăn, người chơi không bốc rải tiếp mà hết lượt.
+
+### Quan non
+
+Ô quan **còn quan** nhưng có **ít hơn 5 dân** gọi là **quan non** và **chưa được ăn**: chuỗi ăn dừng ngay trước ô đó. Khi ô quan đã đủ 5 dân trở lên (hoặc quan đã bị ăn) thì ăn như ô thường. Cấu hình "Bỏ luật quan non" cho phép ăn ô quan bất cứ lúc nào.
+
+### Hết dân phía mình: rải lại và vay quân
+
+Đến lượt mà cả 5 ô dân phía mình đều trống, người chơi lấy **dân mình đã ăn** đặt vào **mỗi ô một dân** rồi mới đi. Không đủ 5 dân thì **vay đối thủ** phần còn thiếu và ghi nợ; nợ được **trả lại khi tính điểm cuối ván**. Quan đã ăn không đổi ra dân để rải. Nếu cả hai người cộng lại cũng không còn dân nào để rải thì ván kết thúc.
+
+### Kết thúc và tính điểm
+
+- Ván kết thúc khi **cả hai ô quan đều trống** (không còn quan, không còn dân), hoặc khi không rải lại được như trên. Để ván luôn có hồi kết, engine cũng dừng ván sau **300 lượt** (hiếm khi chạm tới).
+- Mỗi người được thêm số dân **còn trên các ô phía mình**; dân còn nằm trong ô quan (chỉ có khi ván dừng vì lý do khác) không tính cho ai. Nợ được trả.
+- **Điểm = số dân + 10 × số quan.** Ván chuẩn có tổng cộng 70 điểm. Ai nhiều điểm hơn thì thắng; bằng nhau thì hoà.
+
+### Cấu hình
+
+| Cấu hình | Dân mỗi ô | Một quan bằng | Quan non |
+| --- | --- | --- | --- |
+| Luật chuẩn | 5 | 10 dân | ít hơn 5 dân |
+| Bỏ luật quan non | 5 | 10 dân | không có |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị: người chơi đỏ giữ hàng dưới, người chơi xanh giữ hàng trên. Đến lượt ai, các ô dân chọn được của người đó có viền tím đứt nét. Bấm một ô để chọn, rồi bấm mũi tên trên bàn hoặc nút **Rải sang trái** / **Rải sang phải** bên dưới; chỉ những hướng engine cho phép mới bấm được. Mỗi ô ghi số dân ở góc; quan là chấm tím lớn trong ô quan. Phía trên và dưới bàn ghi số dân, số quan mỗi người đã ăn và số dân đang nợ. Bàn phím: mũi tên để chọn ô, Enter để chọn, Tab tới nút hướng; Esc để chọn lại. Giai đoạn này chưa có bot cho Ô ăn quan.
+
+## Số liệu cân bằng
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Ô ăn quan, và chúng tôi chưa biết kết quả nào đã công bố cho đúng bộ luật trên.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đếm đường rải trước khi bốc
+
+Với mỗi ô và mỗi hướng, đếm xem dân cuối rơi vào đâu và ô sau đó là gì. Một nước dẫn tới "ô trống rồi ô đầy" là nước ăn; nước dẫn tới ô dân còn quân thì sẽ rải tiếp, cần đếm thêm một chặng.
+
+### 2. Nhắm vào ô quan khi đã đủ dân
+
+Một quan bằng 10 dân, nên ăn được ô quan (khi không còn là quan non) thường là nước đáng giá nhất. Ngược lại, đừng rải dân vào ô quan để nó vừa đủ 5 dân ngay trước lượt đối phương nếu họ có đường ăn.
+
+### 3. Đừng để lộ "ô trống rồi ô đầy" cho đối phương
+
+Sau nước của bạn, xem đối phương có ô nào rải tới ngay trước một ô trống mà ô sau đó đầy quân không. Ô trống nằm cạnh ô nhiều quân là điểm yếu.
+
+### 4. Giữ dân dự trữ
+
+Hết dân phía mình thì phải lấy dân đã ăn ra rải lại, thiếu thì vay. Đừng để hàng mình cạn quá sớm khi chưa ăn được bao nhiêu.

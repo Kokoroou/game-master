@@ -3,6 +3,9 @@ import Board from './Board';
 import Dice from './Dice';
 import HarvestBoard, { type HarvestChoices, type HarvestOption } from './HarvestBoard';
 import LudoBoard, { type PieceOption } from './LudoBoard';
+import KalahBoard from './KalahBoard';
+import OAnQuanBoard from './OAnQuanBoard';
+import DotsBoard from './DotsBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
@@ -30,7 +33,10 @@ import { dropTargets } from '../engine/drop';
 import { deltaOf, deltaText, harvestView, moveLabel } from '../engine/harvest';
 import { boardOf, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord, type CoreRecord } from '../engine/record';
-import { effectiveParams, isGridGame, type GameId } from '../engine/specs';
+import { effectiveParams, isBoardGame, isGridGame, type GameId } from '../engine/specs';
+import { kalahTargets, kalahView } from '../engine/kalah';
+import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
+import { dotsTargets, dotsView } from '../engine/dots';
 import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
@@ -65,6 +71,8 @@ type HumanStep =
   | { kind: 'drop'; targets: Map<number, number> }
   /** Mùa vụ: tung xúc xắc, hoặc xây/đổi/kết thúc lượt. */
   | { kind: 'harvest'; choices: HarvestChoices }
+  /** Kalah, Ô ăn quan, Nối điểm tạo ô: nước hợp lệ của engine; bàn tự ánh xạ hố/ô/cạnh → nước đi. */
+  | { kind: 'board'; legal: Move[] }
   | { kind: 'roll'; move: Move }
   | { kind: 'pieces'; options: PieceOption[] }
   | { kind: 'pass' };
@@ -83,7 +91,7 @@ function isAbort(e: unknown): boolean {
 
 function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
   const L = play[locale];
-  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : L.noWinner;
+  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : isBoardGame(gameId) ? L.drawScore : L.noWinner;
   if (isYou(snap.winner, seats)) return L.youWin;
   return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
@@ -324,6 +332,10 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       if (!ok()) return;
       if (session.gameId === 'mnk-gravity') {
         setHuman({ kind: 'drop', targets: dropTargets(legal, snap.board.cols) });
+        return;
+      }
+      if (isBoardGame(session.gameId)) {
+        setHuman({ kind: 'board', legal });
         return;
       }
       if (session.gameId === 'harvest') {
@@ -592,6 +604,9 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     else if (human?.kind === 'pieces') turnText = L.rolledChoose(who, snap.vars.global['roll'] ?? '');
     else if (human?.kind === 'pass') turnText = L.noMoveTurn(who);
     else if (sg === 'harvest') turnText = snap.phase === 'roll' ? L.harvestTurnRoll(name) : L.harvestTurnBuild(name);
+    else if (sg === 'kalah') turnText = L.kalahTurn(name);
+    else if (sg === 'o-an-quan') turnText = L.oaqTurn(name);
+    else if (sg === 'dots-and-boxes') turnText = L.dotsTurn(name);
     else turnText = isGridGame(sg) ? L.turnMnk(name) : L.turnLudo(name);
   }
   const bannerCls = session.terminal && isLatest && snap.winner !== null && session.seats[snap.winner] === 'human' ? 'win' : '';
@@ -624,8 +639,28 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const perPlayer = sg === 'ludo' ? piecesPerPlayer(snap) : 0;
   const ludoParams = sg === 'ludo' ? effectiveParams('ludo', session.params) : null;
   const hasBot = shownSeats.some((k) => k !== 'human');
-  const boardHint =
-    sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : sg === 'harvest' ? L.hintHarvest : L.hintLudo;
+  const BOARD_HINT: Partial<Record<GameId, string>> = {
+    harvest: L.hintHarvest,
+    ludo: L.hintLudo,
+    kalah: L.hintKalah,
+    'o-an-quan': L.hintOAnQuan,
+    'dots-and-boxes': L.hintDots,
+  };
+  const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
+  // Kalah, Ô ăn quan, Nối điểm tạo ô: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
+  const prevSnap = view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
+  const boardLegal = humanTurn && human?.kind === 'board' ? human.legal : null;
+  const owners = shownSeats.map((_, p) => whoName(sg, p, session.seats, locale));
+  const dotsSize = sg === 'dots-and-boxes' ? effectiveParams('dots-and-boxes', session.params) : null;
+  const boardScore = (p: number): string | null => {
+    if (sg === 'kalah') return L.seeds(kalahView(snap).stores[p as 0 | 1]);
+    if (sg === 'o-an-quan') {
+      const o = oAnQuanView(snap);
+      return snap.terminal ? L.oaqScore(o.score[p as 0 | 1]) : `${L.oaqDan(o.dan[p as 0 | 1])}, ${L.oaqQuan(o.quanWon[p as 0 | 1])}`;
+    }
+    if (sg === 'dots-and-boxes' && dotsSize) return L.dotsBoxes(dotsView(snap, dotsSize['rows']!, dotsSize['cols']!).score[p as 0 | 1]);
+    return null;
+  };
   const harvestParams = sg === 'harvest' ? effectiveParams('harvest', session.params) : null;
   const harvestPoints = sg === 'harvest' ? harvestView(snap).players.map((p) => p.points) : [];
   const seatName = (p: number) => {
@@ -665,6 +700,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
                 {seatName(p)}
                 {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
                 {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
+                {isBoardGame(sg) && <span className="seat-done">{boardScore(p)}</span>}
               </span>
             ))}
           </div>
@@ -720,6 +756,42 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               choices={humanTurn && human?.kind === 'harvest' ? human.choices : null}
               onChoose={onHumanMove}
               rolling={rolling && isLatest}
+              locale={locale}
+            />
+          )}
+          {sg === 'kalah' && (
+            <KalahBoard
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal && activeSeat !== null ? kalahTargets(boardLegal, activeSeat, kalahView(snap).pits) : null}
+              onMove={onHumanMove}
+              owners={owners}
+              locale={locale}
+            />
+          )}
+          {sg === 'o-an-quan' && (
+            <OAnQuanBoard
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal && activeSeat !== null ? oAnQuanTargets(boardLegal, activeSeat) : null}
+              onMove={onHumanMove}
+              names={shownSeats.map((_, p) => seatName(p))}
+              owners={owners}
+              locale={locale}
+            />
+          )}
+          {sg === 'dots-and-boxes' && dotsSize && (
+            <DotsBoard
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              rows={dotsSize['rows']!}
+              cols={dotsSize['cols']!}
+              targets={boardLegal ? dotsTargets(boardLegal) : null}
+              onMove={onHumanMove}
+              owners={owners}
               locale={locale}
             />
           )}

@@ -176,7 +176,7 @@ export const account = defineDict({
     colTarget: 'Đối tượng',
     reasonInline: ' (lý do: {reason})',
     // Nhãn dùng chung
-    games: { mnk: 'Cờ caro', ludo: 'Cờ cá ngựa' } as Record<string, string>,
+    games: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô' } as Record<string, string>,
     levels: { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Vừa', hard: 'Khó' } as Record<string, string>,
     actions: {
       'user.ban': 'Khoá tài khoản',
@@ -352,7 +352,7 @@ export const account = defineDict({
     colAction: 'Action',
     colTarget: 'Target',
     reasonInline: ' (reason: {reason})',
-    games: { mnk: 'Tic-tac-toe & Gomoku', ludo: 'Ludo' } as Record<string, string>,
+    games: { mnk: 'Tic-tac-toe & Gomoku', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes' } as Record<string, string>,
     levels: { random: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard' } as Record<string, string>,
     actions: {
       'user.ban': 'Banned account',

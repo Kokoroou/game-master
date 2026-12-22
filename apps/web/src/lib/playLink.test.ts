@@ -2,14 +2,18 @@ import { describe, expect, it } from 'vitest';
 import harvest from '../../../../games/harvest/spec.json';
 import ruleCodes from '../../../../games/rule-codes.json';
 import { applyPlayQuery, DEFAULT_SETTINGS } from '../components/play/settings';
-import { GAME_IDS, SPECS } from '../engine/specs';
+import { GAME_IDS, isBoardGame, SPECS } from '../engine/specs';
 import { parsePlayQuery, playHref } from './playLink';
 
 const codes: Record<string, Record<string, string>> = ruleCodes;
 const presets: Record<string, object> = { mnk: SPECS.mnk.presets, ludo: SPECS.ludo.presets, harvest: harvest.presets };
 const search = (href: string) => href.slice(href.indexOf('?'));
-/** Game chọn luật bằng mã trong link. Caro thả quân chỉ có một cấu hình trên web (bàn 6×7) nên chưa cần mã luật. */
-const CODED = GAME_IDS.filter((g) => g !== 'mnk-gravity');
+/**
+ * Game chọn luật bằng mã trong link. Caro thả quân chỉ có một cấu hình trên web (bàn 6×7) nên chưa cần mã luật.
+ * Kalah, Ô ăn quan, Nối điểm tạo ô chưa có mã trong `games/rule-codes.json` (dữ liệu, thêm ở PR riêng): link ghi khoá
+ * preset như preset chưa có mã.
+ */
+const CODED = GAME_IDS.filter((g) => g !== 'mnk-gravity' && !isBoardGame(g));
 
 describe('mã luật (games/rule-codes.json)', () => {
   it('mọi preset của game chơi được có đúng một mã', () => {
@@ -40,6 +44,16 @@ describe('mã luật (games/rule-codes.json)', () => {
 
   it('preset chưa có mã thì ghi khoá', () => {
     expect(playHref('vi', { game: 'ludo', rule: 'luat-moi' })).toBe('/play?game=ludo&rule=luat-moi');
+  });
+
+  it('Kalah, Ô ăn quan, Nối điểm tạo ô: link ghi khoá preset, /play điền đúng luật', () => {
+    expect(playHref('vi', { game: 'o-an-quan', rule: 'khong-quan-non' })).toBe('/play?game=o-an-quan&rule=khong-quan-non');
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=o-an-quan&rule=khong-quan-non')).toMatchObject({
+      gameId: 'o-an-quan',
+      boardPresets: { ...DEFAULT_SETTINGS.boardPresets, 'o-an-quan': 'khong-quan-non' },
+    });
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=dots-and-boxes&rule=5x5').boardPresets['dots-and-boxes']).toBe('5x5');
+    expect(applyPlayQuery(DEFAULT_SETTINGS, '?game=kalah&rule=khong-co').boardPresets.kalah).toBe('chuan');
   });
 
   it('thiếu game thì suy từ mã; mã của game khác bị bỏ qua', () => {

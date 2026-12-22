@@ -10,7 +10,7 @@ interface WorkerScope {
   postMessage(message: unknown): void;
 }
 const scope = self as unknown as WorkerScope;
-const ready = init().then(() => new WasmCore(wasm, specStrings()));
+const ready = init().then(() => new WasmCore(wasm, specStrings(wasm)));
 
 scope.onmessage = async (e: MessageEvent<{ id: number; req: EngineRequest }>) => {
   const { id, req } = e.data;

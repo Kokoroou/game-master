@@ -158,7 +158,8 @@ export type Thumb =
   | { kind: 'grid'; rows: number; cols: number; line: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'race'; seats: number; pieces: number; mark?: ThumbMark; family?: boolean }
   | { kind: 'dice'; badge?: number; mark?: ThumbMark; family?: boolean }
-  | { kind: 'glyph'; glyph: GlyphId; family: true }
+  /** Hình vẽ riêng theo id: họ game chưa có luật (`family: true`), hoặc game có spec mà bàn không suy ra được từ spec. */
+  | { kind: 'glyph'; glyph: GlyphId; family?: boolean }
   | { kind: 'none' };
 
 export interface Fact {
@@ -899,7 +900,10 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
   for (const n of lineage.nodes) {
     const r = resolved.get(n.id)!;
     if (!r.base) continue;
-    const t = thumbFromSpec(r.base, r.params);
+    const spec = thumbFromSpec(r.base, r.params);
+    // Spec không cho hình (bàn kiểu `graph` chỉ ghi số ô, như Kalah, Ô ăn quan): dùng hình vẽ riêng theo id nếu có.
+    const glyph = spec.kind === 'none' ? (GLYPHS as readonly string[]).find((g) => g === n.id || g === r.base!.id) : undefined;
+    const t: Thumb = glyph ? { kind: 'glyph', glyph: glyph as GlyphId } : spec;
     const mark = THUMB_MARKS[n.id];
     thumbs.set(n.id, mark && t.kind !== 'none' && t.kind !== 'glyph' ? { ...t, mark } : t);
   }
