@@ -6,16 +6,20 @@ Elo đo bằng cách cho các bot đấu với nhau. Bảng số ở [ratings.md
 ## Tên, phiên bản, tag
 
 [`games/bots.json`](../../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
-ví dụ "Chess GM Bot 1.2".
+ví dụ "Chess GM Bot 2.2".
+
+- Số major là thuật toán, giống nhau ở mọi game: `0` ngẫu nhiên, `1` MCTS (`mcts:N`), `2` tìm kiếm có hàm đánh giá
+  (`guided:N`). Thuật toán mới lấy major kế tiếp.
 
 - Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
+- Trang quản trị chọn phiên bản cho từng mức trên web; muốn có cấu hình khác thì thêm bot vào file này.
 - Tag cho biết bot đang được dùng ở đâu, và chuyển sang bot khác được: `easy`, `medium`, `hard` là mức trên web, `released`
-  là bot của API. Một bot có thể có nhiều tag. API hiện chỉ gợi ý nước ngẫu nhiên, nên `released` nằm ở 1.0 của các game API
+  là bot của API. Một bot có thể có nhiều tag. API hiện chỉ gợi ý nước ngẫu nhiên, nên `released` nằm ở 0.1 của các game API
   hỗ trợ.
 
 ## Cách đo
 
-- Mỗi game một thang riêng, bot ngẫu nhiên (1.0) cố định ở 1000. Elo của hai game khác nhau không so được với nhau.
+- Mỗi game một thang riêng, bot ngẫu nhiên (0.1) cố định ở 1000. Elo của hai game khác nhau không so được với nhau.
 - Mỗi thang là game hai người với một bộ luật (cột `preset`); Elo không áp dụng cho cỡ bàn hoặc luật khác.
 - [plan.json](plan.json) ghi các cặp đấu và số ván. Hai bot đổi ghế sau mỗi ván. Ngoài các phiên bản đã đặt tên còn có vài
   bot trung gian (ví dụ `guided:10`) để nối các mức cách nhau quá xa.
@@ -61,5 +65,5 @@ có ít nhất 20 ván, 8 tới 10 giờ để xong cả kế hoạch, trong đ�
 ## Nhận xét từ lần đo đầu
 
 - Nhiều vòng tìm kiếm hơn không luôn mạnh hơn. Ở Cờ Mill, `guided:300` thua `guided:100` 88 trên 100 ván, và mức Trung bình
-  (1.2) đo được thấp hơn mức Dễ (1.1). Ở Ô ăn quan, `guided:1000` thua `guided:300` 138 trên 200 ván.
+  (2.2) đo được thấp hơn mức Dễ (2.1). Ở Ô ăn quan, `guided:1000` thua `guided:300` 138 trên 200 ván.
 - Ở Mùa vụ, 5.000 vòng không hơn 1.000 vòng (67 thắng, 83 thua). Tic-tac-toe gần như luôn hoà từ 1.000 vòng trở lên.

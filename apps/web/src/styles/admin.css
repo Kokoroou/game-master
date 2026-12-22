@@ -32,3 +32,5 @@
 .admin-pill { padding: 0 var(--s-2); border: 1px solid var(--grid); border-radius: 999px; font-size: var(--fs-sm); font-weight: var(--w-strong); color: var(--muted); }
 .admin-pill-released { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .admin-note { display: block; font-weight: normal; color: var(--muted); }
+.admin-pill-top { border-color: var(--ink); color: var(--ink); }
+.admin-scale { margin: var(--s-3) 0 var(--s-2); }

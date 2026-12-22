@@ -55,9 +55,9 @@ describe('mức bot theo thời gian đo được', () => {
   });
 
   it('admin đổi số vòng: game bàn cờ dùng guided:N, engine nhận được', async () => {
-    const levels = { random: { enabled: true, iterations: 0 }, easy: { enabled: true, iterations: 40 }, medium: { enabled: true, iterations: 1000 }, hard: { enabled: true, iterations: 5000 } };
+    const levels = { easy: { enabled: true, version: '2.2' }, medium: { enabled: true, version: '2.2' }, hard: { enabled: true, version: '2.3' } };
     setBotConfig({ games: { kalah: { defaultLevel: 'easy', levels } } });
-    expect(botSpec('easy', 'kalah')).toBe('guided:40');
+    expect(botSpec('easy', 'kalah')).toBe('guided:1000');
     expect(botSpec('medium', 'kalah')).toBe('medium');
     const s = await engine.newGame('kalah', { preset: 'chuan' }, 1, 2);
     expect(await engine.legalMoves(s)).toContainEqual(await engine.botMove(s, 'easy'));

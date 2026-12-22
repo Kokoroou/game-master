@@ -102,9 +102,9 @@ test('mất mạng khi lưu: ván không hỏng, có mạng lại thì tự gử
 test('danh sách ván: tên bot, ván chưa xong', async ({ page }) => {
   const game = { id: 'g1', gameId: 'chess', variant: { preset: null, params: {} }, players: 2, winner: null, moveCount: 12, favorite: false, source: 'play', createdAt: Date.now(), expiresAt: Date.now() + 86_400_000 };
   await page.route('**/api/archive', (route) =>
-    route.fulfill({ json: { ttlDays: 7, maxItems: 200, games: [{ ...game, finished: false, seats: [{ userId: 'e2e-user', botLevel: null }, { userId: null, botLevel: 1, botVersion: '1.1' }] }] } }),
+    route.fulfill({ json: { ttlDays: 7, maxItems: 200, games: [{ ...game, finished: false, seats: [{ userId: 'e2e-user', botLevel: null }, { userId: null, botLevel: 1, botVersion: '2.1' }] }] } }),
   );
   await page.goto('/play');
   await page.getByRole('button', { name: 'Ván đã lưu' }).click();
-  await expect(page.getByRole('listitem').filter({ hasText: 'GM Bot' })).toContainText('Cờ vua · 2 người · Chess GM Bot 1.1 (Dễ) · Chưa xong · 12 nước');
+  await expect(page.getByRole('listitem').filter({ hasText: 'GM Bot' })).toContainText('Cờ vua · 2 người · Chess GM Bot 2.1 (Dễ) · Chưa xong · 12 nước');
 });

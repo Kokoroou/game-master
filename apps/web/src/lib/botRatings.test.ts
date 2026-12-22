@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
-import { botRows, PUBLISHED_RATINGS, REGISTRY, selectRows, type BotRegistry, type Ratings } from './botRatings';
+import { botRows, PUBLISHED_RATINGS, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
 
 const registry: BotRegistry = {
   games: [
@@ -33,6 +33,21 @@ describe('bảng xếp hạng bot', () => {
   it('kết quả đo của cấu hình khác, hoặc chưa có, là chưa đo', () => {
     const rows = botRows(registry, ratings);
     for (const r of [rows[1]!, rows[3]!]) expect(r).toMatchObject({ bound: 'unmeasured', elo: null, games: 0 });
+  });
+
+  it('mỗi dòng cho biết thuật toán', () => {
+    expect(botRows(registry, ratings).map((r) => r.algorithm)).toEqual(['random', 'guided', 'guided', 'random']);
+  });
+
+  it('chia bảng theo thang; chỉ đánh dấu bot Elo cao nhất đã đo của mỗi thang', () => {
+    const tables = scaleTables(botRows(registry, ratings), 'elo');
+    expect(tables.map((t) => [t.id, t.gameId, t.strongest])).toEqual([['chess', 'chess', 'chess/1.2'], ['kalah', 'kalah', null]]);
+    expect(tables[0]!.rows.map((r) => r.key)).toEqual(['chess/1.2', 'chess/1.0', 'chess/1.1']);
+  });
+
+  it('kết quả đo ghép theo cấu hình, nên bản tải lên đánh số phiên bản cũ vẫn dùng được', () => {
+    const old: Ratings = { scales: [{ id: 'chess', bots: [bot('7.7', 'guided:5000', 1800)] }] };
+    expect(botRows(registry, old)[2]).toMatchObject({ elo: 1800, version: '1.2' });
   });
 
   it('lọc theo game và tag, sắp Elo giảm dần, chưa đo ở cuối', () => {

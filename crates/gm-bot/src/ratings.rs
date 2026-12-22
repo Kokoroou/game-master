@@ -32,8 +32,8 @@ pub const MIN_GAMES: u64 = 20;
 pub const SCHEMA: u32 = 1;
 const MAX_DECISIONS: u32 = 10_000;
 
-/// Bots of every game (`games/bots.json`). A version always means the same configuration: a new
-/// configuration takes the next number. Tags say where a bot is used now and may move.
+/// Bots of every game (`games/bots.json`). The major version names the algorithm; a version always
+/// means the same configuration, and a new configuration takes the next number. Tags say where a bot is used now and may move.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BotRegistry {
@@ -778,6 +778,31 @@ mod tests {
         let json = r#"{"version": "1.3", "bot": "guided:5000", "tags": ["hard", "released"]}"#;
         let b: RegisteredBot = serde_json::from_str(json).unwrap();
         assert_eq!(b.tags, [BotTag::Hard, BotTag::Released]);
+    }
+
+    /// The major version names the algorithm, the same in every game: `0` random, `1` MCTS, `2`
+    /// heuristic search.
+    #[test]
+    fn major_version_names_the_algorithm() {
+        let reg: BotRegistry =
+            serde_json::from_str(include_str!("../../../games/bots.json")).unwrap();
+        for g in &reg.games {
+            for b in &g.bots {
+                let major = match b.bot.split(':').next().unwrap() {
+                    "random" => "0",
+                    "mcts" => "1",
+                    "guided" => "2",
+                    other => panic!("{}: unknown algorithm {other}", g.id),
+                };
+                assert_eq!(
+                    b.version.split('.').next(),
+                    Some(major),
+                    "{} {}",
+                    g.id,
+                    b.bot
+                );
+            }
+        }
     }
 
     /// The registry must describe the bots players meet: a level tag sits on the exact bot of

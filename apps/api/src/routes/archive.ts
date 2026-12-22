@@ -41,18 +41,23 @@ const ArchiveSeatSchema = z
     botVersion: z.string().regex(/^\d{1,3}\.\d{1,3}$/, "botVersion không hợp lệ").optional(),
     thinkMs: z.number().int().min(0).max(ARCHIVE_TTL_MS).optional(),
   })
-  .refine((s) => s.userId === null || s.botLevel === null, "ghế không thể vừa là người dùng vừa là bot")
-  .transform(({ botVersion: version, ...s }) => {
-    const known = s.botLevel === null ? undefined : (version ?? botVersion(s.botLevel));
-    return known === undefined ? s : { ...s, botVersion: known };
-  });
-type ArchiveSeat = z.infer<typeof ArchiveSeatSchema> & { botVersion?: string };
+  .refine((s) => s.userId === null || s.botLevel === null, "ghế không thể vừa là người dùng vừa là bot");
+type ArchiveSeat = z.infer<typeof ArchiveSeatSchema>;
 
 /** Như body của `POST /api/games`; `result: null` = ván chưa xong. `id`: UUID của ván do web sinh, để ghi lại không trùng. */
 const ArchiveRecordSchema = GameRecordSchema.safeExtend({
   id: z.uuid().optional(),
   seats: z.array(ArchiveSeatSchema).max(4).optional(),
-});
+}).transform(({ seats, ...record }) => ({
+  ...record,
+  // Ghế bot luôn có phiên bản; ghế người không mang theo.
+  ...(seats && {
+    seats: seats.map(({ botVersion: version, ...s }): ArchiveSeat => {
+      const known = s.botLevel === null ? undefined : (version ?? botVersion(record.gameId, s.botLevel));
+      return known === undefined ? s : { ...s, botVersion: known };
+    }),
+  }),
+}));
 
 /** Ván xong thì header GMN1 có `W<ghế>` hoặc `W-`. */
 function headerResult(notation: string): { finished: boolean; winner: number | null } {

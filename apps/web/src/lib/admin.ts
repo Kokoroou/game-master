@@ -101,11 +101,11 @@ export interface AuditEntry {
 
 export interface LevelConfig {
   enabled: boolean;
-  iterations: number;
+  version: string;
 }
 export interface GameBotConfig {
   defaultLevel: BotLevel;
-  levels: Record<BotLevel, LevelConfig>;
+  levels: Record<'easy' | 'medium' | 'hard', LevelConfig>;
 }
 export interface BotConfig {
   games: Record<string, GameBotConfig>;

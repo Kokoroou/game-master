@@ -1,12 +1,12 @@
 /**
- * Tên bot: "<tên game tiếng Anh> GM Bot <phiên bản>", mỗi mức trên web là một phiên bản. Khớp `apps/api/src/bots.ts`.
+ * Tên bot: "<tên game tiếng Anh> GM Bot <phiên bản>", mỗi mức trên web dùng một phiên bản. Khớp `apps/api/src/bots.ts`.
  */
 import type { Locale } from '../i18n';
 import type { BotLevel } from './EngineClient';
+import { defaultVersion } from './botRegistry';
 import { levelLabel } from './bots';
 import type { GameId } from './specs';
 
-export const BOT_VERSION: Record<BotLevel, string> = { random: '1.0', easy: '1.1', medium: '1.2', hard: '1.3' };
 
 const GAME_NAME: Record<GameId, string> = {
   mnk: 'Gomoku',
@@ -32,7 +32,7 @@ export function botName(
   gameId: GameId,
   variant: { preset: string | null; params: Record<string, number> },
   level: BotLevel,
-  version = BOT_VERSION[level],
+  version = defaultVersion(gameId, level),
   locale: Locale = 'vi',
 ): string {
   const { m, n, k } = variant.params;

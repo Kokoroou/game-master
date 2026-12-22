@@ -3,6 +3,7 @@
  * với một cỡ bàn bị tắt thay vì để người chơi chờ quá lâu mỗi nước (`THINK_BUDGET_MS`).
  */
 import { INTL_TAG, type Locale } from '../i18n';
+import { botsOf, defaultVersion, iterationsOf } from './botRegistry';
 import type { BotLevel, GameParams } from './EngineClient';
 import { effectiveParams, isBoardGame, type BoardGameId, type GameId } from './specs';
 
@@ -30,25 +31,26 @@ export const LEVEL_NUMBER: Record<BotLevel, number> = { random: 0, easy: 1, medi
 export const DEFAULT_LEVEL: BotLevel = 'medium';
 
 /**
- * Cấu hình bot do admin đặt ở server (`GET /api/config/bots`): mức nào bật, số mô phỏng mỗi mức, mức mặc định.
- * Chưa tải xong hoặc API lỗi thì dùng mặc định ở trên (mọi mức bật, số mô phỏng của `gm_bot`).
+ * Cấu hình bot do admin đặt ở server (`GET /api/config/bots`): mức nào bật, phiên bản bot mỗi mức, mức mặc định.
+ * Chưa tải xong hoặc API lỗi thì dùng mặc định (mọi mức bật, bot mang tag của mức trong `games/bots.json`).
  */
+export type PlayerLevel = 'easy' | 'medium' | 'hard';
 export interface GameBotConfig {
   defaultLevel: BotLevel;
-  levels: Record<BotLevel, { enabled: boolean; iterations: number }>;
+  levels: Record<PlayerLevel, { enabled: boolean; version: string }>;
 }
 export type BotConfig = Partial<Record<string, GameBotConfig>>;
 
 let serverConfig: BotConfig | null = null;
 let loading: Promise<BotConfig | null> | null = null;
 
-function isGameBotConfig(v: unknown): v is GameBotConfig {
+function isGameBotConfig(v: unknown, gameId: string): v is GameBotConfig {
   if (!v || typeof v !== 'object') return false;
   const g = v as Partial<GameBotConfig>;
   if (!LEVELS.includes(g.defaultLevel as BotLevel) || !g.levels || typeof g.levels !== 'object') return false;
-  return LEVELS.every((l) => {
-    const x = (g.levels as Record<string, unknown>)[l] as { enabled?: unknown; iterations?: unknown } | undefined;
-    return !!x && typeof x.enabled === 'boolean' && Number.isInteger(x.iterations) && (x.iterations as number) >= 0;
+  return PLAYER_LEVELS.every((l) => {
+    const x = (g.levels as Record<string, unknown>)[l] as { enabled?: unknown; version?: unknown } | undefined;
+    return !!x && typeof x.enabled === 'boolean' && botsOf(gameId).some((b) => b.version === x.version);
   });
 }
 
@@ -60,7 +62,7 @@ export function setBotConfig(raw: unknown): void {
   }
   const out: BotConfig = {};
   for (const [gameId, g] of Object.entries((raw as { games?: Record<string, unknown> }).games ?? {})) {
-    if (isGameBotConfig(g)) out[gameId] = g;
+    if (isGameBotConfig(g, gameId)) out[gameId] = g;
   }
   serverConfig = out;
 }
@@ -86,13 +88,23 @@ function gameConfig(gameId: string): GameBotConfig | undefined {
 
 /** Admin có bật mức này cho game không (mặc định: bật). */
 export function levelEnabled(level: BotLevel, gameId: string): boolean {
-  return gameConfig(gameId)?.levels[level].enabled ?? true;
+  return level === 'random' || (gameConfig(gameId)?.levels[level].enabled ?? true);
 }
 
-/** Số mô phỏng mỗi nước của mức này theo cấu hình server (mặc định `LEVEL_ITERATIONS`). */
+/** Phiên bản bot đang dùng cho mức này. */
+export function levelVersion(level: BotLevel, gameId: string): string {
+  return (level === 'random' ? undefined : gameConfig(gameId)?.levels[level].version) ?? defaultVersion(gameId, level);
+}
+
+/** Chuỗi bot của phiên bản đang dùng, ví dụ `guided:1000`. */
+function levelBot(level: BotLevel, gameId: string): string {
+  const version = levelVersion(level, gameId);
+  return botsOf(gameId).find((b) => b.version === version)?.bot ?? 'random';
+}
+
+/** Số mô phỏng mỗi nước của mức này. */
 export function levelIterations(level: BotLevel, gameId: string): number {
-  if (level === 'random') return 0;
-  return gameConfig(gameId)?.levels[level].iterations ?? LEVEL_ITERATIONS[level];
+  return iterationsOf(levelBot(level, gameId));
 }
 
 /** Mức mặc định theo game (cấu hình server, nếu không có thì `DEFAULT_LEVEL`). */
@@ -100,13 +112,10 @@ export function defaultLevel(gameId: string): BotLevel {
   return gameConfig(gameId)?.defaultLevel ?? DEFAULT_LEVEL;
 }
 
-/**
- * Chuỗi bot gửi cho engine WASM: tên mức nếu số vòng như mặc định; ngược lại `guided:N` cho game bàn cờ (có hàm đánh
- * giá `games/<id>/bot.json`) và `mcts:N` cho game khác.
- */
+/** Chuỗi bot gửi cho engine WASM: tên mức nếu đúng số vòng mặc định của mức; ngược lại chuỗi bot (`mcts:N`, `guided:N`). */
 export function botSpec(level: BotLevel, gameId: string): string {
-  const n = levelIterations(level, gameId);
-  return level === 'random' || n === LEVEL_ITERATIONS[level] ? level : `${isBoardGame(gameId as GameId) ? 'guided' : 'mcts'}:${n}`;
+  const bot = levelBot(level, gameId);
+  return level !== 'random' && bot !== 'random' && iterationsOf(bot) === LEVEL_ITERATIONS[level] ? level : bot;
 }
 
 /**
