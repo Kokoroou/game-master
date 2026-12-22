@@ -2,7 +2,8 @@
 
 use gm_core::RuleSpec;
 use gm_core::lineage::{
-    EdgeKind, Families, Family, LINEAGE_PATH, LineageGraph, LineageSource, NodeKind, build,
+    EdgeKind, Families, Family, LINEAGE_PATH, LineageGraph, LineageSource, NodeKind, Relation,
+    build,
 };
 use gm_core::spec::Lineage;
 
@@ -42,6 +43,11 @@ fn every_spec_and_preset_is_a_node_and_specs_have_lineage() {
         );
         for p in spec.presets.keys() {
             let id = format!("{}/{p}", spec.id);
+            if src.families.base_presets.contains(&id) {
+                assert!(g.nodes.iter().all(|n| n.id != id));
+                assert!(g.edges.iter().all(|e| e.from != id && e.to != id));
+                continue;
+            }
             assert!(
                 g.edges
                     .iter()
@@ -66,8 +72,11 @@ fn json_shape_is_nodes_and_edges() {
         assert!(e["from"].is_string() && e["to"].is_string());
         assert!(matches!(
             e["kind"].as_str(),
-            Some("variant_of" | "combines")
+            Some("variant_of" | "combines" | "related")
         ));
+        if let Some(note) = e.get("note") {
+            assert!(e["kind"] == "related" && note.as_str().is_some_and(|s| !s.is_empty()));
+        }
     }
 }
 
@@ -101,7 +110,10 @@ fn family(id: &str, variant_of: Option<&str>, combines: &[&str]) -> Family {
 
 fn graph_of(fams: Vec<Family>) -> Result<LineageGraph, gm_core::SpecError> {
     build(&LineageSource {
-        families: Families { families: fams },
+        families: Families {
+            families: fams,
+            ..Default::default()
+        },
         ..Default::default()
     })
 }
@@ -151,4 +163,50 @@ fn rejects_bad_graphs() {
     assert!(dup.unwrap_err().message.contains("duplicate"));
     let own = graph_of(vec![family("a", Some("a"), &[])]);
     assert!(own.is_err());
+}
+
+fn relation(from: &str, to: &str, note: &str) -> Relation {
+    Relation {
+        from: from.into(),
+        to: to.into(),
+        note: note.into(),
+    }
+}
+
+fn graph_with_relations(relations: Vec<Relation>) -> Result<LineageGraph, gm_core::SpecError> {
+    build(&LineageSource {
+        families: Families {
+            families: vec![family("a", None, &[]), family("b", Some("a"), &[])],
+            relations,
+            ..Default::default()
+        },
+        ..Default::default()
+    })
+}
+
+#[test]
+fn related_edges() {
+    // Against the hierarchy (a -> its child b): no cycle, no extra parent.
+    let g = graph_with_relations(vec![relation("a", "b", "")]).unwrap();
+    assert!(g.edges.iter().any(|e| e.kind == EdgeKind::Related));
+    assert!(!g.to_json_pretty().contains("\"note\""));
+    assert!(g.to_mermaid().contains("a -.- b\n"));
+    let g = graph_with_relations(vec![relation("b", "a", "ghi chú")]).unwrap();
+    assert!(g.to_json_pretty().contains("\"note\": \"ghi chú\""));
+
+    let err = |r| graph_with_relations(r).unwrap_err().message;
+    assert!(err(vec![relation("a", "zzz", "")]).contains("unknown node `zzz`"));
+    assert!(err(vec![relation("a", "a", "")]).contains("itself"));
+    let twice = vec![relation("a", "b", "x"), relation("b", "a", "y")];
+    assert!(err(twice).contains("duplicate relation"));
+}
+
+#[test]
+fn base_presets_must_equal_the_defaults() {
+    let mut src = LineageSource::load(&repo_root()).unwrap();
+    for bad in ["ludo/zzz", "zzz/chuan", "ludo", "ludo/ve-dich-tu-do"] {
+        src.families.base_presets = vec![bad.into()];
+        let e = build(&src).unwrap_err().message;
+        assert!(e.contains(&format!("base preset `{bad}`")), "{e}");
+    }
 }

@@ -117,25 +117,78 @@ describe('tầng và bố cục', () => {
     expect(at('d').root).toBe(false);
   });
 
-  it('nhiều con lá thì xếp hai cột quanh một thân dọc, mỗi cạnh có vùng bấm riêng', () => {
-    const kids = ['k1', 'k2', 'k3', 'k4', 'k5'];
-    const lin = parseLineage({
-      nodes: [{ id: 'p', name: 'P' }, ...kids.map((id) => ({ id, name: id }))],
-      edges: kids.map((id) => ({ from: id, to: 'p', kind: 'variant_of' })),
-    });
-    const [b] = layoutLineage(lin).blocks;
+  const kids = ['k1', 'k2', 'k3', 'k4', 'k5', 'k6', 'k7', 'k8', 'k9'];
+  const star = parseLineage({
+    nodes: [{ id: 'p', name: 'P' }, ...kids.map((id) => ({ id, name: id }))],
+    edges: kids.map((id) => ({ from: id, to: 'p', kind: 'variant_of' })),
+  });
+
+  it.each([2, 5])('nhiều con xuống dòng theo %d cột; mỗi con một đường riêng có mũi tên', (columns) => {
+    const [b] = layoutLineage(star, { columns }).blocks;
     const at = (id: string) => b!.nodes.find((n) => n.id === id)!;
-    expect(b!.width).toBe(2 * LAYOUT.cardWidth + LAYOUT.gapTrunk + 2 * LAYOUT.margin);
-    expect(at('k1').x).toBeLessThan(at('p').x);
-    expect(at('k2').x).toBeGreaterThan(at('p').x);
-    expect(at('k1').y).toBe(at('k2').y);
-    expect(at('k3').y).toBeGreaterThan(at('k1').y);
-    const hits = new Set(b!.edges.map((e) => e.hit));
-    expect(hits.size).toBe(kids.length);
+    expect(b!.width).toBeLessThanOrEqual(columns * (LAYOUT.cardWidth + 60) + 2 * LAYOUT.margin);
+    expect(new Set(b!.nodes.map((n) => n.y)).size).toBe(1 + Math.ceil(kids.length / columns));
+    expect(at('p').x + LAYOUT.cardWidth / 2).toBeCloseTo(b!.width / 2, 0);
+    expect(new Set(b!.edges.map((e) => e.path)).size).toBe(kids.length);
+    expect(new Set(b!.edges.map((e) => e.path.split(' ')[0])).size).toBe(kids.length); // điểm xuất phát riêng
     for (const e of b!.edges) {
-      expect(e.path.startsWith('M')).toBe(true);
-      expect(e.handle.y).toBeGreaterThan(at('p').y + at('p').height);
+      const child = at(e.from);
+      expect(e.arrow).toContain(`L${child.x + child.width / 2} ${child.y}`);
     }
+  });
+
+  /** Các đoạn thẳng của một đường `M… H… V…`. */
+  const segments = (d: string) => {
+    let [x, y] = [0, 0];
+    const out: [number, number, number, number][] = [];
+    for (const part of d.match(/[MHV][^MHV]+/g) ?? []) {
+      const v = part.slice(1).trim().split(' ').map(Number);
+      const [nx, ny] = part[0] === 'M' ? [v[0]!, v[1]!] : part[0] === 'H' ? [v[0]!, y] : [x, v[0]!];
+      if (part[0] !== 'M') out.push([x, y, nx, ny]);
+      [x, y] = [nx, ny];
+    }
+    return out;
+  };
+
+  it.each([2, 3, 5])('dữ liệu thật, %d cột: không đường nào chui qua thẻ, thẻ không chồng nhau', (columns) => {
+    const { lineage } = loadLineage();
+    for (const b of layoutLineage(lineage, { columns }).blocks) {
+      for (const p of b.nodes) for (const q of b.nodes) {
+        if (p !== q) expect(p.x + p.width <= q.x || q.x + q.width <= p.x || p.y + p.height <= q.y || q.y + q.height <= p.y).toBe(true);
+      }
+      for (const e of b.edges) {
+        for (const [x1, y1, x2, y2] of segments(e.path)) {
+          expect(Math.min(x1, x2)).toBeGreaterThanOrEqual(0);
+          expect(Math.max(x1, x2)).toBeLessThanOrEqual(b.width);
+          expect(Math.max(y1, y2)).toBeLessThanOrEqual(b.height);
+          const through = b.nodes.filter(
+            (n) => Math.max(x1, x2) > n.x && Math.min(x1, x2) < n.x + n.width && Math.max(y1, y2) > n.y && Math.min(y1, y2) < n.y + n.height,
+          );
+          expect(through.map((n) => n.id), `${e.from} → ${e.to} (${b.id})`).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it('cạnh related: không tính tầng, không mũi tên, gộp hai họ; khối chơi được xếp trước', () => {
+    const l = parseLineage({
+      nodes: [
+        { id: 'lone', name: 'L', kind: 'family' },
+        { id: 'h', name: 'H', kind: 'game' },
+        { id: 'c', name: 'C', kind: 'family' },
+        { id: 'g', name: 'G', kind: 'game' },
+      ],
+      edges: [
+        { from: 'h', to: 'c', kind: 'related', note: 'n' },
+        { from: 'c', to: 'h', kind: 'related' },
+      ],
+    });
+    expect(l.edges).toHaveLength(1);
+    expect(computeLevels(l).get('h')).toBe(0);
+    const { blocks } = layoutLineage(l, { playable: new Set(['g']) });
+    expect(blocks.map((b) => b.primary)).toEqual(['g', 'h', 'lone']);
+    expect(blocks[1]!.edges[0]!.arrow).toBeUndefined();
+    expect(blocks[1]!.linked).toBe(1);
   });
 });
 
@@ -161,6 +214,7 @@ describe('thu gọn họ game', () => {
     expect(b!.primary).toBe('g');
     expect(b!.collapsed).toEqual({ width: LAYOUT.cardWidth + 2 * LAYOUT.margin, height: LAYOUT.cardHeight + 2 * LAYOUT.margin });
     expect(b!.hidden).toEqual({ game: 0, variant: 1, preset: 2, family: 1 });
+    expect(b!.linked).toBe(0);
   });
 
   it('không có game nào thì dùng gốc', () => {
@@ -182,12 +236,12 @@ describe('hash họ đang mở', () => {
     ['mnk/tictactoe', 'mnk'],
     ['n-in-a-row', 'mnk'],
     ['ludo', 'ludo'],
-    ['ludo/dan-gian', 'ludo'],
+    ['ludo/ra-quan-1-6', 'ludo'],
   ]);
 
   it('nhận id họ hoặc id một nút trong họ, bỏ khoá lạ', () => {
     expect([...parseOpenHash('#mnk', familyOf)]).toEqual(['mnk']);
-    expect([...parseOpenHash('#ludo%2Fdan-gian,x,n-in-a-row', familyOf)].sort()).toEqual(['ludo', 'mnk']);
+    expect([...parseOpenHash('#ludo%2Fra-quan-1-6,x,n-in-a-row', familyOf)].sort()).toEqual(['ludo', 'mnk']);
     expect(parseOpenHash('', familyOf).size).toBe(0);
     expect(parseOpenHash('#%E0%A4%A', familyOf).size).toBe(0);
   });

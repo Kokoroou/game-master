@@ -2,10 +2,12 @@
  * Hợp đồng link vào trang chơi. Mọi nơi (landing, hướng dẫn, sơ đồ phả hệ) tạo link bằng `playHref`;
  * `/play` đọc bằng `parsePlayQuery` rồi `applyPlayQuery` (components/play/settings.ts) điền sẵn form "trước ván"
  * để người chơi bấm Bắt đầu luôn. Truy vấn (mọi tham số đều tuỳ chọn, thứ tự khi tạo link cố định như dưới):
- *   ?game=mnk|ludo        game cần chơi (thiếu thì suy từ `rule` nếu mã luật chỉ thuộc một game)
- *   &rule=<mã luật>       khoá preset trong `games/<game>/spec.json`, vd `tictactoe`, `gomoku-freestyle`, `caro-19`,
- *                         `dan-gian`, `nhanh-2-ngua`. Bí danh cũ: `preset=` (vẫn nhận). Luật dài dòng chỉ truyền
- *                         bằng mã luật, không bằng danh sách tham số.
+ *   ?game=mnk|ludo        game cần chơi (thiếu thì suy từ `rule`: mã luật, hoặc khoá preset chỉ thuộc một game)
+ *   &rule=<mã luật>       mã ngắn trong `games/rule-codes.json` (`{ game: { mã: khoá preset } }`, nguồn duy nhất),
+ *                         vd `mnk01`, `ludo04`. Mã đã công bố thì giữ vĩnh viễn: không đổi, không dùng lại.
+ *                         Link cũ ghi khoá preset (`rule=nhanh-2-ngua`) hoặc bí danh `preset=` vẫn nhận.
+ *                         Preset chưa có mã thì link ghi khoá preset. Luật dài dòng chỉ truyền bằng mã luật,
+ *                         không bằng danh sách tham số.
  *   &players=<2-4>        số người (chỉ cá ngựa)
  *   &size=<M>x<N>&k=<K>   chỉ caro, khi không có mã luật: bàn M hàng × N cột, nối K (vd `size=10x12&k=4`);
  *                         thiếu một trong hai thì lấy giá trị mặc định của game
@@ -17,6 +19,7 @@
  * Không có `rule` thì dùng mặc định của game. Giá trị lạ hoặc ngoài khoảng engine cho phép bị bỏ qua (không lỗi).
  * Tham số trong link thắng thiết lập đã lưu (localStorage); tham số không có thì giữ thiết lập đã lưu.
  */
+import ruleCodes from '../../../../games/rule-codes.json';
 import type { BotLevel } from '../engine/EngineClient';
 import { DEFAULT_LOCALE, localePath, type Locale } from '../i18n';
 
@@ -25,9 +28,9 @@ export type PlaySide = 'first' | 'second' | number;
 
 export interface PlayTarget {
   game: 'mnk' | 'ludo';
-  /** Mã luật (khoá preset trong spec), ra tham số `rule`. */
+  /** Khoá preset trong spec (hoặc mã luật), ra tham số `rule` dưới dạng mã luật. */
   rule?: string;
-  /** Cũ: ra tham số `preset` (bí danh của `rule`). Dùng `rule` cho link mới. */
+  /** Cũ: bí danh của `rule`, cũng ra `rule=<mã>`. Dùng `rule` cho code mới. */
   preset?: string;
   players?: number;
   /** Cỡ bàn caro khi không có mã luật: ra `size=MxN` (cần cả `m` và `n`) và `k`. */
@@ -39,12 +42,22 @@ export interface PlayTarget {
   side?: PlaySide;
 }
 
+const CODES: Record<string, Record<string, string>> = ruleCodes;
+const BY_CODE = new Map(
+  Object.entries(CODES).flatMap(([game, codes]) => Object.entries(codes).map(([code, preset]) => [code, { game, preset }] as const)),
+);
+
+/** Mã luật của `rule` (khoá preset hoặc mã) trong `game`; preset chưa có mã thì trả nguyên khoá. */
+function ruleCode(game: string, rule: string): string {
+  return Object.entries(CODES[game] ?? {}).find(([, preset]) => preset === rule)?.[0] ?? rule;
+}
+
 export function playHref(locale: Locale = DEFAULT_LOCALE, t?: PlayTarget): string {
   const q = new URLSearchParams();
   if (t) {
     q.set('game', t.game);
-    if (t.rule) q.set('rule', t.rule);
-    else if (t.preset) q.set('preset', t.preset);
+    const rule = t.rule || t.preset;
+    if (rule) q.set('rule', ruleCode(t.game, rule));
     if (t.players) q.set('players', String(t.players));
     if (t.m && t.n) q.set('size', `${t.m}x${t.n}`);
     if (t.k) q.set('k', String(t.k));
@@ -58,7 +71,7 @@ export function playHref(locale: Locale = DEFAULT_LOCALE, t?: PlayTarget): strin
 
 export interface PlayQuery {
   game: string | null;
-  /** Mã luật: `rule`, hoặc bí danh cũ `preset`. */
+  /** Khoá preset: đổi từ mã luật trong `rule` (hoặc bí danh cũ `preset`); giá trị khác giữ nguyên. */
   rule: string | null;
   players: number | null;
   size: { m: number; n: number } | null;
@@ -76,7 +89,7 @@ const posInt = (v: string | null): number | null => {
   return Number.isSafeInteger(n) && n > 0 ? n : null;
 };
 
-/** Đọc truy vấn thô; chỉ kiểm cú pháp, khoảng giá trị do `applyPlayQuery` kiểm theo engine. */
+/** Đọc truy vấn; chỉ kiểm cú pháp và đổi mã luật thành khoá preset, khoảng giá trị do `applyPlayQuery` kiểm theo engine. */
 export function parsePlayQuery(search: string): PlayQuery {
   const q = new URLSearchParams(search);
   const size = /^(\d+)[x×](\d+)$/i.exec((q.get('size') ?? '').trim());
@@ -85,9 +98,13 @@ export function parsePlayQuery(search: string): PlayQuery {
   const vs = q.get('vs');
   const side = (q.get('side') ?? '').trim().toLowerCase();
   const sideIdx = side === 'first' ? 0 : side === 'second' ? 1 : /^\d+$/.test(side) ? Number(side) : null;
+  const raw = q.get('rule') || q.get('preset') || null;
+  const coded = raw === null ? undefined : BY_CODE.get(raw);
+  const game = q.get('game') ?? coded?.game ?? null;
   return {
-    game: q.get('game'),
-    rule: q.get('rule') || q.get('preset') || null,
+    game,
+    // Mã của game khác với `game` thì coi như mã lạ.
+    rule: coded && coded.game === game ? coded.preset : raw,
     players: posInt(q.get('players')),
     size: m && n ? { m, n } : null,
     k: posInt(q.get('k')),

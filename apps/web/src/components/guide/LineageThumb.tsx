@@ -1,7 +1,7 @@
 // Hình đại diện tự vẽ cho từng game trong sơ đồ phả hệ: bàn lưới caro, bàn chữ thập cá ngựa, ô ruộng và xúc xắc.
 // Vẽ từ mô tả `Thumb` (sinh từ spec lúc build), không dùng ảnh phát hành hay logo của game nào.
 import type { ReactNode } from 'react';
-import type { Thumb, ThumbMark } from '../../lib/lineageDetails';
+import type { GlyphId, Thumb, ThumbMark } from '../../lib/lineageDetails';
 
 const S = 72; // cạnh viewBox
 const PAD = 8;
@@ -44,6 +44,8 @@ function body(t: Thumb, loseText: string): ReactNode {
       return <RaceThumb seats={t.seats} pieces={t.pieces} mark={t.mark} />;
     case 'dice':
       return <DiceThumb badge={t.badge} mark={t.mark} />;
+    case 'glyph':
+      return <Glyph id={t.glyph} />;
     default:
       return <text className="th-text" x={S / 2} y={S / 2 + 4} textAnchor="middle">?</text>;
   }
@@ -359,4 +361,197 @@ function Fish({ x, y }: { x: number; y: number }) {
       <path className="th-badge-mark" d={`M${x - 0.5} ${y + 6.5}h3M${x + 1} ${y + 5}v3`} />
     </g>
   );
+}
+
+// ---------- Họ game chưa có bộ luật: hình vẽ đơn giản tự vẽ ----------
+
+/** Lưới đường kẻ n×n ô trong hình vuông bắt đầu ở (x, x), cạnh mỗi ô `c`. */
+const gridLines = (n: number, x: number, c: number) =>
+  Array.from({ length: n + 1 }, (_, i) => `M${x} ${x + i * c}h${n * c}M${x + i * c} ${x}v${n * c}`).join('');
+
+/** Bàn ca-rô: ô sẫm xen kẽ. */
+const checker = (n: number, x: number, c: number) =>
+  Array.from({ length: n * n }, (_, i) => [i % n, Math.floor(i / n)] as const)
+    .filter(([col, row]) => (col + row) % 2 === 1)
+    .map(([col, row]) => <rect key={`${col}-${row}`} className="th-fill-grid" x={x + col * c} y={x + row * c} width={c} height={c} />);
+
+const disc = (x: number, y: number, r: number, cls: string, key?: string) => <circle key={key ?? `${x}-${y}`} className={cls} cx={x} cy={y} r={r} />;
+
+/** Hàng hố đá của họ mancala. */
+function Pits({ n, stores }: { n: number; stores: 'ovals' | 'half' }) {
+  const x0 = 16;
+  const step = 40 / (n - 1);
+  return (
+    <g>
+      <rect className="th-fill-soft" x="5" y="20" width="62" height="32" rx={stores === 'half' ? 16 : 6} />
+      {stores === 'ovals' ? (
+        <>
+          <ellipse className="th-fill-paper" cx="10.5" cy="36" rx="3.5" ry="11" />
+          <ellipse className="th-fill-paper" cx="61.5" cy="36" rx="3.5" ry="11" />
+        </>
+      ) : (
+        <path className="th-line-bold" d="M16 21v30M56 21v30M16 36h40" />
+      )}
+      {Array.from({ length: n }, (_, i) => (
+        <g key={i}>
+          {[29, 43].map((y) => (
+            <g key={y}>
+              {stores === 'ovals' && <circle className="th-fill-paper" cx={x0 + i * step} cy={y} r={step * 0.42} />}
+              {disc(x0 + i * step - 1.5, y - 1, 1.6, 'th-fill-1', 'a')}
+              {disc(x0 + i * step + 1.8, y + 1.5, 1.6, 'th-fill-2', 'b')}
+            </g>
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Glyph({ id }: { id: GlyphId }) {
+  switch (id) {
+    case 'reversi':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(4, 8, 14)} />
+          {disc(29, 29, 5.5, 'th-fill-paper')}
+          {disc(43, 43, 5.5, 'th-fill-paper')}
+          {disc(43, 29, 5.5, 'th-fill-ink')}
+          {disc(29, 43, 5.5, 'th-fill-ink')}
+        </g>
+      );
+    case 'dots-and-boxes':
+      return (
+        <g>
+          <rect className="th-fill-soft" x="14" y="14" width="22" height="22" />
+          <path className="th-line-bold" d="M14 14h44M14 14v22h22V14M36 36v22M58 36v22" />
+          {[14, 36, 58].flatMap((x) => [14, 36, 58].map((y) => disc(x, y, 2.6, 'th-fill-ink')))}
+        </g>
+      );
+    case 'mancala':
+      return <Pits n={4} stores="ovals" />;
+    case 'kalah':
+      return <Pits n={6} stores="ovals" />;
+    case 'o-an-quan':
+      return <Pits n={5} stores="half" />;
+    case 'draughts':
+      return (
+        <g>
+          {checker(6, 9, 9)}
+          <path className="th-line" d="M9 9h54v54H9z" />
+          {[22.5, 40.5, 58.5].map((x) => disc(x, 13.5, 3.6, 'th-fill-ink'))}
+          {[13.5, 31.5, 49.5].map((x) => disc(x, 58.5, 3.6, 'th-fill-1'))}
+        </g>
+      );
+    case 'backgammon':
+      return (
+        <g>
+          <path className="th-line" d="M8 10h56v52H8z M36 10v52" />
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <g key={i}>
+              <path className={i % 2 ? 'th-fill-grid' : 'th-fill-2'} d={`M${9 + i * 9} 10h8l-4 20z`} />
+              <path className={i % 2 ? 'th-fill-2' : 'th-fill-grid'} d={`M${9 + i * 9} 62h8l-4 -20z`} />
+            </g>
+          ))}
+          {[15, 22].map((y) => disc(13, y, 3.4, 'th-fill-ink'))}
+          {[57, 50].map((y) => disc(58, y, 3.4, 'th-fill-paper'))}
+        </g>
+      );
+    case 'battleship':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(6, 9, 9)} />
+          <rect className="th-fill-paper" x="19" y="19.5" width="26" height="8" rx="4" />
+          <rect className="th-fill-paper" x="46.5" y="37" width="8" height="17" rx="4" />
+          <path className="th-line-bold" d="M20 47l5 5m0-5l-5 5" />
+          {disc(31.5, 40.5, 2.5, 'th-fill-2')}
+          {disc(40.5, 58.5, 2.5, 'th-fill-2')}
+        </g>
+      );
+    case 'catan': {
+      const hex = (x: number, y: number) => `M${x} ${y - 13}l11 6.5v13l-11 6.5l-11 -6.5v-13z`;
+      return (
+        <g>
+          <path className="th-field" d={hex(25, 24)} />
+          <path className="th-forest" d={hex(47, 24)} />
+          <path className="th-pond" d={hex(36, 45)} />
+          <path className="th-fill-1" d="M32 33v-6l4-4l4 4v6z" />
+        </g>
+      );
+    }
+    case 'carcassonne':
+      return (
+        <g>
+          <path className="th-forest" d="M10 10h26v26H10zM36 36h26v26H36z" />
+          <path className="th-field" d="M36 10h26v26H36zM10 36h26v26H10z" />
+          <path className="th-line-bold" d="M10 50c16 0 20-10 26-14s10-14 10-26" />
+          <path className="th-fill-1" d="M50 57l3-8l-4-2l5-6l5 6l-4 2l3 8l-4-4z" />
+        </g>
+      );
+    case 'stratego':
+      return (
+        <g>
+          <path className="th-fill-2" d="M12 24h20v26q-10 8-20 0z" />
+          <path className="th-fill-1" d="M40 24h20v26q-10 8-20 0z" />
+          <path className="th-line-bold" d="M22 42V30h7l-2 3l2 3h-7" />
+          <text className="th-glyph-text" x="50" y="41" textAnchor="middle">?</text>
+        </g>
+      );
+    case 'cluedo':
+      return (
+        <g>
+          <circle className="th-fill-soft" cx="31" cy="31" r="17" />
+          <path className="th-line-bold" d="M43.5 43.5L60 60" />
+          <circle className="th-line-bold" cx="31" cy="31" r="17" />
+          <path className="th-line-bold" d="M26 26c0-7 11-7 11 0c0 4-5 4-5 8M32 40v.5" />
+        </g>
+      );
+    case 'chaturanga':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(4, 8, 14)} />
+          {/* Quân voi (tượng) */}
+          <path className="th-fill-ink" d="M21 52V34c0-12 24-14 28-2l3 12q1 5-4 5v-4q2 0 1-2l-4-7v16h-7v-8h-8v8z" />
+        </g>
+      );
+    case 'chess':
+      return (
+        <g>
+          {checker(4, 8, 14)}
+          <path className="th-fill-ink" d="M22 58h28v-6H22zM26 50h20l-3-18h4v-12h-5v5h-3v-5h-6v5h-3v-5h-5v12h4z" />
+        </g>
+      );
+    case 'xiangqi':
+      return (
+        <g>
+          <path className="th-line" d="M9 9h54M9 22h54M9 50h54M9 63h54M9 9v54M63 9v54M22.5 9v13M36 9v13M49.5 9v13M22.5 50v13M36 50v13M49.5 50v13" />
+          <circle className="th-fill-paper" cx="36" cy="36" r="17" />
+          <circle className="th-line" cx="36" cy="36" r="13.5" />
+          <path className="th-line-bold" d="M28 31h16M36 27v19M29 38h14M30 46h12" />
+        </g>
+      );
+    case 'shogi':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(3, 9, 18)} />
+          <path className="th-fill-paper" d="M36 12l18 10l5 38H13l5-38z" />
+          <path className="th-line-bold" d="M28 31h16M36 27v24M27 40h18M29 51h14" />
+        </g>
+      );
+    case 'nine-mens-morris':
+      return (
+        <g>
+          <path className="th-line" d="M10 10h52v52H10zM19 19h34v34H19zM28 28h16v16H28zM36 10v18M36 44v18M10 36h18M44 36h18" />
+          {[[10, 10], [36, 10], [62, 10]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-1'))}
+          {[[19, 53], [53, 36], [28, 28]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-ink'))}
+        </g>
+      );
+    case 'go':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(4, 12, 12)} />
+          {[[24, 36], [36, 24], [48, 36]].map(([x, y]) => disc(x!, y!, 5.5, 'th-fill-ink'))}
+          {[[36, 36], [36, 48], [48, 48]].map(([x, y]) => disc(x!, y!, 5.5, 'th-fill-paper'))}
+        </g>
+      );
+  }
 }
