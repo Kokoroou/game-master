@@ -9,6 +9,7 @@ import DotsBoard from './DotsBoard';
 import MorrisBoard from './MorrisBoard';
 import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
+import StepBoard from './StepBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
@@ -43,6 +44,8 @@ import { dotsTargets, dotsView } from '../engine/dots';
 import { DRAUGHTS_SIZE, draughtsTargets, draughtsView } from '../engine/draughts';
 import { morrisTargets, morrisView } from '../engine/morris';
 import { reversiTargets, reversiView } from '../engine/reversi';
+import { mustFeed, owareView } from '../engine/oware';
+import { isStepGame, stepTargets, stepView } from '../engine/steps';
 import { sideOf } from '../engine/sides';
 import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
@@ -100,13 +103,14 @@ function isAbort(e: unknown): boolean {
 /** Lý do hoà của game bàn cờ. */
 function boardDrawText(gameId: GameId, snap: Snapshot, L: PlayDict): string {
   if (gameId === 'reversi') return L.drawEqualPieces;
-  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts') return L.drawScore;
+  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts' && gameId !== 'co-ganh') return L.drawScore;
   const seen = snap.history ?? [];
   const now = seen[seen.length - 1];
+  if (gameId === 'co-ganh' && snap.move_count >= effectiveParams('co-ganh', {})['max_moves']!) return L.drawMaxMoves(snap.move_count);
   return seen.filter((k) => k === now).length >= 3 ? L.drawRepetition : L.drawQuiet(snap.vars.global['quiet'] ?? 0);
 }
 
-/** Dòng nhắc việc cần làm của Cờ Mill, Cờ lật, Cờ đam; `must`: việc bắt buộc cần báo cả cho trình đọc màn hình. */
+/** Dòng nhắc việc cần làm của các game bàn cờ; `must`: việc bắt buộc cần báo cả cho trình đọc màn hình. */
 function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], who: string, locale: Locale): { text: string; must: boolean } | null {
   const L = play[locale];
   if (gameId === 'nine-mens-morris') {
@@ -121,6 +125,9 @@ function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], w
     if (chain !== null) return { text: capitalize(L.draughtsChain(who, cellText(chain, DRAUGHTS_SIZE, locale))), must: true };
     return draughtsTargets(legal).mustCapture ? { text: L.draughtsMust(who), must: true } : { text: L.draughtsTurn(who), must: false };
   }
+  if (gameId === 'oware') return mustFeed(snap) ? { text: L.owareFeed(who), must: true } : { text: L.kalahTurn(who), must: false };
+  if (gameId === 'co-ganh' && snap.phase === 'forced') return { text: L.ganhForced(who), must: true };
+  if (isStepGame(gameId)) return { text: L.draughtsTurn(who), must: false };
   return null;
 }
 
@@ -689,6 +696,10 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     'nine-mens-morris': L.hintMorris,
     reversi: L.hintReversi,
     draughts: L.hintDraughts,
+    'co-ganh': L.hintCoGanh,
+    oware: L.hintOware,
+    breakthrough: L.hintBreakthrough,
+    'fox-and-hounds': L.hintFox,
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
@@ -708,6 +719,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       return L.morrisHand(m.hand[p as 0 | 1], m.onBoard[p as 0 | 1]);
     }
     if (sg === 'reversi') return L.pieces(reversiView(snap).count[p as 0 | 1]);
+    if (sg === 'oware') return L.seeds(owareView(snap).stores[p as 0 | 1]);
+    if (sg === 'co-ganh' || sg === 'breakthrough') return L.pieces(stepView(snap).count[p as 0 | 1]);
     if (sg === 'draughts') {
       const d = draughtsView(snap);
       return L.draughtsCount(d.men[p as 0 | 1], d.kings[p as 0 | 1]);
@@ -753,7 +766,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
                 {seatName(p)}
                 {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
                 {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
-                {isBoardGame(sg) && <span className="seat-done">{boardScore(p)}</span>}
+                {isBoardGame(sg) && boardScore(p) !== null && <span className="seat-done">{boardScore(p)}</span>}
               </span>
             ))}
           </div>
@@ -812,12 +825,13 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               locale={locale}
             />
           )}
-          {sg === 'kalah' && (
+          {(sg === 'kalah' || sg === 'oware') && (
             <KalahBoard
+              game={sg}
               snap={snap}
               prev={prevSnap}
               lastMove={lastMoveOfView}
-              targets={boardLegal && activeSeat !== null ? kalahTargets(boardLegal, activeSeat, kalahView(snap).pits) : null}
+              targets={boardLegal && activeSeat !== null ? kalahTargets(boardLegal, activeSeat, (sg === 'oware' ? owareView : kalahView)(snap).pits) : null}
               onMove={onHumanMove}
               owners={owners}
               locale={locale}
@@ -873,6 +887,17 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               prev={prevSnap}
               lastMove={lastMoveOfView}
               targets={boardLegal ? draughtsTargets(boardLegal) : null}
+              onMove={onHumanMove}
+              locale={locale}
+            />
+          )}
+          {isStepGame(sg) && (
+            <StepBoard
+              game={sg}
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? stepTargets(sg, boardLegal) : null}
               onMove={onHumanMove}
               locale={locale}
             />

@@ -1,0 +1,67 @@
+---
+title: Cáo và chó săn
+game: fox-and-hounds
+summary: "Game săn đuổi hai bên không đều quân: một con cáo tìm đường lên hàng trên cùng, bốn con chó phối hợp dồn cáo vào thế bí."
+order: 14
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 10 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 1
+  age: 5
+---
+
+> Cáo và chó săn thuộc nhóm game săn đuổi, cùng nhóm với cáo và ngỗng; chơi được bằng bàn và quân của cờ đam. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Chỉ chơi trên **32 ô tối** của bàn 8×8.
+- Một người giữ **một con cáo** ở hàng dưới cùng. Người kia giữ **bốn con chó săn** trên bốn ô tối của hàng trên cùng.
+- **Cáo đi trước.**
+
+### Đi quân
+
+- Mỗi lượt đi một quân **chéo một ô** sang ô trống.
+- Cáo đi được **cả bốn hướng chéo**. Chó **chỉ đi xuống**, không bao giờ lùi.
+- Không có ăn quân, không nhảy qua quân khác.
+
+### Kết thúc
+
+- **Cáo thắng** khi tới được hàng trên cùng, hoặc khi tới lượt chó mà không con nào đi được.
+- **Chó thắng** khi tới lượt cáo mà cáo bị vây kín.
+- Chó chỉ tiến nên ván luôn kết thúc và **không có hoà**.
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị: Người 1 giữ cáo (quân sáng, tai nhọn), Người 2 giữ chó (quân tối, tai cụp). Cáo được chọn sẵn, chỉ cần bấm ô có chấm tím; với chó thì bấm quân rồi bấm ô đích. Bàn phím: mũi tên, Home, End để chọn ô, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Chúng tôi đã cho máy duyệt hết mọi thế cờ của bộ luật này: nếu cả hai bên chơi hoàn hảo thì **chó luôn thắng**, dù cáo xuất phát ở ô nào của hàng dưới. Khi hai bên đi ngẫu nhiên thì ngược lại, cáo thắng khoảng **92%** trong 1.000 ván, vì chó phải phối hợp mới chặn được.
+
+Muốn công bằng, hãy chơi hai ván rồi đổi bên.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Chó: giữ hàng thẳng
+
+Bốn con chó đứng gần cùng một hàng thì không chừa khe hở. Đừng để một con vượt lên xa.
+
+### 2. Chó: đi con không làm mở khe
+
+Trước khi đi, xem ô vừa bỏ trống có cho cáo lọt qua không. Chó không lùi được để vá lại.
+
+### 3. Cáo: bám sát hàng chó
+
+Cáo đứng gần buộc chó phải chọn từng nước cẩn thận. Đứng xa thì chó có thời gian xếp lại hàng.
+
+### 4. Cáo: tránh sát mép
+
+Ở mép bàn cáo chỉ còn hai hướng đi nên dễ bị dồn vào góc.

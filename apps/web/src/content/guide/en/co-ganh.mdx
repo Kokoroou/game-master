@@ -1,0 +1,81 @@
+---
+title: Co ganh
+game: co-ganh
+summary: "A Vietnamese folk game on 25 points: step between two opposing pieces to carry them, shut a group in to trap it, and win by turning every opposing piece to your colour."
+order: 11
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 25 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Co ganh, also called co chem, is linked with the Quang Nam – Da Nang area of Vietnam. It has many local versions and no official rule book; below is the **rule set Game Master chose**, written in our own words and matching what the engine runs.
+
+## Rules
+
+### Board and pieces
+
+- The board has **25 points**, 5 rows × 5 columns. Every point is joined to its neighbours along rows and columns; only points whose row plus column is **even** also have diagonals.
+- Each player has **8 pieces**: five on their own back row, two at the ends of the next row, and one at the left end (seen from their side) of the middle row.
+- Black is at the top, White at the bottom. **Black moves first.**
+
+### Moving
+
+On your turn, move one piece **along a line** to an empty neighbouring point.
+
+### Carrying (ganh)
+
+If the piece you moved lands **exactly between two opposing pieces** next to it on one line, both turn to your colour. One move may carry along several lines at once.
+
+### Trapping (chet)
+
+After carrying, any group of opposing pieces joined along lines that has **no empty neighbouring point** turns to your colour as a whole. The mover's own pieces never change colour.
+
+### Opening (mo)
+
+If a move creates a **new carrying point** that the opponent can enter at once, the opponent **must** enter such a point on the next turn. Carrying points that were already there are optional.
+
+### End of the game
+
+- You win when your opponent has **no pieces left**.
+- The game is a **draw** when the same position occurs for the **third time**, after **100 moves in a row** with no colour change, or when it reaches **400 moves** (both sides together).
+
+### Setups
+
+| Setup | Opening rule |
+| --- | --- |
+| With the opening rule | A newly opened carrying point must be entered |
+| No opening rule | You may always choose any move |
+
+### On the play page
+
+Two players take turns on the same device. Pieces that can move have a purple outline: click one, then a point with a purple dot. A dashed ring marks a newly opened point you must enter, and the line above the board says so. Keyboard: arrows, Home and End to pick a point, Enter or Space to select and move, Esc to deselect. There is no bot for this game yet.
+
+## Balance
+
+Over 1,000 games between two random bots, Black won 45.8%, White won 45.2% and 9.0% were draws. This only shows that random play does not favour one side; **it has not been measured with strong players or bots**.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Open on purpose
+
+Your opponent has to carry at a point you have just opened. Work out beforehand whether you can carry or trap more pieces back afterwards.
+
+### 2. Avoid leaving one empty point between two of your pieces
+
+Two of your pieces on either side of an empty point on one line are a target. Before each move, check whether an opposing piece can step in.
+
+### 3. Leave a way out
+
+A group tucked into a corner or along an edge has few empty neighbours and can be trapped as a whole. Keep at least one empty point beside it.
+
+### 4. Hold the centre
+
+The central point has eight lines out. A piece there can reach more carrying points.

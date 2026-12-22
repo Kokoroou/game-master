@@ -15,6 +15,10 @@ import dotsSpec from '../../../../games/dots-and-boxes/spec.json';
 import morrisSpec from '../../../../games/nine-mens-morris/spec.json';
 import reversiSpec from '../../../../games/reversi/spec.json';
 import draughtsSpec from '../../../../games/draughts/spec.json';
+import coGanhSpec from '../../../../games/co-ganh/spec.json';
+import owareSpec from '../../../../games/oware/spec.json';
+import breakthroughSpec from '../../../../games/breakthrough/spec.json';
+import foxSpec from '../../../../games/fox-and-hounds/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
@@ -33,14 +37,27 @@ export const GAME_IDS: readonly GameId[] = [
   'nine-mens-morris',
   'reversi',
   'draughts',
+  'co-ganh',
+  'oware',
+  'breakthrough',
+  'fox-and-hounds',
 ];
 
 /**
- * Game hai người chọn luật theo preset của spec (Cờ đam không có preset), vẽ trên bàn riêng: Kalah, Ô ăn quan, Nối điểm
- * tạo ô, Cờ Mill, Cờ lật, Cờ đam.
+ * Game hai người chọn luật theo preset của spec (Cờ đam, Đột phá, Cáo và chó săn không có preset), vẽ trên bàn riêng.
  */
-export type BoardGameId = 'kalah' | 'o-an-quan' | 'dots-and-boxes' | 'nine-mens-morris' | 'reversi' | 'draughts';
-export const BOARD_GAME_IDS: readonly BoardGameId[] = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts'];
+export type BoardGameId =
+  | 'kalah'
+  | 'o-an-quan'
+  | 'dots-and-boxes'
+  | 'nine-mens-morris'
+  | 'reversi'
+  | 'draughts'
+  | 'co-ganh'
+  | 'oware'
+  | 'breakthrough'
+  | 'fox-and-hounds';
+export const BOARD_GAME_IDS: readonly BoardGameId[] = GAME_IDS.filter((g): g is BoardGameId => !['mnk', 'mnk-gravity', 'ludo', 'harvest'].includes(g));
 export function isBoardGame(g: GameId): g is BoardGameId {
   return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
 }
@@ -61,6 +78,10 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   'nine-mens-morris': { bots: false },
   reversi: { bots: false },
   draughts: { bots: false },
+  'co-ganh': { bots: false },
+  oware: { bots: false },
+  breakthrough: { bots: false },
+  'fox-and-hounds': { bots: false },
 };
 
 export function hasBots(g: GameId): boolean {
@@ -109,8 +130,12 @@ export const SPECS: Record<GameId, SpecMeta> = {
   'dots-and-boxes': dotsSpec as unknown as SpecMeta,
   'nine-mens-morris': morrisSpec as unknown as SpecMeta,
   reversi: reversiSpec as unknown as SpecMeta,
-  // Cờ đam không khai báo preset.
+  // Cờ đam, Đột phá, Cáo và chó săn không khai báo preset; Đột phá cũng không có tham số.
   draughts: { presets: {}, ...(draughtsSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  'co-ganh': coGanhSpec as unknown as SpecMeta,
+  oware: owareSpec as unknown as SpecMeta,
+  breakthrough: { presets: {}, parameters: [], ...(breakthroughSpec as unknown as Omit<SpecMeta, 'presets' | 'parameters'>) },
+  'fox-and-hounds': { presets: {}, ...(foxSpec as unknown as Omit<SpecMeta, 'presets'>) },
 };
 
 /**
@@ -129,6 +154,10 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     'nine-mens-morris': JSON.stringify(morrisSpec),
     reversi: JSON.stringify(reversiSpec),
     draughts: JSON.stringify(draughtsSpec),
+    'co-ganh': JSON.stringify(coGanhSpec),
+    oware: JSON.stringify(owareSpec),
+    breakthrough: JSON.stringify(breakthroughSpec),
+    'fox-and-hounds': JSON.stringify(foxSpec),
   };
 }
 
