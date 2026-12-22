@@ -1,8 +1,9 @@
 //! Kiểm thử lõi `api` trên máy native (chạy trong `cargo test --workspace`).
 
-use gm_wasm::api::{GameHandle, bot_seed, replay};
+use gm_wasm::api::{GameHandle, apply_diff, bot_seed, replay, spec_hash};
 
 const SPEC: &str = include_str!("../../../games/mnk/spec.json");
+const GRAVITY: &str = include_str!("../../../games/mnk/variants/mnk-gravity.json");
 const TTT: &str = r#"{"preset":"tictactoe"}"#;
 
 fn play_out(h: &GameHandle) -> (Vec<serde_json::Value>, String) {
@@ -226,4 +227,31 @@ fn notation_encode_decode_round_trip() {
     assert_eq!(bad["code"], "bad_token");
     let hdr: serde_json::Value = serde_json::from_str(&notation_header("hello")).unwrap();
     assert_eq!(hdr["code"], "bad_header");
+}
+
+#[test]
+fn apply_diff_matches_core_and_loads() {
+    let spec = apply_diff(SPEC, GRAVITY).unwrap();
+    let variant = r#"{"preset":"connect-4"}"#;
+    let h = GameHandle::from_spec(&spec, variant).unwrap();
+    let base: gm_core::RuleSpec = serde_json::from_str(SPEC).unwrap();
+    let diff = gm_core::diff::SpecDiff::from_json(GRAVITY).unwrap();
+    let native = gm_core::diff::apply_diff(&base, &diff).unwrap();
+    let game = gm_core::Game::new(&native, &gm_core::Variant::preset("connect-4")).unwrap();
+    assert_eq!(h.spec_hash(), game.spec_hash());
+    // Trọng lực: bàn 6×7 trống chỉ đặt được 7 ô hàng đáy.
+    let state = h.new_game(1, 2).unwrap();
+    let legal: Vec<serde_json::Value> =
+        serde_json::from_str(&h.legal_moves(&state).unwrap()).unwrap();
+    assert_eq!(legal.len(), 7);
+    assert_eq!(spec_hash(SPEC).unwrap(), gm_core::variant::spec_hash(&base));
+}
+
+#[test]
+fn apply_diff_rejects_bad_input() {
+    assert!(apply_diff("{", GRAVITY).is_err());
+    assert!(apply_diff(SPEC, "{}").is_err());
+    let other = GRAVITY.replace(r#""base": "mnk""#, r#""base": "ludo""#);
+    assert!(apply_diff(SPEC, &other).is_err());
+    assert!(spec_hash("{}").is_err());
 }
