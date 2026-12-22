@@ -794,7 +794,13 @@ mod tests {
                     "guided" => "2",
                     other => panic!("{}: unknown algorithm {other}", g.id),
                 };
-                assert_eq!(b.version.split('.').next(), Some(major), "{} {}", g.id, b.bot);
+                assert_eq!(
+                    b.version.split('.').next(),
+                    Some(major),
+                    "{} {}",
+                    g.id,
+                    b.bot
+                );
             }
         }
     }
