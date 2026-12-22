@@ -39,7 +39,7 @@ chỉ `/api/*` chạy mã Worker. Một tên miền, cùng origin, không cần 
 | Lõi | Rust. WASM (wasm-bindgen) cho web và Worker, rmcp cho MCP, CLI; về sau PyO3 + maturin cho Python. Song song bằng rayon |
 | Tất định | `rand_chacha` theo seed; luật chỉ tính số nguyên; không duyệt `HashMap` trong logic luật (dùng `BTreeMap`/`IndexMap`) |
 | Rule Spec | JSON có schema (kiểu Rust + serde, JSON Schema sinh bằng schemars); mỗi spec có phiên bản và mã băm nội dung. Viết theo kiểu **khai báo** (precondition/effect trên tập primitive cố định), không script. Xem [ADR 0002](docs/adr/0002-rule-spec-v0.md) |
-| Bot | Ngẫu nhiên và MCTS/UCT có nút may rủi, max^n cho nhiều người ([ADR 0003](docs/adr/0003-mcts-multiplayer.md)). Bot công khai chạy trong trình duyệt người chơi; ván với bot không tính hạng |
+| Bot | Ngẫu nhiên và MCTS/UCT có nút may rủi, max^n cho nhiều người ([ADR 0003](docs/adr/0003-mcts-multiplayer.md)); tìm kiếm có hàm đánh giá dạng dữ liệu `games/<id>/bot.json` ([ADR 0010](docs/adr/0010-bot-heuristics.md)). Bot công khai chạy trong trình duyệt người chơi; ván với bot không tính hạng |
 | Giao diện | TypeScript. Astro (landing, guide) + React cho `/play`; bàn 2D bằng SVG |
 | Hạ tầng | Một Cloudflare Worker: static assets cho web + Hono cho `/api/*`; D1 (người dùng, phiên, ván, xếp hạng) |
 | Xếp hạng | Elo cho game 2 người, Weng-Lin cho game từ 3 người; chỉ ván đã kiểm chứng |
@@ -81,7 +81,8 @@ Mục tiêu trước mắt: người dùng gắn được Game Master vào ứng
 của GĐ 1–5.
 
 **API nước đi (tài liệu trước, bot sau)**
-- ⬜ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công
+- ✅ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công: [docs/api](docs/api/README.md),
+  [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất)
 - ⬜ Tạo ván, liệt kê nước đi hợp lệ, áp nước đi: người tích hợp không phải tự dựng JSON trạng thái
 - ⬜ Nhận trạng thái, trả về một nước đi **ngẫu nhiên** trong các nước hợp lệ (engine kiểm trạng thái đầu vào); chưa chạy
   bot trên máy chủ
@@ -90,9 +91,11 @@ của GĐ 1–5.
 - ⬜ Sau đó: MCP từ xa qua HTTP, dùng chung hợp đồng với API
 
 **Danh mục khoảng 100 game phổ biến**
-- ⬜ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game
+- ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
+  [docs/game-map.md](docs/game-map.md)
 - ⬜ Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web
-- ⬜ Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web
+- 🟡 Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web (đã có trong bản đồ,
+  chưa hiện trên `/guide`)
 - ⬜ Luật tự viết bằng tiếng Việt, không chép rulebook có bản quyền
 
 ### GĐ 0 · Nền móng ✅
@@ -142,8 +145,7 @@ với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí m�
 chỉ ván qua `/api/matches` tính hạng. **Chơi người với người trực tuyến và xếp hạng đang tạm ẩn trên web** (cờ trong
 `apps/web/src/lib/features.ts`; API vẫn giữ), trọng tâm hiện tại là chơi trên cùng một máy. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
 trang quản trị, ký hiệu ghi ván GMN1 ([ADR 0005](docs/adr/0005-game-notation.md)), lưu ván 7 ngày kèm tải/nhập ván.
-Danh mục hiện có 10 game chơi được trên `/play`; sáu game mới nhất (Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật,
-Cờ đam) chỉ cho người với người trên một máy, chưa có bot. Còn lại: thử đăng nhập trọn vòng trên site thật.
+Danh mục hiện có 14 game chơi được trên `/play`, đều có bot; Cờ vua và Cờ tướng đã có Rule Spec, chưa có giao diện. Còn lại: thử đăng nhập trọn vòng trên site thật.
 
 **Engine và bot**
 - ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
@@ -161,9 +163,11 @@ Cờ đam) chỉ cho người với người trên một máy, chưa có bot. C�
 - ✅ `/play` chia hai bước (cấu hình ván → trong ván), ẩn/hiện cài đặt và lịch sử, hộp thoại "Ván mới"
 - ✅ UI chơi người với người trực tuyến qua `/api/matches` (caro, cá ngựa); đang tạm ẩn
 - ✅ Test Playwright tự động trong CI
-- ✅ Thả 4 quân, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam trên `/play` và `/guide`
-- ⬜ Bot cho sáu game mới nhất
-- ⬜ Lưu ván của sáu game mới nhất lên máy chủ
+- ✅ Thả 4 quân, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn trên
+  `/play` và `/guide`
+- ✅ Bot có hàm đánh giá cho mười game bàn cờ ([ADR 0010](docs/adr/0010-bot-heuristics.md))
+- ⬜ Giao diện Cờ vua, Cờ tướng
+- ⬜ Lưu ván của mười game bàn cờ lên máy chủ
 
 **API và triển khai**
 - ✅ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
@@ -214,7 +218,9 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 - ⬜ Bot bậc 4 (LLM đề xuất heuristic, engine đánh giá) ở chế độ thử nghiệm
 - ⬜ Game có bài úp (thông tin ẩn)
 - 🟡 Thêm game mới chỉ bằng spec ([kế hoạch danh mục](docs/catalog-plan.md)): đã thêm mảng và vòng lặp có chặn
-  ([ADR 0008](docs/adr/0008-arrays-and-bounded-loops.md)), primitive bàn cờ ([ADR 0009](docs/adr/0009-board-primitives.md))
+  ([ADR 0008](docs/adr/0008-arrays-and-bounded-loops.md)), primitive bàn cờ ([ADR 0009](docs/adr/0009-board-primitives.md)),
+  đi quân và chiếu ([ADR 0011](docs/adr/0011-check-and-sliding.md)); bốn game mới chỉ bằng spec
+  ([ADR 0012](docs/adr/0012-data-only-games.md))
 - ⬜ `/guide` sinh một phần từ spec
 - ⬜ Lô kiểm tra định kỳ ván với bot nếu muốn tính hạng
 - ⬜ PixiJS hoặc Three.js cho bàn cờ khi cần
