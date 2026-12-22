@@ -253,6 +253,8 @@ p { text-wrap: pretty; }
 .ghost { fill: none; stroke-linecap: round; opacity: 0; pointer-events: none; }
 .board-cell-btn:not([aria-disabled='true']):hover .ghost,
 .board-cell-btn:not([aria-disabled='true']):focus-visible .ghost { opacity: .35; }
+/* Thả quân theo cột: luôn hiện mờ ô quân sẽ rơi vào ở mỗi cột còn chỗ. */
+.board.is-drop .ghost { opacity: .18; }
 .board-cell.win { fill: var(--accent-soft); }
 .last-move { fill: var(--accent); pointer-events: none; }
 .mark { fill: none; stroke-linecap: round; }

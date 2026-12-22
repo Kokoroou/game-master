@@ -3,6 +3,7 @@
  *  - hiện tại: mỗi game một file (`mnk`, `ludo`), chưa có bản dịch;
  *  - sắp tới: mỗi ngôn ngữ một thư mục (`vi/caro`, `en/caro`) kèm frontmatter `game: mnk|ludo`.
  */
+import { isGameId, type GameId } from '../engine/specs';
 import type { Locale } from '../i18n';
 
 export interface GuideEntryLike {
@@ -22,9 +23,9 @@ export function entriesForLocale<T extends GuideEntryLike>(entries: T[], locale:
 export const baseId = (id: string) => (hasLocalePrefix(id) ? id.slice(3) : id);
 
 /** Game cho `playHref`: frontmatter `game` nếu có, không thì suy từ id. */
-export function gameKey(e: GuideEntryLike): 'mnk' | 'ludo' {
+export function gameKey(e: GuideEntryLike): GameId {
   const g = e.data.game ?? baseId(e.id);
-  return g === 'ludo' ? 'ludo' : 'mnk';
+  return isGameId(g) ? g : 'mnk';
 }
 
 /**

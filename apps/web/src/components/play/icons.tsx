@@ -1,5 +1,5 @@
 import { SeatSymbol } from '../LudoBoard';
-import type { GameId } from '../../engine/specs';
+import { isGridGame, type GameId } from '../../engine/specs';
 
 export function MarkIcon({ value }: { value: number }) {
   return (
@@ -23,7 +23,7 @@ export function SeatIcon({ seat }: { seat: number }) {
 }
 
 export function seatSymbol(g: GameId, p: number) {
-  return g === 'mnk' ? <MarkIcon value={p} /> : <SeatIcon seat={p} />;
+  return isGridGame(g) ? <MarkIcon value={p} /> : <SeatIcon seat={p} />;
 }
 
 /** Biểu tượng nét đơn 20×20 (đường `d` vẽ bằng currentColor). */
