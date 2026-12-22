@@ -17,19 +17,9 @@
       "lineage": { "variant_of": "pachisi" }
     },
     {
-      "id": "reversi",
-      "name": "Reversi / Othello",
-      "note": "Đặt quân hai mặt, kẹp quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; Othello là bản chuẩn hoá phổ biến từ Nhật Bản đầu thập niên 1970"
-    },
-    {
       "id": "mancala",
       "name": "Mancala",
       "note": "Họ game rải hạt qua các hố, rất cổ, phổ biến ở châu Phi, Trung Đông và châu Á; nguồn gốc chính xác còn tranh luận"
-    },
-    {
-      "id": "draughts",
-      "name": "Cờ đam (Draughts / Checkers)",
-      "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ"
     },
     {
       "id": "backgammon",
@@ -85,11 +75,6 @@
       "lineage": { "variant_of": "chaturanga" }
     },
     {
-      "id": "nine-mens-morris",
-      "name": "Cờ Mill (Nine Men's Morris)",
-      "note": "Đặt rồi di chuyển quân để xếp ba quân thẳng hàng và loại quân đối phương; rất cổ, thường được cho là đã có từ thời La Mã"
-    },
-    {
       "id": "go",
       "name": "Cờ vây",
       "note": "Đặt quân lên giao điểm để vây đất và bắt quân; thường được cho là ra đời ở Trung Quốc hơn 2.500 năm trước"
@@ -127,5 +112,5 @@
       "note": "Gần với Ludo phương Tây: được đi qua quân khác, có ô an toàn; thưởng lượt khi đá quân tuỳ bản Ludo. Preset này không có khối chặn bằng hai quân cùng màu như nhiều bản Ludo"
     }
   ],
-  "base_presets": ["ludo/dan-gian", "harvest/chuan", "kalah/chuan", "o-an-quan/chuan", "dots-and-boxes/chuan"]
+  "base_presets": ["ludo/dan-gian", "harvest/chuan", "kalah/chuan", "o-an-quan/chuan", "dots-and-boxes/chuan", "reversi/chuan", "nine-mens-morris/chuan"]
 }

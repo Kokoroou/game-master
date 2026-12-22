@@ -44,6 +44,9 @@ pub struct State {
     outcome: Option<Outcome>,
     /// Seat of the running `for_each_player` loop (always `None` between moves).
     each: Option<u8>,
+    /// Keys of the positions since the start or the last `clear_history`, oldest first
+    /// (empty unless the game uses `repetition`).
+    history: Vec<u64>,
 }
 
 fn eval_err(msg: &str) -> RuleError {
@@ -95,7 +98,15 @@ impl State {
             chance_draws: 0,
             outcome: None,
             each: None,
+            history: Vec::new(),
         };
+        for &(c, v) in &def.setup {
+            s.board[c as usize] = v;
+            s.filled += 1;
+        }
+        if def.track_history {
+            s.history.push(s.position_key());
+        }
         s.check_end(false)?;
         Ok(s)
     }
@@ -276,6 +287,14 @@ impl State {
         }
     }
 
+    /// Argument-free preconditions of `a` hold (checked once before enumerating arguments).
+    fn arg_free_pre_holds(&self, a: &CAction) -> bool {
+        a.pre
+            .iter()
+            .zip(&a.pre_arg_free)
+            .all(|(c, &free)| !free || self.cond(c, &[]).unwrap_or(false))
+    }
+
     fn enum_args(
         &self,
         a: &CAction,
@@ -283,8 +302,16 @@ impl State {
         vals: &mut [i64; MAX_ARGS],
         f: &mut dyn FnMut(Move) -> bool,
     ) -> bool {
+        if i == 0 && !self.arg_free_pre_holds(a) {
+            return true;
+        }
         if i == a.args.len() {
-            if self.check_pre(a, &vals[..i]).unwrap_or(false) {
+            let ok = a
+                .pre
+                .iter()
+                .zip(&a.pre_arg_free)
+                .all(|(c, &free)| free || self.cond(c, &vals[..i]).unwrap_or(false));
+            if ok {
                 let mut args = Args::empty();
                 for (k, (n, _)) in a.args.iter().enumerate() {
                     args.push(*n, vals[k]).expect("validated arg count");
@@ -442,8 +469,37 @@ impl State {
         self.phase = 0;
     }
 
+    /// Key of the current position: board, track pieces, seat to move and phase (variables are
+    /// not part of a position). FNV-1a over fixed-width little-endian values.
+    fn position_key(&self) -> u64 {
+        let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+        let mut feed = |bytes: &[u8]| {
+            for b in bytes {
+                h ^= *b as u64;
+                h = h.wrapping_mul(0x0000_0100_0000_01b3);
+            }
+        };
+        for v in &self.board {
+            feed(&v.to_le_bytes());
+        }
+        for t in &self.tokens {
+            feed(&t.to_le_bytes());
+        }
+        feed(&[self.current]);
+        feed(&self.phase.to_le_bytes());
+        h
+    }
+
     /// Applies termination rules (only after a move) and the no-moves rule.
     fn check_end(&mut self, after_move: bool) -> Result<(), RuleError> {
+        if after_move
+            && self.game.0.track_history
+            && self.outcome.is_none()
+            && self.pending_chance.is_none()
+        {
+            let key = self.position_key();
+            self.history.push(key);
+        }
         if self.outcome.is_none() && self.pending_chance.is_none() {
             let game = self.game.clone();
             let rules: &[_] = if after_move { &game.0.rules } else { &[] };
@@ -453,9 +509,12 @@ impl State {
                     break;
                 }
             }
-            if self.outcome.is_none() && game.0.no_moves == NoMoves::Draw && !self.has_player_move()
+            if self.outcome.is_none() && game.0.no_moves != NoMoves::Pass && !self.has_player_move()
             {
-                self.outcome = Some(Outcome::Draw);
+                self.outcome = Some(match game.0.no_moves {
+                    NoMoves::Lose => Outcome::Winner((self.current + 1) % self.players),
+                    _ => Outcome::Draw,
+                });
             }
         }
         if self.outcome.is_some() {
@@ -591,6 +650,28 @@ impl State {
                         round += 1;
                     }
                 }
+                IEffect::MoveCell(from, to) => {
+                    let f = self.cell_index(self.eval(from, args)?)?;
+                    let t = self.cell_index(self.eval(to, args)?)?;
+                    if self.board[f] == 0 {
+                        return Err(eval_err("move_cell: no placed piece on `from`"));
+                    }
+                    if f == t || self.board[t] != 0 || self.tokens_at(t) > 0 {
+                        return Err(eval_err("move_cell: `to` is not an empty cell"));
+                    }
+                    self.board[t] = self.board[f];
+                    self.board[f] = 0;
+                    self.last_cell = Some(t as u32);
+                }
+                IEffect::SetOwner(cell, p) => {
+                    let c = self.cell_index(self.eval(cell, args)?)?;
+                    let o = self.seat(*p)?;
+                    if self.board[c] == 0 {
+                        return Err(eval_err("set_owner: no placed piece on the cell"));
+                    }
+                    self.board[c] = (self.board[c] & 0xff00) | o as u16;
+                }
+                IEffect::ClearHistory => self.history.clear(),
             }
         }
         Ok(())
@@ -822,7 +903,136 @@ impl State {
                     acc
                 }
             }
+            IExpr::Neighbor(b) => {
+                let c = self.eval(&b.0, args)?;
+                let d = self.dir(self.eval(&b.1, args)?)?;
+                let steps = match &b.2 {
+                    Some(e) => self.eval(e, args)?,
+                    None => 1,
+                };
+                if c < 0 || c >= self.game.0.cells as i64 {
+                    -1
+                } else {
+                    let (d, n) = if steps < 0 {
+                        (self.opposite(d), steps.unsigned_abs())
+                    } else {
+                        (d, steps as u64)
+                    };
+                    let mut x = c as u32;
+                    // A walk longer than the board revisits a cell or leaves the board.
+                    let n = n.min(self.game.0.cells as u64 + 1);
+                    let mut i = 0;
+                    while i < n && x != NO_CELL {
+                        x = self.step(x, d);
+                        i += 1;
+                    }
+                    if x == NO_CELL { -1 } else { x as i64 }
+                }
+            }
+            IExpr::Ray(b) => {
+                let (from, dir, slot, c) = &**b;
+                let f = self.eval(from, args)?;
+                let d = self.dir(self.eval(dir, args)?)?;
+                if f < 0 || f >= self.game.0.cells as i64 {
+                    return Ok(0);
+                }
+                let mut buf = [0i64; MAX_BOUND_SLOTS];
+                let n = bound_args(&mut buf, args, *slot);
+                let mut x = self.step(f as u32, d);
+                let mut run = 0i64;
+                while x != NO_CELL && run < self.game.0.cells as i64 {
+                    buf[*slot] = x as i64;
+                    if !self.cond(c, &buf[..n])? {
+                        break;
+                    }
+                    run += 1;
+                    x = self.step(x, d);
+                }
+                run
+            }
+            IExpr::CountCells(owner, piece) => {
+                let owner = owner.map(|p| self.seat(p)).transpose()?;
+                self.board
+                    .iter()
+                    .filter(|&&v| {
+                        v != 0
+                            && owner.is_none_or(|o| (v & 0xff) as u8 == o)
+                            && piece.is_none_or(|k| (v >> 8) - 1 == k as u16)
+                    })
+                    .count() as i64
+            }
+            IExpr::Count(b) => {
+                let (slot, from, to, c) = &**b;
+                let (lo, hi) = (self.eval(from, args)?, self.eval(to, args)?);
+                if hi.saturating_sub(lo) >= MAX_LOOP_ITERATIONS {
+                    return Err(eval_err("count: too many values"));
+                }
+                let mut buf = [0i64; MAX_BOUND_SLOTS];
+                let n = bound_args(&mut buf, args, *slot);
+                let mut total = 0i64;
+                for v in lo..=hi {
+                    buf[*slot] = v;
+                    if self.cond(c, &buf[..n])? {
+                        total += 1;
+                    }
+                }
+                total
+            }
         })
+    }
+
+    /// Validates a direction number (`0..2D`: forward, then backward of each direction).
+    fn dir(&self, d: i64) -> Result<usize, RuleError> {
+        let n = self.game.0.dirs.len() as i64 * 2;
+        if (0..n).contains(&d) {
+            Ok(d as usize)
+        } else {
+            Err(eval_err("direction number out of range"))
+        }
+    }
+
+    fn opposite(&self, d: usize) -> usize {
+        let n = self.game.0.dirs.len();
+        if d < n { d + n } else { d - n }
+    }
+
+    /// One link from `cell` along direction number `d` (validated), `NO_CELL` past the edge.
+    fn step(&self, cell: u32, d: usize) -> u32 {
+        let dirs = &self.game.0.dirs;
+        if d < dirs.len() {
+            dirs[d].0[cell as usize]
+        } else {
+            dirs[d - dirs.len()].1[cell as usize]
+        }
+    }
+
+    /// True if `seat` would have a legal move: of action `action` in the current phase, or of
+    /// any action of the first phase.
+    fn seat_has_move(&self, seat: u8, action: Option<usize>) -> bool {
+        let probe;
+        let s: &State = if seat == self.current && (action.is_some() || self.phase == 0) {
+            self
+        } else {
+            let mut c = self.clone();
+            c.current = seat;
+            if action.is_none() {
+                c.phase = 0;
+            }
+            probe = c;
+            &probe
+        };
+        match action {
+            None => s.has_player_move(),
+            Some(a) => {
+                let mut found = false;
+                let mut vals = [0i64; MAX_ARGS];
+                s.enum_args(&self.game.0.actions[a], 0, &mut vals, &mut |_| {
+                    found = true;
+                    false
+                });
+                found
+            }
+        }
     }
 
     fn owner_at(&self, cell: u32) -> Option<u8> {
@@ -938,6 +1148,36 @@ impl State {
                 false
             }
             ICond::InPhase(p) => self.phase == *p,
+            ICond::Adjacent(a, b) => {
+                let (a, b) = (self.eval(a, args)?, self.eval(b, args)?);
+                let n = self.game.0.cells as i64;
+                (0..n).contains(&a)
+                    && (0..n).contains(&b)
+                    && self.game.0.dirs.iter().any(|(fwd, back)| {
+                        fwd[a as usize] == b as u32 || back[a as usize] == b as u32
+                    })
+            }
+            ICond::CellPiece(e, k, p) => {
+                let v = self.eval(e, args)?;
+                let p = p.map(|p| self.seat(p)).transpose()?;
+                if v < 0 || v >= self.game.0.cells as i64 {
+                    return Ok(false);
+                }
+                let b = self.board[v as usize];
+                b != 0 && (b >> 8) - 1 == *k as u16 && p.is_none_or(|o| (b & 0xff) as u8 == o)
+            }
+            ICond::HasMoves(p, a) => {
+                let seat = match p {
+                    Some(p) => self.seat(*p)?,
+                    None => self.current,
+                };
+                self.seat_has_move(seat, *a)
+            }
+            ICond::Repetition(n) => {
+                let n = self.eval(n, args)?;
+                let key = self.position_key();
+                self.history.iter().filter(|&&k| k == key).count() as i64 >= n
+            }
         })
     }
 
@@ -1018,6 +1258,7 @@ impl State {
                 _ => None,
             },
             returns: self.outcome.map(|_| self.returns()),
+            history: self.history.iter().map(|k| format!("{k:016x}")).collect(),
         }
     }
 
@@ -1060,6 +1301,8 @@ impl State {
         if s.board.cells.len() != def.cells as usize {
             return Err(bad("wrong number of cells"));
         }
+        st.board.fill(0);
+        st.filled = 0;
         for (i, c) in s.board.cells.iter().enumerate() {
             if let Some(c) = c {
                 let piece = def
@@ -1171,6 +1414,20 @@ impl State {
                 .filter(|c| *c < s.players)
                 .ok_or_else(|| bad("bad current_player"))?;
         }
+        if !def.track_history && !s.history.is_empty() {
+            return Err(bad("this game keeps no position history"));
+        }
+        st.history = s
+            .history
+            .iter()
+            .map(|h| match u64::from_str_radix(h, 16) {
+                Ok(k) if h.len() == 16 => Ok(k),
+                _ => Err(bad("history entries are 16 hex digits")),
+            })
+            .collect::<Result<_, _>>()?;
+        if def.track_history && st.history.is_empty() {
+            st.history.push(st.position_key());
+        }
         Ok(st)
     }
 
@@ -1198,6 +1455,7 @@ impl PartialEq for State {
             && self.pending_chance == o.pending_chance
             && self.chance_draws == o.chance_draws
             && self.outcome == o.outcome
+            && self.history == o.history
     }
 }
 impl Eq for State {}
@@ -1239,6 +1497,10 @@ pub struct StateSnapshot {
     pub winner: Option<u8>,
     /// Per-seat returns; `null` until terminal.
     pub returns: Option<Vec<i64>>,
+    /// Position keys (16 hex digits each) since the start or the last `clear_history`, oldest
+    /// first; only for games that use `repetition`, omitted otherwise.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub history: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1275,4 +1537,11 @@ pub struct VarsView {
     /// Array fields (element `i` at position `i`); omitted when the game has none.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub arrays: BTreeMap<String, Vec<i64>>,
+}
+
+/// Copies `args` into `buf` and returns the length of the slice that holds slot `slot`.
+fn bound_args(buf: &mut [i64; MAX_BOUND_SLOTS], args: &[i64], slot: usize) -> usize {
+    let k = args.len().min(MAX_BOUND_SLOTS);
+    buf[..k].copy_from_slice(&args[..k]);
+    k.max(slot + 1)
 }

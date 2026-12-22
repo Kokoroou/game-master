@@ -205,6 +205,18 @@ fn setup(spec: &RuleSpec, out: &mut Vec<Clause>) {
                     format!("Nhóm ô `{tag}`: {}.", cells.join(", ")),
                 ));
             }
+            for d in &g.directions {
+                let links: Vec<String> = d
+                    .links
+                    .iter()
+                    .map(|(a, b)| format!("{}–{}", int(a), int(b)))
+                    .collect();
+                out.push(clause(
+                    format!("setup.direction.{}", d.name),
+                    t,
+                    format!("Hướng `{}` nối các ô kề: {}.", d.name, links.join(", ")),
+                ));
+            }
             for track in &g.tracks {
                 for (seat, path) in track.per_seat.iter().enumerate() {
                     let runs: Vec<String> = path
@@ -224,6 +236,23 @@ fn setup(spec: &RuleSpec, out: &mut Vec<Clause>) {
             }
         }
     }
+    let dir_names: Vec<&str> = match &spec.components.board {
+        Board::Grid(g) => g.directions.iter().map(|d| d.name.as_str()).collect(),
+        Board::Graph(g) => g.directions.iter().map(|d| d.name.as_str()).collect(),
+    };
+    if !dir_names.is_empty() {
+        let n = dir_names.len();
+        let fwd: Vec<String> = dir_names
+            .iter()
+            .enumerate()
+            .map(|(i, d)| format!("{i} = `{d}` xuôi, {} = `{d}` ngược", i + n))
+            .collect();
+        out.push(clause(
+            "setup.direction_numbers",
+            t,
+            format!("Số hướng: {}.", fwd.join("; ")),
+        ));
+    }
     for p in &spec.components.pieces {
         let mut text = format!("Quân `{}`", p.id);
         if !p.description.is_empty() {
@@ -237,6 +266,19 @@ fn setup(spec: &RuleSpec, out: &mut Vec<Clause>) {
         }
         text.push('.');
         out.push(clause(format!("setup.piece.{}", p.id), t, text));
+    }
+    for (i, st) in spec.components.setup.iter().enumerate() {
+        let cells: Vec<String> = st.cells.iter().map(int).collect();
+        out.push(clause(
+            format!("setup.start.{i}"),
+            t,
+            format!(
+                "Đầu ván, quân `{}` của ghế {} đứng ở các ô {}.",
+                st.piece,
+                st.owner,
+                cells.join(", ")
+            ),
+        ));
     }
     for d in &spec.components.dice {
         let faces: Vec<String> = d.faces.iter().map(i64::to_string).collect();
@@ -286,6 +328,7 @@ fn turn(spec: &RuleSpec, out: &mut Vec<Clause>) {
         NoMoves::Pass => {
             "Người tới lượt không còn nước hợp lệ thì bỏ lượt (`{\"action\":\"pass\"}`)."
         }
+        NoMoves::Lose => "Người tới lượt không còn nước hợp lệ thì thua, đối thủ thắng.",
     };
     out.push(clause("turn.no_moves", t, none));
 }
@@ -462,6 +505,29 @@ fn cond(c: &Cond) -> Folded {
             int(steps),
             piece(p)
         )),
+        Cond::Adjacent { a, b } => Text(format!("{} kề {}", cell_at(a), cell_at(b))),
+        Cond::CellPiece {
+            cell,
+            piece: kind,
+            player: p,
+        } => Text(match p {
+            Some(p) => format!("{} có quân `{kind}` của {}", cell_at(cell), player(p)),
+            None => format!("{} có quân `{kind}`", cell_at(cell)),
+        }),
+        Cond::HasMoves(h) => {
+            let who = h
+                .player
+                .as_ref()
+                .map_or_else(|| "người đang đi".to_string(), player);
+            Text(match &h.action {
+                Some(a) => format!("{who} còn nước `{a}` hợp lệ"),
+                None => format!("{who} còn nước đi hợp lệ (nếu tới lượt)"),
+            })
+        }
+        Cond::Repetition(n) => Text(format!(
+            "thế cờ hiện tại (bàn, người đi, pha) đã lặp lại ít nhất {} lần",
+            int(n)
+        )),
     }
 }
 
@@ -559,6 +625,13 @@ fn effect(e: &Effect) -> Vec<String> {
                 join_effects(&w.body)
             ),
         },
+        Effect::MoveCell { from, to } => {
+            format!("chuyển quân ở {} sang {}", cell_at(from), cell_at(to))
+        }
+        Effect::SetOwner { cell, player: p } => {
+            format!("đổi quân ở {} thành quân của {}", cell_at(cell), player(p))
+        }
+        Effect::ClearHistory => "xoá lịch sử thế cờ (không tính lặp với thế cũ)".to_string(),
     };
     vec![one]
 }
@@ -683,6 +756,55 @@ fn int(e: &IntExpr) -> String {
             operand(&t.track_cell.progress),
             piece(&t.track_cell.piece)
         ),
+        IntExpr::Neighbor(n) => {
+            let n = &n.neighbor;
+            match &n.steps {
+                None => format!("ô kề {} theo hướng số {}", cell_at(&n.cell), int(&n.dir)),
+                Some(k) => format!(
+                    "ô cách {} {} bước theo hướng số {}",
+                    cell_at(&n.cell),
+                    int(k),
+                    int(&n.dir)
+                ),
+            }
+        }
+        IntExpr::Ray(r) => {
+            let r = &r.ray;
+            let c = match cond(&r.cond) {
+                Folded::Const(b) => b.to_string(),
+                Folded::Text(t) => t,
+            };
+            format!(
+                "số ô liên tiếp `{}` tính từ {} theo hướng số {} mà {c}",
+                r.bind,
+                cell_at(&r.from),
+                int(&r.dir)
+            )
+        }
+        IntExpr::CountCells(c) => {
+            let c = &c.count_cells;
+            let mut s = match &c.piece {
+                Some(k) => format!("số quân `{k}` trên bàn"),
+                None => "số quân trên bàn".to_string(),
+            };
+            if let Some(p) = &c.owner {
+                s.push_str(&format!(" của {}", player(p)));
+            }
+            s
+        }
+        IntExpr::Count(c) => {
+            let c = &c.count;
+            let w = match cond(&c.cond) {
+                Folded::Const(b) => b.to_string(),
+                Folded::Text(t) => t,
+            };
+            format!(
+                "số giá trị `{}` từ {} tới {} mà {w}",
+                c.bind,
+                int(&c.from),
+                int(&c.to)
+            )
+        }
         IntExpr::CountPieces(c) => {
             let c = &c.count_pieces;
             let mut s = format!("số `{}` của {}", c.kind, player(&c.owner));

@@ -317,6 +317,13 @@
           "items": {
             "$ref": "#/$defs/PieceSpec"
           }
+        },
+        "setup": {
+          "description": "Pieces on the board at the start of every game.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SetupSpec"
+          }
         }
       },
       "additionalProperties": false,
@@ -528,7 +535,168 @@
           "required": [
             "path_clear"
           ]
+        },
+        {
+          "description": "`b` is one link away from `a` along some direction, forward or backward.",
+          "type": "object",
+          "properties": {
+            "adjacent": {
+              "type": "object",
+              "properties": {
+                "a": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "b": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "a",
+                "b"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "adjacent"
+          ]
+        },
+        {
+          "description": "The cell holds a placed piece of kind `piece` (owned by `player`, when given).",
+          "type": "object",
+          "properties": {
+            "cell_piece": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "piece": {
+                  "type": "string"
+                },
+                "player": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/PlayerRef"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "piece"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "cell_piece"
+          ]
+        },
+        {
+          "description": "`player` (default: the player to move) would have a legal move: of `action` in the\ncurrent phase when given, else of the first phase (start of a turn). Inside an action's\nprecondition it must name an action, and actions may not depend on each other in a cycle.",
+          "type": "object",
+          "properties": {
+            "has_moves": {
+              "$ref": "#/$defs/HasMoves"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "has_moves"
+          ]
+        },
+        {
+          "description": "The current position (board, seat to move, phase; variables excluded) has occurred at\nleast this many times since the start or the last `clear_history`, the current one\nincluded. Using it makes the state keep a position history.",
+          "type": "object",
+          "properties": {
+            "repetition": {
+              "$ref": "#/$defs/IntExpr"
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "repetition"
+          ]
         }
+      ]
+    },
+    "CountArgs": {
+      "type": "object",
+      "properties": {
+        "bind": {
+          "description": "Name the counted value takes inside `where` (an argument name).",
+          "type": "string"
+        },
+        "from": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "to": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "where": {
+          "$ref": "#/$defs/Cond"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "bind",
+        "from",
+        "to",
+        "where"
+      ]
+    },
+    "CountCellsArgs": {
+      "type": "object",
+      "properties": {
+        "owner": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlayerRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "piece": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "CountCellsExpr": {
+      "description": "Number of board cells holding a placed piece, optionally only of `owner` and/or of kind\n`piece`.",
+      "type": "object",
+      "properties": {
+        "count_cells": {
+          "$ref": "#/$defs/CountCellsArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count_cells"
+      ]
+    },
+    "CountExpr": {
+      "description": "Bounded count: the number of integers `v` in `from..=to` (bounds evaluated once, at most\n[`MAX_LOOP_ITERATIONS`] values) for which `where` holds, with `{\"arg\": bind}` naming `v`.\n`{\"count\": {\"bind\": \"c\", \"from\": 0, \"to\": {\"sub\": [\"cell_count\", 1]}, \"where\": ..}}`\ncounts cells; `> 0` makes it \"there is\".",
+      "type": "object",
+      "properties": {
+        "count": {
+          "$ref": "#/$defs/CountArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "count"
       ]
     },
     "CountPiecesArgs": {
@@ -874,6 +1042,63 @@
           "required": [
             "while"
           ]
+        },
+        {
+          "description": "Move the placed piece on `from` (kind and owner kept) to the empty cell `to`; `to`\nbecomes the last cell.",
+          "type": "object",
+          "properties": {
+            "move_cell": {
+              "type": "object",
+              "properties": {
+                "from": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "to": {
+                  "$ref": "#/$defs/IntExpr"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "from",
+                "to"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "move_cell"
+          ]
+        },
+        {
+          "description": "Give the placed piece on `cell` to `player` (kind kept; the last cell is unchanged).",
+          "type": "object",
+          "properties": {
+            "set_owner": {
+              "type": "object",
+              "properties": {
+                "cell": {
+                  "$ref": "#/$defs/IntExpr"
+                },
+                "player": {
+                  "$ref": "#/$defs/PlayerRef"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "cell",
+                "player"
+              ]
+            }
+          },
+          "additionalProperties": false,
+          "required": [
+            "set_owner"
+          ]
+        },
+        {
+          "description": "Forget the position history (after an irreversible move, e.g. a capture), so that\n[`Cond::Repetition`] only counts positions from now on.",
+          "type": "string",
+          "const": "clear_history"
         }
       ]
     },
@@ -913,6 +1138,13 @@
           "description": "Number of cells (constant expression).",
           "$ref": "#/$defs/IntExpr"
         },
+        "directions": {
+          "description": "Named link directions between cells (adjacency); like grid directions, every link\n`[a, b]` also implies the opposite link `b -> a`.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/GraphDirection"
+          }
+        },
         "tags": {
           "description": "Named cell sets, e.g. `{\"safe\": [0, 13]}`; test with [`Cond::CellTagged`].",
           "type": "object",
@@ -934,6 +1166,36 @@
       "additionalProperties": false,
       "required": [
         "cells"
+      ]
+    },
+    "GraphDirection": {
+      "description": "A named direction of a graph board: links `[from, to]` (constant expressions). A cell has\nat most one forward and one backward neighbour per direction.",
+      "type": "object",
+      "properties": {
+        "links": {
+          "type": "array",
+          "items": {
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "prefixItems": [
+              {
+                "$ref": "#/$defs/IntExpr"
+              },
+              {
+                "$ref": "#/$defs/IntExpr"
+              }
+            ]
+          }
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "links"
       ]
     },
     "GridBoard": {
@@ -984,6 +1246,28 @@
         "dc"
       ]
     },
+    "HasMoves": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "player": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PlayerRef"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "IfEffect": {
       "type": "object",
       "properties": {
@@ -1026,7 +1310,7 @@
       ]
     },
     "IntExpr": {
-      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"var\": name, \"index\": expr}` (array element), `{\"add\": [..]}`, `{\"sub\": [a, b]}`,\n`{\"mul\": [..]}`, `{\"div\": [a, b]}`, `{\"mod\": [a, b]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\n`{\"sum\": {var, from, to}}` (sum of array elements), and for track pieces\n`{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`.",
+      "description": "Integer expression. JSON forms: a number, a keyword string (see [`Special`]),\n`{\"param\": name}`, `{\"arg\": name}`, `{\"var\": name, \"player\"?: PlayerRef}`,\n`{\"var\": name, \"index\": expr}` (array element), `{\"add\": [..]}`, `{\"sub\": [a, b]}`,\n`{\"mul\": [..]}`, `{\"div\": [a, b]}`, `{\"mod\": [a, b]}`, `{\"min\": [..]}`, `{\"max\": [..]}`,\n`{\"sum\": {var, from, to}}` (sum of array elements), and for track pieces\n`{\"progress\": PieceRef}`, `{\"track_cell\": {piece, progress}}`,\n`{\"count_pieces\": {kind, owner, min_progress?, max_progress?}}`; on the board\n`{\"neighbor\": {cell, dir, steps?}}`, `{\"ray\": {from, dir, bind, while}}`,\n`{\"count_cells\": {owner?, piece?}}` and the bounded count `{\"count\": {bind, from, to, where}}`.\n\n**Directions.** A board with `D` declared directions (grid or graph) has direction numbers\n`0..2D`: `d < D` follows direction `d` forward, `D + d` follows it backward.",
       "anyOf": [
         {
           "type": "integer",
@@ -1076,6 +1360,18 @@
         },
         {
           "$ref": "#/$defs/SumExpr"
+        },
+        {
+          "$ref": "#/$defs/NeighborExpr"
+        },
+        {
+          "$ref": "#/$defs/RayExpr"
+        },
+        {
+          "$ref": "#/$defs/CountCellsExpr"
+        },
+        {
+          "$ref": "#/$defs/CountExpr"
         }
       ]
     },
@@ -1214,6 +1510,45 @@
         }
       ]
     },
+    "NeighborArgs": {
+      "type": "object",
+      "properties": {
+        "cell": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "dir": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "steps": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IntExpr"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "cell",
+        "dir"
+      ]
+    },
+    "NeighborExpr": {
+      "description": "The cell `steps` links away from `cell` along direction number `dir` (see [`IntExpr`]), or\n`-1` past the board edge or when `cell` is not a cell. `steps` defaults to 1; a negative\nvalue walks the opposite way.",
+      "type": "object",
+      "properties": {
+        "neighbor": {
+          "$ref": "#/$defs/NeighborArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "neighbor"
+      ]
+    },
     "NoMoves": {
       "oneOf": [
         {
@@ -1225,6 +1560,11 @@
           "description": "The only legal move is `{\"action\": \"pass\", \"args\": {}}`, which ends the turn.",
           "type": "string",
           "const": "pass"
+        },
+        {
+          "description": "The player to move loses: the other seat wins (two-player games only).",
+          "type": "string",
+          "const": "lose"
         }
       ]
     },
@@ -1462,6 +1802,44 @@
         "progress"
       ]
     },
+    "RayArgs": {
+      "type": "object",
+      "properties": {
+        "bind": {
+          "description": "Name the scanned cell takes inside `while` (an argument name).",
+          "type": "string"
+        },
+        "dir": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "from": {
+          "$ref": "#/$defs/IntExpr"
+        },
+        "while": {
+          "$ref": "#/$defs/Cond"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "from",
+        "dir",
+        "bind",
+        "while"
+      ]
+    },
+    "RayExpr": {
+      "description": "Directional scan: the number of consecutive cells `x` = 1, 2, … steps from `from` along\ndirection number `dir` for which `while` holds, with `{\"arg\": bind}` naming `x` inside\n`while`. Stops at the board edge and after at most `cell_count` cells.",
+      "type": "object",
+      "properties": {
+        "ray": {
+          "$ref": "#/$defs/RayArgs"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "ray"
+      ]
+    },
     "RepeatEffect": {
       "type": "object",
       "properties": {
@@ -1541,6 +1919,36 @@
       "additionalProperties": false,
       "required": [
         "seat"
+      ]
+    },
+    "SetupSpec": {
+      "description": "Placed pieces of one kind and owner on the board at the start (see [`Components::setup`]).",
+      "type": "object",
+      "properties": {
+        "cells": {
+          "description": "Cells (constant expressions), each holding one such piece.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/IntExpr"
+          }
+        },
+        "owner": {
+          "description": "Owning seat; must be below `players.min` so it exists in every game.",
+          "type": "integer",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0
+        },
+        "piece": {
+          "description": "A placed piece kind (not a track piece).",
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "piece",
+        "owner",
+        "cells"
       ]
     },
     "Special": {

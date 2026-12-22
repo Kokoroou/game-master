@@ -8,10 +8,13 @@ còn thiếu gì cho từng game. Giai đoạn và trạng thái chính thức n
 
 Rule Spec v0 ([`spec.rs`](../crates/gm-core/src/spec.rs), ADR [0002](adr/0002-rule-spec-v0.md),
 [0004](adr/0004-ludo-primitives.md), [0006](adr/0006-structural-variants.md),
-[0007](adr/0007-harvest-and-for-each-player.md), [0008](adr/0008-arrays-and-bounded-loops.md)) có: bàn lưới hoặc bàn
-đồ thị (nhãn ô, đường đua), mỗi ô một quân đặt hoặc nhiều quân đua, biến số nguyên (cả mảng đánh chỉ số), pha trong
-lượt, xúc xắc và sự kiện có trọng số, điều kiện hàng thẳng, đá quân, `if`, `for_each_player`, vòng lặp có chặn
-(`repeat`, `for_range`, `while`), `sum`, `div`, `mod`.
+[0007](adr/0007-harvest-and-for-each-player.md), [0008](adr/0008-arrays-and-bounded-loops.md),
+[0009](adr/0009-board-primitives.md)) có: bàn lưới hoặc bàn đồ thị (nhãn ô, đường đua, hướng), quân đặt sẵn đầu ván,
+mỗi ô một quân đặt hoặc nhiều quân đua, biến số nguyên (cả mảng đánh chỉ số), pha trong lượt, xúc xắc và sự kiện có
+trọng số, điều kiện hàng thẳng, đá quân, `if`, `for_each_player`, vòng lặp có chặn (`repeat`, `for_range`, `while`),
+`sum`, `div`, `mod`; ô kề và quét theo hướng (`neighbor`, `ray`, `adjacent`), loại quân trên ô (`cell_piece`), dời
+quân và đổi chủ quân (`move_cell`, `set_owner`), đếm (`count`, `count_cells`), còn nước đi (`has_moves`, `no_moves`),
+lặp thế cờ (`repetition`, `clear_history`).
 
 Đã chơi được:
 
@@ -19,12 +22,15 @@ lượt, xúc xắc và sự kiện có trọng số, điều kiện hàng thẳ
 | --- | --- |
 | Tic-tac-toe | Preset `tictactoe` của `games/mnk` |
 | Gomoku / caro | Preset `gomoku-freestyle`, `caro-19`; biến thể `mnk-exact` (đúng 5 quân) |
-| Thả 4 quân (kiểu Connect Four) | Biến thể `mnk-gravity`, preset `connect-4` (CLI; chưa có trên web) |
+| Thả 4 quân (kiểu Connect Four) | Biến thể `mnk-gravity`, preset `connect-4` |
 | Ludo / cờ cá ngựa | `games/ludo`, 2–4 người |
-| Mùa vụ | `games/harvest` (game tự thiết kế; chưa có trên web) |
-| Kalah | `games/kalah` (chưa có trên web) |
-| Ô ăn quan | `games/o-an-quan` (chưa có trên web) |
-| Dots and Boxes | `games/dots-and-boxes` (chưa có trên web) |
+| Mùa vụ | `games/harvest` (game tự thiết kế) |
+| Kalah | `games/kalah` |
+| Ô ăn quan | `games/o-an-quan` |
+| Dots and Boxes | `games/dots-and-boxes` |
+| Cờ Mill (Nine Men's Morris) | `games/nine-mens-morris` (chưa có trên web) |
+| Cờ lật (Reversi) | `games/reversi` (chưa có trên web) |
+| Cờ đam 8×8 (checkers) | `games/draughts` (chưa có trên web) |
 
 Khả năng biểu đạt của primitive hiện tại:
 
@@ -32,14 +38,16 @@ Khả năng biểu đạt của primitive hiện tại:
 | --- | --- |
 | Đặt quân, thả theo trọng lực, xếp hàng | Có |
 | Đi quân theo đường đua, đá quân | Có (bàn đồ thị) |
-| Di chuyển quân trên lưới | Một phần: `clear_cell` + `place`; tối đa 4 đối số mỗi hành động |
-| Phân biệt loại quân trên ô (vua, xe, mã…) | Chưa: điều kiện chỉ xét chủ quân |
-| Ô kề trên bàn đồ thị | Chưa: phải liệt kê từng cặp ô |
-| Lật quân, nhảy ăn, đi trượt theo hướng | Chưa thực tế: không quét được theo hướng |
+| Di chuyển quân trên lưới, đồ thị | Có: `move_cell`; tối đa 4 đối số mỗi hành động |
+| Phân biệt loại quân trên ô (vua, xe, mã…) | Có: `cell_piece` (ADR 0009) |
+| Ô kề trên bàn đồ thị | Có: khai báo `directions`, dùng `neighbor`, `adjacent` |
+| Lật quân, nhảy ăn, đi trượt theo hướng | Có: `ray`, `neighbor`, `set_owner` (chưa game nào dùng đi trượt) |
 | Rải hạt | Có: mảng số đếm, vòng lặp có chặn (ADR 0008) |
 | Vùng liên thông (khí, vùng đất, đường dài nhất) | Chưa |
-| Lặp thế cờ (ko, hoà do lặp) | Chưa: không có lịch sử thế cờ; chỉ giới hạn được bằng số nước |
-| "Còn nước đi không", "nước này để vua bị chiếu" | Chưa |
+| Hoà do lặp thế cờ | Có: `repetition`, `clear_history` |
+| Cấm nước lặp thế cờ (ko) | Chưa: chỉ xét được thế cờ đã xảy ra, không xét được thế cờ sau một nước đi thử |
+| "Còn nước đi không" | Có: `has_moves`, `no_moves` |
+| "Nước này để vua bị chiếu" | Chưa |
 | Thông tin ẩn, rút bài không hoàn lại | Chưa: mọi trạng thái đều công khai, trọng số sự kiện là hằng số |
 
 ## 2. Cách phân bậc
@@ -94,7 +102,7 @@ Tiêu chí xong chung cho mọi game:
 | Kalah | Ô chứa số hạt, rải hạt, đi thêm lượt, ăn ô đối diện | MCTS, sau đó heuristic chênh lệch kho | Thắng ≥ 95% bot ngẫu nhiên |
 | Ô ăn quan | Như Kalah, thêm: chọn hướng rải, rải tiếp, ăn liên tiếp qua ô trống, ô quan, rải lại khi hết dân bên mình | MCTS + heuristic | Có test cho từng tình huống ăn, rải tiếp, vay quân |
 | Dots and Boxes | Theo đọc primitive, bàn nhỏ cố định viết được (dài dòng); nên có vòng lặp qua danh sách ô | MCTS; heuristic về chuỗi ô | Không tự tạo ô thứ ba khi còn nước an toàn |
-| Nine Men's Morris | Ô kề, "không còn nước đi thì thua"; viết được bằng cách liệt kê nhưng dài; hoà do lặp | MCTS + heuristic số cối, độ cơ động | Đủ ba pha đặt, đi, bay; không ván nào kéo dài vô hạn |
+| Nine Men's Morris | Không (đã xong luật) | MCTS + heuristic số cối, độ cơ động | Đủ ba pha đặt, đi, bay; không ván nào kéo dài vô hạn |
 | Gomoku | Không (đã xong luật tự do và đúng 5) | Lọc nước quanh quân đã đặt + heuristic mối đe doạ | Mức Vừa luôn chặn chuỗi bốn hở một đầu |
 
 Ô ăn quan là game riêng trong họ mancala, không phải một preset của Kalah: luật rải và ăn khác nhau.
@@ -103,8 +111,8 @@ Tiêu chí xong chung cho mọi game:
 
 | Game | Engine còn thiếu | Bot | Xong khi |
 | --- | --- | --- | --- |
-| Reversi | Quét theo hướng để lật quân, đếm quân, kết thúc khi cả hai không đi được | Heuristic góc và độ cơ động → mạng giá trị | Thắng ổn định MCTS thuần cùng số mô phỏng |
-| Checkers | Loại quân, nhảy ăn liên tiếp, ăn bắt buộc, phong cấp, hoà do lặp hoặc giới hạn nước | Alpha-beta hoặc MCTS + heuristic → mạng giá trị | Không bao giờ bỏ qua luật ăn bắt buộc (test); thắng MCTS thuần |
+| Reversi | Không (đã xong luật) | Heuristic góc và độ cơ động → mạng giá trị | Thắng ổn định MCTS thuần cùng số mô phỏng |
+| Checkers | Không (đã xong luật 8×8 kiểu Anh/Mỹ) | Alpha-beta hoặc MCTS + heuristic → mạng giá trị | Không bao giờ bỏ qua luật ăn bắt buộc (test); thắng MCTS thuần |
 | Backgammon | Đếm quân trên một ô (chặn điểm), dùng tối đa hai xúc xắc, nước đôi, đưa quân ra | MCTS có nút may rủi → mạng giá trị (hướng TD-Gammon) | Thắng ≥ 95% bot ngẫu nhiên; mạng thắng MCTS thuần |
 
 ### Bậc 4: thông tin ẩn hoặc nhiều người, tương tác phức tạp
