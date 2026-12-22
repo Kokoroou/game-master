@@ -60,7 +60,8 @@ jobs:
       # zig làm linker để wheel chạy được trên glibc cũ (manylinux2014) mà không cần Docker.
       - name: Build wheel
         run: |
-          pipx install "maturin[zig]==${MATURIN_VERSION}"
+          # Cài vào interpreter trên PATH để maturin tìm được zig qua `python -m ziglang` (pipx giấu nó trong venv riêng).
+          python -m pip install --quiet "maturin[zig]==${MATURIN_VERSION}"
           maturin build --release --locked --zig --compatibility manylinux2014 \
             --manifest-path crates/gm-py/Cargo.toml --out dist
       - name: Native games to compare with
