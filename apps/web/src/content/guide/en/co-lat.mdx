@@ -1,0 +1,77 @@
+---
+title: Reversi
+game: reversi
+summary: "A two-player game with discs that are black on one side and white on the other: trap your opponent's discs to flip them to your colour. Most discs at the end wins."
+order: 9
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 30 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> The rules below are written in our own words and describe exactly what Game Master's engine runs: four discs are already in the centre at the start, and a player with no legal move passes.
+
+## Rules
+
+### Board and discs
+
+- A square board, **8×8** by default. Discs have two sides, one black and one white.
+- **Four discs start in the centre**: two black on one diagonal, two white on the other. **Black moves first.**
+
+### A turn
+
+1. Place a disc of your colour on an **empty square** so that it **traps** at least one opposing disc: between the new disc and another of yours lies an **unbroken run of opposing discs** with no gaps.
+2. The run may be **horizontal, vertical or diagonal**. Every run trapped in every direction **flips** to your colour in the same move.
+3. Only the disc you just placed counts as the trapping end: flipped discs do not cause further flips.
+
+### Passing
+
+Every move must flip at least one disc. **If no square allows that, you must pass**; if one does, you may not pass.
+
+### End of the game
+
+- The game ends when **neither player can move**, usually because the board is full.
+- The player with **more discs** on the board wins; equal counts are a **draw**. Empty squares count for nobody.
+
+### Setups
+
+| Setup | Board | Length |
+| --- | --- | --- |
+| 8×8 (standard) | 64 squares | Medium |
+| 6×6 | 36 squares | Short |
+| 10×10 | 100 squares | Long |
+
+### On the play page
+
+Two players take turns on the same device. Squares you can play have a purple dot; click one to place a disc. Each side's disc count shows next to its name above the board. When no square is available, a reminder and a **Pass** button appear below the board. Keyboard: arrows, Home and End to pick a square, Enter or Space to place. There is no bot for this game yet.
+
+## Balance
+
+The **6×6** board has been solved by computer (Joel Feinstein, 1993): with perfect play the **second player wins**. That says nothing about the 8×8 and 10×10 boards.
+
+This page does not have an engine-measured report for Reversi yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Take the corners
+
+A corner disc can never be flipped, because it cannot be trapped from both sides. Discs joined to it along the edge become safe too.
+
+### 2. Avoid squares next to an empty corner
+
+Playing diagonally next to a corner often opens the way for your opponent to take it. Leave those squares for later.
+
+### 3. Don't chase discs early
+
+The more discs you have, the more there is for your opponent to trap. Flipping few and keeping your discs on the inside is usually better.
+
+### 4. Limit your opponent's moves
+
+An opponent with few legal squares is forced into bad ones, or has to pass and let you move again.

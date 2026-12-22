@@ -1,0 +1,75 @@
+---
+title: Checkers
+game: draughts
+summary: "A two-player game on the dark squares of an 8×8 board: move diagonally, jump over opposing pieces to capture them, and crown a king on the far row. If you can capture, you must."
+order: 10
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 40 }
+  balance: fair
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Checkers, or draughts, has many rule sets: 8×8 English/American, 10×10 international and many local ones. Game Master uses the **8×8 English/American rules**: capturing is compulsory and kings move one square. The rules below are written in our own words and describe exactly what the engine runs.
+
+## Rules
+
+### Board and pieces
+
+- Play takes place only on the **32 dark squares** of an 8×8 board.
+- Each player has **12 men** filling the three dark rows nearest them. Black is at the top, White at the bottom. **Black moves first.**
+
+### Moving
+
+- A **man** moves one square diagonally **forward** to an empty square.
+- A **king** moves one square diagonally in **all four directions**, backwards included.
+
+### Capturing
+
+- If an opposing piece is diagonally next to yours and the square **just behind it** is empty, jump over it to that square and remove it.
+- Men capture forward only; kings capture in all four directions.
+- **Capturing is compulsory**: while a capture is available you may not make an ordinary move. With several captures available you may **pick any of them**, not necessarily the longest.
+- **Keep capturing**: if the piece that jumped can capture again, it must go on until it cannot.
+
+### Crowning
+
+A man that reaches the **far row** becomes a king and **the turn ends at once**, even if the new king could capture again.
+
+### End of the game
+
+- You lose if it is your turn and you have **no pieces** or **no legal move**.
+- The game is a **draw** when the same position occurs for the **third time**, or after **80 moves in a row** (40 each) with no capture and no man moved.
+
+### On the play page
+
+Two players take turns on the same device. Pieces that can move have a purple outline: click one, then a destination with a purple dot; a piece about to be captured is crossed. When you must capture, the line above the board says so and only pieces that can capture are outlined. When you must keep capturing, that piece is already selected. Kings carry a crown. Keyboard: arrows, Home and End to move across the dark squares, Enter or Space to choose, Esc to deselect. There is no bot for this game yet.
+
+## Balance
+
+8×8 English/American checkers has been **solved by computer** (Jonathan Schaeffer and colleagues, 2007): with perfect play on both sides it is a **draw**.
+
+This page does not have an engine-measured report for Checkers yet.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Look for captures before you move
+
+Capturing is compulsory for both sides. Before each move, check what your opponent will be forced to take and whether you can take back.
+
+### 2. Sacrifice with a plan
+
+Because your opponent has to capture, you can offer one piece to drag theirs to a spot where you take two back.
+
+### 3. Keep your back row for a while
+
+Pieces on your own back row stop your opponent from crowning kings. Don't advance them all too early.
+
+### 4. Take the centre and move in groups
+
+Pieces in the centre have more ways to go than pieces on the edge. When one piece backs up another, there is no empty square for your opponent to jump into.

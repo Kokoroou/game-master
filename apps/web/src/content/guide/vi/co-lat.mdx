@@ -1,0 +1,77 @@
+---
+title: Cờ lật
+game: reversi
+summary: "Game hai người với quân hai mặt đen trắng: đặt quân để kẹp quân đối thủ rồi lật chúng sang màu mình. Hết ván, ai nhiều quân hơn thì thắng."
+order: 9
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 30 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Cờ lật có tên quốc tế là Reversi. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy: bốn quân đầu ván đã nằm sẵn ở giữa bàn, bí thì bỏ lượt.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn vuông, mặc định **8×8 ô**. Quân có hai mặt, một mặt đen và một mặt trắng.
+- Đầu ván có sẵn **bốn quân ở giữa bàn**: hai quân đen trên một đường chéo, hai quân trắng trên đường chéo kia. **Đen đi trước.**
+
+### Một lượt
+
+1. Đặt một quân màu mình vào **ô trống** sao cho **kẹp được** ít nhất một quân đối thủ: giữa quân vừa đặt và một quân khác của bạn là một dãy quân đối thủ **liền nhau, không có ô trống**.
+2. Dãy bị kẹp có thể nằm **ngang, dọc hoặc chéo**. Mọi dãy bị kẹp ở mọi hướng đều **lật** sang màu của bạn trong cùng một nước.
+3. Chỉ quân vừa đặt mới tính là đầu kẹp: quân vừa lật không kéo theo lật tiếp.
+
+### Bỏ lượt
+
+Nước đi nào cũng phải lật được ít nhất một quân. **Không có ô nào như vậy thì bạn phải bỏ lượt**; còn ô đặt được thì không được bỏ lượt.
+
+### Kết thúc
+
+- Ván kết thúc khi **cả hai đều không đi được**, thường là lúc bàn đầy.
+- Ai có **nhiều quân hơn** trên bàn thì thắng, bằng nhau thì **hoà**. Ô trống không được cộng cho ai.
+
+### Cấu hình
+
+| Cấu hình | Cỡ bàn | Độ dài |
+| --- | --- | --- |
+| Bàn 8×8 (chuẩn) | 64 ô | Vừa |
+| Bàn 6×6 | 36 ô | Ngắn |
+| Bàn 10×10 | 100 ô | Dài |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Ô đặt được có chấm tím; bấm vào để đặt. Số quân của mỗi bên hiện cạnh tên phía trên bàn. Khi không có ô nào đặt được, dưới bàn hiện lời nhắc và nút **Bỏ lượt**. Bàn phím: mũi tên, Home, End để chọn ô, Enter hoặc phím cách để đặt. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Bàn **6×6** đã được giải bằng máy tính (Joel Feinstein, 1993): nếu cả hai chơi hoàn hảo thì **người đi sau thắng**. Kết quả đó không suy ra được cho bàn 8×8 và 10×10.
+
+Trang này chưa có báo cáo đo bằng engine riêng cho Cờ lật.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Giành góc
+
+Quân ở góc không bao giờ bị lật, vì không thể kẹp nó từ hai phía. Từ góc, các quân liền theo cạnh cũng trở nên chắc chắn.
+
+### 2. Tránh ô sát góc khi góc còn trống
+
+Đặt vào ô chéo ngay cạnh góc thường mở đường cho đối thủ chiếm góc. Hãy để dành những ô đó.
+
+### 3. Đầu ván đừng ham nhiều quân
+
+Càng nhiều quân, đối thủ càng có nhiều chỗ để kẹp. Lật ít và giữ quân ở phía trong thường tốt hơn.
+
+### 4. Hạn chế nước đi của đối thủ
+
+Khi đối thủ chỉ còn ít ô đặt được, họ buộc phải đi vào những ô xấu, hoặc phải bỏ lượt cho bạn đi tiếp.
