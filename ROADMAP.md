@@ -81,6 +81,9 @@ Mục tiêu trước mắt: người dùng gắn được Game Master vào ứng
 của GĐ 1–5.
 
 **API nước đi (tài liệu trước, bot sau)**
+
+Đã có tài liệu; chưa thi công cho tới khi hợp đồng được duyệt.
+
 - ✅ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công: [docs/api](docs/api/README.md),
   [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất)
 - ⬜ Tạo ván, liệt kê nước đi hợp lệ, áp nước đi: người tích hợp không phải tự dựng JSON trạng thái
@@ -89,6 +92,35 @@ của GĐ 1–5.
 - ⬜ Khoá API theo tài khoản và hạn mức gọi
 - ⬜ Giữ nguyên hình request/response khi thay nước ngẫu nhiên bằng bot
 - ⬜ Sau đó: MCP từ xa qua HTTP, dùng chung hợp đồng với API
+
+**Mức bot và bảng xếp hạng bot** (định hướng, chưa thi công)
+
+Trên web, hầu hết các game có ba mức, lấy người chơi trung bình làm mốc:
+
+| Mức | Trình độ nhắm tới |
+| --- | --- |
+| Dễ | Dưới người chơi trung bình |
+| Trung bình | Xấp xỉ người chơi trung bình |
+| Khó | Trên người chơi trung bình |
+
+Mốc lấy từ kết quả ván thật giữa người và bot. Giai đoạn đầu chưa đủ kết quả thì dùng cấu hình mặc định hiện có.
+
+Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản và chia theo thời gian nghĩ mỗi nước:
+
+| Tier | Thời gian mỗi nước |
+| --- | --- |
+| Thời gian thực | Dưới 1 giây |
+| Suy nghĩ vừa | Từ 1 tới 10 giây |
+| Suy nghĩ kỹ | Trên 10 giây, dưới 1 phút |
+
+- ⬜ Web chỉ còn ba mức Dễ, Trung bình, Khó: bỏ mức Ngẫu nhiên khỏi lựa chọn, đổi tên "Vừa" thành "Trung bình"
+- ⬜ Mức Khó cho các game và cỡ bàn đang bị tắt vì nghĩ quá lâu (Cờ lật, Nối điểm 5×5, Cờ gánh, Đột phá…)
+- ⬜ Ghi kết quả ván người với bot cho mọi game trên web, kèm mức, phiên bản bot và thời gian nghĩ (hiện máy chủ chỉ nhận
+  ván của caro, thả 4 quân, cá ngựa, Mùa vụ)
+- ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
+- ⬜ Đánh số phiên bản bot; ván đã ghi luôn biết do phiên bản nào chơi
+- ⬜ Trang quản trị: bảng xếp hạng các bot theo game và thời gian xử lý trung bình mỗi nước
+- ⬜ Bot theo tier cho API, làm sau khi API chạy
 
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
