@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, loadBotConfig, setBotConfig } from './bots';
+import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersion, loadBotConfig, setBotConfig } from './bots';
 
-function game(overrides: Partial<Record<'random' | 'easy' | 'medium' | 'hard', { enabled?: boolean; iterations?: number }>> = {}, defaultLevel = 'medium') {
-  const base = { random: 0, easy: 100, medium: 1000, hard: 5000 } as const;
+type Level = 'easy' | 'medium' | 'hard';
+function game(overrides: Partial<Record<Level, { enabled?: boolean; version?: string }>> = {}, defaultLevel = 'medium') {
+  const base = { easy: '1.1', medium: '1.2', hard: '1.3' } as const;
   const levels = Object.fromEntries(
-    Object.entries(base).map(([l, n]) => [l, { enabled: true, iterations: n, ...overrides[l as keyof typeof base] }]),
+    Object.entries(base).map(([l, version]) => [l, { enabled: true, version, ...overrides[l as Level] }]),
   );
   return { defaultLevel, levels };
 }
@@ -19,7 +20,7 @@ describe('cấu hình bot từ server', () => {
   });
 
   it('mức bị tắt không chọn được; clamp xuống mức thấp hơn hoặc lên mức thấp nhất còn bật', () => {
-    setBotConfig({ games: { mnk: game({ hard: { enabled: false }, random: { enabled: false } }, 'easy') } });
+    setBotConfig({ games: { mnk: game({ hard: { enabled: false } }, 'easy') } });
     expect(levelAllowed('hard', 'mnk', { preset: 'tictactoe' }, 2)).toBe(false);
     expect(clampLevel('hard', 'mnk', { preset: 'tictactoe' }, 2)).toBe('medium');
     expect(clampLevel('random', 'mnk', { preset: 'tictactoe' }, 2)).toBe('easy');
@@ -28,13 +29,20 @@ describe('cấu hình bot từ server', () => {
     expect(levelAllowed('hard', 'ludo', { preset: 'dan-gian' }, 2)).toBe(true);
   });
 
-  it('số mô phỏng tuỳ chỉnh → chuỗi mcts:N và ước lượng thời gian theo N', () => {
+  it('mức dùng đúng bot của phiên bản đã chọn, và ước lượng thời gian theo số vòng của nó', () => {
     const before = estimateMs('medium', 'mnk', { preset: 'tictactoe' }, 2);
-    setBotConfig({ games: { mnk: game({ medium: { iterations: 500 } }) } });
-    expect(botSpec('medium', 'mnk')).toBe('mcts:500');
-    expect(botSpec('easy', 'mnk')).toBe('easy');
-    expect(botSpec('random', 'mnk')).toBe('random');
-    expect(estimateMs('medium', 'mnk', { preset: 'tictactoe' }, 2)).toBeCloseTo(before / 2);
+    setBotConfig({ games: { mnk: game({ medium: { version: '1.1' }, easy: { version: '0.1' } }) } });
+    expect(botSpec('medium', 'mnk')).toBe('mcts:100');
+    expect(botSpec('easy', 'mnk')).toBe('random');
+    expect(botSpec('hard', 'mnk')).toBe('hard');
+    expect(levelVersion('medium', 'mnk')).toBe('1.1');
+    expect(levelVersion('random', 'mnk')).toBe('0.1');
+    expect(estimateMs('medium', 'mnk', { preset: 'tictactoe' }, 2)).toBeCloseTo(before / 10);
+  });
+
+  it('game có hàm đánh giá dùng phiên bản 2.x', () => {
+    expect(levelVersion('hard', 'chess')).toBe('2.3');
+    expect(botSpec('hard', 'chess')).toBe('hard');
   });
 
   it('bỏ qua game sai hình dạng', () => {

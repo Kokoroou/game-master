@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
 import { formatSeconds, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { botRows, PUBLISHED_RATINGS, REGISTRY, selectRows, type BotFilter, type BotRow } from '../lib/botRatings';
+import { botRows, PUBLISHED_RATINGS, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
@@ -11,6 +11,7 @@ import {
   type AdminUser,
   type AuditEntry,
   type BotConfig,
+  type GameBotConfig,
   type BotsResponse,
   type Page,
   type UserDetail,
@@ -429,51 +430,45 @@ function pct(n: number, d: number): string {
   return d === 0 ? '—' : `${Math.round((n / d) * 100)}%`;
 }
 
+const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2 } as const;
+const PLAYER = ['easy', 'medium', 'hard'] as const;
 const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Released' } as const;
 
-/** Bảng xếp hạng: mỗi bot một dòng, tag là pill cạnh tên. Bật/tắt sửa cùng bản nháp với phần cấu hình bên dưới. */
-function BotBoard({
-  rows,
-  config,
-  onToggle,
-}: {
-  rows: BotRow[];
-  config: BotConfig;
-  onToggle: (gameId: string, level: NonNullable<BotRow['level']>, enabled: boolean) => void;
-}) {
+/** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
+function BotBoard({ table, config }: { table: ScaleTable; config: GameBotConfig }) {
   const { t, locale } = useL();
   const num = (n: number | null) => (n === null ? '' : String(Math.round(n)));
+  const label = fmt(t.boardLabel, { name: table.name });
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={t.boardLabel}>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th scope="col">{t.colBot}</th>
-            <th scope="col">{t.colGame}</th>
-            <th scope="col">Elo</th>
-            <th scope="col">{t.colInterval}</th>
-            <th scope="col">{t.colRatedGames}</th>
-            <th scope="col">{t.colMoveTime}</th>
-            <th scope="col">{t.colEnabled}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const lv = r.level && config.games[r.gameId]?.levels[r.level];
-            return (
+    <>
+      <h4 className="admin-scale">{table.name}</h4>
+      <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+        <table className="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.colBot}</th>
+              <th scope="col">{t.colAlgorithm}</th>
+              <th scope="col">{t.colIterations}</th>
+              <th scope="col">Elo</th>
+              <th scope="col">{t.colInterval}</th>
+              <th scope="col">{t.colRatedGames}</th>
+              <th scope="col">{t.colMoveTime}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {table.rows.map((r) => (
               <tr key={r.key}>
                 <th scope="row">
                   <span className="admin-bot">
                     {r.name}
-                    {r.tags.map((tag) => (
+                    {rowTags(r, config).map((tag) => (
                       <span key={tag} className={`admin-pill admin-pill-${tag}`}>{PILL_LABEL[tag]}</span>
                     ))}
+                    {table.strongest === r.key && <span className="admin-pill admin-pill-top">{t.topElo}</span>}
                   </span>
-                  {lv && lv.iterations !== r.iterations && (
-                    <span className="admin-note">{fmt(t.configDiffers, { now: lv.iterations, measured: r.iterations })}</span>
-                  )}
                 </th>
-                <td>{r.gameName}</td>
+                <td>{t.algorithms[r.algorithm]}</td>
+                <td>{r.iterations || '—'}</td>
                 <td>
                   {r.bound === 'unmeasured' ? <span className="muted">{t.unmeasured}</span> : `${r.bound === 'at_least' ? '≥ ' : ''}${num(r.elo)}`}
                 </td>
@@ -481,29 +476,20 @@ function BotBoard({
                   {r.bound === 'anchor' ? t.anchor : r.bound === 'at_least' ? t.noUpper : r.bound === 'estimate' ? `${num(r.ci95[0] ?? null)} – ${num(r.ci95[1] ?? null)}` : '—'}
                 </td>
                 <td>{r.games}</td>
-                <td>
-                  {r.iterations === 0 ? '—' : formatSeconds(r.msPerMove, locale)}
-                  {r.level && r.msPerMove > THINK_BUDGET_MS && <span className="admin-note">{t.tooSlow}</span>}
-                </td>
-                <td>
-                  {r.level && lv ? (
-                    <input
-                      type="checkbox"
-                      checked={lv.enabled}
-                      aria-label={fmt(t.enableBot, { name: r.name })}
-                      onChange={(e) => onToggle(r.gameId, r.level!, e.target.checked)}
-                    />
-                  ) : (
-                    <span className="muted">{t.notOnWeb}</span>
-                  )}
-                </td>
+                <td>{r.iterations === 0 ? '—' : formatSeconds(r.msPerMove, locale)}</td>
               </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
+}
+
+/** Mức đang bật và đang dùng phiên bản này, cộng tag Released của API. */
+function rowTags(r: BotRow, config: GameBotConfig): BotTag[] {
+  const levels: BotTag[] = PLAYER.filter((l) => config.levels[l].enabled && config.levels[l].version === r.version);
+  return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
 function BotsPanel() {
@@ -513,8 +499,8 @@ function BotsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<BotFilter>({ scale: '', tag: '', sort: 'game' });
-  const ids = { scale: useId(), tag: useId(), sort: useId() };
+  const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'elo' });
+  const ids = { game: useId(), tag: useId(), sort: useId() };
   const uploaded = data?.ratings ?? null;
   const rows = useMemo(() => botRows(REGISTRY, uploaded?.data ?? PUBLISHED_RATINGS), [uploaded]);
 
@@ -556,28 +542,39 @@ function BotsPanel() {
 
   if (error && !data) return <p className="error" role="alert">{error}</p>;
   if (!data || !draft) return <p role="status">{t.loading}</p>;
-  // Một game có thể có nhiều thang (Tic-tac-toe, Gomoku) nhưng chỉ một cấu hình.
-  const shownGame = REGISTRY.games.find((g) => g.id === filter.scale)?.game;
+  const tables = scaleTables(rows, filter.sort);
 
   return (
     <>
       <h2 className="section-title">{t.botsHeading}</h2>
       <p className="muted">{t.boardIntro}</p>
       <p className="muted">{uploaded ? fmt(t.ratingsUploaded, { time: time(uploaded.uploadedAt) }) : t.ratingsPublished}</p>
+      <dl className="admin-facts">
+        {(['random', 'mcts', 'guided'] as const).map((a) => (
+          <Fragment key={a}>
+            <dt>{`${ALGORITHM_MAJOR[a]}.x · ${t.algorithms[a]}`}</dt>
+            <dd>{t.algorithmNotes[a]}</dd>
+          </Fragment>
+        ))}
+      </dl>
+      <p className="muted">
+        {fmt(t.botsIntro, { time: time(data.updatedAt) })}
+        {data.updatedAt === null ? t.botsDefaults : ''}.
+      </p>
       <form onSubmit={save}>
         <div className="admin-filters">
           <div className="field">
-            <label htmlFor={ids.scale}>{t.colGame}</label>
-            <select id={ids.scale} value={filter.scale} onChange={(e) => setFilter({ ...filter, scale: e.target.value })}>
+            <label htmlFor={ids.game}>{t.colGame}</label>
+            <select id={ids.game} value={filter.game} onChange={(e) => setFilter({ ...filter, game: e.target.value })}>
               <option value="">{t.allGames}</option>
-              {REGISTRY.games.map((g) => (
-                <option key={g.id} value={g.id}>{g.name}</option>
+              {Object.keys(draft.games).map((id) => (
+                <option key={id} value={id}>{game(id)}</option>
               ))}
             </select>
           </div>
           <div className="field">
             <label htmlFor={ids.tag}>{t.tagLabel}</label>
-            <select id={ids.tag} value={filter.tag} onChange={(e) => setFilter({ ...filter, tag: e.target.value as BotFilter['tag'] })}>
+            <select id={ids.tag} value={filter.tag} onChange={(e) => setFilter({ ...filter, tag: e.target.value as BotTag | '' })}>
               <option value="">{t.all}</option>
               {Object.entries(PILL_LABEL).map(([tag, label]) => (
                 <option key={tag} value={tag}>{label}</option>
@@ -586,42 +583,41 @@ function BotsPanel() {
           </div>
           <div className="field">
             <label htmlFor={ids.sort}>{t.sortLabel}</label>
-            <select id={ids.sort} value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value as BotFilter['sort'] })}>
-              <option value="game">{t.sortGame}</option>
+            <select id={ids.sort} value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value as BotSort })}>
               <option value="elo">{t.sortElo}</option>
               <option value="name">{t.sortName}</option>
             </select>
           </div>
         </div>
-        <BotBoard
-          rows={selectRows(rows, filter)}
-          config={draft}
-          onToggle={(gameId, l, enabled) => update(gameId, (x) => void (x.levels[l].enabled = enabled))}
-        />
-        <h3 className="section-title">{t.configHeading}</h3>
-        <p className="muted">
-          {fmt(t.botsIntro, { time: time(data.updatedAt) })}
-          {data.updatedAt === null ? t.botsDefaults : ''}.
-        </p>
-        {Object.entries(draft.games).filter(([gameId]) => !shownGame || gameId === shownGame).map(([gameId, g]) => (
+        {Object.entries(draft.games)
+          .filter(([gameId]) => !filter.game || gameId === filter.game)
+          .map(([gameId, g]) => (
           <fieldset key={gameId} className="admin-fieldset">
             <legend>{game(gameId)}</legend>
+            {tables
+              .filter((x) => x.gameId === gameId)
+              .map((x) => ({ ...x, rows: filter.tag ? x.rows.filter((r) => rowTags(r, g).includes(filter.tag as BotTag)) : x.rows }))
+              .map((x) => <BotBoard key={x.id} table={x} config={g} />)}
+            <h4 className="admin-scale">{t.configHeading}</h4>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: game(gameId) })}>
               <table className="admin-table">
                 <thead>
                   <tr>
                     <th scope="col">{t.colLevel}</th>
                     <th scope="col">{t.colEnabled}</th>
-                    <th scope="col">{t.colIterations}</th>
+                    <th scope="col">{t.colVersion}</th>
                     <th scope="col">{t.colDefault}</th>
                     <th scope="col">{t.colHumanGames}</th>
                     <th scope="col">{t.colOutcomes}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {LEVELS.map((l) => {
+                  {PLAYER.map((l) => {
                     const s = data.stats[gameId]?.[l];
                     const lv = g.levels[l];
+                    const own = rows.filter((r) => r.gameId === gameId);
+                    const versions = own.filter((r) => r.scaleId === own[0]?.scaleId);
+                    const slow = own.some((r) => r.version === lv.version && r.msPerMove > THINK_BUDGET_MS);
                     return (
                       <tr key={l}>
                         <th scope="row">{level(l)}</th>
@@ -634,24 +630,20 @@ function BotsPanel() {
                           />
                         </td>
                         <td>
-                          {l === 'random' ? (
-                            <span className="muted">{t.noSim}</span>
-                          ) : (
-                            <input
-                              type="number"
-                              className="admin-num"
-                              min={10}
-                              max={20000}
-                              step={10}
-                              required
-                              value={lv.iterations}
-                              aria-label={fmt(t.iterLevel, { level: level(l), game: game(gameId) })}
-                              onChange={(e) => update(gameId, (x) => void (x.levels[l].iterations = Number(e.target.value)))}
-                            />
-                          )}
-                          {l !== 'random' && data.defaults.games[gameId] && lv.iterations !== data.defaults.games[gameId]!.levels[l].iterations && (
-                            <span className="muted">{fmt(t.original, { n: data.defaults.games[gameId]!.levels[l].iterations })}</span>
-                          )}
+                          <select
+                            value={lv.version}
+                            aria-label={fmt(t.versionLevel, { level: level(l), game: game(gameId) })}
+                            onChange={(e) => update(gameId, (x) => void (x.levels[l].version = e.target.value))}
+                          >
+                            {[...versions]
+                              .sort((a, b) => a.version.localeCompare(b.version, 'en', { numeric: true }))
+                              .map((r) => (
+                                <option key={r.version} value={r.version}>
+                                  {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(t.nIterations, { n: r.iterations })}` : ''}`}
+                                </option>
+                              ))}
+                          </select>
+                          {slow && <span className="admin-note">{t.tooSlow}</span>}
                         </td>
                         <td>
                           <input
@@ -675,7 +667,7 @@ function BotsPanel() {
                 </tbody>
               </table>
             </div>
-            {!g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
+            {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
           </fieldset>
         ))}
         <p className="muted">{fmt(t.sampled, { n: data.sampledGames })}</p>

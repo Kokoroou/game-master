@@ -2,7 +2,7 @@
  * Client cho `/api/archive` (ADR 0005): ván lưu 7 ngày dạng ký hiệu GMN1, tải/nhập tệp `.gmn`.
  * Đổi GameRecord của API sang `CoreRecord` để /play mở lại bằng đường nhập tệp sẵn có.
  */
-import { BOT_VERSION } from '../engine/botNames';
+import { levelVersion } from '../engine/bots';
 import { LEVELS, type SeatKind } from '../engine/bots';
 import type { Move } from '../engine/EngineClient';
 import { apiPayload, type CoreRecord } from '../engine/record';
@@ -79,7 +79,7 @@ export function savePayload(id: string, rec: CoreRecord, finished: boolean, seat
     result: finished ? rec.result : null,
     seats: base.seats.map((s, i) => {
       const kind = seats[i]!;
-      return { ...s, ...(kind === 'human' ? {} : { botVersion: BOT_VERSION[kind] }), thinkMs: Math.round(thinkMs[i] ?? 0) };
+      return { ...s, ...(kind === 'human' ? {} : { botVersion: levelVersion(kind, base.gameId) }), thinkMs: Math.round(thinkMs[i] ?? 0) };
     }),
   };
 }

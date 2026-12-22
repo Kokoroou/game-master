@@ -42,7 +42,7 @@ describe('lib/archive', () => {
   });
 
   it('tên bot theo game và phiên bản', () => {
-    expect(botName('chess', { preset: null, params: {} }, 'easy')).toBe('Chess GM Bot 1.1 (Dễ)');
+    expect(botName('chess', { preset: null, params: {} }, 'easy')).toBe('Chess GM Bot 2.1 (Dễ)');
     expect(botName('mnk', { preset: null, params: { m: 3, n: 3, k: 3 } }, 'hard', '2.0', 'en')).toBe('TicTacToe GM Bot 2.0 (Hard)');
   });
 });

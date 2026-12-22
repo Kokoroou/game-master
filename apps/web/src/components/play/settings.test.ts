@@ -158,8 +158,8 @@ describe('link sâu vào /play', () => {
     const big = applyPlayQuery(DEFAULT_SETTINGS, '?game=reversi&rule=10x10&vs=bot&level=hard');
     expect(big.boardSeats.reversi).toEqual(['human', 'hard']);
     expect(seatsOf(big)).toEqual(['human', 'medium']);
-    const lv = (enabled = true) => ({ enabled, iterations: 100 });
-    setBotConfig({ games: { mnk: { defaultLevel: 'easy', levels: { random: lv(), easy: lv(), medium: lv(false), hard: lv(false) } } } });
+    const lv = (enabled = true) => ({ enabled, version: '1.1' });
+    setBotConfig({ games: { mnk: { defaultLevel: 'easy', levels: { easy: lv(), medium: lv(false), hard: lv(false) } } } });
     try {
       expect(seatsOf(applyPlayQuery(DEFAULT_SETTINGS, '?game=mnk&rule=tictactoe&level=hard'))).toEqual(['human', 'easy']);
     } finally {
@@ -205,8 +205,8 @@ describe('mức random cũ', () => {
 
 describe('cấu hình bot của server', () => {
   it('mức mặc định theo game dùng cho thiết lập mới và chế độ người với người', () => {
-    const lv = (enabled = true) => ({ enabled, iterations: 100 });
-    const game = (d: string) => ({ defaultLevel: d, levels: { random: lv(), easy: lv(), medium: lv(), hard: lv() } });
+    const lv = (enabled = true) => ({ enabled, version: '1.1' });
+    const game = (d: string) => ({ defaultLevel: d, levels: { easy: lv(), medium: lv(), hard: lv() } });
     setBotConfig({ games: { mnk: game('easy'), ludo: game('hard') } });
     try {
       expect(freshSettings().mnkSeats).toEqual(['human', 'easy']);
