@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MAX_REQUEST_BODY_BYTES } from "../src";
+import { MAX_REQUEST_BODY_BYTES } from "../src/limits";
 import { ORIGIN, makeApp } from "./helpers";
 
 describe("giới hạn body", () => {
