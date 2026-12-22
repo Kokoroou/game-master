@@ -2,7 +2,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useId, use
 import { formatSeconds, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { botRows, PUBLISHED_RATINGS, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
+import { botRows, isWebGame, PUBLISHED_RATINGS, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
@@ -435,7 +435,7 @@ const PLAYER = ['easy', 'medium', 'hard'] as const;
 const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Released' } as const;
 
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
-function BotBoard({ table, config }: { table: ScaleTable; config: GameBotConfig }) {
+function BotBoard({ table, config }: { table: ScaleTable; config?: GameBotConfig }) {
   const { t, locale } = useL();
   const num = (n: number | null) => (n === null ? '' : String(Math.round(n)));
   const label = fmt(t.boardLabel, { name: table.name });
@@ -451,8 +451,12 @@ function BotBoard({ table, config }: { table: ScaleTable; config: GameBotConfig 
               <th scope="col">{t.colIterations}</th>
               <th scope="col">Elo</th>
               <th scope="col">{t.colInterval}</th>
+              <th scope="col">OpenSkill</th>
+              <th scope="col">{t.colStatus}</th>
+              <th scope="col">{t.colRecord}</th>
               <th scope="col">{t.colRatedGames}</th>
               <th scope="col">{t.colMoveTime}</th>
+              <th scope="col">{t.colMeasured}</th>
             </tr>
           </thead>
           <tbody>
@@ -475,20 +479,34 @@ function BotBoard({ table, config }: { table: ScaleTable; config: GameBotConfig 
                 <td>
                   {r.bound === 'anchor' ? t.anchor : r.bound === 'at_least' ? t.noUpper : r.bound === 'estimate' ? `${num(r.ci95[0] ?? null)} – ${num(r.ci95[1] ?? null)}` : '—'}
                 </td>
+                <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
+                <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
+                <td>{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
                 <td>{r.games}</td>
-                <td>{r.iterations === 0 ? '—' : formatSeconds(r.msPerMove, locale)}</td>
+                <td>{r.iterations === 0 || r.msPerMove === null ? '—' : formatSeconds(r.msPerMove, locale)}</td>
+                <td>{r.measured ? `${formatSeconds(r.measured.median, locale)} / ${formatSeconds(r.measured.p90, locale)}` : '—'}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
+      {table.balance && (
+        <p className="muted">
+          {fmt(t.balanceLine, {
+            score: (table.balance.first_score * 100).toFixed(1),
+            draws: (table.balance.draw_rate * 100).toFixed(1),
+            n: table.balance.games,
+            kind: table.balance.advantage ? t.advantages[table.balance.advantage] : t.advantageUnknown,
+          })}
+        </p>
+      )}
     </>
   );
 }
 
 /** Mức đang bật và đang dùng phiên bản này, cộng tag Released của API. */
-function rowTags(r: BotRow, config: GameBotConfig): BotTag[] {
-  const levels: BotTag[] = PLAYER.filter((l) => config.levels[l].enabled && config.levels[l].version === r.version);
+function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
+  const levels: BotTag[] = config ? PLAYER.filter((l) => config.levels[l].enabled && config.levels[l].version === r.version) : [];
   return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
@@ -499,7 +517,7 @@ function BotsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'elo' });
+  const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'skill' });
   const ids = { game: useId(), tag: useId(), sort: useId() };
   const uploaded = data?.ratings ?? null;
   const rows = useMemo(() => botRows(REGISTRY, uploaded?.data ?? PUBLISHED_RATINGS), [uploaded]);
@@ -542,7 +560,10 @@ function BotsPanel() {
 
   if (error && !data) return <p className="error" role="alert">{error}</p>;
   if (!data || !draft) return <p role="status">{t.loading}</p>;
-  const tables = scaleTables(rows, filter.sort);
+  const tables = scaleTables(rows, filter.sort, uploaded?.data ?? PUBLISHED_RATINGS);
+  const tagged = (x: ScaleTable, config?: GameBotConfig) =>
+    filter.tag ? { ...x, rows: x.rows.filter((r) => rowTags(r, config).includes(filter.tag as BotTag)) } : x;
+  const evalOnly = tables.filter((x) => !isWebGame(x.gameId));
 
   return (
     <>
@@ -584,6 +605,7 @@ function BotsPanel() {
           <div className="field">
             <label htmlFor={ids.sort}>{t.sortLabel}</label>
             <select id={ids.sort} value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value as BotSort })}>
+              <option value="skill">{t.sortSkill}</option>
               <option value="elo">{t.sortElo}</option>
               <option value="name">{t.sortName}</option>
             </select>
@@ -596,8 +618,7 @@ function BotsPanel() {
             <legend>{game(gameId)}</legend>
             {tables
               .filter((x) => x.gameId === gameId)
-              .map((x) => ({ ...x, rows: filter.tag ? x.rows.filter((r) => rowTags(r, g).includes(filter.tag as BotTag)) : x.rows }))
-              .map((x) => <BotBoard key={x.id} table={x} config={g} />)}
+              .map((x) => <BotBoard key={x.id} table={tagged(x, g)} config={g} />)}
             <h4 className="admin-scale">{t.configHeading}</h4>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: game(gameId) })}>
               <table className="admin-table">
@@ -617,7 +638,7 @@ function BotsPanel() {
                     const lv = g.levels[l];
                     const own = rows.filter((r) => r.gameId === gameId);
                     const versions = own.filter((r) => r.scaleId === own[0]?.scaleId);
-                    const slow = own.some((r) => r.version === lv.version && r.msPerMove > THINK_BUDGET_MS);
+                    const slow = own.some((r) => r.version === lv.version && (r.msPerMove ?? 0) > THINK_BUDGET_MS);
                     return (
                       <tr key={l}>
                         <th scope="row">{level(l)}</th>
@@ -670,6 +691,12 @@ function BotsPanel() {
             {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
           </fieldset>
         ))}
+        {!filter.game && evalOnly.length > 0 && (
+          <fieldset className="admin-fieldset">
+            <legend>{t.evalScales}</legend>
+            {evalOnly.map((x) => <BotBoard key={x.id} table={tagged(x)} />)}
+          </fieldset>
+        )}
         <p className="muted">{fmt(t.sampled, { n: data.sampledGames })}</p>
         {error && <p className="error" role="alert">{error}</p>}
         <p role="status" className="admin-notice">{notice}</p>

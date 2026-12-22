@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
-import { botRows, PUBLISHED_RATINGS, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
+import { botRows, isWebGame, PUBLISHED_RATINGS, quantileMs, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
 
 const registry: BotRegistry = {
   games: [
@@ -50,6 +50,38 @@ describe('bảng xếp hạng bot', () => {
     expect(botRows(registry, old)[2]).toMatchObject({ elo: 1800, version: '1.2' });
   });
 
+  it('OpenSkill, thời gian đo được và lợi thế đi trước lấy từ kết quả nếu có', () => {
+    const openskill = { mu: 30, sigma: 2, ordinal: 24, status: 'ranked' as const, wins: 6, draws: 3, losses: 1 };
+    const bins = (i: number, n: number) => Array.from({ length: 48 }, (_, k) => (k === i ? n : 0));
+    const balance = { games: 50, first_score: 0.6, draw_rate: 0.2, advantage: 'slight' as const };
+    const full: Ratings = {
+      scales: [{
+        id: 'chess',
+        bots: [{ ...bot('1.0', 'random', 1000), games: 0, openskill }, { ...bot('1.2', 'guided:5000', 1900), openskill }],
+        balance,
+        // Hai lần chạy của cùng một bot được cộng lại.
+        timing: [{ bot: 'guided:5000', bins: bins(20, 9) }, { bot: 'guided:5000', bins: bins(30, 1) }],
+      }],
+    };
+    const rows = botRows(registry, full);
+    expect(rows[0]!.openskill).toBeNull();
+    expect(rows[2]!.openskill).toEqual(openskill);
+    expect(rows[2]!.measured).toEqual({ median: quantileMs(bins(20, 1), 0.5), p90: quantileMs(bins(20, 1), 0.5) });
+    expect(rows[1]!.measured).toBeNull();
+    expect(scaleTables(rows, 'skill', full)[0]).toMatchObject({ balance, rows: [{ key: 'chess/1.2' }, { key: 'chess/1.0' }, { key: 'chess/1.1' }] });
+  });
+
+  it('lấy trung vị theo giữa ô của biểu đồ thời gian', () => {
+    expect(quantileMs([], 0.5)).toBeNull();
+    expect(quantileMs([2], 0.5)).toBeCloseTo(0.05);
+    expect(quantileMs([0, 0, 1], 0.5)).toBeCloseTo(0.1 * 2 ** 0.75);
+  });
+
+  it('thang của game không chơi trên web không có ước lượng thời gian trình duyệt', () => {
+    const only: BotRegistry = { games: [{ id: 'x', name: 'X', game: 'mnk-misere', preset: 'tictactoe', bots: [{ version: '1.1', bot: 'mcts:100', tags: [] }] }] };
+    expect(botRows(only, { scales: [] })[0]!.msPerMove).toBeNull();
+  });
+
   it('lọc theo game và tag, sắp Elo giảm dần, chưa đo ở cuối', () => {
     const rows = botRows(registry, ratings);
     const keys = (f: Parameters<typeof selectRows>[1]) => selectRows(rows, f).map((r) => r.key);
@@ -61,12 +93,15 @@ describe('bảng xếp hạng bot', () => {
 
 describe('games/bots.json và ratings.json', () => {
   it('mọi game có bot trên web đều có mặt, preset có thật, mỗi mức đúng số vòng tìm kiếm', () => {
-    expect(new Set(REGISTRY.games.map((g) => g.game))).toEqual(new Set(GAME_IDS));
-    for (const g of REGISTRY.games) {
+    const web = REGISTRY.games.filter((g) => isWebGame(g.game));
+    expect(new Set(web.map((g) => g.game))).toEqual(new Set(GAME_IDS));
+    // Thang chỉ để đánh giá (game không chơi trên web) không giữ mức nào.
+    for (const g of REGISTRY.games.filter((x) => !isWebGame(x.game))) expect(g.bots.flatMap((b) => b.tags), g.id).toEqual([]);
+    for (const g of web) {
       if (g.preset) expect(SPECS[g.game as GameId].presets, g.id).toHaveProperty(g.preset);
     }
     const rows = botRows();
-    for (const g of REGISTRY.games) {
+    for (const g of web) {
       for (const l of PLAYER_LEVELS) {
         const tagged = rows.filter((r) => r.scaleId === g.id && r.level === l);
         expect(tagged.map((r) => r.iterations), `${g.id} ${l}`).toEqual([LEVEL_ITERATIONS[l]]);
