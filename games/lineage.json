@@ -65,9 +65,10 @@
     },
     {
       "id": "draughts",
-      "name": "Cờ đam (Draughts / Checkers)",
-      "kind": "family",
-      "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ"
+      "name": "Cờ đam 8×8 (luật kiểu Anh/Mỹ)",
+      "kind": "game",
+      "spec": "games/draughts/spec.json",
+      "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ. Spec này theo luật 8×8 kiểu Anh/Mỹ: ăn bắt buộc, vua chỉ đi một ô"
     },
     {
       "id": "go",
@@ -271,8 +272,16 @@
     {
       "id": "nine-mens-morris",
       "name": "Cờ Mill (Nine Men's Morris)",
-      "kind": "family",
+      "kind": "game",
+      "spec": "games/nine-mens-morris/spec.json",
       "note": "Đặt rồi di chuyển quân để xếp ba quân thẳng hàng và loại quân đối phương; rất cổ, thường được cho là đã có từ thời La Mã"
+    },
+    {
+      "id": "nine-mens-morris/khong-bay",
+      "name": "Không có luật bay: còn 3 quân vẫn chỉ đi sang điểm kề",
+      "kind": "preset",
+      "spec": "games/nine-mens-morris/spec.json",
+      "preset": "khong-bay"
     },
     {
       "id": "o-an-quan",
@@ -296,9 +305,24 @@
     },
     {
       "id": "reversi",
-      "name": "Reversi / Othello",
-      "kind": "family",
-      "note": "Đặt quân hai mặt, kẹp quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; Othello là bản chuẩn hoá phổ biến từ Nhật Bản đầu thập niên 1970"
+      "name": "Cờ lật (Reversi)",
+      "kind": "game",
+      "spec": "games/reversi/spec.json",
+      "note": "Đặt quân hai mặt, kẹp dãy quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; bản chuẩn hoá với bàn 8×8 và bốn quân xếp chéo ở giữa phổ biến từ Nhật Bản đầu thập niên 1970"
+    },
+    {
+      "id": "reversi/10x10",
+      "name": "Bàn 10×10, ván dài",
+      "kind": "preset",
+      "spec": "games/reversi/spec.json",
+      "preset": "10x10"
+    },
+    {
+      "id": "reversi/6x6",
+      "name": "Bàn 6×6, ván ngắn",
+      "kind": "preset",
+      "spec": "games/reversi/spec.json",
+      "preset": "6x6"
     },
     {
       "id": "shogi",
@@ -497,6 +521,11 @@
       "note": "Cùng cách đặt quân xếp hàng; misère đảo kết quả, ai tạo đủ k quân liền nhau trước thì thua (trên bàn 3×3 là tic-tac-toe ngược)"
     },
     {
+      "from": "nine-mens-morris/khong-bay",
+      "to": "nine-mens-morris",
+      "kind": "variant_of"
+    },
+    {
       "from": "o-an-quan",
       "to": "mancala",
       "kind": "variant_of"
@@ -504,6 +533,16 @@
     {
       "from": "o-an-quan/khong-quan-non",
       "to": "o-an-quan",
+      "kind": "variant_of"
+    },
+    {
+      "from": "reversi/10x10",
+      "to": "reversi",
+      "kind": "variant_of"
+    },
+    {
+      "from": "reversi/6x6",
+      "to": "reversi",
       "kind": "variant_of"
     },
     {

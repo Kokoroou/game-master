@@ -75,7 +75,10 @@ fn list_games_has_mnk_and_ludo() {
             "harvest",
             "kalah",
             "o-an-quan",
-            "dots-and-boxes"
+            "dots-and-boxes",
+            "nine-mens-morris",
+            "reversi",
+            "draughts"
         ]
     );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
@@ -515,4 +518,52 @@ fn sowing_games_explain_arrays_and_loops() {
         kalah.contains("lặp") || kalah.contains("chạy từ"),
         "{kalah}"
     );
+}
+
+#[test]
+fn agent_plays_board_games_with_directions_and_piece_kinds() {
+    for game in ["nine-mens-morris", "reversi", "draughts"] {
+        let mut e = Engine::new();
+        let v = new(&mut e, game, None, 2, 3);
+        // The bot suggests a legal move (MCTS runs on the new primitives).
+        let s = e
+            .suggest_move(SuggestInput {
+                game_id: v.game_id.clone(),
+                level: Some(SuggestLevel::Easy),
+            })
+            .unwrap()
+            .suggested;
+        assert!(v.legal_moves.contains(&s), "{game}: {s:?}");
+        let end = play_out(&mut e, v, false);
+        assert!(end.terminal);
+        let r = e.get_record(&end.game_id).unwrap();
+        replay_record(&end.game_id, &r.record, None);
+    }
+}
+
+#[test]
+fn board_games_explain_new_primitives() {
+    let e = Engine::new();
+    let text = |game: &str| {
+        texts(
+            &e.explain_rules(ExplainInput {
+                game: Some(game.into()),
+                ..Default::default()
+            })
+            .unwrap(),
+        )
+    };
+    let morris = text("nine-mens-morris");
+    assert!(morris.contains("kề"), "{morris}");
+    assert!(morris.contains("Hướng `ngang`"), "{morris}");
+    assert!(morris.contains("lặp lại ít nhất 3 lần"), "{morris}");
+    assert!(morris.contains("thì thua"), "{morris}");
+    let reversi = text("reversi");
+    assert!(reversi.contains("số ô liên tiếp"), "{reversi}");
+    assert!(reversi.contains("Đầu ván, quân `disc`"), "{reversi}");
+    assert!(reversi.contains("còn nước đi hợp lệ"), "{reversi}");
+    let draughts = text("draughts");
+    assert!(draughts.contains("còn nước `jump` hợp lệ"), "{draughts}");
+    assert!(draughts.contains("có quân `king`"), "{draughts}");
+    assert!(draughts.contains("chuyển quân ở"), "{draughts}");
 }

@@ -1,0 +1,1782 @@
+{
+  "ref_version": "0",
+  "variant": "nine-mens-morris",
+  "base": "nine-mens-morris",
+  "rule_text": "Game hai người trên bàn 24 điểm gồm ba hình vuông lồng nhau nối ở trung điểm các cạnh (luật diễn đạt lại theo bộ luật phổ biến). Mỗi người có 9 quân, Trắng đi trước. Pha đặt: lần lượt đặt từng quân trong tay vào một điểm trống. Hết quân trong tay thì sang pha đi: đưa một quân theo đường kẻ sang điểm trống kề bên; ai chỉ còn 3 quân trên bàn thì được bay tới bất kỳ điểm trống nào. Xếp được ba quân thẳng hàng trên một đường kẻ (cối) bằng nước vừa đặt hoặc vừa đi thì bắt một quân đối thủ; không được bắt quân đang nằm trong cối, trừ khi mọi quân của đối thủ đều trong cối. Người còn ít hơn 3 quân (trên bàn cộng trong tay) hoặc tới lượt mà không đi được thì thua. Thế cờ lặp lại lần thứ ba, hoặc 100 nước liền không ai bắt được quân, thì hoà.",
+  "cases": [
+    {
+      "name": "mở đầu: bàn trống, Trắng đặt quân vào một trong 24 điểm",
+      "moves": [],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                9,
+                9
+              ]
+            }
+          }
+        },
+        "legal_count": 24,
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "to": 1
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "đặt quân lên điểm đã có quân là không hợp lệ",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                8,
+                9
+              ]
+            }
+          }
+        },
+        "legal_count": 23,
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          }
+        ],
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "tạo cối khi đặt: cùng người bắt một quân đối thủ",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "remove",
+          "vars": {
+            "per_player": {
+              "hand": [
+                6,
+                7
+              ]
+            }
+          }
+        },
+        "legal_count": 2,
+        "legal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 9
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 10
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 3
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "bắt quân xong thì đổi lượt",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "remove",
+          "args": {
+            "cell": 9
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                6,
+                7
+              ]
+            }
+          }
+        },
+        "legal_count": 20
+      }
+    },
+    {
+      "name": "không được bắt quân đang nằm trong cối khi đối thủ còn quân khác",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        },
+        {
+          "action": "remove",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 6
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              }
+            ]
+          },
+          "phase": "remove",
+          "vars": {
+            "per_player": {
+              "hand": [
+                4,
+                5
+              ]
+            }
+          }
+        },
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 6
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 3
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 4
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "mọi quân đối thủ đều trong cối thì được bắt quân trong cối",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        },
+        {
+          "action": "remove",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "remove",
+          "vars": {
+            "per_player": {
+              "hand": [
+                5,
+                6
+              ]
+            }
+          }
+        },
+        "legal_count": 3,
+        "legal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 3
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 4
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 5
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "pha đi: chỉ đi sang điểm kề còn trống",
+      "params": {
+        "pieces": 4
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 22
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 19
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "legal_count": 8,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 9,
+              "to": 21
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 9,
+              "to": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 9,
+              "to": 10
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 9,
+              "to": 1
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 13,
+              "to": 20
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "đối thủ tới lượt mà không đi được thì thua",
+      "params": {
+        "pieces": 4
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 22
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 19
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 9,
+            "to": 21
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": null,
+          "board": {
+            "cells": [
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              }
+            ]
+          }
+        },
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ]
+      }
+    },
+    {
+      "name": "còn 3 quân thì được bay tới mọi điểm trống",
+      "params": {
+        "pieces": 3
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              }
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "legal_count": 54,
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "to": 20
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "from": 23,
+              "to": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "không có luật bay thì 3 quân vẫn chỉ đi sang điểm kề",
+      "params": {
+        "pieces": 3,
+        "flying": 0
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              }
+            ]
+          },
+          "phase": "main",
+          "vars": {
+            "per_player": {
+              "hand": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "legal_count": 7,
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "to": 20
+            }
+          }
+        ],
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "from": 0,
+              "to": 1
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "tạo cối khi đi quân",
+      "params": {
+        "pieces": 3,
+        "flying": 0
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 4,
+            "to": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 15,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 23,
+            "to": 14
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "to": 15
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "phase": "remove",
+          "vars": {
+            "per_player": {
+              "hand": [
+                0,
+                0
+              ]
+            }
+          }
+        },
+        "legal_count": 3,
+        "legal": [
+          {
+            "action": "remove",
+            "args": {
+              "cell": 9
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 10
+            }
+          },
+          {
+            "action": "remove",
+            "args": {
+              "cell": 15
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "đối thủ còn dưới 3 quân (trên bàn cộng trong tay) thì thua",
+      "params": {
+        "pieces": 3
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 10
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "remove",
+          "args": {
+            "cell": 9
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": null,
+          "board": {
+            "cells": [
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ]
+      }
+    },
+    {
+      "name": "cùng thế cờ lặp lại lần thứ ba thì hoà",
+      "params": {
+        "pieces": 3,
+        "flying": 0
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 12
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 18
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "to": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 15,
+            "to": 16
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 1,
+            "to": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 16,
+            "to": 15
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 2,
+            "to": 14
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 17
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 17,
+            "to": 12
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": null,
+          "board": {
+            "cells": [
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "đi liền đủ số nước không bắt quân thì hoà",
+      "params": {
+        "pieces": 3,
+        "flying": 0,
+        "quiet_limit": 10
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 12
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 9
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 19
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 12,
+            "to": 8
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 13
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 8,
+            "to": 7
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "to": 14
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 7,
+            "to": 6
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 14,
+            "to": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 20,
+            "to": 13
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 9,
+            "to": 10
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 13,
+            "to": 5
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "from": 10,
+            "to": 9
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "current_player": null,
+          "board": {
+            "cells": [
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              {
+                "piece": "man",
+                "owner": 0
+              },
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "man",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null
+            ]
+          }
+        },
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

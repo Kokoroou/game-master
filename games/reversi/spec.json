@@ -1,0 +1,574 @@
+{
+  "spec_version": "0",
+  "id": "reversi",
+  "name": "Cờ lật (Reversi)",
+  "description": "Game hai người trên bàn vuông, mặc định 8×8 (luật diễn đạt lại). Đầu ván có bốn quân ở giữa bàn: hai quân Đen trên một đường chéo, hai quân Trắng trên đường chéo kia; Đen đi trước. Đến lượt, đặt một quân màu mình vào ô trống sao cho kẹp được ít nhất một dãy quân đối thủ nằm liền nhau giữa quân vừa đặt và một quân màu mình khác, theo hàng ngang, hàng dọc hoặc đường chéo. Mọi dãy bị kẹp như vậy (có thể nhiều hướng cùng lúc) đều bị lật sang màu mình. Không có nước đặt hợp lệ thì bỏ lượt; khi cả hai đều không đi được (thường là khi bàn đầy) thì ván kết thúc, ai có nhiều quân trên bàn hơn thì thắng, bằng nhau thì hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "half",
+      "description": "Nửa cạnh bàn (bàn có 2 × half hàng và cột)",
+      "type": "int",
+      "default": 4,
+      "min": 2,
+      "max": 8
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Bàn 8×8",
+      "params": {
+        "half": 4
+      }
+    },
+    "6x6": {
+      "description": "Bàn 6×6, ván ngắn",
+      "params": {
+        "half": 3
+      }
+    },
+    "10x10": {
+      "description": "Bàn 10×10, ván dài",
+      "params": {
+        "half": 5
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "grid": {
+        "rows": {
+          "mul": [
+            2,
+            {
+              "param": "half"
+            }
+          ]
+        },
+        "cols": {
+          "mul": [
+            2,
+            {
+              "param": "half"
+            }
+          ]
+        },
+        "directions": [
+          {
+            "name": "ngang",
+            "dr": 0,
+            "dc": 1
+          },
+          {
+            "name": "doc",
+            "dr": 1,
+            "dc": 0
+          },
+          {
+            "name": "cheo",
+            "dr": 1,
+            "dc": 1
+          },
+          {
+            "name": "cheo_nguoc",
+            "dr": 1,
+            "dc": -1
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "disc",
+        "description": "Quân hai mặt; ghế 0 là Đen, ghế 1 là Trắng"
+      }
+    ],
+    "setup": [
+      {
+        "piece": "disc",
+        "owner": 0,
+        "cells": [
+          {
+            "add": [
+              {
+                "mul": [
+                  {
+                    "sub": [
+                      {
+                        "param": "half"
+                      },
+                      1
+                    ]
+                  },
+                  {
+                    "mul": [
+                      2,
+                      {
+                        "param": "half"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "sub": [
+                  {
+                    "param": "half"
+                  },
+                  1
+                ]
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "mul": [
+                  {
+                    "param": "half"
+                  },
+                  {
+                    "mul": [
+                      2,
+                      {
+                        "param": "half"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "param": "half"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "piece": "disc",
+        "owner": 1,
+        "cells": [
+          {
+            "add": [
+              {
+                "mul": [
+                  {
+                    "sub": [
+                      {
+                        "param": "half"
+                      },
+                      1
+                    ]
+                  },
+                  {
+                    "mul": [
+                      2,
+                      {
+                        "param": "half"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "param": "half"
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "mul": [
+                  {
+                    "param": "half"
+                  },
+                  {
+                    "mul": [
+                      2,
+                      {
+                        "param": "half"
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "sub": [
+                  {
+                    "param": "half"
+                  },
+                  1
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "d",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "k",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "i",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "place"
+        ]
+      }
+    ],
+    "no_moves": "pass"
+  },
+  "actions": [
+    {
+      "id": "place",
+      "description": "Đặt quân vào ô `cell` (chỉ số ô = hàng × số cột + cột) và lật mọi dãy quân đối thủ bị kẹp",
+      "args": [
+        {
+          "name": "cell",
+          "domain": "cell"
+        }
+      ],
+      "precondition": [
+        {
+          "cell_empty": {
+            "arg": "cell"
+          }
+        },
+        {
+          "compare": {
+            "left": {
+              "count": {
+                "bind": "dir",
+                "from": 0,
+                "to": 7,
+                "where": {
+                  "all": [
+                    {
+                      "compare": {
+                        "left": {
+                          "ray": {
+                            "from": {
+                              "arg": "cell"
+                            },
+                            "dir": {
+                              "arg": "dir"
+                            },
+                            "bind": "x",
+                            "while": {
+                              "cell_opponent": {
+                                "cell": {
+                                  "arg": "x"
+                                },
+                                "player": "current"
+                              }
+                            }
+                          }
+                        },
+                        "op": "ge",
+                        "right": 1
+                      }
+                    },
+                    {
+                      "cell_owner": {
+                        "cell": {
+                          "neighbor": {
+                            "cell": {
+                              "arg": "cell"
+                            },
+                            "dir": {
+                              "arg": "dir"
+                            },
+                            "steps": {
+                              "add": [
+                                {
+                                  "ray": {
+                                    "from": {
+                                      "arg": "cell"
+                                    },
+                                    "dir": {
+                                      "arg": "dir"
+                                    },
+                                    "bind": "x",
+                                    "while": {
+                                      "cell_opponent": {
+                                        "cell": {
+                                          "arg": "x"
+                                        },
+                                        "player": "current"
+                                      }
+                                    }
+                                  }
+                                },
+                                1
+                              ]
+                            }
+                          }
+                        },
+                        "player": "current"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "op": "gt",
+            "right": 0
+          }
+        }
+      ],
+      "effects": [
+        {
+          "place": {
+            "cell": {
+              "arg": "cell"
+            },
+            "piece": "disc",
+            "owner": "current"
+          }
+        },
+        {
+          "for_range": {
+            "var": "d",
+            "from": 0,
+            "to": 7,
+            "do": [
+              {
+                "set_var": {
+                  "var": "k",
+                  "value": {
+                    "ray": {
+                      "from": {
+                        "arg": "cell"
+                      },
+                      "dir": {
+                        "var": "d"
+                      },
+                      "bind": "x",
+                      "while": {
+                        "cell_opponent": {
+                          "cell": {
+                            "arg": "x"
+                          },
+                          "player": "current"
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "k"
+                          },
+                          "op": "ge",
+                          "right": 1
+                        }
+                      },
+                      {
+                        "cell_owner": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": {
+                                "arg": "cell"
+                              },
+                              "dir": {
+                                "var": "d"
+                              },
+                              "steps": {
+                                "add": [
+                                  {
+                                    "var": "k"
+                                  },
+                                  1
+                                ]
+                              }
+                            }
+                          },
+                          "player": "current"
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "for_range": {
+                        "var": "i",
+                        "from": 1,
+                        "to": {
+                          "var": "k"
+                        },
+                        "do": [
+                          {
+                            "set_owner": {
+                              "cell": {
+                                "neighbor": {
+                                  "cell": {
+                                    "arg": "cell"
+                                  },
+                                  "dir": {
+                                    "var": "d"
+                                  },
+                                  "steps": {
+                                    "var": "i"
+                                  }
+                                }
+                              },
+                              "player": "current"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {
+              "not": {
+                "has_moves": {}
+              }
+            },
+            {
+              "not": {
+                "has_moves": {
+                  "player": "next"
+                }
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "count_cells": {
+                    "owner": {
+                      "seat": 0
+                    }
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "count_cells": {
+                    "owner": {
+                      "seat": 1
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 0
+          }
+        }
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "not": {
+                "has_moves": {}
+              }
+            },
+            {
+              "not": {
+                "has_moves": {
+                  "player": "next"
+                }
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "count_cells": {
+                    "owner": {
+                      "seat": 1
+                    }
+                  }
+                },
+                "op": "gt",
+                "right": {
+                  "count_cells": {
+                    "owner": {
+                      "seat": 0
+                    }
+                  }
+                }
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": {
+            "seat": 1
+          }
+        }
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "not": {
+                "has_moves": {}
+              }
+            },
+            {
+              "not": {
+                "has_moves": {
+                  "player": "next"
+                }
+              }
+            }
+          ]
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Đặt quân hai mặt, kẹp dãy quân đối phương để lật sang màu mình, hết ván ai nhiều quân hơn thì thắng. Reversi xuất hiện ở Anh thập niên 1880; bản chuẩn hoá với bàn 8×8 và bốn quân xếp chéo ở giữa phổ biến từ Nhật Bản đầu thập niên 1970"
+  }
+}

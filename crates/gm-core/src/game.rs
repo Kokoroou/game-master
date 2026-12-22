@@ -18,6 +18,9 @@ pub const MAX_PIECES_PER_PLAYER: i64 = 64;
 pub const MAX_TRACK_LEN: i64 = 1 << 12;
 /// Maximum number of elements of one array state field.
 pub const MAX_ARRAY_LEN: i64 = 1 << 12;
+/// Maximum number of argument slots in scope: action arguments plus the values bound by
+/// nested `count` / `ray` expressions.
+pub const MAX_BOUND_SLOTS: usize = 8;
 
 pub(crate) const NO_CELL: u32 = u32::MAX;
 
@@ -44,6 +47,10 @@ pub(crate) struct GameDef {
     pub cells: u32,
     /// Per direction: (forward neighbour, backward neighbour) of each cell, `NO_CELL` if none.
     pub dirs: Vec<(Vec<u32>, Vec<u32>)>,
+    /// Initial placed pieces: `(cell, encoded board value)`.
+    pub setup: Vec<(u32, u16)>,
+    /// The state keeps a position history (the spec uses `repetition`).
+    pub track_history: bool,
     pub pieces: Vec<Name>,
     /// Per tag: membership of each cell.
     pub tags: Vec<(String, Vec<bool>)>,
@@ -89,8 +96,13 @@ pub(crate) struct CPhase {
 
 pub(crate) struct CAction {
     pub name: Name,
+    /// Actions named by `has_moves` in the precondition or argument domains.
+    pub depends_on: Vec<usize>,
     pub args: Vec<(Name, IDomain)>,
     pub pre: Vec<ICond>,
+    /// Per precondition: it reads no argument, so move enumeration checks it once per action
+    /// instead of once per argument combination.
+    pub pre_arg_free: Vec<bool>,
     pub effects: Vec<IEffect>,
 }
 
@@ -144,6 +156,13 @@ pub(crate) enum IExpr {
     Mod(Box<(IExpr, IExpr)>),
     /// Array field, first and last index (inclusive).
     Sum(usize, Box<(IExpr, IExpr)>),
+    /// Cell, direction number, steps (default 1).
+    Neighbor(Box<(IExpr, IExpr, Option<IExpr>)>),
+    /// Start cell, direction number, slot of the bound cell, condition.
+    Ray(Box<(IExpr, IExpr, usize, ICond)>),
+    CountCells(Option<IPlayer>, Option<u8>),
+    /// Slot of the bound value, first and last value, condition.
+    Count(Box<(usize, IExpr, IExpr, ICond)>),
 }
 
 /// A track piece reference: kind index, owner, index among the owner's pieces of the kind.
@@ -171,6 +190,11 @@ pub(crate) enum ICond {
     CellOpponent(IExpr, IPlayer),
     CellTagged(IExpr, usize),
     PathClear(Box<IPiece>, IExpr),
+    Adjacent(IExpr, IExpr),
+    CellPiece(IExpr, u8, Option<IPlayer>),
+    /// Seat (default: current), action (default: every action of the first phase).
+    HasMoves(Option<IPlayer>, Option<usize>),
+    Repetition(IExpr),
 }
 
 pub(crate) enum IEffect {
@@ -194,6 +218,9 @@ pub(crate) enum IEffect {
     /// Loop variable (global scalar index), first and last value.
     ForRange(usize, IExpr, IExpr, Vec<IEffect>),
     While(ICond, u32, Vec<IEffect>),
+    MoveCell(IExpr, IExpr),
+    SetOwner(IExpr, IPlayer),
+    ClearHistory,
 }
 
 #[derive(Clone, Copy)]
@@ -273,11 +300,19 @@ struct Ctx<'a> {
     tokens: &'a [TokenKind],
     tags: &'a [(String, Vec<bool>)],
     chance: &'a [Name],
-    /// Argument names in scope (an action's args), `None` where args are not allowed.
-    args: Option<&'a [(Name, IDomain)]>,
+    actions: &'a [Name],
+    /// Argument names in scope (an action's args, then names bound by `count` / `ray`),
+    /// `None` where no argument is in scope.
+    args: Option<&'a [Name]>,
     max_players: u8,
     /// Inside a `for_each_player` loop (`"each"` allowed, no nested loop).
     in_each: bool,
+    /// Compiling an action's precondition or argument domain.
+    in_pre: bool,
+    /// Actions named by `has_moves` (collected while compiling one action's precondition).
+    deps: &'a std::cell::RefCell<Vec<usize>>,
+    /// Set when a `repetition` condition is compiled.
+    uses_history: &'a std::cell::Cell<bool>,
 }
 
 fn compile(
@@ -299,6 +334,7 @@ fn compile(
     let mut tags: Vec<(String, Vec<bool>)> = Vec::new();
     let mut tracks: Vec<Vec<Vec<u32>>> = Vec::new();
     let mut track_names: Vec<&str> = Vec::new();
+    let mut graph_dirs: &[GraphDirection] = &[];
     let (rows, cols, grid_dirs): (i64, i64, &[GridDirection]) = match &spec.components.board {
         Board::Grid(grid) => {
             let rows = const_eval(&grid.rows).map_err(|e| e.context("board.grid.rows"))?;
@@ -379,6 +415,7 @@ fn compile(
                 }
                 tracks.push(paths);
             }
+            graph_dirs = &graph.directions;
             (1, n, &[])
         }
     };
@@ -410,6 +447,35 @@ fn compile(
             }
         }
         dirs.push((fwd, back));
+    }
+    for d in graph_dirs {
+        if dir_names.contains(&d.name) {
+            return err(format!("duplicate direction `{}`", d.name));
+        }
+        dir_names.push(d.name.clone());
+        let n = cols as usize;
+        let mut fwd = vec![NO_CELL; n];
+        let mut back = vec![NO_CELL; n];
+        let what = format!("direction `{}`", d.name);
+        for (a, b) in &d.links {
+            let a = const_eval(a).map_err(|e| e.context(&what))?;
+            let b = const_eval(b).map_err(|e| e.context(&what))?;
+            if !(0..cols).contains(&a) || !(0..cols).contains(&b) || a == b {
+                return err(format!("{what}: bad link [{a}, {b}]"));
+            }
+            let (a, b) = (a as usize, b as usize);
+            if fwd[a] != NO_CELL || back[b] != NO_CELL {
+                return err(format!(
+                    "{what}: a cell has two neighbours the same way ([{a}, {b}])"
+                ));
+            }
+            fwd[a] = b as u32;
+            back[b] = a as u32;
+        }
+        dirs.push((fwd, back));
+    }
+    if dirs.len() > 64 {
+        return err("at most 64 directions");
     }
 
     // Pieces, dice.
@@ -454,6 +520,30 @@ fn compile(
     }
     if pieces.len() > 254 {
         return err("at most 254 piece kinds");
+    }
+    let mut setup: Vec<(u32, u16)> = Vec::new();
+    for st in &spec.components.setup {
+        let what = format!("setup `{}`", st.piece);
+        let k = pieces
+            .iter()
+            .position(|n| n.as_str() == st.piece)
+            .ok_or_else(|| SpecError::new(format!("{what}: unknown piece")))?;
+        if tokens.iter().any(|t| t.name == pieces[k]) {
+            return err(format!("{what}: track pieces cannot be set up on cells"));
+        }
+        if st.owner >= spec.players.min {
+            return err(format!("{what}: owner must be below players.min"));
+        }
+        for c in &st.cells {
+            let c = const_eval(c).map_err(|e| e.context(&what))?;
+            if !(0..rows * cols).contains(&c) {
+                return err(format!("{what}: cell {c} out of range"));
+            }
+            if setup.iter().any(|(x, _)| *x as i64 == c) {
+                return err(format!("{what}: cell {c} is set up twice"));
+            }
+            setup.push((c as u32, ((k as u16 + 1) << 8) | st.owner as u16));
+        }
     }
     let mut dice: BTreeMap<&str, &[i64]> = BTreeMap::new();
     for d in &spec.components.dice {
@@ -536,6 +626,19 @@ fn compile(
         }
         chance_names.push(n);
     }
+    let mut action_names = Vec::new();
+    for a in &spec.actions {
+        let name = intern(&a.id)?;
+        if a.id == CHANCE_ACTION || a.id == PASS_ACTION {
+            return err(format!("action id `{}` is reserved", a.id));
+        }
+        if action_names.contains(&name) {
+            return err(format!("duplicate action `{}`", a.id));
+        }
+        action_names.push(name);
+    }
+    let deps = std::cell::RefCell::new(Vec::new());
+    let uses_history = std::cell::Cell::new(false);
     let base_ctx = Ctx {
         globals: &globals,
         per_player: &per_player,
@@ -545,24 +648,30 @@ fn compile(
         tokens: &tokens,
         tags: &tags,
         chance: &chance_names,
+        actions: &action_names,
         args: None,
         max_players: spec.players.max,
         in_each: false,
+        in_pre: false,
+        deps: &deps,
+        uses_history: &uses_history,
     };
+    if spec.turn.no_moves == NoMoves::Lose && spec.players.max != 2 {
+        return err("turn.no_moves `lose` needs a two-player game");
+    }
 
     // Actions.
     let mut actions: Vec<CAction> = Vec::new();
-    for a in &spec.actions {
-        let name = intern(&a.id)?;
-        if a.id == CHANCE_ACTION || a.id == PASS_ACTION {
-            return err(format!("action id `{}` is reserved", a.id));
-        }
-        if actions.iter().any(|x| x.name == name) {
-            return err(format!("duplicate action `{}`", a.id));
-        }
+    for (a, &name) in spec.actions.iter().zip(&action_names) {
         if a.args.len() > MAX_ARGS {
             return err(format!("action `{}` has more than {MAX_ARGS} args", a.id));
         }
+        let wrap = |e: SpecError| e.context(&format!("action `{}`", a.id));
+        deps.borrow_mut().clear();
+        let pre_ctx = Ctx {
+            in_pre: true,
+            ..base_ctx
+        };
         let mut args: Vec<(Name, IDomain)> = Vec::new();
         for arg in &a.args {
             let n = intern(&arg.name)?;
@@ -571,23 +680,31 @@ fn compile(
             }
             let dom = match &arg.domain {
                 Domain::Cell => IDomain::Cell,
-                Domain::Range { min, max } => {
-                    IDomain::Range(expr(min, &base_ctx)?, expr(max, &base_ctx)?)
-                }
+                Domain::Range { min, max } => IDomain::Range(
+                    expr(min, &pre_ctx).map_err(wrap)?,
+                    expr(max, &pre_ctx).map_err(wrap)?,
+                ),
             };
             args.push((n, dom));
         }
+        let arg_names: Vec<Name> = args.iter().map(|(n, _)| *n).collect();
+        let pre_ctx = Ctx {
+            args: Some(&arg_names),
+            ..pre_ctx
+        };
         let ctx = Ctx {
-            args: Some(&args),
+            args: Some(&arg_names),
             ..base_ctx
         };
-        let wrap = |e: SpecError| e.context(&format!("action `{}`", a.id));
-        let pre = a
+        let pre: Vec<ICond> = a
             .precondition
             .iter()
-            .map(|c| cond(c, &ctx))
+            .map(|c| cond(c, &pre_ctx))
             .collect::<Result<_, _>>()
             .map_err(wrap)?;
+        let mut depends_on = deps.borrow().clone();
+        depends_on.sort_unstable();
+        depends_on.dedup();
         let effects = a
             .effects
             .iter()
@@ -596,11 +713,18 @@ fn compile(
             .map_err(wrap)?;
         actions.push(CAction {
             name,
+            depends_on,
+            pre_arg_free: pre
+                .iter()
+                .map(|c| !cond_reads_args(c, args.len()))
+                .collect(),
             args,
             pre,
             effects,
         });
     }
+
+    check_action_cycles(&actions)?;
 
     let mut phases = Vec::new();
     for (p, name) in spec.turn.phases.iter().zip(&phase_names) {
@@ -695,6 +819,8 @@ fn compile(
         cols: cols as u32,
         cells: (rows * cols) as u32,
         dirs,
+        setup,
+        track_history: uses_history.get(),
         pieces,
         tags,
         tracks,
@@ -717,6 +843,113 @@ fn compile(
         params,
         hash,
     })
+}
+
+/// Rejects actions whose preconditions depend on each other through `has_moves` in a cycle
+/// (evaluating them would never end).
+fn check_action_cycles(actions: &[CAction]) -> Result<(), SpecError> {
+    // 0 = unvisited, 1 = on the stack, 2 = done. Iterative DFS, bounded by the action count.
+    let mut mark = vec![0u8; actions.len()];
+    for start in 0..actions.len() {
+        if mark[start] != 0 {
+            continue;
+        }
+        let mut stack: Vec<(usize, usize)> = vec![(start, 0)];
+        mark[start] = 1;
+        while let Some(&mut (a, ref mut next)) = stack.last_mut() {
+            if let Some(&b) = actions[a].depends_on.get(*next) {
+                *next += 1;
+                match mark[b] {
+                    0 => {
+                        mark[b] = 1;
+                        stack.push((b, 0));
+                    }
+                    1 => {
+                        return err(format!(
+                            "action `{}`: `has_moves` dependencies form a cycle through `{}`",
+                            actions[a].name, actions[b].name
+                        ));
+                    }
+                    _ => {}
+                }
+            } else {
+                mark[a] = 2;
+                stack.pop();
+            }
+        }
+    }
+    Ok(())
+}
+
+/// True if the condition reads an argument slot below `n` (an action argument).
+fn cond_reads_args(c: &ICond, n: usize) -> bool {
+    let e = |x: &IExpr| expr_reads_args(x, n);
+    match c {
+        ICond::All(v) | ICond::Any(v) => v.iter().any(|x| cond_reads_args(x, n)),
+        ICond::Not(x) => cond_reads_args(x, n),
+        ICond::Compare(a, _, b) | ICond::Adjacent(a, b) => e(a) || e(b),
+        ICond::CellEmpty(x)
+        | ICond::CellOwner(x, _)
+        | ICond::CellOpponent(x, _)
+        | ICond::CellTagged(x, _)
+        | ICond::CellPiece(x, _, _)
+        | ICond::Repetition(x) => e(x),
+        ICond::Line { cell, length, .. } => e(cell) || e(length),
+        ICond::PathClear(p, x) => e(&p.index) || e(x),
+        ICond::BoardFull | ICond::InPhase(_) | ICond::HasMoves(..) => false,
+    }
+}
+
+fn expr_reads_args(x: &IExpr, n: usize) -> bool {
+    let e = |y: &IExpr| expr_reads_args(y, n);
+    match x {
+        IExpr::Lit(_) | IExpr::Special(_) | IExpr::CountCells(..) => false,
+        IExpr::Arg(i) => *i < n,
+        IExpr::Var(v) => match v {
+            IVar::Array(_, i) => e(i),
+            _ => false,
+        },
+        IExpr::Add(v) | IExpr::Mul(v) | IExpr::Min(v) | IExpr::Max(v) => v.iter().any(e),
+        IExpr::Sub(b) | IExpr::Div(b) | IExpr::Mod(b) => e(&b.0) || e(&b.1),
+        IExpr::Sum(_, b) => e(&b.0) || e(&b.1),
+        IExpr::Progress(p) => e(&p.index),
+        IExpr::TrackCell(b) => e(&b.0.index) || e(&b.1),
+        IExpr::CountPieces { min, max, .. } => {
+            min.as_deref().is_some_and(e) || max.as_deref().is_some_and(e)
+        }
+        IExpr::Neighbor(b) => e(&b.0) || e(&b.1) || b.2.as_ref().is_some_and(e),
+        IExpr::Ray(b) => e(&b.0) || e(&b.1) || cond_reads_args(&b.3, n),
+        IExpr::Count(b) => e(&b.1) || e(&b.2) || cond_reads_args(&b.3, n),
+    }
+}
+
+/// A context with one more argument slot named `name` (for `count` / `ray`), and its slot.
+fn bind_name(name: &str, ctx: &Ctx) -> Result<(Vec<Name>, usize), SpecError> {
+    let n = intern(name)?;
+    let mut names: Vec<Name> = ctx.args.unwrap_or(&[]).to_vec();
+    if names.contains(&n) {
+        return err(format!("`{name}` is already an argument name in scope"));
+    }
+    if names.len() >= MAX_BOUND_SLOTS {
+        return err(format!(
+            "at most {MAX_BOUND_SLOTS} arguments and bound names in scope"
+        ));
+    }
+    names.push(n);
+    let slot = names.len() - 1;
+    Ok((names, slot))
+}
+
+fn piece_kind(id: &str, ctx: &Ctx) -> Result<u8, SpecError> {
+    let k = ctx
+        .pieces
+        .iter()
+        .position(|n| n.as_str() == id)
+        .ok_or_else(|| SpecError::new(format!("unknown piece `{id}`")))?;
+    if ctx.tokens.iter().any(|t| t.name == ctx.pieces[k]) {
+        return err(format!("`{id}` is a track piece, not a placed piece"));
+    }
+    Ok(k as u8)
 }
 
 /// Evaluates a constant expression (literals and arithmetic only).
@@ -819,7 +1052,7 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
             })?;
             let i = args
                 .iter()
-                .position(|(n, _)| n.as_str() == a.arg)
+                .position(|n| n.as_str() == a.arg)
                 .ok_or_else(|| SpecError::new(format!("unknown argument `{}`", a.arg)))?;
             IExpr::Arg(i)
         }
@@ -862,6 +1095,54 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
             array_index(&s.sum.var, ctx)?,
             Box::new((expr(&s.sum.from, ctx)?, expr(&s.sum.to, ctx)?)),
         ),
+        IntExpr::Neighbor(n) => {
+            let n = &n.neighbor;
+            IExpr::Neighbor(Box::new((
+                expr(&n.cell, ctx)?,
+                expr(&n.dir, ctx)?,
+                n.steps.as_ref().map(|s| expr(s, ctx)).transpose()?,
+            )))
+        }
+        IntExpr::Ray(r) => {
+            let r = &r.ray;
+            let (names, slot) = bind_name(&r.bind, ctx)?;
+            let inner = Ctx {
+                args: Some(&names),
+                ..*ctx
+            };
+            IExpr::Ray(Box::new((
+                expr(&r.from, ctx)?,
+                expr(&r.dir, ctx)?,
+                slot,
+                cond(&r.cond, &inner)?,
+            )))
+        }
+        IntExpr::CountCells(c) => IExpr::CountCells(
+            c.count_cells
+                .owner
+                .as_ref()
+                .map(|p| player(p, ctx))
+                .transpose()?,
+            c.count_cells
+                .piece
+                .as_ref()
+                .map(|p| piece_kind(p, ctx))
+                .transpose()?,
+        ),
+        IntExpr::Count(c) => {
+            let c = &c.count;
+            let (names, slot) = bind_name(&c.bind, ctx)?;
+            let inner = Ctx {
+                args: Some(&names),
+                ..*ctx
+            };
+            IExpr::Count(Box::new((
+                slot,
+                expr(&c.from, ctx)?,
+                expr(&c.to, ctx)?,
+                cond(&c.cond, &inner)?,
+            )))
+        }
     })
 }
 
@@ -920,6 +1201,45 @@ fn cond(c: &Cond, ctx: &Ctx) -> Result<ICond, SpecError> {
         ),
         Cond::PathClear { piece: p, steps } => {
             ICond::PathClear(Box::new(piece(p, ctx)?), expr(steps, ctx)?)
+        }
+        Cond::Adjacent { a, b } => ICond::Adjacent(expr(a, ctx)?, expr(b, ctx)?),
+        Cond::CellPiece {
+            cell,
+            piece,
+            player: p,
+        } => ICond::CellPiece(
+            expr(cell, ctx)?,
+            piece_kind(piece, ctx)?,
+            p.as_ref().map(|p| player(p, ctx)).transpose()?,
+        ),
+        Cond::HasMoves(h) => {
+            let action = match &h.action {
+                None if ctx.in_pre => {
+                    return err("`has_moves` in a precondition must name an `action`");
+                }
+                None => None,
+                Some(a) => {
+                    let i = ctx
+                        .actions
+                        .iter()
+                        .position(|n| n.as_str() == a)
+                        .ok_or_else(|| {
+                            SpecError::new(format!("has_moves: unknown action `{a}`"))
+                        })?;
+                    if ctx.in_pre {
+                        ctx.deps.borrow_mut().push(i);
+                    }
+                    Some(i)
+                }
+            };
+            ICond::HasMoves(
+                h.player.as_ref().map(|p| player(p, ctx)).transpose()?,
+                action,
+            )
+        }
+        Cond::Repetition(n) => {
+            ctx.uses_history.set(true);
+            ICond::Repetition(expr(n, ctx)?)
         }
     })
 }
@@ -1027,6 +1347,11 @@ fn effect(e: &Effect, ctx: &Ctx) -> Result<IEffect, SpecError> {
             }
             IEffect::While(cond(&w.cond, ctx)?, w.max, effects(&w.body, ctx)?)
         }
+        Effect::MoveCell { from, to } => IEffect::MoveCell(expr(from, ctx)?, expr(to, ctx)?),
+        Effect::SetOwner { cell, player: p } => {
+            IEffect::SetOwner(expr(cell, ctx)?, player(p, ctx)?)
+        }
+        Effect::ClearHistory => IEffect::ClearHistory,
     })
 }
 

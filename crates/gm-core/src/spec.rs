@@ -113,6 +113,21 @@ pub struct Components {
     pub pieces: Vec<PieceSpec>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dice: Vec<DieSpec>,
+    /// Pieces on the board at the start of every game.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub setup: Vec<SetupSpec>,
+}
+
+/// Placed pieces of one kind and owner on the board at the start (see [`Components::setup`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SetupSpec {
+    /// A placed piece kind (not a track piece).
+    pub piece: String,
+    /// Owning seat; must be below `players.min` so it exists in every game.
+    pub owner: u8,
+    /// Cells (constant expressions), each holding one such piece.
+    pub cells: Vec<IntExpr>,
 }
 
 /// The board is a graph of cells numbered `0..cell_count`.
@@ -139,6 +154,19 @@ pub struct GraphBoard {
     /// Paths that track pieces (pieces with `per_player`) follow.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub tracks: Vec<TrackSpec>,
+    /// Named link directions between cells (adjacency); like grid directions, every link
+    /// `[a, b]` also implies the opposite link `b -> a`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub directions: Vec<GraphDirection>,
+}
+
+/// A named direction of a graph board: links `[from, to]` (constant expressions). A cell has
+/// at most one forward and one backward neighbour per direction.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GraphDirection {
+    pub name: String,
+    pub links: Vec<(IntExpr, IntExpr)>,
 }
 
 /// A track: one path of cells per seat. A track piece's position is its *progress*, an index
@@ -304,6 +332,8 @@ pub enum NoMoves {
     Draw,
     /// The only legal move is `{"action": "pass", "args": {}}`, which ends the turn.
     Pass,
+    /// The player to move loses: the other seat wins (two-player games only).
+    Lose,
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -420,7 +450,12 @@ pub struct Scoring {
 /// `{"mul": [..]}`, `{"div": [a, b]}`, `{"mod": [a, b]}`, `{"min": [..]}`, `{"max": [..]}`,
 /// `{"sum": {var, from, to}}` (sum of array elements), and for track pieces
 /// `{"progress": PieceRef}`, `{"track_cell": {piece, progress}}`,
-/// `{"count_pieces": {kind, owner, min_progress?, max_progress?}}`.
+/// `{"count_pieces": {kind, owner, min_progress?, max_progress?}}`; on the board
+/// `{"neighbor": {cell, dir, steps?}}`, `{"ray": {from, dir, bind, while}}`,
+/// `{"count_cells": {owner?, piece?}}` and the bounded count `{"count": {bind, from, to, where}}`.
+///
+/// **Directions.** A board with `D` declared directions (grid or graph) has direction numbers
+/// `0..2D`: `d < D` follows direction `d` forward, `D + d` follows it backward.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(untagged)]
 pub enum IntExpr {
@@ -440,6 +475,86 @@ pub enum IntExpr {
     Div(DivExpr),
     Mod(ModExpr),
     Sum(SumExpr),
+    Neighbor(NeighborExpr),
+    Ray(RayExpr),
+    CountCells(CountCellsExpr),
+    Count(CountExpr),
+}
+
+/// The cell `steps` links away from `cell` along direction number `dir` (see [`IntExpr`]), or
+/// `-1` past the board edge or when `cell` is not a cell. `steps` defaults to 1; a negative
+/// value walks the opposite way.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NeighborExpr {
+    pub neighbor: Box<NeighborArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct NeighborArgs {
+    pub cell: IntExpr,
+    pub dir: IntExpr,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub steps: Option<IntExpr>,
+}
+
+/// Directional scan: the number of consecutive cells `x` = 1, 2, … steps from `from` along
+/// direction number `dir` for which `while` holds, with `{"arg": bind}` naming `x` inside
+/// `while`. Stops at the board edge and after at most `cell_count` cells.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RayExpr {
+    pub ray: Box<RayArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct RayArgs {
+    pub from: IntExpr,
+    pub dir: IntExpr,
+    /// Name the scanned cell takes inside `while` (an argument name).
+    pub bind: String,
+    #[serde(rename = "while")]
+    pub cond: Cond,
+}
+
+/// Number of board cells holding a placed piece, optionally only of `owner` and/or of kind
+/// `piece`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountCellsExpr {
+    pub count_cells: CountCellsArgs,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountCellsArgs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<PlayerRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub piece: Option<String>,
+}
+
+/// Bounded count: the number of integers `v` in `from..=to` (bounds evaluated once, at most
+/// [`MAX_LOOP_ITERATIONS`] values) for which `where` holds, with `{"arg": bind}` naming `v`.
+/// `{"count": {"bind": "c", "from": 0, "to": {"sub": ["cell_count", 1]}, "where": ..}}`
+/// counts cells; `> 0` makes it "there is".
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountExpr {
+    pub count: Box<CountArgs>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CountArgs {
+    /// Name the counted value takes inside `where` (an argument name).
+    pub bind: String,
+    pub from: IntExpr,
+    pub to: IntExpr,
+    #[serde(rename = "where")]
+    pub cond: Cond,
 }
 
 /// Integer division rounded toward negative infinity (`a.div_euclid(b)`, `b > 0`).
@@ -661,6 +776,35 @@ pub enum Cond {
         piece: PieceRef,
         steps: IntExpr,
     },
+    /// `b` is one link away from `a` along some direction, forward or backward.
+    Adjacent {
+        a: IntExpr,
+        b: IntExpr,
+    },
+    /// The cell holds a placed piece of kind `piece` (owned by `player`, when given).
+    CellPiece {
+        cell: IntExpr,
+        piece: String,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        player: Option<PlayerRef>,
+    },
+    /// `player` (default: the player to move) would have a legal move: of `action` in the
+    /// current phase when given, else of the first phase (start of a turn). Inside an action's
+    /// precondition it must name an action, and actions may not depend on each other in a cycle.
+    HasMoves(HasMoves),
+    /// The current position (board, seat to move, phase; variables excluded) has occurred at
+    /// least this many times since the start or the last `clear_history`, the current one
+    /// included. Using it makes the state keep a position history.
+    Repetition(IntExpr),
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct HasMoves {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub player: Option<PlayerRef>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -738,6 +882,20 @@ pub enum Effect {
     /// Run `do` while `cond` holds, at most `max` times (a constant upper bound written in the
     /// spec); after `max` rounds the loop stops even if `cond` still holds.
     While(WhileEffect),
+    /// Move the placed piece on `from` (kind and owner kept) to the empty cell `to`; `to`
+    /// becomes the last cell.
+    MoveCell {
+        from: IntExpr,
+        to: IntExpr,
+    },
+    /// Give the placed piece on `cell` to `player` (kind kept; the last cell is unchanged).
+    SetOwner {
+        cell: IntExpr,
+        player: PlayerRef,
+    },
+    /// Forget the position history (after an irreversible move, e.g. a capture), so that
+    /// [`Cond::Repetition`] only counts positions from now on.
+    ClearHistory,
 }
 
 /// Upper bound on the number of rounds of one `repeat`, `for_range` or `while` loop.

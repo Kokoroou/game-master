@@ -1,0 +1,1692 @@
+{
+  "ref_version": "0",
+  "variant": "reversi",
+  "base": "reversi",
+  "rule_text": "Game hai người trên bàn vuông, mặc định 8×8 (luật diễn đạt lại). Đầu ván có bốn quân ở giữa bàn: hai quân Đen trên một đường chéo, hai quân Trắng trên đường chéo kia; Đen đi trước. Đến lượt, đặt một quân màu mình vào ô trống sao cho kẹp được ít nhất một dãy quân đối thủ nằm liền nhau giữa quân vừa đặt và một quân màu mình khác, theo hàng ngang, hàng dọc hoặc đường chéo. Mọi dãy bị kẹp như vậy (có thể nhiều hướng cùng lúc) đều bị lật sang màu mình. Không có nước đặt hợp lệ thì bỏ lượt; khi cả hai đều không đi được thì ván kết thúc, ai có nhiều quân trên bàn hơn thì thắng, bằng nhau thì hoà.",
+  "cases": [
+    {
+      "name": "mở đầu: bốn quân giữa bàn, Đen có 4 nước",
+      "moves": [],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 0
+        },
+        "legal_count": 4,
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 20
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 29
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 34
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 43
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 27
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 21
+            }
+          },
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ]
+      }
+    },
+    {
+      "name": "đặt quân kẹp một quân thì lật quân đó",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 1
+        },
+        "legal_count": 3,
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 20
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "không kẹp được quân nào thì không được đặt",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 1
+        },
+        "legal_count": 3,
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 29
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 44
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 12
+            }
+          }
+        ],
+        "legal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 19
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 21
+            }
+          },
+          {
+            "action": "place",
+            "args": {
+              "cell": 37
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "một nước lật quân theo hai hướng",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 34
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 26
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 1
+        },
+        "legal_count": 3
+      }
+    },
+    {
+      "name": "một nước lật quân theo ba hướng cùng lúc",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 37
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 44
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 21
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 29
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 19
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 0
+        },
+        "legal_count": 9
+      }
+    },
+    {
+      "name": "không có nước đặt thì chỉ được bỏ lượt",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 21
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 22
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 34
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 0
+        },
+        "legal_count": 1,
+        "legal": [
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ],
+        "illegal": [
+          {
+            "action": "place",
+            "args": {
+              "cell": 0
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "bỏ lượt xong thì đối thủ đi tiếp",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 21
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 22
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 34
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 23
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 5
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": 1
+        },
+        "legal_count": 2
+      }
+    },
+    {
+      "name": "một bên hết quân: cả hai không đi được, ván kết thúc",
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 34
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 42
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 50
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 26
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 20
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 19
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 18
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 21
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null,
+              null
+            ]
+          },
+          "current_player": null
+        },
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ],
+        "legal_count": 0
+      }
+    },
+    {
+      "name": "bàn 4×4: bỏ lượt giữa ván",
+      "params": {
+        "half": 2
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null
+            ]
+          },
+          "current_player": 1
+        },
+        "legal_count": 4
+      }
+    },
+    {
+      "name": "bàn 4×4: bàn đầy, Trắng nhiều quân hơn thì thắng",
+      "params": {
+        "half": 2
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 12
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              }
+            ]
+          },
+          "current_player": null
+        },
+        "winner": 1,
+        "returns": [
+          -1,
+          1
+        ]
+      }
+    },
+    {
+      "name": "bàn 4×4: bằng quân thì hoà",
+      "params": {
+        "half": 2
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 2
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 0
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 13
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 8
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 14
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 4
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 12
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              {
+                "piece": "disc",
+                "owner": 1
+              }
+            ]
+          },
+          "current_player": null
+        },
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "name": "bàn 4×4: còn ô trống nhưng không ai đi được thì kết thúc",
+      "params": {
+        "half": 2
+      },
+      "moves": [
+        {
+          "action": "place",
+          "args": {
+            "cell": 7
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 11
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 15
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 3
+          }
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 1
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "place",
+          "args": {
+            "cell": 12
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 1
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              {
+                "piece": "disc",
+                "owner": 0
+              },
+              null,
+              null,
+              {
+                "piece": "disc",
+                "owner": 0
+              }
+            ]
+          },
+          "current_player": null
+        },
+        "winner": 0
+      }
+    }
+  ]
+}
