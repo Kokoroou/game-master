@@ -5,6 +5,7 @@ import { isAdminUser } from "./admin/access";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
 import type { ProviderRegistry } from "./oauth/types";
+import { DEFAULT_RATE_LIMITS, rateLimit, type RateLimits } from "./rate-limit";
 import type { verifyRecord } from "./verify";
 import { archiveRoutes, purgeExpired } from "./routes/archive";
 import { accountRoutes } from "./routes/account";
@@ -20,7 +21,16 @@ import type { AppEnv, Bindings } from "./types";
 /** Trần chung cho body mọi request /api/* (byte). */
 export const MAX_REQUEST_BODY_BYTES = 1024 * 1024;
 
-export function createApp(options: { providers?: ProviderRegistry; verify?: typeof verifyRecord } = {}): Hono<AppEnv> {
+export interface AppOptions {
+  providers?: ProviderRegistry;
+  verify?: typeof verifyRecord;
+  /** Ghi đè ngưỡng giới hạn tần suất của từng nhóm route. */
+  rateLimits?: Partial<RateLimits>;
+  /** Đồng hồ của bộ giới hạn tần suất (test dùng để cố định cửa sổ). */
+  now?: () => number;
+}
+
+export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   const registry = options.providers ?? defaultProviders;
   const app = new Hono<AppEnv>();
 
@@ -41,6 +51,7 @@ export function createApp(options: { providers?: ProviderRegistry; verify?: type
     }),
   );
   app.use("/api/*", loadSession);
+  app.use("/api/*", rateLimit({ ...DEFAULT_RATE_LIMITS, ...options.rateLimits }, options.now));
 
   app.route("/api/auth", authRoutes(registry));
   app.route("/api/games", gameRoutes(options.verify));
@@ -87,7 +98,7 @@ const app = createApp();
 
 export default {
   fetch: app.fetch,
-  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày và phiên hết hạn (ADR 0005).
+  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày, phiên hết hạn (ADR 0005) và bộ đếm tần suất cũ.
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(purgeExpired(env.DB).then((n) => console.log("purge", JSON.stringify(n))));
   },

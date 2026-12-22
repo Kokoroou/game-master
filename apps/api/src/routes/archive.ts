@@ -66,13 +66,13 @@ function summary(row: ArchiveRow) {
 
 /**
  * Dọn định kỳ (Cron Trigger): ván lưu quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính
- * hạng, không gắn match/xếp hạng), phiên đăng nhập và đăng ký dở dang đã hết hạn.
+ * hạng, không gắn match/xếp hạng), phiên đăng nhập và đăng ký dở dang đã hết hạn, bộ đếm giới hạn tần suất của cửa sổ đã qua.
  */
 export async function purgeExpired(
   db: D1Database,
   now = Date.now(),
-): Promise<{ archived: number; games: number; sessions: number; signups: number }> {
-  const [a, g, s, p] = await db.batch([
+): Promise<{ archived: number; games: number; sessions: number; signups: number; rateLimits: number }> {
+  const [a, g, s, p, r] = await db.batch([
     db.prepare("DELETE FROM game_master_archived_games WHERE expires_at <= ?").bind(now),
     db
       .prepare(
@@ -85,12 +85,14 @@ export async function purgeExpired(
       .bind(now - ARCHIVE_TTL_MS),
     db.prepare("DELETE FROM game_master_sessions WHERE expires_at <= ?").bind(now),
     db.prepare("DELETE FROM game_master_pending_signups WHERE expires_at <= ?").bind(now),
+    db.prepare("DELETE FROM game_master_rate_limits WHERE expires_at <= ?").bind(now),
   ]);
   return {
     archived: a?.meta.changes ?? 0,
     games: g?.meta.changes ?? 0,
     sessions: s?.meta.changes ?? 0,
     signups: p?.meta.changes ?? 0,
+    rateLimits: r?.meta.changes ?? 0,
   };
 }
 
