@@ -1,0 +1,696 @@
+{
+  "spec_version": "0",
+  "id": "xiangqi",
+  "name": "Cờ tướng",
+  "description": "Game hai người trên bàn 9 cột × 10 hàng, quân đặt trên giao điểm (luật diễn đạt lại). Ghế 0 là Đỏ, đi trước, ở phía dưới. Sông nằm giữa hai hàng giữa bàn; cung là vùng 3×3 quanh tướng mỗi bên. Mỗi bên có một tướng, hai sĩ, hai tượng, hai mã, hai xe, hai pháo và năm tốt. Mỗi lượt đi một quân theo cách đi riêng; đi vào ô có quân đối thủ thì bắt quân đó. Tướng và sĩ không ra khỏi cung, tượng không qua sông, mã bị cản chân, tượng bị cản mắt, pháo ăn quân phải có đúng một quân làm ngòi, tốt qua sông mới được đi ngang. Không được đi nước nào khiến tướng mình bị chiếu, kể cả để hai tướng nhìn thẳng nhau trên một cột trống. Tới lượt mà không còn nước hợp lệ thì thua, dù có bị chiếu hay không. Ván hoà khi một thế cờ xuất hiện lần thứ ba, khi đủ số nước giới hạn không bắt quân (mặc định 120 nước, tức 60 nước mỗi bên), hoặc khi cả hai bên không còn xe, mã, pháo, tốt. Giản lược so với luật thi đấu: chưa phân xử chiếu dai và đuổi dai, nên bên chiếu liên tục tới khi lặp ba lần được hoà thay vì bị xử thua hay phải đổi nước.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không bắt quân thì hoà",
+      "type": "int",
+      "default": 120,
+      "min": 10,
+      "max": 400
+    }
+  ],
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 10,
+        "cols": 9,
+        "directions": [
+          {
+            "name": "doc",
+            "dr": 1,
+            "dc": 0
+          },
+          {
+            "name": "ngang",
+            "dr": 0,
+            "dc": 1
+          },
+          {
+            "name": "cheo_xuoi",
+            "dr": 1,
+            "dc": 1
+          },
+          {
+            "name": "cheo_nguoc",
+            "dr": 1,
+            "dc": -1
+          }
+        ],
+        "tags": {
+          "palace": [
+            3,
+            4,
+            5,
+            12,
+            13,
+            14,
+            21,
+            22,
+            23,
+            66,
+            67,
+            68,
+            75,
+            76,
+            77,
+            84,
+            85,
+            86
+          ],
+          "elephant_points": [
+            2,
+            6,
+            18,
+            22,
+            26,
+            38,
+            42,
+            47,
+            51,
+            63,
+            67,
+            71,
+            83,
+            87
+          ],
+          "far_side0": [
+            0,
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+            33,
+            34,
+            35,
+            36,
+            37,
+            38,
+            39,
+            40,
+            41,
+            42,
+            43,
+            44
+          ],
+          "far_side1": [
+            45,
+            46,
+            47,
+            48,
+            49,
+            50,
+            51,
+            52,
+            53,
+            54,
+            55,
+            56,
+            57,
+            58,
+            59,
+            60,
+            61,
+            62,
+            63,
+            64,
+            65,
+            66,
+            67,
+            68,
+            69,
+            70,
+            71,
+            72,
+            73,
+            74,
+            75,
+            76,
+            77,
+            78,
+            79,
+            80,
+            81,
+            82,
+            83,
+            84,
+            85,
+            86,
+            87,
+            88,
+            89
+          ]
+        }
+      }
+    },
+    "pieces": [
+      {
+        "id": "general",
+        "description": "Tướng: đi thẳng một ô, không ra khỏi cung; hai tướng không được nhìn thẳng nhau trên cùng một cột trống",
+        "moves": [
+          {
+            "slide": [
+              0,
+              1,
+              4,
+              5
+            ],
+            "max": 1,
+            "to_tag": "palace"
+          },
+          {
+            "slide": [
+              0,
+              4
+            ],
+            "landing": "capture",
+            "target": "general"
+          }
+        ]
+      },
+      {
+        "id": "advisor",
+        "description": "Sĩ: đi chéo một ô, không ra khỏi cung",
+        "moves": [
+          {
+            "leap": [
+              [
+                2
+              ],
+              [
+                3
+              ],
+              [
+                6
+              ],
+              [
+                7
+              ]
+            ],
+            "to_tag": "palace"
+          }
+        ]
+      },
+      {
+        "id": "elephant",
+        "description": "Tượng: đi chéo đúng hai ô, không qua sông; có quân ở ô chéo giữa (mắt tượng) thì không đi được",
+        "moves": [
+          {
+            "leap": [
+              [
+                2,
+                2
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                6,
+                6
+              ],
+              [
+                7,
+                7
+              ]
+            ],
+            "clear_path": true,
+            "to_tag": "elephant_points"
+          }
+        ]
+      },
+      {
+        "id": "horse",
+        "description": "Mã: đi một ô thẳng rồi một ô chéo ra xa; có quân ở ô thẳng đầu tiên (chân mã) thì không đi được hướng đó",
+        "moves": [
+          {
+            "leap": [
+              [
+                4,
+                6
+              ],
+              [
+                4,
+                7
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                1,
+                7
+              ],
+              [
+                5,
+                3
+              ],
+              [
+                1,
+                2
+              ],
+              [
+                0,
+                3
+              ],
+              [
+                0,
+                2
+              ]
+            ],
+            "clear_path": true
+          }
+        ]
+      },
+      {
+        "id": "chariot",
+        "description": "Xe: đi thẳng theo hàng hoặc cột, bao xa cũng được",
+        "moves": [
+          {
+            "slide": [
+              0,
+              1,
+              4,
+              5
+            ]
+          }
+        ]
+      },
+      {
+        "id": "cannon",
+        "description": "Pháo: đi như xe khi không ăn quân; muốn ăn phải nhảy qua đúng một quân bất kỳ (ngòi)",
+        "moves": [
+          {
+            "slide": [
+              0,
+              1,
+              4,
+              5
+            ],
+            "landing": "empty"
+          },
+          {
+            "slide": [
+              0,
+              1,
+              4,
+              5
+            ],
+            "screens": 1,
+            "landing": "capture"
+          }
+        ]
+      },
+      {
+        "id": "soldier",
+        "description": "Tốt: tiến một ô; sau khi qua sông được đi thêm sang ngang một ô; không bao giờ lùi",
+        "moves": [
+          {
+            "leap": [
+              [
+                4
+              ]
+            ],
+            "seat": 0
+          },
+          {
+            "leap": [
+              [
+                1
+              ],
+              [
+                5
+              ]
+            ],
+            "seat": 0,
+            "from_tag": "far_side0"
+          },
+          {
+            "leap": [
+              [
+                0
+              ]
+            ],
+            "seat": 1
+          },
+          {
+            "leap": [
+              [
+                1
+              ],
+              [
+                5
+              ]
+            ],
+            "seat": 1,
+            "from_tag": "far_side1"
+          }
+        ]
+      }
+    ],
+    "setup": [
+      {
+        "piece": "general",
+        "owner": 0,
+        "cells": [
+          85
+        ]
+      },
+      {
+        "piece": "advisor",
+        "owner": 0,
+        "cells": [
+          84,
+          86
+        ]
+      },
+      {
+        "piece": "elephant",
+        "owner": 0,
+        "cells": [
+          83,
+          87
+        ]
+      },
+      {
+        "piece": "horse",
+        "owner": 0,
+        "cells": [
+          82,
+          88
+        ]
+      },
+      {
+        "piece": "chariot",
+        "owner": 0,
+        "cells": [
+          81,
+          89
+        ]
+      },
+      {
+        "piece": "cannon",
+        "owner": 0,
+        "cells": [
+          64,
+          70
+        ]
+      },
+      {
+        "piece": "soldier",
+        "owner": 0,
+        "cells": [
+          54,
+          56,
+          58,
+          60,
+          62
+        ]
+      },
+      {
+        "piece": "general",
+        "owner": 1,
+        "cells": [
+          4
+        ]
+      },
+      {
+        "piece": "advisor",
+        "owner": 1,
+        "cells": [
+          3,
+          5
+        ]
+      },
+      {
+        "piece": "elephant",
+        "owner": 1,
+        "cells": [
+          2,
+          6
+        ]
+      },
+      {
+        "piece": "horse",
+        "owner": 1,
+        "cells": [
+          1,
+          7
+        ]
+      },
+      {
+        "piece": "chariot",
+        "owner": 1,
+        "cells": [
+          0,
+          8
+        ]
+      },
+      {
+        "piece": "cannon",
+        "owner": 1,
+        "cells": [
+          19,
+          25
+        ]
+      },
+      {
+        "piece": "soldier",
+        "owner": 1,
+        "cells": [
+          27,
+          29,
+          31,
+          33,
+          35
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "quiet",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "move"
+        ]
+      }
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đi quân ở ô `from` tới ô `to` theo cách đi của quân đó, ăn quân đối thủ đứng ở `to` nếu có",
+      "args": [
+        {
+          "name": "from",
+          "domain": "cell"
+        },
+        {
+          "name": "to",
+          "domain": {
+            "reach": {
+              "from": {
+                "arg": "from"
+              }
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "cell_owner": {
+            "cell": {
+              "arg": "from"
+            },
+            "player": "current"
+          }
+        }
+      ],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "cell_empty": {
+                "arg": "to"
+              }
+            },
+            "then": [
+              {
+                "add_var": {
+                  "var": "quiet",
+                  "value": 1
+                }
+              }
+            ],
+            "else": [
+              {
+                "clear_cell": {
+                  "arg": "to"
+                }
+              },
+              {
+                "set_var": {
+                  "var": "quiet",
+                  "value": 0
+                }
+              },
+              "clear_history"
+            ]
+          }
+        },
+        {
+          "move_cell": {
+            "from": {
+              "arg": "from"
+            },
+            "to": {
+              "arg": "to"
+            }
+          }
+        },
+        "end_turn"
+      ],
+      "postcondition": [
+        {
+          "not": {
+            "attacked": {
+              "cell": {
+                "find_piece": {
+                  "piece": "general",
+                  "owner": "last_mover"
+                }
+              },
+              "by": "current"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "repetition": 3
+        },
+        "outcome": "draw"
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "var": "quiet"
+            },
+            "op": "ge",
+            "right": {
+              "param": "quiet_limit"
+            }
+          }
+        },
+        "outcome": "draw"
+      },
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "count_cells": {}
+                },
+                "op": "le",
+                "right": 10
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "add": [
+                    {
+                      "count_cells": {
+                        "piece": "chariot"
+                      }
+                    },
+                    {
+                      "count_cells": {
+                        "piece": "horse"
+                      }
+                    },
+                    {
+                      "count_cells": {
+                        "piece": "cannon"
+                      }
+                    },
+                    {
+                      "count_cells": {
+                        "piece": "soldier"
+                      }
+                    }
+                  ]
+                },
+                "op": "eq",
+                "right": 0
+              }
+            }
+          ]
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "variant_of": "chaturanga",
+    "relation_note": "Cờ Trung Quốc, rất phổ biến ở Việt Nam: quân đặt trên giao điểm, có sông và cung tướng. Thường được cho là cùng gốc với chaturanga, nhưng còn tranh luận"
+  }
+}

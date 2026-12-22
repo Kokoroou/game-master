@@ -51,6 +51,12 @@ pub(crate) struct GameDef {
     pub setup: Vec<(u32, u16)>,
     /// The state keeps a position history (the spec uses `repetition`).
     pub track_history: bool,
+    /// State fields that belong to a position (see `StateField::position`).
+    pub position_fields: Vec<PosField>,
+    /// Movement patterns of each piece kind.
+    pub moves: Vec<Vec<CPattern>>,
+    /// Per seat: the movement patterns turned around, to look for attackers from a cell.
+    pub attacks: Vec<AttackTable>,
     pub pieces: Vec<Name>,
     /// Per tag: membership of each cell.
     pub tags: Vec<(String, Vec<bool>)>,
@@ -75,6 +81,72 @@ pub(crate) struct GameDef {
     pub pass_action: Name,
 }
 
+#[derive(Clone, Copy)]
+pub(crate) enum PosField {
+    Global(usize),
+    PerPlayer(usize),
+    Array(usize),
+}
+
+/// A compiled [`MovePattern`].
+pub(crate) struct CPattern {
+    pub shape: CShape,
+    pub landing: Landing,
+    pub seat: Option<u8>,
+    pub limits: CLimits,
+}
+
+pub(crate) enum CShape {
+    Slide {
+        dirs: Vec<usize>,
+        max: u32,
+        screens: u32,
+    },
+    Leap {
+        paths: Vec<Vec<usize>>,
+        clear: bool,
+    },
+}
+
+/// Cell and target restrictions of a pattern (tag indices, piece kind).
+#[derive(Clone, Copy)]
+pub(crate) struct CLimits {
+    pub from_tag: Option<usize>,
+    pub to_tag: Option<usize>,
+    pub target: Option<u8>,
+}
+
+/// Capturing patterns of one seat, seen from the attacked cell.
+#[derive(Default)]
+pub(crate) struct AttackTable {
+    /// One entry per direction walked away from the attacked cell.
+    pub slides: Vec<SlideAttack>,
+    pub leaps: Vec<LeapAttack>,
+}
+
+pub(crate) struct SlideAttack {
+    pub back: usize,
+    /// Most pieces any of `hits` jumps over.
+    pub screens: u32,
+    pub hits: Vec<SlideHit>,
+}
+
+pub(crate) struct SlideHit {
+    /// Board value of the attacker.
+    pub value: u16,
+    pub max: u32,
+    pub screens: u32,
+    pub limits: CLimits,
+}
+
+pub(crate) struct LeapAttack {
+    pub value: u16,
+    /// Directions from the attacked cell back to the attacker.
+    pub back: Vec<usize>,
+    pub clear: bool,
+    pub limits: CLimits,
+}
+
 pub(crate) struct ArrayDef {
     pub name: Name,
     /// Initial elements.
@@ -96,14 +168,19 @@ pub(crate) struct CPhase {
 
 pub(crate) struct CAction {
     pub name: Name,
-    /// Actions named by `has_moves` in the precondition or argument domains.
+    /// Actions named by `has_moves` wherever deciding legality evaluates it: the
+    /// precondition and argument domains, and with a postcondition also the effects.
     pub depends_on: Vec<usize>,
     pub args: Vec<(Name, IDomain)>,
     pub pre: Vec<ICond>,
-    /// Per precondition: it reads no argument, so move enumeration checks it once per action
-    /// instead of once per argument combination.
-    pub pre_arg_free: Vec<bool>,
+    /// Per precondition: how many leading arguments it needs. Move enumeration checks it as
+    /// soon as those are chosen, instead of once per argument combination.
+    pub pre_level: Vec<usize>,
     pub effects: Vec<IEffect>,
+    /// Conditions on the position after `effects`.
+    pub post: Vec<ICond>,
+    /// The part of `effects` that `post` depends on (empty without postconditions).
+    pub trial: Vec<IEffect>,
 }
 
 pub(crate) struct CChance {
@@ -116,6 +193,7 @@ pub(crate) struct CChance {
 pub(crate) enum IDomain {
     Cell,
     Range(IExpr, IExpr),
+    Reach(IExpr),
 }
 
 #[derive(Clone, Copy)]
@@ -127,6 +205,7 @@ pub(crate) enum IPlayer {
     Seat(u8),
 }
 
+#[derive(Clone)]
 pub(crate) enum IVar {
     Global(usize),
     PerPlayer(usize, IPlayer),
@@ -134,6 +213,7 @@ pub(crate) enum IVar {
     Array(usize, Box<IExpr>),
 }
 
+#[derive(Clone)]
 pub(crate) enum IExpr {
     Lit(i64),
     Special(Special),
@@ -163,15 +243,19 @@ pub(crate) enum IExpr {
     CountCells(Option<IPlayer>, Option<u8>),
     /// Slot of the bound value, first and last value, condition.
     Count(Box<(usize, IExpr, IExpr, ICond)>),
+    /// Board value to look for: piece kind, owner.
+    FindPiece(u8, IPlayer),
 }
 
 /// A track piece reference: kind index, owner, index among the owner's pieces of the kind.
+#[derive(Clone)]
 pub(crate) struct IPiece {
     pub kind: usize,
     pub owner: IPlayer,
     pub index: IExpr,
 }
 
+#[derive(Clone)]
 pub(crate) enum ICond {
     All(Vec<ICond>),
     Any(Vec<ICond>),
@@ -195,8 +279,10 @@ pub(crate) enum ICond {
     /// Seat (default: current), action (default: every action of the first phase).
     HasMoves(Option<IPlayer>, Option<usize>),
     Repetition(IExpr),
+    Attacked(IExpr, IPlayer),
 }
 
+#[derive(Clone)]
 pub(crate) enum IEffect {
     Place {
         cell: IExpr,
@@ -307,7 +393,7 @@ struct Ctx<'a> {
     max_players: u8,
     /// Inside a `for_each_player` loop (`"each"` allowed, no nested loop).
     in_each: bool,
-    /// Compiling an action's precondition or argument domain.
+    /// Compiling something that decides an action's legality (see [`CAction::depends_on`]).
     in_pre: bool,
     /// Actions named by `has_moves` (collected while compiling one action's precondition).
     deps: &'a std::cell::RefCell<Vec<usize>>,
@@ -330,7 +416,7 @@ fn compile(
     }
 
     // Board.
-    let mut dirs = Vec::new();
+    let mut dirs: Vec<(Vec<u32>, Vec<u32>)> = Vec::new();
     let mut tags: Vec<(String, Vec<bool>)> = Vec::new();
     let mut tracks: Vec<Vec<Vec<u32>>> = Vec::new();
     let mut track_names: Vec<&str> = Vec::new();
@@ -344,6 +430,7 @@ fn compile(
                     "grid must be non-empty with at most {MAX_CELLS} cells"
                 ));
             }
+            read_tags(&grid.tags, rows * cols, &mut tags)?;
             (rows, cols, &grid.directions)
         }
         Board::Graph(graph) => {
@@ -359,13 +446,7 @@ fn compile(
                     err(format!("{what}: cell {c} out of range"))
                 }
             };
-            for (name, list) in &graph.tags {
-                let mut member = vec![false; n as usize];
-                for c in list {
-                    member[cell(c, &format!("tag `{name}`"))? as usize] = true;
-                }
-                tags.push((name.clone(), member));
-            }
+            read_tags(&graph.tags, n, &mut tags)?;
             for t in &graph.tracks {
                 if track_names.contains(&t.id.as_str()) {
                     return err(format!("duplicate track `{}`", t.id));
@@ -521,6 +602,22 @@ fn compile(
     if pieces.len() > 254 {
         return err("at most 254 piece kinds");
     }
+    let moves = spec
+        .components
+        .pieces
+        .iter()
+        .map(|p| {
+            if !p.moves.is_empty() && !tokens.is_empty() {
+                return err("`moves` is not available in games with track pieces");
+            }
+            p.moves
+                .iter()
+                .map(|m| pattern(m, dirs.len(), &pieces, &tags, spec.players.max))
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| e.context(&format!("piece `{}`: moves", p.id)))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    let attacks = attack_tables(&moves, dirs.len(), spec.players.max);
     let mut setup: Vec<(u32, u16)> = Vec::new();
     for st in &spec.components.setup {
         let what = format!("setup `{}`", st.piece);
@@ -557,6 +654,7 @@ fn compile(
     let mut per_player = Vec::new();
     let mut arrays: Vec<ArrayDef> = Vec::new();
     let mut array_len = 0usize;
+    let mut position_fields = Vec::new();
     for f in &spec.state.fields {
         let n = intern(&f.name)?;
         if globals
@@ -574,9 +672,18 @@ fn compile(
                 if !f.init_at.is_empty() {
                     return err(format!("{what}: `init_at` needs `size`"));
                 }
-                match scope {
-                    Scope::Global => globals.push((n, init)),
-                    Scope::PerPlayer => per_player.push((n, init)),
+                let field = match scope {
+                    Scope::Global => {
+                        globals.push((n, init));
+                        PosField::Global(globals.len() - 1)
+                    }
+                    Scope::PerPlayer => {
+                        per_player.push((n, init));
+                        PosField::PerPlayer(per_player.len() - 1)
+                    }
+                };
+                if f.position {
+                    position_fields.push(field);
                 }
             }
             (Some(_), Scope::PerPlayer) => {
@@ -602,6 +709,9 @@ fn compile(
                     offset: array_len,
                 });
                 array_len += size as usize;
+                if f.position {
+                    position_fields.push(PosField::Array(arrays.len() - 1));
+                }
             }
         }
     }
@@ -684,6 +794,15 @@ fn compile(
                     expr(min, &pre_ctx).map_err(wrap)?,
                     expr(max, &pre_ctx).map_err(wrap)?,
                 ),
+                Domain::Reach { from } => {
+                    // Like a precondition, `from` may name the arguments before this one.
+                    let names: Vec<Name> = args.iter().map(|(n, _)| *n).collect();
+                    let c = Ctx {
+                        args: Some(&names),
+                        ..pre_ctx
+                    };
+                    IDomain::Reach(expr(from, &c).map_err(wrap)?)
+                }
             };
             args.push((n, dom));
         }
@@ -692,8 +811,10 @@ fn compile(
             args: Some(&arg_names),
             ..pre_ctx
         };
+        let has_post = !a.postcondition.is_empty();
         let ctx = Ctx {
             args: Some(&arg_names),
+            in_pre: has_post,
             ..base_ctx
         };
         let pre: Vec<ICond> = a
@@ -702,25 +823,44 @@ fn compile(
             .map(|c| cond(c, &pre_ctx))
             .collect::<Result<_, _>>()
             .map_err(wrap)?;
+        let history_before = uses_history.replace(false);
+        let effects = effects(&a.effects, &ctx).map_err(wrap)?;
+        let post: Vec<ICond> = a
+            .postcondition
+            .iter()
+            .map(|c| cond(c, &ctx))
+            .collect::<Result<_, _>>()
+            .map_err(wrap)?;
+        if has_post && uses_history.get() {
+            return err(format!(
+                "action `{}`: `repetition` is not available with a postcondition",
+                a.id
+            ));
+        }
+        uses_history.set(uses_history.get() || history_before);
         let mut depends_on = deps.borrow().clone();
         depends_on.sort_unstable();
         depends_on.dedup();
-        let effects = a
-            .effects
-            .iter()
-            .map(|e| effect(e, &ctx))
-            .collect::<Result<_, _>>()
-            .map_err(wrap)?;
         actions.push(CAction {
             name,
             depends_on,
-            pre_arg_free: pre
+            pre_level: pre
                 .iter()
-                .map(|c| !cond_reads_args(c, args.len()))
+                .map(|c| {
+                    // The smallest `k` such that no argument slot in `k..n` is read.
+                    let n = args.len();
+                    (0..n).find(|&k| !cond_reads_args(c, k, n)).unwrap_or(n)
+                })
                 .collect(),
             args,
             pre,
+            trial: if has_post {
+                trial_effects(&effects, &post)
+            } else {
+                Vec::new()
+            },
             effects,
+            post,
         });
     }
 
@@ -821,6 +961,9 @@ fn compile(
         dirs,
         setup,
         track_history: uses_history.get(),
+        position_fields,
+        moves,
+        attacks,
         pieces,
         tags,
         tracks,
@@ -845,7 +988,167 @@ fn compile(
     })
 }
 
-/// Rejects actions whose preconditions depend on each other through `has_moves` in a cycle
+fn read_tags(
+    spec: &BTreeMap<String, Vec<IntExpr>>,
+    cells: i64,
+    out: &mut Vec<(String, Vec<bool>)>,
+) -> Result<(), SpecError> {
+    for (name, list) in spec {
+        let what = format!("tag `{name}`");
+        let mut member = vec![false; cells as usize];
+        for c in list {
+            let c = const_eval(c).map_err(|e| e.context(&what))?;
+            if !(0..cells).contains(&c) {
+                return err(format!("{what}: cell {c} out of range"));
+            }
+            member[c as usize] = true;
+        }
+        out.push((name.clone(), member));
+    }
+    Ok(())
+}
+
+/// Longest `leap` path.
+const MAX_LEAP: usize = 8;
+
+fn pattern(
+    m: &MovePattern,
+    n_dirs: usize,
+    pieces: &[Name],
+    tags: &[(String, Vec<bool>)],
+    max_players: u8,
+) -> Result<CPattern, SpecError> {
+    let dir = |d: &u8| {
+        if (*d as usize) < 2 * n_dirs {
+            Ok(*d as usize)
+        } else {
+            err(format!("direction number {d} out of range"))
+        }
+    };
+    let list = |v: &[u8]| v.iter().map(dir).collect::<Result<Vec<_>, _>>();
+    let shape = match (m.slide.is_empty(), m.leap.is_empty()) {
+        (false, true) => {
+            if m.clear_path {
+                return err("`clear_path` goes with `leap`");
+            }
+            CShape::Slide {
+                dirs: list(&m.slide)?,
+                max: m.max.unwrap_or(u32::MAX),
+                screens: m.screens.unwrap_or(0),
+            }
+        }
+        (true, false) => {
+            if m.max.is_some() || m.screens.is_some() {
+                return err("`max` and `screens` go with `slide`");
+            }
+            if m.leap.iter().any(|p| p.is_empty() || p.len() > MAX_LEAP) {
+                return err(format!("a `leap` path has 1..={MAX_LEAP} directions"));
+            }
+            CShape::Leap {
+                paths: m.leap.iter().map(|p| list(p)).collect::<Result<_, _>>()?,
+                clear: m.clear_path,
+            }
+        }
+        _ => return err("a pattern has either `slide` or `leap`"),
+    };
+    if m.seat.is_some_and(|s| s >= max_players) {
+        return err("seat out of range");
+    }
+    if m.target.is_some() && m.landing != Landing::Capture {
+        return err("`target` needs `landing: capture`");
+    }
+    let tag = |t: &Option<String>| -> Result<Option<usize>, SpecError> {
+        t.as_ref()
+            .map(|t| {
+                tags.iter()
+                    .position(|(n, _)| n == t)
+                    .ok_or_else(|| SpecError::new(format!("unknown cell tag `{t}`")))
+            })
+            .transpose()
+    };
+    let target = m
+        .target
+        .as_ref()
+        .map(|t| {
+            pieces
+                .iter()
+                .position(|n| n.as_str() == t)
+                .map(|k| k as u8)
+                .ok_or_else(|| SpecError::new(format!("unknown piece `{t}`")))
+        })
+        .transpose()?;
+    Ok(CPattern {
+        shape,
+        landing: m.landing,
+        seat: m.seat,
+        limits: CLimits {
+            from_tag: tag(&m.from_tag)?,
+            to_tag: tag(&m.to_tag)?,
+            target,
+        },
+    })
+}
+
+/// Turns the capturing patterns around, one table per seat (none when no piece has patterns).
+fn attack_tables(moves: &[Vec<CPattern>], n_dirs: usize, seats: u8) -> Vec<AttackTable> {
+    if moves.iter().all(Vec::is_empty) {
+        return Vec::new();
+    }
+    let opposite = |d: usize| if d < n_dirs { d + n_dirs } else { d - n_dirs };
+    (0..seats)
+        .map(|seat| {
+            let mut t = AttackTable::default();
+            for (kind, patterns) in moves.iter().enumerate() {
+                let value = board_value(kind as u8, seat);
+                for p in patterns {
+                    if p.landing == Landing::Empty || p.seat.is_some_and(|s| s != seat) {
+                        continue;
+                    }
+                    match &p.shape {
+                        CShape::Slide { dirs, max, screens } => {
+                            for &d in dirs {
+                                let back = opposite(d);
+                                let hit = SlideHit {
+                                    value,
+                                    max: *max,
+                                    screens: *screens,
+                                    limits: p.limits,
+                                };
+                                match t.slides.iter_mut().find(|s| s.back == back) {
+                                    Some(s) => {
+                                        s.screens = s.screens.max(*screens);
+                                        s.hits.push(hit);
+                                    }
+                                    None => t.slides.push(SlideAttack {
+                                        back,
+                                        screens: *screens,
+                                        hits: vec![hit],
+                                    }),
+                                }
+                            }
+                        }
+                        CShape::Leap { paths, clear } => {
+                            t.leaps.extend(paths.iter().map(|path| LeapAttack {
+                                value,
+                                back: path.iter().rev().map(|&d| opposite(d)).collect(),
+                                clear: *clear,
+                                limits: p.limits,
+                            }));
+                        }
+                    }
+                }
+            }
+            t
+        })
+        .collect()
+}
+
+/// Encoded board value of a placed piece (`0` is an empty cell).
+pub(crate) fn board_value(kind: u8, owner: u8) -> u16 {
+    ((kind as u16 + 1) << 8) | owner as u16
+}
+
+/// Rejects actions whose legality depends on each other through `has_moves` in a cycle
 /// (evaluating them would never end).
 fn check_action_cycles(actions: &[CAction]) -> Result<(), SpecError> {
     // 0 = unvisited, 1 = on the stack, 2 = done. Iterative DFS, bounded by the action count.
@@ -881,18 +1184,29 @@ fn check_action_cycles(actions: &[CAction]) -> Result<(), SpecError> {
     Ok(())
 }
 
-/// True if the condition reads an argument slot below `n` (an action argument).
-fn cond_reads_args(c: &ICond, n: usize) -> bool {
-    let e = |x: &IExpr| expr_reads_args(x, n);
+/// One node of a condition or expression tree.
+#[derive(Clone, Copy)]
+enum Node<'a> {
+    Cond(&'a ICond),
+    Expr(&'a IExpr),
+}
+
+/// True if `f` holds for `c` or anything nested in it.
+fn any_in_cond(c: &ICond, f: &dyn Fn(Node) -> bool) -> bool {
+    let e = |x: &IExpr| any_in_expr(x, f);
+    if f(Node::Cond(c)) {
+        return true;
+    }
     match c {
-        ICond::All(v) | ICond::Any(v) => v.iter().any(|x| cond_reads_args(x, n)),
-        ICond::Not(x) => cond_reads_args(x, n),
+        ICond::All(v) | ICond::Any(v) => v.iter().any(|x| any_in_cond(x, f)),
+        ICond::Not(x) => any_in_cond(x, f),
         ICond::Compare(a, _, b) | ICond::Adjacent(a, b) => e(a) || e(b),
         ICond::CellEmpty(x)
         | ICond::CellOwner(x, _)
         | ICond::CellOpponent(x, _)
         | ICond::CellTagged(x, _)
         | ICond::CellPiece(x, _, _)
+        | ICond::Attacked(x, _)
         | ICond::Repetition(x) => e(x),
         ICond::Line { cell, length, .. } => e(cell) || e(length),
         ICond::PathClear(p, x) => e(&p.index) || e(x),
@@ -900,15 +1214,19 @@ fn cond_reads_args(c: &ICond, n: usize) -> bool {
     }
 }
 
-fn expr_reads_args(x: &IExpr, n: usize) -> bool {
-    let e = |y: &IExpr| expr_reads_args(y, n);
+/// True if `f` holds for `x` or anything nested in it.
+fn any_in_expr(x: &IExpr, f: &dyn Fn(Node) -> bool) -> bool {
+    let e = |y: &IExpr| any_in_expr(y, f);
+    if f(Node::Expr(x)) {
+        return true;
+    }
     match x {
-        IExpr::Lit(_) | IExpr::Special(_) | IExpr::CountCells(..) => false,
-        IExpr::Arg(i) => *i < n,
-        IExpr::Var(v) => match v {
-            IVar::Array(_, i) => e(i),
-            _ => false,
-        },
+        IExpr::Lit(_)
+        | IExpr::Special(_)
+        | IExpr::Arg(_)
+        | IExpr::CountCells(..)
+        | IExpr::FindPiece(..) => false,
+        IExpr::Var(v) => any_in_var(v, f),
         IExpr::Add(v) | IExpr::Mul(v) | IExpr::Min(v) | IExpr::Max(v) => v.iter().any(e),
         IExpr::Sub(b) | IExpr::Div(b) | IExpr::Mod(b) => e(&b.0) || e(&b.1),
         IExpr::Sum(_, b) => e(&b.0) || e(&b.1),
@@ -918,9 +1236,104 @@ fn expr_reads_args(x: &IExpr, n: usize) -> bool {
             min.as_deref().is_some_and(e) || max.as_deref().is_some_and(e)
         }
         IExpr::Neighbor(b) => e(&b.0) || e(&b.1) || b.2.as_ref().is_some_and(e),
-        IExpr::Ray(b) => e(&b.0) || e(&b.1) || cond_reads_args(&b.3, n),
-        IExpr::Count(b) => e(&b.1) || e(&b.2) || cond_reads_args(&b.3, n),
+        IExpr::Ray(b) => e(&b.0) || e(&b.1) || any_in_cond(&b.3, f),
+        IExpr::Count(b) => e(&b.1) || e(&b.2) || any_in_cond(&b.3, f),
     }
+}
+
+/// [`any_in_expr`] for the index of an array element.
+fn any_in_var(v: &IVar, f: &dyn Fn(Node) -> bool) -> bool {
+    matches!(v, IVar::Array(_, i) if any_in_expr(i, f))
+}
+
+/// True if `f` holds for a condition or expression read by any of `effects`.
+fn any_in_effects(effects: &[IEffect], f: &dyn Fn(Node) -> bool) -> bool {
+    let e = |x: &IExpr| any_in_expr(x, f);
+    effects.iter().any(|x| match x {
+        IEffect::Place { cell, .. } => e(cell),
+        IEffect::ClearCell(x) | IEffect::Capture(x, _) | IEffect::SetOwner(x, _) => e(x),
+        IEffect::SetVar(v, x) | IEffect::AddVar(v, x) => any_in_var(v, f) || e(x),
+        IEffect::MovePiece(p, x) => e(&p.index) || e(x),
+        IEffect::MoveCell(a, b) => e(a) || e(b),
+        IEffect::If(c, a, b) => any_in_cond(c, f) || any_in_effects(a, f) || any_in_effects(b, f),
+        IEffect::ForEachPlayer(v) => any_in_effects(v, f),
+        IEffect::Repeat(x, v) => e(x) || any_in_effects(v, f),
+        IEffect::ForRange(_, a, b, v) => e(a) || e(b) || any_in_effects(v, f),
+        IEffect::While(c, _, v) => any_in_cond(c, f) || any_in_effects(v, f),
+        IEffect::Chance(_)
+        | IEffect::SetPhase(_)
+        | IEffect::EndTurn
+        | IEffect::EndGame(_)
+        | IEffect::ClearHistory => false,
+    })
+}
+
+/// True if the condition reads an argument slot in `lo..n` (`n` = number of action arguments).
+fn cond_reads_args(c: &ICond, lo: usize, n: usize) -> bool {
+    any_in_cond(
+        c,
+        &|x| matches!(x, Node::Expr(IExpr::Arg(i)) if (lo..n).contains(i)),
+    )
+}
+
+/// The effects that can change whether `post` holds, for trying moves out quickly: bookkeeping
+/// (writes to variables nothing else in the trial reads, `clear_history`) is left out. The full
+/// effects run when the move is played, so an evaluation error in skipped bookkeeping (a spec
+/// bug) shows up there, as it does for actions without postconditions.
+fn trial_effects(effects: &[IEffect], post: &[ICond]) -> Vec<IEffect> {
+    /// Keeps the effects that matter, given the variables known to be read.
+    fn keep(effects: &[IEffect], read: &dyn Fn(&IVar) -> bool) -> Vec<IEffect> {
+        effects
+            .iter()
+            .filter_map(|e| match e {
+                IEffect::ClearHistory => None,
+                IEffect::SetVar(v, _) | IEffect::AddVar(v, _) if !read(v) => None,
+                IEffect::If(c, a, b) => {
+                    let (a, b) = (keep(a, read), keep(b, read));
+                    (!a.is_empty() || !b.is_empty()).then(|| IEffect::If(c.clone(), a, b))
+                }
+                _ => Some(e.clone()),
+            })
+            .collect()
+    }
+    let same = |a: &IVar, b: &IVar| match (a, b) {
+        (IVar::Global(i), IVar::Global(j)) => i == j,
+        (IVar::PerPlayer(i, _), IVar::PerPlayer(j, _)) => i == j,
+        (IVar::Array(i, _), IVar::Array(j, _)) => i == j,
+        _ => false,
+    };
+    // Leave everything out first, then put back what the kept part turns out to read. Each
+    // round keeps at least one more effect, so this ends.
+    let mut kept = keep(effects, &|_| false);
+    loop {
+        let next = {
+            let read = |v: &IVar| {
+                let hit = |x: Node| match x {
+                    Node::Expr(IExpr::Var(w)) => same(v, w),
+                    Node::Expr(IExpr::Sum(a, _)) => matches!(v, IVar::Array(b, _) if a == b),
+                    // The named action may read any variable.
+                    Node::Cond(ICond::HasMoves(..)) => true,
+                    _ => false,
+                };
+                any_in_effects(&kept, &hit) || post.iter().any(|c| any_in_cond(c, &hit))
+            };
+            keep(effects, &read)
+        };
+        if count_effects(&next) == count_effects(&kept) {
+            return next;
+        }
+        kept = next;
+    }
+}
+
+fn count_effects(effects: &[IEffect]) -> usize {
+    effects
+        .iter()
+        .map(|e| match e {
+            IEffect::If(_, a, b) => 1 + count_effects(a) + count_effects(b),
+            _ => 1,
+        })
+        .sum()
 }
 
 /// A context with one more argument slot named `name` (for `count` / `ray`), and its slot.
@@ -1143,6 +1556,10 @@ fn expr(e: &IntExpr, ctx: &Ctx) -> Result<IExpr, SpecError> {
                 cond(&c.cond, &inner)?,
             )))
         }
+        IntExpr::FindPiece(f) => IExpr::FindPiece(
+            piece_kind(&f.find_piece.piece, ctx)?,
+            player(&f.find_piece.owner, ctx)?,
+        ),
     })
 }
 
@@ -1215,7 +1632,9 @@ fn cond(c: &Cond, ctx: &Ctx) -> Result<ICond, SpecError> {
         Cond::HasMoves(h) => {
             let action = match &h.action {
                 None if ctx.in_pre => {
-                    return err("`has_moves` in a precondition must name an `action`");
+                    return err(
+                        "`has_moves` must name an `action` where it decides if a move is legal",
+                    );
                 }
                 None => None,
                 Some(a) => {
@@ -1241,6 +1660,7 @@ fn cond(c: &Cond, ctx: &Ctx) -> Result<ICond, SpecError> {
             ctx.uses_history.set(true);
             ICond::Repetition(expr(n, ctx)?)
         }
+        Cond::Attacked { cell, by } => ICond::Attacked(expr(cell, ctx)?, player(by, ctx)?),
     })
 }
 

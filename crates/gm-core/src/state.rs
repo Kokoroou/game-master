@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use crate::error::RuleError;
 use crate::game::*;
 use crate::moves::{Args, MAX_ARGS, Move};
-use crate::spec::{CmpOp, MAX_LOOP_ITERATIONS, NoMoves, Special};
+use crate::spec::{CmpOp, Landing, MAX_LOOP_ITERATIONS, NoMoves, Special};
 
 /// How a finished game ended.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -278,40 +278,37 @@ impl State {
     /// Calls `f` for each legal player move; stops early when `f` returns false.
     fn enumerate_player_moves(&self, f: &mut dyn FnMut(Move) -> bool) {
         let def = &self.game.0;
+        let mut scratch = None;
         for &ai in &def.phases[self.phase as usize].actions {
             let a = &def.actions[ai];
             let mut vals = [0i64; MAX_ARGS];
-            if !self.enum_args(a, 0, &mut vals, f) {
+            if !self.enum_args(a, 0, &mut vals, &mut scratch, f) {
                 return;
             }
         }
     }
 
-    /// Argument-free preconditions of `a` hold (checked once before enumerating arguments).
-    fn arg_free_pre_holds(&self, a: &CAction) -> bool {
-        a.pre
-            .iter()
-            .zip(&a.pre_arg_free)
-            .all(|(c, &free)| !free || self.cond(c, &[]).unwrap_or(false))
-    }
-
+    /// Enumerates arguments `i..` of `a`, the first `i` being chosen in `vals`. `scratch` is a
+    /// reusable copy of the state for trying moves out.
     fn enum_args(
         &self,
         a: &CAction,
         i: usize,
         vals: &mut [i64; MAX_ARGS],
+        scratch: &mut Option<Box<State>>,
         f: &mut dyn FnMut(Move) -> bool,
     ) -> bool {
-        if i == 0 && !self.arg_free_pre_holds(a) {
+        // The preconditions that became decidable with the last chosen argument.
+        let ok = a
+            .pre
+            .iter()
+            .zip(&a.pre_level)
+            .all(|(c, &level)| level != i || self.cond(c, &vals[..i]).unwrap_or(false));
+        if !ok {
             return true;
         }
         if i == a.args.len() {
-            let ok = a
-                .pre
-                .iter()
-                .zip(&a.pre_arg_free)
-                .all(|(c, &free)| free || self.cond(c, &vals[..i]).unwrap_or(false));
-            if ok {
+            if a.post.is_empty() || self.post_holds_after(a, &vals[..i], scratch) {
                 let mut args = Args::empty();
                 for (k, (n, _)) in a.args.iter().enumerate() {
                     args.push(*n, vals[k]).expect("validated arg count");
@@ -325,6 +322,15 @@ impl State {
         }
         let (lo, hi) = match &a.args[i].1 {
             IDomain::Cell => (0, self.game.0.cells as i64 - 1),
+            IDomain::Reach(from) => {
+                for c in self.reach(self.eval(from, &vals[..i]).unwrap_or(-1)) {
+                    vals[i] = c as i64;
+                    if !self.enum_args(a, i + 1, vals, scratch, f) {
+                        return false;
+                    }
+                }
+                return true;
+            }
             IDomain::Range(lo, hi) => {
                 match (self.eval(lo, &vals[..i]), self.eval(hi, &vals[..i])) {
                     (Ok(l), Ok(h)) => (l, h),
@@ -335,12 +341,201 @@ impl State {
         let mut v = lo;
         while v <= hi {
             vals[i] = v;
-            if !self.enum_args(a, i + 1, vals, f) {
+            if !self.enum_args(a, i + 1, vals, scratch, f) {
                 return false;
             }
             v += 1;
         }
         true
+    }
+
+    /// Tries `a` on a copy of the state and checks its postconditions there. An evaluation
+    /// error makes the move illegal, as in preconditions.
+    #[inline(never)]
+    fn post_holds_after(
+        &self,
+        a: &CAction,
+        args: &[i64],
+        scratch: &mut Option<Box<State>>,
+    ) -> bool {
+        let next = match scratch {
+            Some(s) => {
+                s.reset_to(self);
+                s
+            }
+            None => scratch.insert(Box::new(self.clone_without_history())),
+        };
+        next.perform(&a.trial, args)
+            .and_then(|()| next.post_holds(a, args))
+            .unwrap_or(false)
+    }
+
+    /// A copy with an empty position history (postconditions cannot read it).
+    fn clone_without_history(&self) -> State {
+        State {
+            game: self.game.clone(),
+            board: self.board.clone(),
+            vars: self.vars.clone(),
+            tokens: self.tokens.clone(),
+            occ: self.occ.clone(),
+            history: Vec::new(),
+            ..*self
+        }
+    }
+
+    /// Makes this scratch copy (of the same game) equal to `s` again, history aside.
+    fn reset_to(&mut self, s: &State) {
+        self.board.copy_from_slice(&s.board);
+        self.vars.copy_from_slice(&s.vars);
+        self.tokens.copy_from_slice(&s.tokens);
+        self.occ.copy_from_slice(&s.occ);
+        self.filled = s.filled;
+        self.current = s.current;
+        self.phase = s.phase;
+        self.last_mover = s.last_mover;
+        self.last_cell = s.last_cell;
+        self.move_count = s.move_count;
+        self.pending_chance = s.pending_chance;
+        self.chance_draws = s.chance_draws;
+        self.outcome = s.outcome;
+        self.each = s.each;
+    }
+
+    /// Cells the placed piece on `from` can land on by its movement patterns, ascending.
+    #[inline(never)]
+    fn reach(&self, from: i64) -> Vec<u32> {
+        let mut out = Vec::new();
+        let Some(&v) = usize::try_from(from).ok().and_then(|c| self.board.get(c)) else {
+            return out;
+        };
+        if v == 0 {
+            return out;
+        }
+        let from = from as u32;
+        let owner = (v & 0xff) as u8;
+        for p in &self.game.0.moves[(v >> 8) as usize - 1] {
+            if p.seat.is_some_and(|s| s != owner) || !self.tagged(p.limits.from_tag, from) {
+                continue;
+            }
+            let lands = |c: u32| {
+                let t = self.board[c as usize];
+                let ok = match p.landing {
+                    Landing::Any => t == 0 || (t & 0xff) as u8 != owner,
+                    Landing::Empty => t == 0,
+                    Landing::Capture => {
+                        t != 0
+                            && (t & 0xff) as u8 != owner
+                            && p.limits.target.is_none_or(|k| (t >> 8) - 1 == k as u16)
+                    }
+                };
+                ok && self.tagged(p.limits.to_tag, c)
+            };
+            match &p.shape {
+                CShape::Slide { dirs, max, screens } => {
+                    // A walk longer than the board goes around in circles (graph boards).
+                    let max = (*max).min(self.game.0.cells);
+                    for &d in dirs {
+                        let (mut c, mut dist, mut passed) = (self.step(from, d), 1, 0);
+                        while c != NO_CELL && dist <= max {
+                            if passed == *screens && lands(c) {
+                                out.push(c);
+                            }
+                            if self.board[c as usize] != 0 {
+                                passed += 1;
+                                if passed > *screens {
+                                    break;
+                                }
+                            }
+                            c = self.step(c, d);
+                            dist += 1;
+                        }
+                    }
+                }
+                CShape::Leap { paths, clear } => {
+                    for path in paths {
+                        if let Some(c) = self.walk(from, path, *clear)
+                            && lands(c)
+                        {
+                            out.push(c);
+                        }
+                    }
+                }
+            }
+        }
+        out.sort_unstable();
+        out.dedup();
+        out
+    }
+
+    /// Follows `path` link by link; `None` past the edge or, with `clear`, when a cell strictly
+    /// between the ends is occupied.
+    fn walk(&self, from: u32, path: &[usize], clear: bool) -> Option<u32> {
+        let mut c = from;
+        for (i, &d) in path.iter().enumerate() {
+            if clear && i > 0 && self.board[c as usize] != 0 {
+                return None;
+            }
+            c = self.step(c, d);
+            if c == NO_CELL {
+                return None;
+            }
+        }
+        Some(c)
+    }
+
+    fn tagged(&self, tag: Option<usize>, cell: u32) -> bool {
+        tag.is_none_or(|t| self.game.0.tags[t].1[cell as usize])
+    }
+
+    /// Some piece of `seat` could capture on `cell` by its movement patterns, whoever (if
+    /// anyone) stands there. Looks outward from `cell`, so the cost does not grow with the
+    /// number of pieces.
+    // Kept out of line: inlining it into `cond` slows down games that never use it.
+    #[inline(never)]
+    fn attacked(&self, cell: u32, seat: u8) -> bool {
+        let Some(table) = self.game.0.attacks.get(seat as usize) else {
+            return false;
+        };
+        let there = self.board[cell as usize];
+        let fits = |l: &CLimits, src: u32| {
+            self.tagged(l.from_tag, src)
+                && self.tagged(l.to_tag, cell)
+                && l.target
+                    .is_none_or(|k| there != 0 && (there >> 8) - 1 == k as u16)
+        };
+        for l in &table.leaps {
+            if let Some(src) = self.walk(cell, &l.back, l.clear)
+                && self.board[src as usize] == l.value
+                && fits(&l.limits, src)
+            {
+                return true;
+            }
+        }
+        for s in &table.slides {
+            let (mut c, mut dist, mut passed) = (self.step(cell, s.back), 1, 0);
+            while c != NO_CELL && dist <= self.game.0.cells {
+                let v = self.board[c as usize];
+                if v != 0 {
+                    if (v & 0xff) as u8 == seat
+                        && s.hits.iter().any(|h| {
+                            h.value == v
+                                && h.screens == passed
+                                && dist <= h.max
+                                && fits(&h.limits, c)
+                        })
+                    {
+                        return true;
+                    }
+                    passed += 1;
+                    if passed > s.screens {
+                        break;
+                    }
+                }
+                c = self.step(c, s.back);
+                dist += 1;
+            }
+        }
+        false
     }
 
     fn has_player_move(&self) -> bool {
@@ -442,12 +637,19 @@ impl State {
                 .ok_or_else(|| bad(format!("missing `{n}`")))?;
             let ok = match dom {
                 IDomain::Cell => v >= 0 && v < def.cells as i64,
+                IDomain::Reach(from) => {
+                    let to = self.reach(self.eval(from, &vals[..k])?);
+                    u32::try_from(v).is_ok_and(|v| to.binary_search(&v).is_ok())
+                }
                 IDomain::Range(lo, hi) => {
                     self.eval(lo, &vals[..k])? <= v && v <= self.eval(hi, &vals[..k])?
                 }
             };
             if !ok {
-                return Err(bad(format!("`{n}` = {v} is out of range")));
+                return Err(bad(match dom {
+                    IDomain::Reach(_) => format!("the piece cannot move to `{n}` = {v}"),
+                    _ => format!("`{n}` = {v} is out of range"),
+                }));
             }
             vals[k] = v;
         }
@@ -458,10 +660,37 @@ impl State {
                 a.name
             )));
         }
+        if a.post.is_empty() {
+            self.perform(&a.effects, args)?;
+        } else {
+            let mut next = self.clone();
+            next.perform(&a.effects, args)?;
+            if !next.post_holds(a, args)? {
+                return Err(RuleError::Illegal(format!(
+                    "postcondition of `{}` failed for {mv}",
+                    a.name
+                )));
+            }
+            *self = next;
+        }
+        self.check_end(true)
+    }
+
+    /// Counts a player action and runs its effects.
+    fn perform(&mut self, effects: &[IEffect], args: &[i64]) -> Result<(), RuleError> {
         self.last_mover = Some(self.current);
         self.move_count += 1;
-        self.run_effects(&a.effects, args)?;
-        self.check_end(true)
+        self.run_effects(effects, args)
+    }
+
+    /// The postconditions of `a` hold here, right after its effects.
+    fn post_holds(&self, a: &CAction, args: &[i64]) -> Result<bool, RuleError> {
+        for c in &a.post {
+            if !self.cond(c, args)? {
+                return Ok(false);
+            }
+        }
+        Ok(true)
     }
 
     fn end_turn(&mut self) {
@@ -469,8 +698,8 @@ impl State {
         self.phase = 0;
     }
 
-    /// Key of the current position: board, track pieces, seat to move and phase (variables are
-    /// not part of a position). FNV-1a over fixed-width little-endian values.
+    /// Key of the current position: board, track pieces, seat to move, phase and the state
+    /// fields marked `position` (other variables are not part of a position). FNV-1a over fixed-width little-endian values.
     fn position_key(&self) -> u64 {
         let mut h: u64 = 0xcbf2_9ce4_8422_2325;
         let mut feed = |bytes: &[u8]| {
@@ -487,6 +716,23 @@ impl State {
         }
         feed(&[self.current]);
         feed(&self.phase.to_le_bytes());
+        let def = &self.game.0;
+        for f in &def.position_fields {
+            let (at, len) = match *f {
+                PosField::Global(i) => (i, 1),
+                PosField::PerPlayer(i) => (
+                    def.globals.len() + i * self.players as usize,
+                    self.players as usize,
+                ),
+                PosField::Array(a) => (
+                    self.arrays_base() + def.arrays[a].offset,
+                    def.arrays[a].init.len(),
+                ),
+            };
+            for v in &self.vars[at..at + len] {
+                feed(&v.to_le_bytes());
+            }
+        }
         h
     }
 
@@ -546,7 +792,7 @@ impl State {
                         return Err(eval_err("place on an occupied cell"));
                     }
                     let o = self.seat(*owner)?;
-                    self.board[c] = ((*piece as u16 + 1) << 8) | o as u16;
+                    self.board[c] = board_value(*piece, o);
                     self.filled += 1;
                     self.last_cell = Some(c as u32);
                 }
@@ -753,6 +999,15 @@ impl State {
         false
     }
 
+    /// Lowest cell with board value `v`, or `-1`.
+    #[inline(never)]
+    fn find_value(&self, v: u16) -> i64 {
+        self.board
+            .iter()
+            .position(|&b| b == v)
+            .map_or(-1, |c| c as i64)
+    }
+
     fn cell_index(&self, v: i64) -> Result<usize, RuleError> {
         if v >= 0 && v < self.game.0.cells as i64 {
             Ok(v as usize)
@@ -950,6 +1205,10 @@ impl State {
                 }
                 run
             }
+            IExpr::FindPiece(kind, owner) => {
+                self.find_value(board_value(*kind, self.seat(*owner)?))
+            }
+            IExpr::CountCells(None, None) => self.filled as i64,
             IExpr::CountCells(owner, piece) => {
                 let owner = owner.map(|p| self.seat(p)).transpose()?;
                 self.board
@@ -1026,10 +1285,16 @@ impl State {
             Some(a) => {
                 let mut found = false;
                 let mut vals = [0i64; MAX_ARGS];
-                s.enum_args(&self.game.0.actions[a], 0, &mut vals, &mut |_| {
-                    found = true;
-                    false
-                });
+                s.enum_args(
+                    &self.game.0.actions[a],
+                    0,
+                    &mut vals,
+                    &mut None,
+                    &mut |_| {
+                        found = true;
+                        false
+                    },
+                );
                 found
             }
         }
@@ -1177,6 +1442,11 @@ impl State {
                 let n = self.eval(n, args)?;
                 let key = self.position_key();
                 self.history.iter().filter(|&&k| k == key).count() as i64 >= n
+            }
+            ICond::Attacked(e, p) => {
+                let v = self.eval(e, args)?;
+                let p = self.seat(*p)?;
+                v >= 0 && v < self.game.0.cells as i64 && self.attacked(v as u32, p)
             }
         })
     }

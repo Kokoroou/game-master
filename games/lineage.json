@@ -47,7 +47,8 @@
     {
       "id": "chess",
       "name": "Cờ vua",
-      "kind": "family",
+      "kind": "game",
+      "spec": "games/chess/spec.json",
       "note": "Thường được cho là phát triển từ chaturanga qua shatranj của Ba Tư và thế giới Ả Rập; luật hiện đại định hình ở châu Âu cuối thế kỷ 15"
     },
     {
@@ -388,7 +389,8 @@
     {
       "id": "xiangqi",
       "name": "Cờ tướng",
-      "kind": "family",
+      "kind": "game",
+      "spec": "games/xiangqi/spec.json",
       "note": "Cờ Trung Quốc, rất phổ biến ở Việt Nam: quân đặt trên giao điểm, có sông và cung tướng. Thường được cho là cùng gốc với chaturanga, nhưng còn tranh luận"
     }
   ],
