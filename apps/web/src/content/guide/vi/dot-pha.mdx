@@ -1,0 +1,67 @@
+---
+title: Đột phá
+game: breakthrough
+summary: "Game đua quân trên bàn 8×8: tiến thẳng hoặc chéo, chỉ ăn chéo. Ai đưa được một quân tới hàng cuối phía đối thủ trước thì thắng."
+order: 13
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 20 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 1
+  age: 6
+---
+
+> Đột phá (Breakthrough) do Dan Troyka thiết kế năm 2000. Luật dưới đây được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn **8×8**, dùng mọi ô.
+- Mỗi người có **16 quân** xếp kín hai hàng gần mình. Đen ở phía trên, Trắng ở phía dưới. **Đen đi trước.**
+
+### Đi quân
+
+- Mỗi lượt đưa một quân **tiến một ô**, thẳng hoặc chéo, sang ô trống.
+- Quân không bao giờ lùi hay đi ngang.
+
+### Ăn quân
+
+- Chỉ ăn khi **tiến chéo** một ô vào ô có quân đối thủ.
+- Đi thẳng thì **không ăn được**: gặp quân chắn trước mặt là phải đứng lại hoặc đi chéo.
+- Ăn không bắt buộc, mỗi nước ăn tối đa một quân.
+
+### Kết thúc
+
+Đưa một quân tới **hàng cuối phía đối thủ**, hoặc **ăn hết quân** đối thủ, thì thắng. Quân chỉ tiến nên ván luôn kết thúc và **không có hoà**.
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Quân đi được có viền tím: bấm quân, rồi bấm ô có chấm tím, hoặc quân có dấu chéo để ăn. Bàn phím: mũi tên, Home, End để chọn ô, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Trong 1.000 ván hai bot đi ngẫu nhiên, Đen (đi trước) thắng 50,7%, Trắng thắng 49,3%, trung bình 64 nước mỗi ván. Bàn 8×8 **chưa có lời giải** mà chúng tôi biết, và trang này chưa có phép đo với bot giỏi.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Đừng rời hàng sau quá sớm
+
+Quân ở hàng cuối phía mình chặn được cả ô trước mặt lẫn hai ô chéo. Rút hết chúng đi là mở đường cho đối thủ.
+
+### 2. Đi theo cặp
+
+Quân có quân khác đứng chéo phía sau thì bị ăn là ăn lại được ngay. Quân đi lẻ dễ mất trắng.
+
+### 3. Đếm quân ăn và quân đỡ
+
+Trước khi đưa quân vào ô đang tranh chấp, đếm số quân mỗi bên ăn được vào ô đó. Bên nhiều quân hơn thường thắng cuộc đổi quân.
+
+### 4. Đếm nước trong cuộc đua
+
+Khi hai bên đều có quân vượt qua tuyến chặn, ai cần ít nước hơn để tới hàng cuối thì thắng. Tính cả việc đang tới lượt ai.

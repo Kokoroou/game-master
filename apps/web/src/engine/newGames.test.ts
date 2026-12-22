@@ -44,8 +44,8 @@ async function playOut(s: GameState, levels: string[], limit = 5000): Promise<Ga
 }
 
 describe('danh mục game', () => {
-  it('có đủ mười game, id hợp lệ', () => {
-    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts']);
+  it('có đủ mười bốn game, id hợp lệ', () => {
+    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds']);
     expect(isGameId('mnk-gravity')).toBe(true);
     expect(isGameId('harvest')).toBe(true);
     expect(isGameId('chess')).toBe(false);
@@ -277,7 +277,7 @@ describe('Mùa vụ', () => {
 
   it('máy chủ lưu được ván của mọi game có bot; game chỉ chơi người với người trên một máy chưa lưu', () => {
     // API (apps/api/src/engine/specs.ts) chưa nhận các game này.
-    const localOnly = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts'];
+    const localOnly = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds'];
     for (const g of GAME_IDS) expect(serverCanSave(g), g).toBe(!localOnly.includes(g));
   });
 });

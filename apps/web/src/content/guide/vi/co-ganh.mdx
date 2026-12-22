@@ -1,0 +1,81 @@
+---
+title: Cờ gánh
+game: co-ganh
+summary: "Cờ dân gian Việt Nam trên bàn 25 giao điểm: đi vào giữa hai quân đối thủ để gánh, vây kín để chẹt, đổi hết quân đối thủ sang màu mình là thắng."
+order: 11
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 5, max: 25 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 2
+  age: 7
+---
+
+> Cờ gánh còn gọi là cờ chém, gắn với vùng Quảng Nam – Đà Nẵng. Luật có nhiều dị bản và không có bộ luật chính thức; phần dưới là **bộ luật Game Master chọn**, diễn đạt lại bằng lời của chúng tôi và đúng với cách engine đang chạy.
+
+## Luật chơi
+
+### Bàn và quân
+
+- Bàn có **25 giao điểm**, 5 hàng × 5 cột. Mọi điểm nối với điểm kề theo hàng ngang và cột dọc; chỉ những điểm có tổng hàng và cột **chẵn** mới có thêm đường chéo.
+- Mỗi người có **8 quân**: năm quân ở hàng cuối phía mình, hai quân ở hai đầu hàng kế tiếp, một quân ở đầu bên trái (nhìn từ phía mình) của hàng giữa.
+- Đen ở phía trên, Trắng ở phía dưới. **Đen đi trước.**
+
+### Đi quân
+
+Mỗi lượt đưa một quân **theo đường kẻ** sang một điểm trống kề bên.
+
+### Gánh
+
+Quân vừa đi vào **chính giữa hai quân đối thủ** kề nó trên cùng một đường kẻ thì cả hai quân đó đổi sang màu mình. Một nước có thể gánh nhiều đường cùng lúc.
+
+### Chẹt
+
+Sau khi gánh, nhóm quân đối thủ nào nối liền nhau theo đường kẻ mà **không còn điểm trống nào kề bên** thì cả nhóm đổi sang màu mình. Quân của chính người vừa đi không bao giờ bị đổi màu.
+
+### Mở
+
+Nếu nước vừa đi tạo ra một **chỗ gánh mới** mà đối thủ đi vào được ngay, đối thủ **buộc phải** đi vào một chỗ như thế ở lượt kế tiếp. Chỗ gánh đã có sẵn từ trước thì không bắt buộc.
+
+### Kết thúc
+
+- Đối thủ **hết quân** thì bạn thắng.
+- Ván **hoà** khi cùng một thế cờ xuất hiện **lần thứ ba**, khi **100 nước liền** không quân nào đổi màu, hoặc khi ván đủ **400 nước** (tính cả hai bên).
+
+### Cấu hình
+
+| Cấu hình | Luật mở |
+| --- | --- |
+| Có luật mở | Phải gánh vào chỗ vừa mở |
+| Không có luật mở | Luôn được chọn nước tuỳ ý |
+
+### Trên trang chơi
+
+Hai người thay lượt trên cùng một thiết bị. Quân đi được có viền tím: bấm quân, rồi bấm điểm có chấm tím. Khi bị mở, chỗ phải đi vào có vòng nét đứt và dòng chữ trên bàn nói rõ. Bàn phím: mũi tên, Home, End để chọn điểm, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn. Game này chưa có bot.
+
+## Số liệu cân bằng
+
+Trong 1.000 ván hai bot đi ngẫu nhiên, Đen thắng 45,8%, Trắng thắng 45,2%, hoà 9,0%. Con số này chỉ cho thấy luật không lệch hẳn về một bên khi đi bừa; **chưa có phép đo với người chơi hoặc bot giỏi**.
+
+## Chơi sao cho tốt
+
+> Các mục dưới đây là nguyên tắc chung rút từ kinh nghiệm chơi, chưa có phép đo riêng cho từng mẹo.
+
+### 1. Mở để dụ
+
+Đối thủ buộc phải gánh vào chỗ bạn vừa mở. Hãy tính trước: sau khi họ gánh, bạn có gánh hoặc chẹt lại được nhiều quân hơn không.
+
+### 2. Tránh để hai quân cách nhau một điểm trống
+
+Hai quân của bạn đứng hai bên một điểm trống trên cùng đường kẻ là một chỗ gánh cho đối thủ. Trước mỗi nước, xem đối thủ có quân nào đi vào được điểm đó.
+
+### 3. Chừa lối thoát
+
+Nhóm quân nép ở góc và cạnh có ít điểm trống kề bên nên dễ bị chẹt cả nhóm. Giữ ít nhất một điểm trống cạnh nhóm.
+
+### 4. Giữ điểm giữa bàn
+
+Điểm chính giữa có tám đường ra. Quân đứng đó đi tới được nhiều chỗ gánh hơn.

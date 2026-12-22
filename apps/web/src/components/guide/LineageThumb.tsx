@@ -1,6 +1,7 @@
 // Hình đại diện tự vẽ cho từng game trong sơ đồ phả hệ: bàn lưới caro, bàn chữ thập cá ngựa, ô ruộng và xúc xắc.
 // Vẽ từ mô tả `Thumb` (sinh từ spec lúc build), không dùng ảnh phát hành hay logo của game nào.
 import type { ReactNode } from 'react';
+import { HEAD } from '../play/Disc';
 import type { GlyphId, Thumb, ThumbMark } from '../../lib/lineageDetails';
 
 const S = 72; // cạnh viewBox
@@ -433,6 +434,49 @@ function Glyph({ id }: { id: GlyphId }) {
       return <Pits n={6} stores="ovals" />;
     case 'o-an-quan':
       return <Pits n={5} stores="half" />;
+    case 'oware':
+      // Hai hàng hố, hạt ăn được để riêng ngoài bàn.
+      return (
+        <g>
+          <rect className="th-fill-soft" x="5" y="17" width="62" height="28" rx="14" />
+          {[0, 1, 2, 3, 4, 5].flatMap((i) => [25, 37].map((y) => disc(12.5 + i * 9.4, y, 4, 'th-fill-paper')))}
+          {[[12.5, 25], [31.3, 25], [40.7, 37], [59.5, 37], [21.9, 37]].map(([x, y]) => disc(x!, y!, 1.7, 'th-fill-ink', `s${x}`))}
+          {[24, 29, 34].map((x) => disc(x, 54, 1.9, 'th-fill-1'))}
+          {[43, 48].map((x) => disc(x, 54, 1.9, 'th-fill-2'))}
+        </g>
+      );
+    case 'co-ganh':
+      return (
+        <g>
+          <path className="th-line" d="M12 12h48v48H12zM12 24h48M12 36h48M12 48h48M24 12v48M36 12v48M48 12v48M12 12l48 48M60 12L12 60M36 12l24 24-24 24-24-24z" />
+          <path className="th-win" d="M24 36H48" />
+          {disc(24, 36, 4.6, 'th-fill-paper')}
+          {disc(48, 36, 4.6, 'th-fill-paper')}
+          {disc(36, 36, 4.6, 'th-fill-ink')}
+          {[[12, 12], [36, 12], [60, 12]].map(([x, y]) => disc(x!, y!, 3.6, 'th-fill-ink'))}
+          {[[24, 60], [48, 60]].map(([x, y]) => disc(x!, y!, 3.6, 'th-fill-paper'))}
+        </g>
+      );
+    case 'breakthrough':
+      return (
+        <g>
+          {checker(6, 9, 9)}
+          <path className="th-line" d="M9 9h54v54H9z" />
+          {[13.5, 22.5, 40.5, 49.5, 58.5].map((x) => disc(x, 13.5, 3.4, 'th-fill-ink'))}
+          {[13.5, 22.5, 31.5, 49.5, 58.5].map((x) => disc(x, 58.5, 3.4, 'th-fill-paper'))}
+          <path className="th-line-bold" d="M36 48V25M30 31l6-6 6 6" />
+        </g>
+      );
+    case 'fox-and-hounds':
+      return (
+        <g>
+          {checker(6, 9, 9)}
+          <path className="th-line" d="M9 9h54v54H9z" />
+          {[22.5, 40.5, 58.5].map((x) => disc(x, 13.5, 3.6, 'th-fill-ink'))}
+          {disc(36, 45, 10, 'th-fill-paper')}
+          <path className="th-fill-ink" fillRule="evenodd" d={HEAD.fox} transform="translate(36 45) scale(.56)" />
+        </g>
+      );
     case 'draughts':
       return (
         <g>

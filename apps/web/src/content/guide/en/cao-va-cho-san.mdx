@@ -1,0 +1,67 @@
+---
+title: Fox and Hounds
+game: fox-and-hounds
+summary: "A hunt game with unequal sides: one fox looks for a way to the top row while four hounds work together to shut it in."
+order: 14
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 10 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 1
+  age: 5
+---
+
+> Fox and Hounds is a hunt game, related to Fox and Geese, and can be played with a checkers set. The rules below are written in our own words and describe exactly what the engine runs.
+
+## Rules
+
+### Board and pieces
+
+- Play takes place only on the **32 dark squares** of an 8×8 board.
+- One player has **a single fox** on the bottom row. The other has **four hounds** on the four dark squares of the top row.
+- **The fox moves first.**
+
+### Moving
+
+- On your turn, move one piece **one square diagonally** to an empty square.
+- The fox moves in **all four diagonal directions**. Hounds move **only downwards**, never back.
+- There is no capturing and no jumping.
+
+### End of the game
+
+- **The fox wins** by reaching the top row, or when the hounds are to move and none of them can.
+- **The hounds win** when the fox is to move and is shut in.
+- Hounds only advance, so the game always ends and there are **no draws**.
+
+### On the play page
+
+Two players take turns on the same device: Player 1 has the fox (light piece, pointed ears), Player 2 the hounds (dark pieces, floppy ears). The fox is already selected, so just click a square with a purple dot; for the hounds, click a piece and then its destination. Keyboard: arrows, Home and End to pick a square, Enter or Space to select and move, Esc to deselect. There is no bot for this game yet.
+
+## Balance
+
+We had a computer search every position of this rule set: with perfect play **the hounds always win**, whichever bottom-row square the fox starts on. With random play it is the other way round: the fox wins about **92%** of 1,000 games, because the hounds have to cooperate to stop it.
+
+For a fair match, play two games and swap sides.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Hounds: keep a straight line
+
+Four hounds close to the same row leave no gap. Don't let one run far ahead.
+
+### 2. Hounds: move the one that opens no gap
+
+Before you move, check whether the square you leave lets the fox through. Hounds cannot go back to fix it.
+
+### 3. Fox: stay close to the hounds
+
+A nearby fox forces the hounds to choose every move with care. From far away you give them time to line up.
+
+### 4. Fox: avoid the edge
+
+At the edge the fox has only two ways to go and is easily driven into a corner.

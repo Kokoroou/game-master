@@ -92,8 +92,8 @@ export const DEFAULT_SETTINGS: Settings = {
   gravitySeats: ['human', DEFAULT_LEVEL],
   ludoSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   harvestSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
-  // Cờ đam không có preset: chuỗi rỗng = luật mặc định của spec.
-  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '' },
+  // Cờ đam, Đột phá, Cáo và chó săn không có preset: chuỗi rỗng = luật mặc định của spec.
+  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '' },
   boardSeats: {
     kalah: ['human', 'human'],
     'o-an-quan': ['human', 'human'],
@@ -101,6 +101,10 @@ export const DEFAULT_SETTINGS: Settings = {
     'nine-mens-morris': ['human', 'human'],
     reversi: ['human', 'human'],
     draughts: ['human', 'human'],
+    'co-ganh': ['human', 'human'],
+    oware: ['human', 'human'],
+    breakthrough: ['human', 'human'],
+    'fox-and-hounds': ['human', 'human'],
   },
   speed: 'normal',
   showSettings: false,

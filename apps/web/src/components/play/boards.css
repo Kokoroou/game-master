@@ -148,6 +148,9 @@
 .mm-tray:last-child { justify-content: flex-end; }
 .mm-tray.is-turn { border-top-color: var(--accent); }
 
+/* Cờ gánh: điểm vừa bị mở, buộc phải đi vào */
+.cg-open { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 5 4; }
+
 /* Cờ lật */
 .rv { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
 .rv-grid { fill: none; stroke: var(--grid); stroke-width: 1; }
@@ -186,8 +189,8 @@
   .disc { forced-color-adjust: none; --disc-black: #000; --disc-black-line: #fff; --disc-white: #fff; --disc-white-line: #000; }
   .disc-body { stroke: CanvasText; }
   .mm-lines, .rv-grid, .dr-hatch { stroke: CanvasText; }
-  .dr-dark, .pc-badge circle { fill: Canvas; }
+  .dr-dark, .pc-badge circle, .cg-open { fill: Canvas; }
   .mm-point { fill: CanvasText; }
   .mm-point.is-open, .pc-goal, .pc-last { fill: Highlight; }
-  .pc-ring, .pc-cross, .pc-from, .pc-from-square, .mm-mill, .pc-cell:focus-visible .pc-hit { stroke: Highlight; }
+  .pc-ring, .pc-cross, .pc-from, .pc-from-square, .cg-open, .mm-mill, .pc-cell:focus-visible .pc-hit { stroke: Highlight; }
 }

@@ -2,16 +2,19 @@
  * Bàn Kalah: hai hàng hố và hai kho, vẽ như hình bút mực trên giấy kẻ ô. Ghế 0 (đỏ) ngồi dưới: hàng dưới là hố của
  * ghế 0 từ trái sang phải, kho ở đầu phải; ghế 1 (xanh) ở hàng trên, hố từ phải sang trái, kho ở đầu trái — rải theo
  * chiều tăng chỉ số là ngược chiều kim đồng hồ. Hố bấm được lấy từ nước hợp lệ của engine (`kalahTargets`).
+ * Oware dùng chung bàn này: hai kho là chỗ để hạt ăn được, không nằm trên vòng rải.
  */
 import { useRef, type KeyboardEvent } from 'react';
 import Seeds from './play/Seeds';
 import { kalahView, oppositeIndex, ownerOf, pitIndex, sownOrder, storeIndex } from '../engine/kalah';
+import { owareCaptured, owareView } from '../engine/oware';
 import type { Move } from '../engine/EngineClient';
 import type { Snapshot } from '../engine/WasmEngine';
 import type { Locale } from '../i18n';
 import { play } from '../i18n/play';
 
 interface Props {
+  game?: 'kalah' | 'oware';
   snap: Snapshot;
   /** State ngay trước nước cuối của vị trí đang xem (để làm hoạt ảnh rải hạt); null ở đầu ván. */
   prev: Snapshot | null;
@@ -31,9 +34,11 @@ const SEED_R = 3.4;
 const LABEL = 22; // dải ghi số hạt phía ngoài mỗi hàng
 const PAD = 6;
 
-export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owners, locale = 'vi' }: Props) {
+export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, owners, locale = 'vi' }: Props) {
   const L = play[locale];
-  const v = kalahView(snap);
+  const oware = game === 'oware';
+  const viewOf = oware ? owareView : kalahView;
+  const v = viewOf(snap);
   const { pits, board } = v;
   const root = useRef<SVGSVGElement>(null);
   const cols = pits + 2;
@@ -41,12 +46,18 @@ export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owne
   const height = 2 * U + 2 * LABEL + PAD * 2;
   const top = PAD + LABEL; // mép trên thân bàn
   const mover = prev?.current_player ?? null;
-  const prevBoard = prev ? kalahView(prev).board : null;
+  const prevBoard = prev ? viewOf(prev).board : null;
   // Hố xuất phát của nước cuối (nước `sow` của người vừa đi).
   const origin = lastMove && mover !== null && lastMove.action === 'sow' ? pitIndex(mover, Number(lastMove.args['pit']), pits) : -1;
   const sown = prevBoard ? sownOrder(prevBoard, board, origin) : new Map<number, number>();
   const lastPos = prev && !snap.terminal ? v.last : -1;
-  const captured = lastPos >= 0 && mover !== null && ownerOf(lastPos, pits).seat === mover && ownerOf(lastPos, pits).pit >= 0 && (board[lastPos] ?? 0) === 0;
+  // Hố vừa bị ăn hết hạt: Oware là các hố đối thủ tính ngược từ hạt cuối; Kalah là hố hạt cuối và hố đối diện.
+  const capturedPits = new Set<number>();
+  if (lastPos >= 0 && mover !== null) {
+    const o = ownerOf(lastPos, pits);
+    if (oware) owareCaptured(snap, mover).forEach((i) => capturedPits.add(i));
+    else if (o.seat === mover && o.pit >= 0 && (board[lastPos] ?? 0) === 0) [lastPos, oppositeIndex(lastPos, pits)].forEach((i) => capturedPits.add(i));
+  }
 
   /** Toạ độ tâm của ô `index` (hố hoặc kho). */
   const center = (index: number) => {
@@ -116,7 +127,7 @@ export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owne
         className={`sow-store${sown.has(index) ? ' is-sown' : ''}`}
         style={{ ['--seat' as string]: `var(--p${seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
         role="img"
-        aria-label={L.kalahStore(owners[seat] ?? '', n)}
+        aria-label={(oware ? L.owareStore : L.kalahStore)(owners[seat] ?? '', n)}
       >
         <rect className="sow-store-body" x={c.x - w / 2} y={c.y - h / 2} width={w} height={h} rx={w / 2} />
         <g key={`s${snap.move_count}`} className="sow-pop">
@@ -126,7 +137,7 @@ export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owne
           {n}
         </text>
         <text className="sow-store-label" x={c.x} y={c.y + 24} textAnchor="middle" aria-hidden="true">
-          {L.kalahStoreShort}
+          {oware ? L.owareStoreShort : L.kalahStoreShort}
         </text>
       </g>
     );
@@ -141,7 +152,7 @@ export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owne
         width={width}
         style={{ minWidth: cols * 40 + PAD * 2 }}
         role="group"
-        aria-label={L.kalahBoard(pits)}
+        aria-label={(oware ? L.owareBoard : L.kalahBoard)(pits)}
       >
         <rect className="sow-body" x={PAD} y={top} width={cols * U} height={2 * U} rx={U * 0.5} />
         <path className="sow-row-line p2-line" d={`M${PAD + U} ${top + 3}H${PAD + (cols - 1) * U}`} style={{ ['--seat' as string]: 'var(--p2)' }} />
@@ -154,7 +165,7 @@ export default function KalahBoard({ snap, prev, lastMove, targets, onMove, owne
           const n = board[index] ?? 0;
           const move = targets?.get(index);
           const isLast = index === lastPos;
-          const isCaptured = captured && (index === lastPos || index === oppositeIndex(lastPos, pits));
+          const isCaptured = capturedPits.has(index);
           const notes = [move ? L.kalahSow : '', isLast ? L.kalahLast : ''].filter(Boolean);
           const label = `${L.kalahPit(owners[o.seat] ?? '', o.pit + 1, n)}${notes.length ? `, ${notes.join(', ')}` : ''}`;
           return (

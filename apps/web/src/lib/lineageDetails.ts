@@ -150,6 +150,10 @@ export const GLYPHS = [
   'shogi',
   'nine-mens-morris',
   'go',
+  'co-ganh',
+  'oware',
+  'breakthrough',
+  'fox-and-hounds',
 ] as const;
 export type GlyphId = (typeof GLYPHS)[number];
 
