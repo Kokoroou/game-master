@@ -3,6 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { adminEmailOf, parseAdminEmails, type AdminEnv } from "../admin/access";
 import { auditStmt } from "../admin/audit";
 import { MAX_RATINGS_BYTES, RatingsSchema } from "../admin/botRatings";
+import { ledgerStmt } from "../admin/botResults";
 import { sha256Hex } from "../crypto";
 import { ApiError } from "../errors";
 import { d1KeyStore } from "../v1/adapters/cloudflare/stores";
@@ -50,12 +51,13 @@ botRatingsRoutes.post(
     const now = Date.now();
     const games = parsed.data.scales.flatMap((s) => s.pairs).reduce((n, p) => n + p.a_wins + p.draws + p.b_wins, 0);
     const summary = { scales: parsed.data.scales.length, games };
-    await db.batch([
+    const [, ledger] = await db.batch([
       db
         .prepare("INSERT INTO game_master_bot_ratings (uploaded_by, created_at, data) VALUES (?, ?, ?)")
         .bind(admin.userId, now, JSON.stringify(parsed.data)),
+      ledgerStmt(db, parsed.data, now),
       auditStmt(db, admin, "bots.ratings", { type: "config", id: "bot-ratings" }, summary, now),
     ]);
-    return c.json({ ...summary, uploadedAt: now }, 201);
+    return c.json({ ...summary, recorded: ledger!.meta.changes, uploadedAt: now }, 201);
   },
 );

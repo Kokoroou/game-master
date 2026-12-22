@@ -11,7 +11,7 @@ const keyOf = (id: string) => `gmk_${id.padEnd(43, "x")}`;
 
 beforeEach(async () => {
   await clearDb();
-  for (const t of ["bot_ratings", "admin_audit", "user_bans", "api_keys"]) await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
+  for (const t of ["bot_ratings", "bot_results", "admin_audit", "user_bans", "api_keys"]) await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
   await insertUser("user");
   await insertUser("boss");
   for (const [id, email] of [["user", "user@example.com"], ["boss", "Boss@example.com"]] as const) {
@@ -84,5 +84,80 @@ describe("tải lên Elo của bot", () => {
     for (const body of bad) expect((await upload(bearer("boss"), body)).status).toBe(400);
     expect((await upload(bearer("boss"), " ".repeat(MAX_RATINGS_BYTES + 1))).status).toBe(413);
     expect(await stored()).toBe(0);
+  });
+});
+
+/** Một thang nhỏ có đủ các trường mới của `gm ratings`: OpenSkill, lợi thế đi trước, thời gian mỗi nước. */
+const skill = (wins: number, draws: number, losses: number) => ({
+  mu: 25, sigma: 5, ordinal: 10, status: "unranked", wins, draws, losses, opponents: 1, first_games: 2,
+});
+const bot = (version: string, name: string, record: [number, number, number]) => ({
+  version, bot: name, bound: "unmeasured", elo: null, ci95: [null, null], games: record[0] + record[1] + record[2], openskill: skill(...record),
+});
+const tiny = (results: string) => {
+  const n = (set: string) => [...results].filter((c) => set.includes(c)).length;
+  return {
+    schema: 1,
+    seed: 7,
+    anchor_elo: 1000,
+    scales: [{
+      id: "tictactoe", name: "TicTacToe", game: "mnk", preset: "tictactoe", spec_hash: "a".repeat(64),
+      bots: [bot("0.1", "random", [n("b"), n("dt"), n("a")]), bot("1.1", "mcts:100", [n("a"), n("dt"), n("b")])],
+      pairs: [{ a: "1.1", b: "0.1", a_bot: "mcts:100", b_bot: "random", a_wins: n("a"), draws: n("dt"), b_wins: n("b"), truncated: n("t"), results }],
+      balance: { games: 0, first_score: 0, draw_rate: 0, advantage: null },
+      timing: [{ run: "1f-2a", bot: "mcts:100", speed: 0.9, bins: Array.from({ length: 48 }, (_, i) => (i === 3 ? 5 : 0)) }],
+    }],
+  };
+};
+
+interface Row {
+  id: number;
+  scale: string;
+  bot_a: string;
+  bot_b: string;
+  game_index: number;
+  result: string;
+  first_seat: string;
+}
+const ledger = async () =>
+  (await env.DB.prepare("SELECT id, scale, bot_a, bot_b, game_index, result, first_seat FROM game_master_bot_results ORDER BY id").all<Row>()).results;
+
+describe("sổ kết quả đấu bot", () => {
+  it("nhận các trường mới và ghi mỗi ván đã đấu một dòng, ghế đi trước đổi theo số thứ tự", async () => {
+    const res = await upload(bearer("boss"), tiny("ab-d"));
+    expect(res.status).toBe(201);
+    expect(await res.json()).toMatchObject({ games: 3, recorded: 3 });
+    expect((await readBots()).ratings!.data).toEqual(tiny("ab-d"));
+    expect((await ledger()).map((r) => [r.game_index, r.result, r.first_seat])).toEqual([[0, "a", "a"], [1, "b", "b"], [3, "d", "b"]]);
+    expect((await ledger())[0]).toMatchObject({ scale: "tictactoe", bot_a: "mcts:100", bot_b: "random" });
+  });
+
+  it("gửi lại không tạo dòng mới; ván mới được cấp mã lớn hơn và dòng cũ không đổi", async () => {
+    await upload(bearer("boss"), tiny("ab-d"));
+    const first = await ledger();
+    expect(await (await upload(bearer("boss"), tiny("ab-d"))).json()).toMatchObject({ recorded: 0 });
+    // Ván 0 gửi lại với kết quả khác không sửa được sổ.
+    expect(await (await upload(bearer("boss"), tiny("bbad"))).json()).toMatchObject({ recorded: 1 });
+    const now = await ledger();
+    expect(now.slice(0, 3)).toEqual(first);
+    expect(now[3]).toMatchObject({ game_index: 2, result: "a" });
+    expect(now[3]!.id).toBeGreaterThan(first[2]!.id);
+  });
+
+  it("từ chối trường mới sai hình dạng", async () => {
+    const edit = (fn: (s: ReturnType<typeof tiny>["scales"][number]) => void) => {
+      const r = tiny("ab");
+      fn(r.scales[0]!);
+      return r;
+    };
+    const bad = [
+      edit((s) => void (s.bots[0]!.openskill.wins += 1)),
+      edit((s) => void (s.bots[0]!.openskill.status = "pro")),
+      edit((s) => void s.timing[0]!.bins.pop()),
+      edit((s) => void (s.timing[0]!.run = "<x>")),
+      edit((s) => void (s.balance.first_score = 2)),
+    ];
+    for (const body of bad) expect((await upload(bearer("boss"), body)).status).toBe(400);
+    expect(await ledger()).toEqual([]);
   });
 });
