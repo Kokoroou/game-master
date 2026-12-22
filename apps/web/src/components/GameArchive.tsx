@@ -1,12 +1,11 @@
 /**
- * Ván đã lưu (ADR 0005): ván xong được tự lưu lên máy chủ 7 ngày dạng ký hiệu gọn GMN1; người chơi đánh dấu yêu thích,
- * tải tệp `.gmn` để giữ lâu và nhập lại tệp để xem. Tệp JSON cũ (`GameRecord`) vẫn mở được.
- *
- * Gắn vào /play ở hai chỗ: cuối bảng lịch sử (có `record` của ván đang chơi) và bước "Ván mới" (chỉ danh sách + nhập).
+ * Ván đã lưu (ADR 0005): ván được /play tự lưu lên máy chủ 7 ngày dạng ký hiệu gọn GMN1 (`lib/autosave.ts`); ở đây người
+ * chơi xem danh sách, đánh dấu yêu thích, tải tệp `.gmn` để giữ lâu và nhập lại tệp để xem. Tệp JSON cũ (`GameRecord`)
+ * vẫn mở được. Gắn vào /play ở cuối bảng lịch sử và bước "Ván mới".
  */
 import { useEffect, useRef, useState } from 'react';
-import type { SeatKind } from '../engine/bots';
-import type { CoreRecord } from '../engine/record';
+import { botName } from '../engine/botNames';
+import { LEVELS } from '../engine/bots';
 import { isGameId } from '../engine/specs';
 import {
   coreRecordText,
@@ -15,9 +14,6 @@ import {
   getArchived,
   importNotation,
   listArchive,
-  recordKey,
-  saveToArchive,
-  serverCanSave,
   setFavorite,
   type ArchivedGame,
 } from '../lib/archive';
@@ -26,31 +22,20 @@ import { play, type PlayDict } from '../i18n/play';
 import { ICON, StepIcon } from './play/icons';
 import { gameTitle } from './play/settings';
 
-interface Props {
-  userId: string;
-  /** Ván đang chơi; khi đã kết thúc (`finished`) thì tự lưu một lần. */
-  record?: CoreRecord | null;
-  finished?: boolean;
-  seats?: readonly SeatKind[];
-  /** Mở một ván để xem lại: chuỗi JSON `CoreRecord` (cùng định dạng tệp JSON cũ). */
-  onOpen: (recordJson: string) => void;
-  locale?: Locale;
+/** Ván đã có trên máy chủ; chơi tiếp thì ghi vào cùng bản ghi. */
+export interface SavedRef {
+  id: string;
+  /** Thời gian nghĩ đã ghi của từng ghế (ms). */
+  thinkMs: number[];
 }
 
-type SaveState = { key: string; state: 'saving' | 'saved' | 'error'; id?: string; text: string };
-
-/** Ván đã lưu hoặc vừa mở để xem (không tự lưu lại). Dùng chung giữa các lần gắn component trong một trang. */
-const knownKeys = new Set<string>();
-
-/** Mở ván và đánh dấu để không tự lưu trùng khi xem lại tới cuối. */
-function openAndMark(onOpen: (json: string) => void, json: string) {
-  try {
-    const rec = JSON.parse(json) as CoreRecord;
-    if (Array.isArray(rec.moves)) knownKeys.add(recordKey(rec));
-  } catch {
-    // JSON hỏng: để /play báo lỗi.
-  }
-  onOpen(json);
+interface Props {
+  userId: string;
+  /** Đổi giá trị khi vừa lưu xong một ván, để tải lại danh sách đang mở. */
+  savedKey?: number;
+  /** Mở một ván để xem lại: chuỗi JSON `CoreRecord` (cùng định dạng tệp JSON cũ); `saved` khi ván đã có trên máy chủ. */
+  onOpen: (recordJson: string, saved?: SavedRef) => void;
+  locale?: Locale;
 }
 
 const dateFmt = (locale: Locale) =>
@@ -62,6 +47,7 @@ function title(g: ArchivedGame, locale: Locale): string {
 }
 
 function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
+  if (!g.finished) return L.unfinished;
   if (g.winner === null) return L.draw;
   const seat = g.seats?.[g.winner];
   if (seat?.userId === userId) return L.youWon;
@@ -69,13 +55,25 @@ function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
   return L.seatWon(g.winner + 1);
 }
 
+/** " · Chess GM Bot 1.1 (Dễ)"; nhiều bot giống nhau gộp thành "×3". */
+function botsText(g: ArchivedGame, locale: Locale): string {
+  if (!isGameId(g.gameId)) return '';
+  const count = new Map<string, number>();
+  for (const s of g.seats ?? []) {
+    const level = s.botLevel === null ? undefined : LEVELS[s.botLevel];
+    if (!level) continue;
+    const name = botName(g.gameId, g.variant, level, s.botVersion, locale);
+    count.set(name, (count.get(name) ?? 0) + 1);
+  }
+  return [...count].map(([name, n]) => ` · ${name}${n > 1 ? ` ×${n}` : ''}`).join('');
+}
+
 function daysLeft(g: ArchivedGame): number {
   return Math.max(0, Math.ceil((g.expiresAt - Date.now()) / 86_400_000));
 }
 
-export default function GameArchive({ userId, record = null, finished = false, seats = [], onOpen, locale = 'vi' }: Props) {
+export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi' }: Props) {
   const L = play[locale];
-  const [save, setSave] = useState<SaveState | null>(null);
   const [open, setOpen] = useState(false);
   const [games, setGames] = useState<ArchivedGame[] | null>(null);
   const [ttl, setTtl] = useState(7);
@@ -92,35 +90,15 @@ export default function GameArchive({ userId, record = null, finished = false, s
     }
   }
 
-  const unsupported = !!record && !serverCanSave(record.game);
-  const recKey = record && finished && !unsupported ? recordKey(record) : null;
-
-  function saveCurrent(key: string) {
-    if (!record) return;
-    knownKeys.add(key);
-    setSave({ key, state: 'saving', text: L.saving });
-    saveToArchive(record, seats, userId)
-      .then((out) => {
-        setSave({ key, state: 'saved', id: out.id, text: L.savedFor(ttl) });
-        if (open) void refresh();
-      })
-      .catch((e: Error) => setSave({ key, state: 'error', text: L.saveFailed(e.message) }));
-  }
-
-  // Tự lưu ván vừa xong (một lần cho mỗi ván; lỗi thì để người chơi bấm thử lại).
   useEffect(() => {
-    if (recKey && !knownKeys.has(recKey)) saveCurrent(recKey);
-  }, [recKey]);
-
-  useEffect(() => {
-    if (open && games === null) void refresh();
-  }, [open]);
+    if (open) void refresh();
+  }, [open, savedKey]);
 
   async function openArchived(g: ArchivedGame) {
     setMsg(null);
     try {
       const out = await getArchived(g.id);
-      openAndMark(onOpen, coreRecordText(out.record, out.seats));
+      onOpen(coreRecordText(out.record, out.seats), { id: g.id, thinkMs: (out.seats ?? []).map((s) => s.thinkMs ?? 0) });
     } catch (e) {
       setMsg({ error: true, text: (e as Error).message });
     }
@@ -149,12 +127,12 @@ export default function GameArchive({ userId, record = null, finished = false, s
     try {
       const text = await file.text();
       if (text.trimStart().startsWith('{')) {
-        openAndMark(onOpen, text); // tệp JSON cũ: mở trực tiếp, engine trên máy kiểm từng nước
+        onOpen(text); // tệp JSON cũ: mở trực tiếp, engine trên máy kiểm từng nước
         return;
       }
       // Máy chủ kiểm bằng engine rồi lưu thành bản ghi mới (cũng hết hạn sau 7 ngày).
       const out = await importNotation(text, true);
-      openAndMark(onOpen, coreRecordText(out.record));
+      onOpen(coreRecordText(out.record), out.id ? { id: out.id, thinkMs: [] } : undefined);
       setMsg({ error: false, text: L.importedFor(ttl) });
       if (open) void refresh();
     } catch (e) {
@@ -162,28 +140,11 @@ export default function GameArchive({ userId, record = null, finished = false, s
     }
   }
 
-  const current = save && record && save.key === recordKey(record) ? save : null;
   const shown = games ?? [];
   const favorites = shown.filter((g) => g.favorite).length;
 
   return (
     <div className="archive">
-      {unsupported && finished && <p className="hint">{L.archiveUnsupported}</p>}
-      {current && (
-        <p className={current.state === 'error' ? 'error' : 'hint'} role="status">
-          {current.text}{' '}
-          {current.state === 'error' && (
-            <button type="button" className="btn btn-sm" onClick={() => saveCurrent(current.key)}>
-              {L.retry}
-            </button>
-          )}
-          {current.state === 'saved' && current.id && (
-            <a className="btn btn-sm" href={exportUrl(current.id)} download>
-              {L.downloadGmnFile}
-            </a>
-          )}
-        </p>
-      )}
       <div className="file-actions">
         <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
           <StepIcon d={ICON.archive} />
@@ -223,7 +184,8 @@ export default function GameArchive({ userId, record = null, finished = false, s
               {shown.map((g) => (
                 <li key={g.id}>
                   <span>
-                    <strong>{title(g, locale)}</strong> · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
+                    <strong>{title(g, locale)}</strong>
+                    {botsText(g, locale)} · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
                     {dateFmt(locale).format(g.createdAt)} · {L.daysLeft(daysLeft(g))}
                   </span>
                   <span className="archive-actions">

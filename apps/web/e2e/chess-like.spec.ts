@@ -46,7 +46,7 @@ test('Cờ vua: chiếu hết', async ({ page }) => {
   await expect(square('e8')).toHaveAccessibleName('e8, vua đen, đang bị chiếu');
   await expect(turns(page).last()).toContainText('đi hậu từ h5 tới f7, ăn tốt, chiếu hết');
   await expect(seat(page, 2)).toHaveText('15 quân');
-  await expect(page.getByText('Máy chủ chưa lưu được ván của game này')).toBeVisible();
+  await expect(page.getByText('Đã tự lưu ván vào lịch sử')).toBeVisible();
 });
 
 test('Cờ vua: bắt qua đường, bị chiếu, nhập thành', async ({ page }) => {

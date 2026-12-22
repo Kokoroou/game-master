@@ -2,24 +2,18 @@
  * Client cho `/api/archive` (ADR 0005): ván lưu 7 ngày dạng ký hiệu GMN1, tải/nhập tệp `.gmn`.
  * Đổi GameRecord của API sang `CoreRecord` để /play mở lại bằng đường nhập tệp sẵn có.
  */
+import { BOT_VERSION } from '../engine/botNames';
 import { LEVELS, type SeatKind } from '../engine/bots';
 import type { Move } from '../engine/EngineClient';
 import { apiPayload, type CoreRecord } from '../engine/record';
 import { effectiveParams, isGameId } from '../engine/specs';
 
-/**
- * Game mà máy chủ phát lại và lưu được (khớp `apps/api/src/engine/specs.ts`). Ván của game khác chơi được trên máy
- * nhưng không tự lưu lên máy chủ.
- */
-export const SERVER_GAMES: readonly string[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest'];
-
-export function serverCanSave(gameId: string): boolean {
-  return SERVER_GAMES.includes(gameId);
-}
-
 export interface ApiSeat {
   userId: string | null;
   botLevel: number | null;
+  botVersion?: string;
+  /** Tổng thời gian nghĩ (ms). */
+  thinkMs?: number;
 }
 
 export interface ArchivedGame {
@@ -28,6 +22,8 @@ export interface ArchivedGame {
   variant: { preset: string | null; params: Record<string, number> };
   players: number;
   seats: ApiSeat[] | null;
+  /** false: ván dở dang. */
+  finished: boolean;
   winner: number | null;
   moveCount: number;
   favorite: boolean;
@@ -42,9 +38,19 @@ export interface ApiGameRecord {
   seed: string;
   players: number;
   moves: Move[];
-  result: { winner: number | null; returns: number[] };
+  /** null khi ván chưa xong. */
+  result: { winner: number | null; returns: number[] } | null;
   preset?: string;
   params?: Record<string, number>;
+}
+
+export class ArchiveError extends Error {
+  constructor(
+    readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -55,7 +61,7 @@ async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   });
   if (res.status === 204) return undefined as T;
   const body = (await res.json().catch(() => null)) as (T & { error?: { message?: string } }) | null;
-  if (!res.ok) throw new Error(body?.error?.message ?? `Máy chủ trả lỗi ${res.status}`);
+  if (!res.ok) throw new ArchiveError(res.status, body?.error?.message ?? `Máy chủ trả lỗi ${res.status}`);
   return body as T;
 }
 
@@ -63,12 +69,31 @@ export function listArchive(): Promise<{ ttlDays: number; maxItems: number; game
   return call('/api/archive');
 }
 
-/** Lưu ván đã xong (máy chủ phát lại bằng engine rồi ghi GMN1 gọn, hết hạn sau 7 ngày). */
-export function saveToArchive(rec: CoreRecord, seats: readonly SeatKind[], userId: string) {
+/** Body của `POST /api/archive`. Ván chưa xong gửi `result: null`; `id` giữ nguyên thì máy chủ cập nhật cùng bản ghi. */
+export function savePayload(id: string, rec: CoreRecord, finished: boolean, seats: readonly SeatKind[], thinkMs: readonly number[], userId: string) {
+  const base = apiPayload(rec, seats, userId);
+  return {
+    ...base,
+    id,
+    params: rec.params,
+    result: finished ? rec.result : null,
+    seats: base.seats.map((s, i) => {
+      const kind = seats[i]!;
+      return { ...s, ...(kind === 'human' ? {} : { botVersion: BOT_VERSION[kind] }), thinkMs: Math.round(thinkMs[i] ?? 0) };
+    }),
+  };
+}
+
+/** Trình duyệt chặn body `keepalive` quá 64 KB; ván dài hơn gửi thường (vẫn tới nơi nếu trang chỉ bị ẩn). */
+const KEEPALIVE_MAX_BYTES = 60_000;
+
+/** Lưu ván (máy chủ phát lại bằng engine rồi ghi GMN1 gọn, hết hạn sau 7 ngày). `keepalive`: gửi cả khi trang đang đóng. */
+export function saveToArchive(body: string, keepalive = false) {
   return call<{ id: string; notation: string; expiresAt: number }>('/api/archive', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...apiPayload(rec, seats, userId), params: rec.params }),
+    body,
+    keepalive: keepalive && body.length < KEEPALIVE_MAX_BYTES,
   });
 }
 
@@ -117,15 +142,10 @@ export function coreRecordText(rec: ApiGameRecord, seats: ApiSeat[] | null = nul
     seed,
     players: rec.players,
     moves: rec.moves,
-    result: rec.result,
+    result: rec.result ?? { winner: null, returns: new Array<number>(rec.players).fill(0) },
     game: rec.gameId,
     params,
     ...(seats && seats.length === rec.players ? { seat_kinds: seats.map(seatKind) } : {}),
   };
   return JSON.stringify(core);
-}
-
-/** Khoá nhận diện một ván (để không lưu trùng khi component vẽ lại). */
-export function recordKey(rec: CoreRecord): string {
-  return `${rec.game}:${rec.spec_hash}:${rec.seed}:${JSON.stringify(rec.moves)}`;
 }

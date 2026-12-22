@@ -2,8 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Mười hai game bàn cờ chơi với bot. Fixture `guard` làm hỏng test nếu trang gửi ván lên một API chưa giả lập, nên mọi test
- * ở đây cũng kiểm rằng ván của các game này chỉ nằm trên máy người chơi.
+ * Mười hai game bàn cờ chơi với bot.
  */
 
 const GAMES = [
@@ -63,7 +62,7 @@ for (const [id, rule, step] of [
   ['draughts', '', 'ăn 1 quân, nhảy từ'],
   ['reversi', '6x6', 'bỏ lượt'],
 ] as const) {
-  test(`${id}: bot đấu bot tới hết ván, có lượt "${step}"; ván không gửi lên máy chủ`, async ({ page }) => {
+  test(`${id}: bot đấu bot tới hết ván, có lượt "${step}"; ván tự lưu`, async ({ page }) => {
     await fixSeed(page, 3);
     await page.goto(`/play?game=${id}${rule ? `&rule=${rule}` : ''}&vs=bot&level=easy`);
     await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Tuỳ chỉnh' }).check();
@@ -76,7 +75,7 @@ for (const [id, rule, step] of [
     await expect(page.getByRole('button', { name: 'Chơi lại' })).toBeVisible({ timeout: 60_000 });
     await expect(turnText(page)).toHaveText(/^(Bot .+ thắng\.|Hoà)/);
     await expect(turns(page).filter({ hasText: step }).first()).toBeAttached();
-    await expect(page.getByText('Máy chủ chưa lưu được ván của game này')).toBeVisible();
+    await expect(page.getByText('Đã tự lưu ván vào lịch sử')).toBeVisible();
     await expect(page.locator('.error')).toHaveCount(0);
   });
 }
