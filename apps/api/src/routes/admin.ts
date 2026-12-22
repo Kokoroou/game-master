@@ -1,7 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
+import { auditStmt } from "../admin/audit";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
+import { loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
 import { ApiError } from "../errors";
 import { SESSION_TTL_MS } from "../session";
@@ -52,22 +54,6 @@ function userIdParam(raw: string): string {
 /** `%` và `_` trong từ khoá là ký tự thường, không phải ký tự đại diện của LIKE. */
 function likePattern(q: string): string {
   return `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
-}
-
-function auditStmt(
-  db: D1Database,
-  admin: { userId: string; email: string },
-  action: string,
-  target: { type: string; id: string } | null,
-  details: unknown,
-  now: number,
-): D1PreparedStatement {
-  return db
-    .prepare(
-      `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    )
-    .bind(admin.userId, admin.email, action, target?.type ?? null, target?.id ?? null, details === undefined ? null : JSON.stringify(details), now);
 }
 
 interface UserListRow {
@@ -348,8 +334,8 @@ adminRoutes.get("/audit", async (c) => {
 
 adminRoutes.get("/bots", async (c) => {
   const db = c.env.DB;
-  const [{ config, updatedAt }, { stats, sampled }] = await Promise.all([loadBotConfig(db), loadBotStats(db)]);
-  return c.json({ config, updatedAt, defaults: defaultBotConfig(), stats, sampledGames: sampled });
+  const [{ config, updatedAt }, { stats, sampled }, ratings] = await Promise.all([loadBotConfig(db), loadBotStats(db), loadBotRatings(db)]);
+  return c.json({ config, updatedAt, defaults: defaultBotConfig(), stats, sampledGames: sampled, ratings });
 });
 
 adminRoutes.put("/bots", async (c) => {
