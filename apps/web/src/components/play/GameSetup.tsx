@@ -3,13 +3,14 @@ import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, PLAY
 import type { BotLevel } from '../../engine/EngineClient';
 import { capitalize } from '../../engine/ludo';
 import { MARK, MNK_LIMITS } from '../../engine/mnk';
-import { effectiveParams, GAME_IDS, hasBots, isBoardGame, isGridGame, SPECS, type GameId } from '../../engine/specs';
+import { effectiveParams, hasBots, isBoardGame, isGridGame, SPECS } from '../../engine/specs';
 import { symbolOf } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
-import type { Thumb } from '../../lib/lineageDetails';
 import LineageThumb from '../guide/LineageThumb';
 import { seatSymbol } from './icons';
+import { FAMILIES } from '../../lib/families';
+import { GAME_THUMB } from '../../lib/gameThumbs';
 import {
   boardPresetDesc,
   boardPresetLabel,
@@ -40,26 +41,6 @@ interface Props {
   /** Hàng công cụ phụ ở trên cùng (ví dụ ván đã lưu, mở tệp ván). */
   tools?: React.ReactNode;
 }
-
-/** Hình đại diện của từng game (cùng kiểu thumbnail với sơ đồ phả hệ). */
-const GAME_THUMB: Record<GameId, Thumb> = {
-  mnk: { kind: 'grid', rows: 7, cols: 7, line: 5 },
-  'mnk-gravity': { kind: 'grid', rows: 6, cols: 7, line: 4, mark: 'gravity' },
-  ludo: { kind: 'race', seats: 4, pieces: 4 },
-  harvest: { kind: 'dice', badge: 10 },
-  kalah: { kind: 'glyph', glyph: 'kalah' },
-  'o-an-quan': { kind: 'glyph', glyph: 'o-an-quan' },
-  'dots-and-boxes': { kind: 'glyph', glyph: 'dots-and-boxes' },
-  'nine-mens-morris': { kind: 'glyph', glyph: 'nine-mens-morris' },
-  reversi: { kind: 'glyph', glyph: 'reversi' },
-  draughts: { kind: 'glyph', glyph: 'draughts' },
-  'co-ganh': { kind: 'glyph', glyph: 'co-ganh' },
-  oware: { kind: 'glyph', glyph: 'oware' },
-  breakthrough: { kind: 'glyph', glyph: 'breakthrough' },
-  'fox-and-hounds': { kind: 'glyph', glyph: 'fox-and-hounds' },
-  chess: { kind: 'glyph', glyph: 'chess' },
-  xiangqi: { kind: 'glyph', glyph: 'xiangqi' },
-};
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */
 export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', tools }: Props) {
@@ -110,17 +91,22 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
 
       <fieldset className="game-pick">
         <legend>{L.game}</legend>
-        <div className="game-cards">
-          {GAME_IDS.map((id) => (
-            <label key={id} className="game-card">
-              <input type="radio" name={`${uid}-game`} value={id} checked={g === id} onChange={() => update({ gameId: id })} />
-              <span className="game-card-body">
-                <LineageThumb thumb={GAME_THUMB[id]} size={72} />
-                <span className="game-card-name">{gameTitle(id, locale)}</span>
-              </span>
-            </label>
-          ))}
-        </div>
+        {FAMILIES.map((f) => (
+          <div key={f.id} className="game-family" role="group" aria-labelledby={`${uid}-f-${f.id}`}>
+            <p id={`${uid}-f-${f.id}`} className="game-family-name">{f.name[locale]}</p>
+            <div className="game-cards">
+              {f.games.map((id) => (
+                <label key={id} className="game-card">
+                  <input type="radio" name={`${uid}-game`} value={id} checked={g === id} onChange={() => update({ gameId: id })} />
+                  <span className="game-card-body">
+                    <LineageThumb thumb={GAME_THUMB[id]} size={72} />
+                    <span className="game-card-name">{gameTitle(id, locale)}</span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </div>
+        ))}
       </fieldset>
 
       {g === 'mnk' ? (
