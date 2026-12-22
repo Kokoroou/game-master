@@ -28,9 +28,9 @@ lặp thế cờ (`repetition`, `clear_history`).
 | Kalah | `games/kalah` |
 | Ô ăn quan | `games/o-an-quan` |
 | Dots and Boxes | `games/dots-and-boxes` |
-| Cờ Mill (Nine Men's Morris) | `games/nine-mens-morris` (chưa có trên web) |
-| Cờ lật (Reversi) | `games/reversi` (chưa có trên web) |
-| Cờ đam 8×8 (checkers) | `games/draughts` (chưa có trên web) |
+| Cờ Mill (Nine Men's Morris) | `games/nine-mens-morris` |
+| Cờ lật (Reversi) | `games/reversi` |
+| Cờ đam 8×8 (checkers) | `games/draughts` |
 
 Khả năng biểu đạt của primitive hiện tại:
 
