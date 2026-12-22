@@ -152,11 +152,12 @@ describe('câu mô tả', () => {
 });
 
 describe('thiết lập ván', () => {
-  it('chưa bật bot: mọi ghế là người, link vs=bot bị bỏ qua', () => {
+  it('link vs=bot: mức và bên theo link, Khó của Cờ vua hạ xuống Trung bình; vs=pvp thì hai người', () => {
     for (const g of CHESS_LIKE_IDS) {
-      const s = applyPlayQuery(DEFAULT_SETTINGS, `?game=${g}&vs=bot&level=hard`);
+      const s = applyPlayQuery(DEFAULT_SETTINGS, `?game=${g}&vs=bot&level=hard&side=second`);
       expect(s.gameId).toBe(g);
-      expect(seatsOf(s)).toEqual(['human', 'human']);
+      expect(seatsOf(s)).toEqual([g === 'chess' ? 'medium' : 'hard', 'human']);
+      expect(seatsOf(applyPlayQuery(s, `?game=${g}&vs=pvp`))).toEqual(['human', 'human']);
       expect(setupParams(s)).toEqual({});
       expect(variantLabel(g, {}, 2)).toBe('2 người');
     }
