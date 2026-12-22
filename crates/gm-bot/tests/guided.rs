@@ -74,7 +74,7 @@ fn edited(g: &Game, edit: impl Fn(&mut Value)) -> State {
 
 #[test]
 fn every_bot_file_loads_for_every_preset_and_parameter_bound() {
-    assert_eq!(BUILTIN_BOTS.len(), 10);
+    assert_eq!(BUILTIN_BOTS.len(), 12);
     for (id, json) in BUILTIN_BOTS {
         let file: BotFile = serde_json::from_str(json).unwrap();
         assert_eq!(file.game, *id);
@@ -426,4 +426,53 @@ fn oware_takes_a_capture() {
     });
     let m = Level::Easy.spec_for(&g).build(1).choose(&s);
     assert_eq!(m, mv("sow", &[("pit", 5)]));
+}
+
+/// Plays `(from, to)` moves from the start of a Chess or Xiangqi game.
+fn line(g: &Game, moves: &[(i64, i64)]) -> State {
+    let mut s = State::new(g, 0, 2).unwrap();
+    for &(from, to) in moves {
+        s = s.apply(&mv("move", &[("from", from), ("to", to)])).unwrap();
+    }
+    s
+}
+
+#[test]
+fn chess_takes_a_free_queen_and_stops_a_mate_in_one() {
+    let g = game("chess", &Variant::default());
+    let easy = Level::Easy.spec_for(&g);
+    // 1. e4 e5 2. Qh5 Nc6 3. Qxh7: only the rook on h8 can take the queen.
+    let free = line(&g, &[(52, 36), (12, 28), (59, 31), (1, 18), (31, 15)]);
+    // 1. e4 e5 2. Bc4 Nc6 3. Qh5: Black must stop Qxf7 mate.
+    let mate = line(&g, &[(52, 36), (12, 28), (61, 34), (1, 18), (59, 31)]);
+    let mated = |m: &Move| {
+        let next = mate.apply(m).unwrap();
+        next.legal_moves().iter().any(|r| wins(&next, r))
+    };
+    assert!(mate.legal_moves().iter().any(mated));
+    for seed in 0..4 {
+        let m = easy.build(seed).choose(&free);
+        assert_eq!(m, mv("move", &[("from", 7), ("to", 15)]));
+        let m = easy.build(seed).choose(&mate);
+        assert!(!mated(&m), "{m}");
+    }
+}
+
+#[test]
+fn xiangqi_retakes_and_stops_a_mate_in_one() {
+    let g = game("xiangqi", &Variant::default());
+    let easy = Level::Easy.spec_for(&g);
+    // A red cannon jumps the black one and takes the horse on 1: the chariot on 0 retakes.
+    let retake = line(&g, &[(64, 1)]);
+    // Red has a cannon on the middle file; the other one threatens to join it behind the first.
+    let mate = line(&g, &[(64, 67), (0, 9), (67, 31), (9, 0), (70, 52), (0, 9)]);
+    let red_wins = |s: &State| s.legal_moves().iter().any(|m| wins(s, m));
+    assert!(red_wins(&mate));
+    let before = line(&g, &[(64, 67), (0, 9), (67, 31), (9, 0), (70, 52)]);
+    for seed in 0..4 {
+        let m = easy.build(seed).choose(&retake);
+        assert_eq!(m, mv("move", &[("from", 0), ("to", 1)]));
+        let m = easy.build(seed).choose(&before);
+        assert!(!red_wins(&before.apply(&m).unwrap()), "{m}");
+    }
 }

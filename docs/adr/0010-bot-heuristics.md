@@ -69,6 +69,8 @@ ngay thì chọn nước đó.
 | Oware | 4 × hạt đã ăn, hạt đang ở phía mình |
 | Đột phá | 5 × số quân, thưởng quân ở bốn, ba và hai hàng gần đích |
 | Cáo và chó săn | chỉ chấm cho cáo: hàng đã leo, 3 × số chó đã vượt qua, số ô đi được |
+| Cờ vua | giá trị quân (tốt 10, mã 32, tượng 33, xe 50, hậu 90), tốt gần phong cấp, quân ở 16 ô giữa, mã và tượng đã ra quân, số ô khống chế ở bốn hàng giữa; trừ quân đang bị ăn được khi tới lượt đối thủ |
+| Cờ tướng | giá trị quân (tốt 10, sĩ và tượng 20, mã 40, pháo 45, xe 90), tốt đã qua sông, mã và xe đã rời hàng cuối; trừ quân đang bị ăn được khi tới lượt đối thủ |
 
 ## Số đo
 
@@ -91,7 +93,7 @@ luồng, máy dùng chung với việc khác nên cột "cùng 20 ms" có nhiễ
 | Đột phá | 100% [96,3; 100,0] | 100% [96,3; 100,0] | 100% [96,3; 100,0] |
 | Cáo và chó săn | 100% [96,3; 100,0] | 64% [54,2; 72,7] | 62% [52,2; 70,9] |
 
-- Cả mười game đều hơn MCTS thuần ở cả hai cách so (cận dưới của khoảng trên 50%), nên cả mười dùng `bot.json`.
+- Cả mười game trong bảng đều hơn MCTS thuần ở cả hai cách so (cận dưới của khoảng trên 50%), nên cả mười dùng `bot.json`.
 - **Cùng số vòng không phải cùng công sức**: một vòng `guided` chấm mọi con của lá, một vòng `mcts` chơi một ván ngẫu
   nhiên. Vì vậy có thêm cột cùng thời gian.
 - **Cáo và chó săn hơn ít nhất.** Cầm cáo, bot mới thắng cả 50 ván ở cả hai cách so. MCTS cầm chó vì vậy thua hết. Cầm chó, bot mới chỉ thắng 28% (cùng số
@@ -99,6 +101,19 @@ luồng, máy dùng chung với việc khác nên cột "cùng 20 ms" có nhiễ
 - **Ô ăn quan phụ thuộc ghế.** Cùng thời gian, bot mới thắng 94% khi đi trước nhưng 57% khi đi sau.
 - Nối điểm tạo ô 3×3 so với lời giải đầy đủ: trong 200 thế còn nước an toàn, `guided:100` cho không ô ở 9% số thế
   (`mcts:100`: 53%), `guided:1000` ở 5,5% (`mcts:1000`: 56,5%). Mức Dễ vẫn có lúc đi hớ.
+
+### Cờ vua và Cờ tướng
+
+Cùng cách đo, seed 2026, tối đa bốn luồng. Số ván ghi ở đầu cột.
+
+| Game | Dễ so với ngẫu nhiên [100 ván] | cùng 100 vòng so với `mcts:100` [40 ván] | cùng 20 ms/nước so với MCTS [100 ván] | Trung bình so với Dễ [40 ván] |
+| --- | --- | --- | --- | --- |
+| Cờ vua | 100% [96,3; 100,0] | 100% [91,2; 100,0] | 100% [96,3; 100,0] | 82,5% [68,0; 91,3] |
+| Cờ tướng | 100% [96,3; 100,0] | 100% [91,2; 100,0] | 100% [96,3; 100,0] | 72,5% [57,2; 83,9] |
+
+- MCTS thuần ở hai game này rất yếu: một ván ngẫu nhiên dài hơn 300 nước, nên 20 ms chỉ đủ vài mô phỏng.
+- Phần trừ quân đang bị ăn được đáng giá nhất: không có nó, bot chấm điểm ngay sau khi ăn quân mà không thấy nước ăn trả.
+- Mức Khó, và sức cờ so với người hay chương trình cờ khác, chưa đo.
 
 Chưa đo: đấu với người, đấu với chương trình khác, mức Khó so với MCTS cùng số vòng, và hầu hết các preset không phải
 mặc định. Hệ số được chọn bằng các loạt đấu ngắn, không phải kết quả tối ưu.
@@ -121,4 +136,4 @@ mặc định. Hệ số được chọn bằng các loạt đấu ngắn, khôn
 - `gm-core` có thêm `Game::compile_seat_expr` và `State::eval_seat`. Không primitive nào mới, không spec nào đổi.
 - Chấm điểm bằng trình thông dịch vẫn tốn: một vòng ở Cờ lật 10×10 chậm hơn nhiều so với Kalah. Trang `/play` tắt mức
   quá chậm theo thời gian đo bằng gói wasm (`apps/web/src/engine/bots.ts`).
-- Tất định giữa native và wasm được kiểm bằng `examples/determinism.rs`, nay có cả mười game này.
+- Tất định giữa native và wasm được kiểm bằng `examples/determinism.rs`, nay có cả các game này.

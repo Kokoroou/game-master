@@ -1,0 +1,197 @@
+{
+  "bot_version": "0",
+  "game": "xiangqi",
+  "description": "Giá trị quân (tốt 10, sĩ và tượng 20, mã 40, pháo 45, xe 90), tốt đã qua sông mà chưa tới hàng cuối, mã và xe đã rời hàng cuối; trừ quân đang bị ăn được khi tới lượt đối thủ.",
+  "exploration_percent": 15,
+  "score": {
+    "add": [
+      {
+        "add": [
+          {
+            "add": [
+              {
+                "add": [
+                  {"mul": [10, {"count_cells": {"owner": "each", "piece": "soldier"}}]},
+                  {"mul": [20, {"count_cells": {"owner": "each", "piece": "advisor"}}]}
+                ]
+              },
+              {"mul": [20, {"count_cells": {"owner": "each", "piece": "elephant"}}]}
+            ]
+          },
+          {
+            "add": [
+              {"mul": [40, {"count_cells": {"owner": "each", "piece": "horse"}}]},
+              {"mul": [45, {"count_cells": {"owner": "each", "piece": "cannon"}}]}
+            ]
+          }
+        ]
+      },
+      {
+        "add": [
+          {
+            "add": [
+              {
+                "add": [
+                  {"mul": [90, {"count_cells": {"owner": "each", "piece": "chariot"}}]},
+                  {
+                    "mul": [
+                      8,
+                      {
+                        "count": {
+                          "bind": "i",
+                          "from": 9,
+                          "to": 44,
+                          "where": {
+                            "cell_piece": {
+                              "cell": {
+                                "add": [
+                                  {"mul": [{"arg": "seat"}, {"sub": [89, {"arg": "i"}]}]},
+                                  {"mul": [{"sub": [1, {"arg": "seat"}]}, {"arg": "i"}]}
+                                ]
+                              },
+                              "piece": "soldier",
+                              "player": "each"
+                            }
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "mul": [
+                  -4,
+                  {
+                    "count": {
+                      "bind": "i",
+                      "from": 81,
+                      "to": 89,
+                      "where": {
+                        "any": [
+                          {
+                            "cell_piece": {
+                              "cell": {
+                                "add": [
+                                  {"mul": [{"arg": "seat"}, {"sub": [89, {"arg": "i"}]}]},
+                                  {"mul": [{"sub": [1, {"arg": "seat"}]}, {"arg": "i"}]}
+                                ]
+                              },
+                              "piece": "horse",
+                              "player": "each"
+                            }
+                          },
+                          {
+                            "cell_piece": {
+                              "cell": {
+                                "add": [
+                                  {"mul": [{"arg": "seat"}, {"sub": [89, {"arg": "i"}]}]},
+                                  {"mul": [{"sub": [1, {"arg": "seat"}]}, {"arg": "i"}]}
+                                ]
+                              },
+                              "piece": "chariot",
+                              "player": "each"
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "add": [
+              {
+                "mul": [
+                  -60,
+                  {
+                    "count": {
+                      "bind": "c",
+                      "from": 0,
+                      "to": {
+                        "sub": [
+                          {
+                            "mul": [
+                              90,
+                              {
+                                "count": {
+                                  "bind": "one",
+                                  "from": 0,
+                                  "to": 0,
+                                  "where": {
+                                    "not": {
+                                      "compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          1
+                        ]
+                      },
+                      "where": {
+                        "all": [
+                          {"cell_piece": {"cell": {"arg": "c"}, "piece": "chariot", "player": "each"}},
+                          {"attacked": {"cell": {"arg": "c"}, "by": "current"}}
+                        ]
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "mul": [
+                  -30,
+                  {
+                    "count": {
+                      "bind": "c",
+                      "from": 0,
+                      "to": {
+                        "sub": [
+                          {
+                            "mul": [
+                              90,
+                              {
+                                "count": {
+                                  "bind": "one",
+                                  "from": 0,
+                                  "to": 0,
+                                  "where": {
+                                    "not": {
+                                      "compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}
+                                    }
+                                  }
+                                }
+                              }
+                            ]
+                          },
+                          1
+                        ]
+                      },
+                      "where": {
+                        "all": [
+                          {
+                            "any": [
+                              {"cell_piece": {"cell": {"arg": "c"}, "piece": "horse", "player": "each"}},
+                              {"cell_piece": {"cell": {"arg": "c"}, "piece": "cannon", "player": "each"}}
+                            ]
+                          },
+                          {"attacked": {"cell": {"arg": "c"}, "by": "current"}},
+                          {"not": {"attacked": {"cell": {"arg": "c"}, "by": "each"}}}
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 40
+}
