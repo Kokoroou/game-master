@@ -1,4 +1,5 @@
 import { loadGame, type Variant } from "../src/engine/specs";
+import type { WasmGame } from "../src/engine/wasm";
 
 export interface Move {
   action: string;
@@ -47,7 +48,10 @@ function picker(seed: number) {
 
 /** Chơi ngẫu nhiên tới hết ván bằng engine; nút may rủi giải bằng `sampleChance` (theo seed của ván). */
 export function randomRecord(gameId: string, variant: Variant, players: number, seed: bigint, pickSeed = 7): ApiRecord {
-  const game = loadGame(gameId, variant);
+  return playRandom(loadGame(gameId, variant), gameId, variant, players, seed, pickSeed);
+}
+
+export function playRandom(game: WasmGame, gameId: string, variant: Variant, players: number, seed: bigint, pickSeed = 7): ApiRecord {
   const pick = picker(pickSeed);
   let state = game.newGame(seed, players);
   const moves: Move[] = [];
