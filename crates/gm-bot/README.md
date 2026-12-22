@@ -113,6 +113,10 @@ impl BalanceReport { pub fn to_json_pretty(&self) -> String; pub fn to_markdown(
 `stats`: `wilson`, `Proportion` (tỉ lệ + Wilson 95%), `elo_estimate` (Elo từ điểm số, khoảng tin cậy là Wilson của
 điểm số đổi sang Elo), `length_summary` (trung bình, trung vị, p95 nearest-rank).
 
+`ratings`: thang Elo của các bot trong từng game (`BotRegistry` đọc `games/bots.json`, `RatingPlan`, `Ladder`, `Ratings`).
+Mỗi ván có seed riêng suy từ thang, hai bot và số thứ tự, nên đấu được theo phần, chạy tiếp và gộp lại; cách đo ở
+[docs/research/bot-ratings](../../docs/research/bot-ratings/README.md).
+
 Báo cáo v0 gồm: lợi thế theo ghế (bot ngẫu nhiên tự đấu, tỉ lệ thắng từng ghế + hoà, khoảng 95%), độ dài ván (số nước
 của người chơi), kỹ năng so với may rủi (bot kỹ năng đấu N−1 bot ngẫu nhiên, luân phiên ghế, so với phần công bằng
 1/N; Elo khi 2 người), tính kết thúc (tỉ lệ ván chạm giới hạn nước).
@@ -123,6 +127,7 @@ CLI:
 gm report --game mnk --preset tictactoe --games 2000 --seed 1 [--skill-bot easy] [--skill-games 200] [--format md|json|both] [--out bao-cao]
 gm sim --game mnk --preset tictactoe --bots hard,random --games 200 --seed 1 [--no-rotate] [--json]
 gm play --preset tictactoe --bot medium
+gm ratings [--only chess] [--shard 1/4] [--time-limit 3600] [--merge a.json,b.json] [--no-play] [--out ratings]
 ```
 
 Số luồng: biến môi trường `RAYON_NUM_THREADS` (kết quả không đổi).

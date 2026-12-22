@@ -41,7 +41,7 @@ games/           Rule Spec của từng game và biến thể
 apps/web         trang web: Astro + React
 apps/api         Cloudflare Worker (Hono) + D1: tài khoản, ván, xếp hạng
 docs/adr/        quyết định kiến trúc
-docs/research/   số liệu cân bằng đã đo
+docs/research/   số liệu đã đo: cân bằng, Elo của bot
 ```
 
 ## Bắt đầu nhanh
@@ -72,6 +72,7 @@ API chạy cục bộ và cách cấu hình đăng nhập: [apps/api/README.md](
 | API WASM | [crates/gm-wasm](crates/gm-wasm/README.md) |
 | Web, API | [apps/web](apps/web/README.md), [apps/api](apps/api/README.md) |
 | Số liệu cân bằng và cách sinh lại | [docs/research/balance](docs/research/balance/README.md) |
+| Elo của bot và cách đo | [docs/research/bot-ratings](docs/research/bot-ratings/README.md) |
 
 ---
 

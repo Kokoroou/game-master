@@ -3,9 +3,12 @@
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
+use gm_bot::ratings::{BotRegistry, Ladder, RatingPlan, Ratings, Scale};
 use gm_bot::sim::{BotSpec, SeriesConfig, run_series};
 use gm_bot::stats::{Proportion, elo_estimate, length_summary};
 use gm_bot::{ReportConfig, balance_report};
@@ -102,6 +105,8 @@ enum Cmd {
         #[arg(long)]
         out: Option<PathBuf>,
     },
+    /// Elo scale of the bots of each game, from games between bots (deterministic by seed).
+    Ratings(RatingsOpts),
     /// Replay a game record and verify its result.
     Replay {
         record: PathBuf,
@@ -171,6 +176,45 @@ enum VariantCmd {
         /// Target spec id or path.
         to: String,
     },
+}
+
+/// Resumes from `<out>.json`: games already recorded there are not played again.
+#[derive(ClapArgs)]
+struct RatingsOpts {
+    /// Bots of each game, with versions and tags.
+    #[arg(long, default_value = "games/bots.json")]
+    bots: PathBuf,
+    /// Plan file: pairs of bots and games per pair.
+    #[arg(long, default_value = "docs/research/bot-ratings/plan.json")]
+    plan: PathBuf,
+    /// Writes `<out>.json` (every 30 seconds and at the end) and `<out>.md`.
+    #[arg(long, default_value = "docs/research/bot-ratings/ratings")]
+    out: PathBuf,
+    /// Add the games of these result files (shards, or a published file).
+    #[arg(long, value_delimiter = ',')]
+    merge: Vec<PathBuf>,
+    /// Comma-separated scale ids to play.
+    #[arg(long, value_delimiter = ',')]
+    only: Vec<String>,
+    /// Play part K of N, e.g. `1/4`.
+    #[arg(long, default_value = "1/1", value_parser = parse_shard)]
+    shard: (usize, usize),
+    /// Start no new game after this many seconds.
+    #[arg(long)]
+    time_limit: Option<u64>,
+    /// Games played at once (default: all cores).
+    #[arg(long)]
+    threads: Option<usize>,
+    /// Only merge and fit.
+    #[arg(long)]
+    no_play: bool,
+}
+
+fn parse_shard(s: &str) -> Result<(usize, usize), String> {
+    s.split_once('/')
+        .and_then(|(k, n)| Some((k.parse().ok()?, n.parse().ok()?)))
+        .filter(|&(k, n)| 1 <= k && k <= n)
+        .ok_or_else(|| "expected K/N with 1 <= K <= N".into())
 }
 
 #[derive(ClapArgs)]
@@ -474,6 +518,7 @@ fn run(cli: Cli) -> Result<(), AnyErr> {
             max_moves,
             json,
         } => sim(game, &bots, games, seed, !no_rotate, max_moves, json)?,
+        Cmd::Ratings(opts) => ratings(&opts)?,
         Cmd::Report {
             game,
             games,
@@ -744,6 +789,117 @@ fn sim(
     println!(
         "  length (player moves): mean {}, median {}, p95 {}",
         l.mean, l.median, l.p95
+    );
+    Ok(())
+}
+
+fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
+    let plan: RatingPlan = serde_json::from_str(&std::fs::read_to_string(&o.plan)?)?;
+    let registry: BotRegistry = serde_json::from_str(&std::fs::read_to_string(&o.bots)?)?;
+    if let Some(id) = o
+        .only
+        .iter()
+        .find(|id| !plan.scales.iter().any(|s| s.id == **id))
+    {
+        return Err(format!("unknown scale `{id}`").into());
+    }
+    let scales = plan
+        .scales
+        .iter()
+        .map(|s| {
+            let bots = registry
+                .games
+                .iter()
+                .find(|g| g.id == s.id)
+                .ok_or_else(|| format!("no bots registered for `{}`", s.id))?
+                .clone();
+            let variant = Variant {
+                preset: bots.preset.clone(),
+                ..Variant::default()
+            };
+            Ok(Scale {
+                game: load_game(&bots.game, &variant)?,
+                bots,
+                pairs: s.pairs.clone(),
+            })
+        })
+        .collect::<Result<Vec<_>, AnyErr>>()?;
+    let mut ladder = Ladder::new(plan.seed, scales)?;
+    let (json, md) = (o.out.with_extension("json"), o.out.with_extension("md"));
+    let own = json.exists().then_some(&json);
+    for file in own.into_iter().chain(&o.merge) {
+        let old: Ratings = serde_json::from_str(&std::fs::read_to_string(file)?)
+            .map_err(|e| format!("{}: {e}", file.display()))?;
+        for why in ladder.absorb(&old)? {
+            eprintln!("skipped from {}: {why}", file.display());
+        }
+    }
+    // Written aside then renamed, so an interrupted run never leaves half a file.
+    let save = |ladder: &Ladder| -> Result<Ratings, AnyErr> {
+        let all = ladder.ratings();
+        let tmp = o.out.with_extension("json.tmp");
+        std::fs::write(&tmp, all.to_json_pretty())?;
+        std::fs::rename(&tmp, &json)?;
+        Ok(all)
+    };
+
+    let mut jobs = Vec::new();
+    if !o.no_play {
+        jobs = ladder.missing(o.shard.0 - 1, o.shard.1);
+        jobs.retain(|j| {
+            o.only.is_empty() || o.only.iter().any(|id| id == ladder.scale_id(j.scale))
+        });
+    }
+    let threads = match o.threads {
+        Some(n) => n.max(1),
+        None => std::thread::available_parallelism()?.get(),
+    };
+    let start = Instant::now();
+    let limit = o.time_limit.map(Duration::from_secs);
+    eprintln!("{} games to play on {threads} threads", jobs.len());
+    let next = AtomicUsize::new(0);
+    let shared = Mutex::new((ladder, 0usize, start));
+    std::thread::scope(|scope| -> Result<(), AnyErr> {
+        let mut workers = Vec::new();
+        for _ in 0..threads.min(jobs.len()) {
+            workers.push(scope.spawn(|| -> Result<(), String> {
+                while limit.is_none_or(|l| start.elapsed() < l) {
+                    let Some(&job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) else {
+                        break;
+                    };
+                    let task = shared.lock().expect("no panics").0.task(job);
+                    let letter = task.play()?;
+                    let mut held = shared.lock().expect("no panics");
+                    let (ladder, done, saved) = &mut *held;
+                    ladder.record(job, letter);
+                    *done += 1;
+                    if saved.elapsed() > Duration::from_secs(30) {
+                        save(ladder).map_err(|e| e.to_string())?;
+                        *saved = Instant::now();
+                        eprintln!(
+                            "{:>6.0}s {done}/{} games, now {}",
+                            start.elapsed().as_secs_f64(),
+                            jobs.len(),
+                            ladder.scale_id(job.scale)
+                        );
+                    }
+                }
+                Ok(())
+            }));
+        }
+        for w in workers {
+            w.join().map_err(|_| "a worker panicked")??;
+        }
+        Ok(())
+    })?;
+    let (ladder, done, _) = shared.into_inner().expect("no panics");
+    std::fs::write(&md, save(&ladder)?.to_markdown())?;
+    eprintln!(
+        "played {done} of {} games in {:.0}s; written {} and {}",
+        jobs.len(),
+        start.elapsed().as_secs_f64(),
+        json.display(),
+        md.display()
     );
     Ok(())
 }

@@ -1,0 +1,2185 @@
+{
+  "schema": 1,
+  "seed": 20261222,
+  "anchor_elo": 1000.0,
+  "scales": [
+    {
+      "id": "tictactoe",
+      "name": "TicTacToe",
+      "game": "mnk",
+      "preset": "tictactoe",
+      "spec_hash": "f6039692d93e9e6c06f5089ba58f6237f524a3941e5985279010d08debbe7a2a",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 305
+        },
+        {
+          "version": "1.1",
+          "bot": "mcts:100",
+          "bound": "estimate",
+          "elo": 1509.0,
+          "ci95": [
+            1420.0,
+            1598.0
+          ],
+          "games": 610
+        },
+        {
+          "version": "1.2",
+          "bot": "mcts:1000",
+          "bound": "estimate",
+          "elo": 1600.0,
+          "ci95": [
+            1502.0,
+            1697.0
+          ],
+          "games": 455
+        },
+        {
+          "version": "1.3",
+          "bot": "mcts:5000",
+          "bound": "estimate",
+          "elo": 1602.0,
+          "ci95": [
+            1490.0,
+            1714.0
+          ],
+          "games": 150
+        }
+      ],
+      "pairs": [
+        {
+          "a": "1.1",
+          "b": "1.0",
+          "a_bot": "mcts:100",
+          "b_bot": "random",
+          "a_wins": 282,
+          "draws": 16,
+          "b_wins": 7,
+          "truncated": 0,
+          "results": "adaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaadaaaaaaadaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaabaaaaaaaaadaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaadaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaadaaaaabaaaaaaaaadaaabaadbabadaaaaaaaaaaadaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "1.1",
+          "a_bot": "mcts:1000",
+          "b_bot": "mcts:100",
+          "a_wins": 79,
+          "draws": 225,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "adadadddadadddddadadadadddadadddddddddddadadddadadadddadddddadadddadadddddddddddddadadadadadddddddddadadddddadddadadddadddadddddadadddddddaddddbadddadadadddadddddadadddddddddddadddddddadddddddadddddadadddddadddddddddadadadadddadadadddddddadadadadddadddadadadadadddddddadadadadddadadadddddadadddadadddddada-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "mcts:5000",
+          "b_bot": "mcts:1000",
+          "a_wins": 1,
+          "draws": 149,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "ddddaddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "gomoku",
+      "name": "Gomoku",
+      "game": "mnk",
+      "preset": "gomoku-freestyle",
+      "spec_hash": "51ff0cfebd10dacb56b3166e5d37b0ba922ad64db2bd4c66bc4dc542749e80f9",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 5
+        },
+        {
+          "version": "1.1",
+          "bot": "mcts:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 10
+        },
+        {
+          "version": "1.2",
+          "bot": "mcts:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 9
+        },
+        {
+          "version": "1.3",
+          "bot": "mcts:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 4
+        }
+      ],
+      "pairs": [
+        {
+          "a": "1.1",
+          "b": "1.0",
+          "a_bot": "mcts:100",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aabaa-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "mcts:300",
+          "b": "1.1",
+          "a_bot": "mcts:300",
+          "b_bot": "mcts:100",
+          "a_wins": 5,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "mcts:300",
+          "a_bot": "mcts:1000",
+          "b_bot": "mcts:300",
+          "a_wins": 5,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "mcts:5000",
+          "b_bot": "mcts:1000",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "gravity-four",
+      "name": "Gravity Four",
+      "game": "mnk-gravity",
+      "preset": "connect-4",
+      "spec_hash": "02bb11b2e278aea1a08e9b67aabfd3919127b80c400a32fd6f445885b1f9fa15",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 305
+        },
+        {
+          "version": "1.1",
+          "bot": "mcts:100",
+          "bound": "estimate",
+          "elo": 1923.0,
+          "ci95": [
+            1644.0,
+            2202.0
+          ],
+          "games": 610
+        },
+        {
+          "version": "1.2",
+          "bot": "mcts:1000",
+          "bound": "estimate",
+          "elo": 2372.0,
+          "ci95": [
+            2083.0,
+            2661.0
+          ],
+          "games": 455
+        },
+        {
+          "version": "1.3",
+          "bot": "mcts:5000",
+          "bound": "estimate",
+          "elo": 2520.0,
+          "ci95": [
+            2225.0,
+            2816.0
+          ],
+          "games": 150
+        }
+      ],
+      "pairs": [
+        {
+          "a": "1.1",
+          "b": "1.0",
+          "a_bot": "mcts:100",
+          "b_bot": "random",
+          "a_wins": 304,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "1.1",
+          "a_bot": "mcts:1000",
+          "b_bot": "mcts:100",
+          "a_wins": 282,
+          "draws": 4,
+          "b_wins": 19,
+          "truncated": 0,
+          "results": "abdaaaabaaaaaaabaaaabaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaadaaaaaabaaaaaaaaaaababaaaadaaaaaaaaaaabaaaaabaabaaaaaaabaaaaaaaaaaaaaaaaabaaaaaaaababaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaadabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaba-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "mcts:5000",
+          "b_bot": "mcts:1000",
+          "a_wins": 103,
+          "draws": 5,
+          "b_wins": 42,
+          "truncated": 0,
+          "results": "abbaaaabababadbabadbaaaaaaabaaababbabadaaabaabaaaabbaaaaaaaabaabaabaaaababaabaadbbaaaabaabbaaaaabbaaaabaaaabbaaaaaabbaaaabdaabaabaaaaaaaaaababaaababaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "ludo",
+      "name": "Ludo",
+      "game": "ludo",
+      "preset": "dan-gian",
+      "spec_hash": "a8742cce3abf88256f2f62c5fa639ac0c1585b02facba1a2710cd5578613de70",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 5
+        },
+        {
+          "version": "1.1",
+          "bot": "mcts:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 10
+        },
+        {
+          "version": "1.2",
+          "bot": "mcts:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 9
+        },
+        {
+          "version": "1.3",
+          "bot": "mcts:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 4
+        }
+      ],
+      "pairs": [
+        {
+          "a": "1.1",
+          "b": "1.0",
+          "a_bot": "mcts:100",
+          "b_bot": "random",
+          "a_wins": 2,
+          "draws": 0,
+          "b_wins": 3,
+          "truncated": 0,
+          "results": "bbaab-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "mcts:300",
+          "b": "1.1",
+          "a_bot": "mcts:300",
+          "b_bot": "mcts:100",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaaab-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "mcts:300",
+          "a_bot": "mcts:1000",
+          "b_bot": "mcts:300",
+          "a_wins": 2,
+          "draws": 0,
+          "b_wins": 3,
+          "truncated": 0,
+          "results": "abbab-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "mcts:5000",
+          "b_bot": "mcts:1000",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "harvest",
+      "name": "Harvest",
+      "game": "harvest",
+      "preset": "chuan",
+      "spec_hash": "caebdd7d0ab3ddf6d1363c7ad5dd966e5c8ab582b3a807965c5191d743972d76",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 305
+        },
+        {
+          "version": "1.1",
+          "bot": "mcts:100",
+          "bound": "estimate",
+          "elo": 1618.0,
+          "ci95": [
+            1499.0,
+            1736.0
+          ],
+          "games": 610
+        },
+        {
+          "version": "1.2",
+          "bot": "mcts:1000",
+          "bound": "estimate",
+          "elo": 1747.0,
+          "ci95": [
+            1622.0,
+            1873.0
+          ],
+          "games": 455
+        },
+        {
+          "version": "1.3",
+          "bot": "mcts:5000",
+          "bound": "estimate",
+          "elo": 1710.0,
+          "ci95": [
+            1573.0,
+            1847.0
+          ],
+          "games": 150
+        }
+      ],
+      "pairs": [
+        {
+          "a": "1.1",
+          "b": "1.0",
+          "a_bot": "mcts:100",
+          "b_bot": "random",
+          "a_wins": 297,
+          "draws": 0,
+          "b_wins": 8,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaabbaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "1.1",
+          "a_bot": "mcts:1000",
+          "b_bot": "mcts:100",
+          "a_wins": 207,
+          "draws": 0,
+          "b_wins": 98,
+          "truncated": 0,
+          "results": "ababababbaaaaabaabaaaaabaaabaabaabaaaaaaaababaaaaaabaaabaabbaaabaabaaaaaababaaaaabaaababaaabaaabaaababbbbaaabbaaaaaabbabababbbaaaaaaaaaaababaababaaabaaabaaabbaaaaaaababbbaaaaababaaabaaabaaaaababbbabbbaabababbabaabaaaaaabaaabbabbabaaaaababaaaaabaaaaaaaaaaabaabbabaabbaabbaaaaaabbabbaabaaabbbabaaabaabaabaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "mcts:5000",
+          "b_bot": "mcts:1000",
+          "a_wins": 67,
+          "draws": 0,
+          "b_wins": 83,
+          "truncated": 0,
+          "results": "aaabbaabbbabababababbbabbbaaabababbbabbbbbababbbbbbaabaaabaaaabbbbbaaabaaabbbbabbbbaabababababababbbababaaabbbabababaabaabababababaabbbbababbaabbbabab----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "kalah",
+      "name": "Kalah",
+      "game": "kalah",
+      "preset": "chuan",
+      "spec_hash": "f3687d06f4e132b129554402df8ca2c1d99184e9501d1aa2750decbacb17a9ce",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 610
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 2132.0,
+          "ci95": [
+            2019.0,
+            2245.0
+          ],
+          "games": 505
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 2287.0,
+          "ci95": [
+            2154.0,
+            2420.0
+          ],
+          "games": 300
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 2304.0,
+          "ci95": [
+            2155.0,
+            2453.0
+          ],
+          "games": 100
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 270,
+          "draws": 6,
+          "b_wins": 29,
+          "truncated": 0,
+          "results": "aabaaaaaaaaaaaadaababaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaababaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaabaaaaababaaaabaaaaabbaaaaadabaaaabaabaaaaaaaadaaaaaabaaaaaaaabaaaaaaaaaaaaaaaaaaaaabaaaaaabbaaaaabaabaaadaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaabbaadaaaaabaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaad-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 286,
+          "draws": 8,
+          "b_wins": 11,
+          "truncated": 0,
+          "results": "aaabaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaadadaabaaaaaaaaadabaababaabaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaabaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 197,
+          "draws": 15,
+          "b_wins": 93,
+          "truncated": 0,
+          "results": "aababaababaaaaaaaaaaaaaadbaaaaaabaaabaabbbadaaaabbaabababaabbbaaaaaabbbbababababaaaabbbaabaaabaaaabaaabaaababaaaaabbddbaaaaabaadaaaaadaaaaabaaaaababaaabbdbaabaabaaadabbabdabaaaaaaaabbbbaaabbaaaaaaaabbadbbaababbaabbbaaaaaabbaabaadbbabbaaaaaaaabdaaadaabaaaababaaaaaaaabaaadaabaaabbabbbaaababaabaabbbaaaabbda-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 285,
+          "draws": 10,
+          "b_wins": 10,
+          "truncated": 0,
+          "results": "abaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaabaaaaaaaaaaaaabaaaaaaaaaaabadadaaabaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaadaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaaaaaaadaaaaaaaaabaaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 194,
+          "draws": 21,
+          "b_wins": 90,
+          "truncated": 0,
+          "results": "abaaabaaabadababababdaaaababaaababaaadababaaabbbaaaaaaabaaabababababaaadbbababaaabaaaaaaabaaabaaadadabababaaaaabababaaaaaaabababaaabadabababaaaaababaabaabadaaabaaababaaadaaaaaaaaabdaababababaaadabaaabaaabddababaaabaaaaadababababaabbabaaababababaaabaddaabadababababaaabaaabadababbbabbbbaabdaaaadaaaaabaaabd-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 117,
+          "draws": 6,
+          "b_wins": 77,
+          "truncated": 0,
+          "results": "ababababaaabababababadabababdbabababaaabababadabababaaabababababaaaaadabababaaaaaaababababaaababaaaaabaaaaababadabbbababababababaaababaaabababaaabababbbaaaaababababababababababaaaaabababababadabababab"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 118,
+          "draws": 12,
+          "b_wins": 70,
+          "truncated": 0,
+          "results": "aaabaadbababbabbabbdaaaaababaaaaabaaaaadaaabaaabababbbbbdbaaababdaababababaaabababababababaaababadababadaaabadaabdbbababaaabababadabaaadbbaabaabaaabaaababaabaaaabaaabaaaaabdbabbbaaababababaaabaaaaabab"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 49,
+          "draws": 7,
+          "b_wins": 44,
+          "truncated": 0,
+          "results": "ababababababababababababdbabababababababababababdbadabababababaadbaaabababdbadababababdbaaabaaababab"
+        }
+      ]
+    },
+    {
+      "id": "o-an-quan",
+      "name": "O An Quan",
+      "game": "o-an-quan",
+      "preset": "chuan",
+      "spec_hash": "628d16a64f98faf6c887e95b3ed080dcfb6a092a5d786a5db7ac86797c452fdb",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 610
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 2258.0,
+          "ci95": [
+            2140.0,
+            2376.0
+          ],
+          "games": 505
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 2526.0,
+          "ci95": [
+            2367.0,
+            2685.0
+          ],
+          "games": 300
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 2701.0,
+          "ci95": [
+            2524.0,
+            2877.0
+          ],
+          "games": 100
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 249,
+          "draws": 2,
+          "b_wins": 54,
+          "truncated": 0,
+          "results": "aaaaaabaabaabbabaaaaaaabaaabadabaaaaaaaaaaababababaaaabaaaaaabaaaaabababbaaaababaaabaaaaaaaaaabaaaaaaabaabababaaaaaaaaaaaabbaaaaaaaaaabaabaaaabaaaaaaaaaaaaaabaaaaaaaaaaaaabaabbaabaaaaaaaaaaaaaaaaaabaaaaaaabaaaaaaaaabaaaaaaabaaaaaaaaababaaaaaaaabbaaaaaaaaaaaaaaaaaaaadaabaabaaabaabaabaaaabbaaaaaaaababbaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 282,
+          "draws": 2,
+          "b_wins": 21,
+          "truncated": 0,
+          "results": "aaaaaaaaabaaaaaaaaaaaaabaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadabaaaaaabaaaaaaaaaaaaaaaaaabaaabaaaadaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaabaaaaaabaababaaaaaaaaababaaaaaaaaaaaaaaabaaaaaaaaaaabaaaaaaaaaaabaaaaababaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 222,
+          "draws": 3,
+          "b_wins": 80,
+          "truncated": 0,
+          "results": "bbbaaaabaaaaabababaabbaaaabbaababaaaaaaaaaaaaaaaaaabaaaaaabaaaaaaabbaabaaabbaaabaaaaaaaaaaaabaabaaabaaaaabbaaabaaabdaaaabbababaaababbaaaaaabaaaaaaaaaaabbaaaaabababbbbabaaaaabaaaaaaabaaabaabbbbbaababaaaaaaaabaaababbaabaaaabaaaaababbaababaabaaaadaaaaaaaaaaaabaaaaabbaaaaabaaaaaaaaabbaabaabbabbaabaaaaabadaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 287,
+          "draws": 9,
+          "b_wins": 9,
+          "truncated": 0,
+          "results": "abaaaaaaaadaaaaaaaaaaaabaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaabaadaaaaaadaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaabaaaaabaaadaaaadaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaad-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 256,
+          "draws": 3,
+          "b_wins": 46,
+          "truncated": 0,
+          "results": "aaaaabaaaaabababaaaaaadaaaaaaaabababaaababaaaaaaaaaaabaaaaaaabaaabaaaaaaababaaababaaabaaabaaaaaaaaaaaaaaaaaaabaaaaabaaaaaaaadaabaaaaaaababababaaaaaaaaaaaaaaabaaaaabaaaaaaababaaaaabaaaaabaaabaaaaaaaaaaabaaabaaaaaaaaaaabababaaaaaaaaaaaaabaaabaaaaabaaaaabaaaaabaaabaaaaaaabaaaaaaaaabaaabaaaaaaaaaaaaaaaadaaaa-----------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 185,
+          "draws": 1,
+          "b_wins": 14,
+          "truncated": 0,
+          "results": "aaaaaaaaaaabaaaaabaaaaababaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaabaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaabaaabaaaaaaaaabaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaabadaaaa"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 47,
+          "draws": 15,
+          "b_wins": 138,
+          "truncated": 0,
+          "results": "bdbbbbbbbabbbbbbabbbbbbbadbbbbadababbbbbabadbaabbbabbbbbabadbbaabbaabbbbadbbbdbbbbabbbbbabbbbabbbdbbbabbbbabbbbbbbadbdbbbbabbabbbbaaaaabbbadbbbbabbbabbbbdbbbbbbabaabbbbbabaaaabbbbbabbdabbdaabbbbadbbbb"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 73,
+          "draws": 1,
+          "b_wins": 26,
+          "truncated": 0,
+          "results": "ababababaaaaaaabababaaaaaaabababaaaaababaaaaababadaaababaaabaaaaabababaaabaaaaaaabaaaaabaaaaababaaab"
+        }
+      ]
+    },
+    {
+      "id": "dots-and-boxes",
+      "name": "Dots and Boxes",
+      "game": "dots-and-boxes",
+      "preset": "chuan",
+      "spec_hash": "b2445fc630c494a39ecd2cefa947bb8b9b7104d238e34c019a1cfc0cc8a2941b",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 608
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "at_least",
+          "elo": 2418.0,
+          "ci95": [
+            2418.0,
+            null
+          ],
+          "games": 504
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "at_least",
+          "elo": 2752.0,
+          "ci95": [
+            2752.0,
+            null
+          ],
+          "games": 300
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "at_least",
+          "elo": 2815.0,
+          "ci95": [
+            2815.0,
+            null
+          ],
+          "games": 100
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 225,
+          "draws": 0,
+          "b_wins": 79,
+          "truncated": 0,
+          "results": "aaaaaaaababaaaabaaaabaabbaaabbbababaaaababaaaabaabbbaaaaaaaaaaababbabaaaaaabbbbaabaaaaaabaaaaaabaaaaaaababaaabaaabaaaabbaaabbaababaabaaaabaaabaaaaababaaabbabaaaabaaabbbaaaaaabaaababaaabaaaaaaabbaaaaabaaaaaaaaaaaabaabaaabbbaaaabaabbbabaaabaabaaaaaaaaaaabbaaabaababaaaabaaaababaaaaababaaaaaaaaaaaaaaaaaaaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 304,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 304,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 190,
+          "draws": 0,
+          "b_wins": 114,
+          "truncated": 0,
+          "results": "baaaaabbaabaabaabaaaaaaabababbbabbbabaaaaaabbabababababaaaaaaaaababbbbbaaaaaaabaabbaaaabaababaabbaaabaaabbbabbbaaaaababbbbaaaababaaaaaaaaabbaaaaaaaabbbabbaabaaaaababaabbaaabbbaaaaaaabaabbabbaababababababbabaabaaabababaaabbbabaabaabbaabaabbababababaaaaaaaaabbaabaaabaaaaabaaababbaaaabaaabbaabbbababaaaabba------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 284,
+          "draws": 0,
+          "b_wins": 20,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaabaaaaaaabaaaaaaaaaaaaabaaaaabaaaaaaaaabaaaaaaabaaaaabaaaaaaaaaaabaaaaaaaaaaaaaaababaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaabaaaaaaaaaaaaaaaaaaabaaaaaaaaabaaabaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 153,
+          "draws": 0,
+          "b_wins": 47,
+          "truncated": 0,
+          "results": "abaababaaabaaaaabaabaaaaaaaaaaaaaaabaaaabaaabaaaaabababaaabbaaaaaaaaababaababaaaaaaaaaabbabaaaaaaabbbaaaaabaaaabaaaabbaaaababaaaaaaaaaabaaaaaaaaaababaabbaabaabaaaaaabbababaaabaaaaaabaaabaabaaaaababaaa"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 138,
+          "draws": 0,
+          "b_wins": 62,
+          "truncated": 0,
+          "results": "aababaaaaababababababaaabbaaaaaaaabbbabaaaaabaaaaaaabbbaaabbaaabbabababababaaaaaaababaaaaabbaabababaaaaaaababababbaabbaaaaaaaaaaaaaababababababbaabaaaaabaaaaaaabaaaaabaaababaabbaabaabaaabaaaabaaaabbaa"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 60,
+          "draws": 0,
+          "b_wins": 40,
+          "truncated": 0,
+          "results": "aabaaababbbaaabababaaabababbbaaababaaaaababaaabababaaabaaaaaaabaaabbbbbabaabaababababaabbababaabaabb"
+        }
+      ]
+    },
+    {
+      "id": "nine-mens-morris",
+      "name": "Nine Men's Morris",
+      "game": "nine-mens-morris",
+      "preset": "chuan",
+      "spec_hash": "8abd37eecef5e0904c24eece80b85c08f9ad406918bce45bae9b85c2f5eaf46c",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 500
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 2394.0,
+          "ci95": [
+            2222.0,
+            2566.0
+          ],
+          "games": 200
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 1934.0,
+          "ci95": [
+            1704.0,
+            2164.0
+          ],
+          "games": 84
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 2098.0,
+          "ci95": [
+            1822.0,
+            2373.0
+          ],
+          "games": 24
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 84,
+          "draws": 1,
+          "b_wins": 15,
+          "truncated": 0,
+          "results": "aaaababaaaaaaabaadaaaaaabaaaaaaaaaaaaaaaabaaaaaaaaaaabaaaaaaaaaabaaaabbaaaababaaaaaaaaabaaabababaaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 380,
+          "draws": 13,
+          "b_wins": 7,
+          "truncated": 0,
+          "results": "aaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaadbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaadaaabaadaaaaaaaaaaaaaaaaabaddaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaadadaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaabaaaaaaaaadaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 86,
+          "draws": 9,
+          "b_wins": 5,
+          "truncated": 0,
+          "results": "aaaaabaaaaaaaaaaaadaaaaaaadaaaaaaaaadabaaadaaaaaabadaaaaaaaaaaaaaabaaaaddaaaaaaaaaaaaaaaadaaaaaabaad------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 390,
+          "draws": 8,
+          "b_wins": 2,
+          "truncated": 0,
+          "results": "aaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaabaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 42,
+          "draws": 37,
+          "b_wins": 21,
+          "truncated": 0,
+          "results": "ddaaddbabdbdbdddddadbdadbdbdbdadaaaaaabdbdaabadaddaaadaabababdbbdaaaaadbdaaaddaabddadaaaaabaddbaadbd------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 3,
+          "draws": 9,
+          "b_wins": 88,
+          "truncated": 0,
+          "results": "bbbbbbbbbbdbbbbbbbbbbbbbbbbbddbbbbbbbbbbbbbbbbbbbbbdbbabdbbbbbbbbbbabbbbbbbabbdbbbbbbbbbdbdbbbbbdbbb----------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 25,
+          "draws": 4,
+          "b_wins": 31,
+          "truncated": 0,
+          "results": "bdbababababababababdbababababdbbbabababdbabababababababababa--------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 14,
+          "draws": 7,
+          "b_wins": 3,
+          "truncated": 0,
+          "results": "aabadadadadadaaabadabada----------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "reversi",
+      "name": "Reversi",
+      "game": "reversi",
+      "preset": "chuan",
+      "spec_hash": "350dfe800edba3855b7b8a92e90e652661e4557ba58013ef193dcdc471557672",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 4
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "abaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "abaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 2,
+          "draws": 1,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "baad------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaba----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "baaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaab------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "draughts",
+      "name": "Checkers",
+      "game": "draughts",
+      "preset": null,
+      "spec_hash": "adf17075f4826b7ed80d9406e05568571083e963a1a4f7aa15646772a7f2f662",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 800
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 2716.0,
+          "ci95": [
+            2525.0,
+            2907.0
+          ],
+          "games": 200
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 3200.0,
+          "ci95": [
+            2963.0,
+            3438.0
+          ],
+          "games": 84
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 3582.0,
+          "ci95": [
+            3254.0,
+            3910.0
+          ],
+          "games": 24
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 362,
+          "draws": 9,
+          "b_wins": 29,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaabaaaadaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaababaaaaabaaaaabaabaaaaaaaaaaaaabaaaaabaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaabaaaaaabaaaaaaaaabbaaaaaaaabaaaaaaaabaaadaddaaaaaaaaadaabaaaaaaaaabaaaaaaaaaaaaaaaaabaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaabaaaaaaaabaaaaaaaaaaaaaaaaadbaaaaaaaaabaaaaaaaaaaaaaaaaaaadaaaaaaabaaaaaaaaaadaaabaaaaaaaaab"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 399,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 362,
+          "draws": 26,
+          "b_wins": 12,
+          "truncated": 0,
+          "results": "aaaaaaaaaddabadaaaaaadaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaaddaaaaaaaaaaaaaaaaaaaaaaaaadababaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabdaaaaaaaaadaadaaaaaaaaaaaaaaaaaabaaaaaadaaaabaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaabaaaaadaaaaaaaaabaaaaaaabaaaaaadaaaaabaaaaaaadaaaaaaaaaadaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaadadaaaaaaaaaaadbaaddaadaaaaaaaaaaaaaaaaaadaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 291,
+          "draws": 93,
+          "b_wins": 16,
+          "truncated": 0,
+          "results": "dbaaadaaaaaddaaaaaaddadaaddaddaaaabaaddaadaadadbaaadaadaaaaaaadadaadaabaaaaaadadadbddaaaaddaaaaddddaaaaaaaaaaadaadaaadbdaaaaaaadadaaddaaddaaddaaaaaadaaaabdaaaadaadadaaaddaddadaaaadaadaaaaaaadabaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaadabaadaaaaaadaaaaaaaaaaadaaaaaaaaddddaaaaadddaabaaaadaaaabdaaaaaaaaaddaaaaaaaaaaaadaadaaaaaadadaaaaaadddaadaaaaaabaaaaddaabaaaaaaadaaddaaaaaaaaaadbaaaddaaadaadbdaaadaabaaaa"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 94,
+          "draws": 4,
+          "b_wins": 2,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaadaaaaaaaaaaaaabaaaaaaabaaaaaaaaadaaaaaaaaaaaaaaaaadaaaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 80,
+          "draws": 16,
+          "b_wins": 4,
+          "truncated": 0,
+          "results": "adaaaaadaaaddaaaaadaaaaaaaaaaaaabbaaaaaddaaaaadaaaaadaaaaaaaaaadadaaaaadaaadaaadaaaaaaaaaabbaaddaaaa----------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 34,
+          "draws": 16,
+          "b_wins": 10,
+          "truncated": 0,
+          "results": "daaaaadabadaddaababdbabababaaaabbadaadddadaaadaadadadaaabada--------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 20,
+          "draws": 4,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "daaaaadaaaadaaaaaaadaaaa----------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "co-ganh",
+      "name": "Co Ganh",
+      "game": "co-ganh",
+      "preset": "chuan",
+      "spec_hash": "af5281981273b5ff8d7a6156f3f889fe3371427e5779841578aacaacb6e14bb7",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 4
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 3,
+          "draws": 1,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaad------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 2,
+          "draws": 2,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "dada------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "oware",
+      "name": "Oware",
+      "game": "oware",
+      "preset": "chuan",
+      "spec_hash": "600f073c064a9f2812ca6417b719d34c2b89593bed767472227da5212f62ea0c",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 800
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 2197.0,
+          "ci95": [
+            2082.0,
+            2313.0
+          ],
+          "games": 200
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 2606.0,
+          "ci95": [
+            2432.0,
+            2779.0
+          ],
+          "games": 84
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 3158.0,
+          "ci95": [
+            2769.0,
+            3546.0
+          ],
+          "games": 24
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 353,
+          "draws": 8,
+          "b_wins": 39,
+          "truncated": 0,
+          "results": "abdaaaaaaabaaaaaaabaaaaaaabaaaaaaaabaaaabaaaabaadaaaabaaaababaaaaaaaaaaaaaaababadaabaabaaadaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadbaaaaaaaabaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaabaaaaaaaaaaaaaaaabaaaabaaaaaaaaaaaaaabaaaabaaaaaaaaaaaaaaabaaaabaaaaaaaabaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaabaaaabbaaaaabaaaaaaaaaaaaaaadaaabaabaaaaaaaaaaaaaaababaaaaaaadaaaabaabaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaadaa"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 385,
+          "draws": 5,
+          "b_wins": 10,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaabaaaaaaaaaaaaaabaaaaaaabaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaabaadaaaaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 286,
+          "draws": 21,
+          "b_wins": 93,
+          "truncated": 0,
+          "results": "aaaaaaaaaddaaabadabaaaaaaaaaaaaadaaabbaababaabaabaaaaabaaabaaadaabbbabaababababbaaaaaaaddadaaaaaaaaaaaaabaabababbabaaabaaaaabaaaaaaaaabaaaabdabaaaaaaaabaaaabaaaaaabaaaabbaabaaaaaaaaabbbababbaaaaaabaaabaaabaaaaababaabbaaadaaaabaaabbaaaaaabbaaabaaaaaaaaaababaaabaabaaaaadabaabaaaaaadbaaabaaaabdaaaabdbaaabaababbabaaabbabaaabbaaabaaaabddbabbdabdaadaaaaaaaababaaaaaaaabaaaaaabaabaadbabbaaaadabaaaaaabaaba"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 367,
+          "draws": 7,
+          "b_wins": 26,
+          "truncated": 0,
+          "results": "aaaaaaabababaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabababaaaaaaaaaaaaadaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaabaaadaaaaaaaaabadaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaabaaaaaabadaaadaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaaaaaadaaaaaaaabaaaaaaaaabaaaaaaababaaaaaaaaaaaaaabaabaaaaaaaaaaaaaaaaaaaaaadaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaabaabaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabaaaaaaaaaaaaaaaaaaaaaaaabaaab"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 74,
+          "draws": 4,
+          "b_wins": 22,
+          "truncated": 0,
+          "results": "adaadabaaaaaaaaabaababaabaaababbbaabaaaaaabaaaaaaaabbaabababaaaaaabaadaaaaabadaaaabaaaaaaaaaaabbaaba------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 79,
+          "draws": 3,
+          "b_wins": 18,
+          "truncated": 0,
+          "results": "dbaaaaaaaaaaadaaabaaabadaaaaababaaaaaaaaaaababbbbbaaaaaaabaaaaabaaaaaaaaaaabababaaabaaaaaaaabaaaaaaa----------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 41,
+          "draws": 5,
+          "b_wins": 14,
+          "truncated": 0,
+          "results": "daaababaaaaadaabbabaaabaaaaadaababaaaababbaaaadabaaaabaabdaa--------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 23,
+          "draws": 1,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaaaaaaaaaaaaaaadaaaaaa----------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "breakthrough",
+      "name": "Breakthrough",
+      "game": "breakthrough",
+      "preset": null,
+      "spec_hash": "f5dd086df688383a54d9c40f476e61b746fc91bd8e77ee011ce39f8d2889feb2",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 4
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "aaab------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 2,
+          "draws": 0,
+          "b_wins": 2,
+          "truncated": 0,
+          "results": "baab----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "fox-and-hounds",
+      "name": "Fox and Hounds",
+      "game": "fox-and-hounds",
+      "preset": null,
+      "spec_hash": "18a6729156c28fafd9205546c2c732764fae2c117409b5fcfce1048ce7d2ef1d",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 800
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "estimate",
+          "elo": 1444.0,
+          "ci95": [
+            1357.0,
+            1532.0
+          ],
+          "games": 200
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "estimate",
+          "elo": 1458.0,
+          "ci95": [
+            1317.0,
+            1599.0
+          ],
+          "games": 84
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "estimate",
+          "elo": 1722.0,
+          "ci95": [
+            1495.0,
+            1948.0
+          ],
+          "games": 24
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 278,
+          "draws": 0,
+          "b_wins": 122,
+          "truncated": 0,
+          "results": "abaaaaaaabaaaaababaaaaabaaaaabaaabaabaababaaaaabaaababababaaaaaaabaaababaaabaaaaabaaababababaabbabaaabaaaaabababababaaabaaaaaaabaaaaababaaabaaaaabaaaaaaaaababaaaaababaaababababaaabbbabaaaaabababaaabababaaabaaababaaaaaaababababababababababaaababaaababaaababbbabaaaaaaaaabaaaaabababaaababaaabaaaaabaaabaaabababaaababaaaaababaaababababababaaabaaabaaabaaabaaabababaaabababaaaaabaaabababababababababaaabaa"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 261,
+          "draws": 0,
+          "b_wins": 139,
+          "truncated": 0,
+          "results": "abaaaaaaaaababababababaaababaaababaaaaababaaabaaabaaababaabaabababaaabababababaaaaaaaaaaababaaabababaaaaaaaaabaaaaababaaababababaaababababaabbabaaababaaaaaaababaaababababababaaabaaabaaababaabaabaaababaaabababaaabababaaabababababaaabababababaaabababababababababaaabaabaababababababababababababaaababababaaaaababaaaaababaaababababaaabaaabababbaababaaaaababaaabababababaaaaaaabaaabababababaaabaaabababab"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 205,
+          "draws": 0,
+          "b_wins": 195,
+          "truncated": 0,
+          "results": "abababababababababbbababbbabababaabbabababbbabababaaabbbabaaabaaababababababababababababaaabababbaabbbababababababababababababababababbaabbbbbabaaabababababbbabababababababbbababababbaabbbabaaabababababababababababbbabababbbaaaaaaaaabababababababababbbababababaaabababababaabbabababababababababababababababaaabababababaaabababbbbaabababababababababaaabababababaaaaabababababaaabababaaabaaabababababab"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 297,
+          "draws": 0,
+          "b_wins": 103,
+          "truncated": 0,
+          "results": "aaababaaababaaaaabaaaaababaaaaababababaaababaaaaabababababababababaaaaaaaaaaaaababababaaabaaabaaaaabaaababaaababababaaaaabaaaaabababaaabaaababaaaaaaabababababaaaaaaababaaaaababababaaaaabababaaaaaaaaaaaaaaaaaaababaaaaaaaaabababaaaaabaaababaaababababaaababaaabaaaaaaaaabaaababaaabaaababaaabaaababaaabaaabaaaaaaabaaaaaaaaabababaaaaabababaaaaabaaabaaababaaababaaaaabaaaaaaaaababaaabababaaaaababaaaaaaaaaa"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 69,
+          "draws": 0,
+          "b_wins": 31,
+          "truncated": 0,
+          "results": "aaaaabaaabaaabababaaabababaaababaaaaababababababaaaaabaaabaaababaaababaaababababaaababababaaaaaaaaab------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 52,
+          "draws": 0,
+          "b_wins": 48,
+          "truncated": 0,
+          "results": "abababababababababababababababababaaababababababababababababababaaababababababababababababababababab----------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 30,
+          "draws": 0,
+          "b_wins": 30,
+          "truncated": 0,
+          "results": "abababababababababababababababababababababababababababababab--------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 20,
+          "draws": 0,
+          "b_wins": 4,
+          "truncated": 0,
+          "results": "aaabaaaaababaaaaaaabaaaa----------------------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "chess",
+      "name": "Chess",
+      "game": "chess",
+      "preset": null,
+      "spec_hash": "8dca45dc7a8ed1f0b28ad1ee474218a93d5934c80ce4bb6b145d9615117b7b60",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 3
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 0
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 3,
+          "draws": 1,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "daaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 1,
+          "draws": 1,
+          "b_wins": 2,
+          "truncated": 0,
+          "results": "bdab----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaa-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 0,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "------------------------------------------------------------"
+        }
+      ]
+    },
+    {
+      "id": "xiangqi",
+      "name": "Xiangqi",
+      "game": "xiangqi",
+      "preset": null,
+      "spec_hash": "82927a1df196ac79fd785dd834d9e0b6973a57ac73be5b0289bf37037f602b44",
+      "bots": [
+        {
+          "version": "1.0",
+          "bot": "random",
+          "bound": "anchor",
+          "elo": 1000.0,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.1",
+          "bot": "guided:100",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 8
+        },
+        {
+          "version": "1.2",
+          "bot": "guided:1000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 3
+        },
+        {
+          "version": "1.3",
+          "bot": "guided:5000",
+          "bound": "unmeasured",
+          "elo": null,
+          "ci95": [
+            null,
+            null
+          ],
+          "games": 0
+        }
+      ],
+      "pairs": [
+        {
+          "a": "mcts:10",
+          "b": "1.0",
+          "a_bot": "mcts:10",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "1.0",
+          "a_bot": "guided:1",
+          "b_bot": "random",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:1",
+          "b": "mcts:10",
+          "a_bot": "guided:1",
+          "b_bot": "mcts:10",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:10",
+          "b": "guided:1",
+          "a_bot": "guided:10",
+          "b_bot": "guided:1",
+          "a_wins": 2,
+          "draws": 1,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "dbaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.1",
+          "b": "guided:10",
+          "a_bot": "guided:100",
+          "b_bot": "guided:10",
+          "a_wins": 3,
+          "draws": 0,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "abaa------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "guided:300",
+          "b": "1.1",
+          "a_bot": "guided:300",
+          "b_bot": "guided:100",
+          "a_wins": 4,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "aaaa----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.2",
+          "b": "guided:300",
+          "a_bot": "guided:1000",
+          "b_bot": "guided:300",
+          "a_wins": 1,
+          "draws": 1,
+          "b_wins": 1,
+          "truncated": 0,
+          "results": "dab-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"
+        },
+        {
+          "a": "1.3",
+          "b": "1.2",
+          "a_bot": "guided:5000",
+          "b_bot": "guided:1000",
+          "a_wins": 0,
+          "draws": 0,
+          "b_wins": 0,
+          "truncated": 0,
+          "results": "------------------------------------------------------------"
+        }
+      ]
+    }
+  ]
+}
