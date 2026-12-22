@@ -8,6 +8,10 @@ dist/
 .astro/
 .wrangler/
 
+# Playwright
+test-results/
+playwright-report/
+
 # Secrets / local env
 .dev.vars
 .env
