@@ -176,7 +176,7 @@ export class WasmEngine implements EngineClient {
 
   async botMove(state: GameState, level: BotLevel): Promise<Move> {
     const seat = Math.max(0, state.currentPlayer);
-    // Số mô phỏng theo cấu hình admin (`mcts:N`) nếu khác mặc định của mức.
+    // Số mô phỏng theo cấu hình admin (`mcts:N` hoặc `guided:N`) nếu khác mặc định của mức.
     const bot = botSpec(level, state.gameId);
     const out = (await this.transport.request({ op: 'botMove', ...this.ref(state), level: bot, seed: state.seed, seat })) as string;
     return JSON.parse(out) as Move;

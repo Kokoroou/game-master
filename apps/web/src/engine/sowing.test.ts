@@ -1,6 +1,6 @@
 /**
  * Kalah, Ô ăn quan và Nối điểm tạo ô trên web: ánh xạ hố/ô/cạnh ↔ nước đi, đọc State (mảng `vars.arrays`), câu mô tả
- * nước và thiết lập ván (chỉ người với người). Engine WASM chạy thật trong Node; nước hợp lệ luôn lấy từ engine.
+ * nước và thiết lập ván. Engine WASM chạy thật trong Node; nước hợp lệ luôn lấy từ engine.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
@@ -8,6 +8,7 @@ import { boxEdges, describeDotsMove, dotsTargets, dotsView, edgeAt, edgeCount, h
 import type { GameState, Move } from './EngineClient';
 import { describeKalahMove, kalahTargets, kalahView, oppositeIndex, ownerOf, pitIndex, sownOrder, storeIndex } from './kalah';
 import { cellIndex, cellOwner, describeOAnQuanMove, oAnQuanTargets, oAnQuanView, screenSide, sowOutcome, sownCells } from './oAnQuan';
+import { levelAllowed } from './bots';
 import { BOARD_GAME_IDS, GAME_IDS, hasBots, isBoardGame } from './specs';
 import { buildTurns } from './turns';
 import { WasmCore } from './wasmCore';
@@ -40,17 +41,16 @@ async function playUntil(gameId: string, seed: number, stop: (before: GameState,
   return null;
 }
 
-describe('danh mục: game bàn cờ chỉ chơi người với người', () => {
-  it('có trong GAME_IDS, tắt bot, không chơi trực tuyến, không lưu máy chủ', () => {
+describe('danh mục game bàn cờ', () => {
+  it('có trong GAME_IDS, bật bot, không chơi trực tuyến, không lưu máy chủ', () => {
     expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds']);
     for (const g of BOARD_GAME_IDS) {
       expect(GAME_IDS).toContain(g);
       expect(isBoardGame(g)).toBe(true);
-      expect(hasBots(g)).toBe(false);
+      expect(hasBots(g)).toBe(true);
       expect(ONLINE_GAMES).not.toContain(g);
       expect(serverCanSave(g)).toBe(false);
     }
-    expect(hasBots('mnk')).toBe(true);
     expect(isBoardGame('harvest')).toBe(false);
   });
 });
@@ -264,15 +264,18 @@ describe('Nối điểm tạo ô', () => {
 });
 
 describe('thiết lập ván', () => {
-  it('ghế luôn là người dù thiết lập đã lưu hay link yêu cầu bot', () => {
+  it('ghế bot theo thiết lập đã lưu và theo link; mức quá chậm bị hạ', () => {
     for (const g of BOARD_GAME_IDS) {
       const s = withSeats({ ...DEFAULT_SETTINGS, gameId: g }, ['human', 'hard']);
       expect(s.boardSeats[g]).toEqual(['human', 'hard']);
-      expect(seatsOf(s)).toEqual(['human', 'human']);
+      const hard = levelAllowed('hard', g, setupParams(s), 2) ? 'hard' : 'medium';
+      expect(seatsOf(s)).toEqual(['human', hard]);
+      expect(seatsOf({ ...DEFAULT_SETTINGS, gameId: g })).toEqual(['human', 'medium']);
       expect(playersOf(s)).toBe(2);
       const q = applyPlayQuery(DEFAULT_SETTINGS, `?game=${g}&vs=bot&level=hard&side=second`);
       expect(q.gameId).toBe(g);
-      expect(seatsOf(q)).toEqual(['human', 'human']);
+      expect(seatsOf(q)).toEqual([hard, 'human']);
+      expect(seatsOf(applyPlayQuery(s, `?game=${g}&vs=pvp`))).toEqual(['human', 'human']);
     }
   });
 

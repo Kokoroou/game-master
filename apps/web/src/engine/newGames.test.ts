@@ -275,7 +275,7 @@ describe('Mùa vụ', () => {
     expect(clampLevel('hard', 'harvest', { preset: 'dai', max_rounds: 200 }, 4)).toBe('medium');
   });
 
-  it('máy chủ lưu được ván của mọi game có bot; game chỉ chơi người với người trên một máy chưa lưu', () => {
+  it('ván của các game bàn cờ chưa lưu lên máy chủ, kể cả ván với bot', () => {
     // API (apps/api/src/engine/specs.ts) chưa nhận các game này.
     const localOnly = ['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds'];
     for (const g of GAME_IDS) expect(serverCanSave(g), g).toBe(!localOnly.includes(g));

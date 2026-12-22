@@ -63,25 +63,25 @@ export function isBoardGame(g: GameId): g is BoardGameId {
 }
 
 /**
- * Tính năng bật theo game. `bots: false` = giai đoạn này chỉ chơi người với người trên cùng một máy: giao diện ẩn
- * lựa chọn đối thủ, mọi ghế là người, link `vs=bot` bị bỏ qua. Bật bot cho một game chỉ cần đổi cờ ở đây (engine đã
- * có bot ngẫu nhiên và MCTS cho mọi spec).
+ * Tính năng bật theo game. `bots: false` = chỉ chơi người với người trên cùng một máy: giao diện ẩn lựa chọn đối thủ,
+ * mọi ghế là người, link `vs=bot` bị bỏ qua. Engine có bot cho mọi spec; trước khi bật cho một game bàn cờ hãy đo thời
+ * gian nghĩ (`BOARD_MS_PER_ITERATION` trong `bots.ts`) và cân nhắc thêm hàm đánh giá `games/<id>/bot.json` (ADR 0010).
  */
 export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   mnk: { bots: true },
   'mnk-gravity': { bots: true },
   ludo: { bots: true },
   harvest: { bots: true },
-  kalah: { bots: false },
-  'o-an-quan': { bots: false },
-  'dots-and-boxes': { bots: false },
-  'nine-mens-morris': { bots: false },
-  reversi: { bots: false },
-  draughts: { bots: false },
-  'co-ganh': { bots: false },
-  oware: { bots: false },
-  breakthrough: { bots: false },
-  'fox-and-hounds': { bots: false },
+  kalah: { bots: true },
+  'o-an-quan': { bots: true },
+  'dots-and-boxes': { bots: true },
+  'nine-mens-morris': { bots: true },
+  reversi: { bots: true },
+  draughts: { bots: true },
+  'co-ganh': { bots: true },
+  oware: { bots: true },
+  breakthrough: { bots: true },
+  'fox-and-hounds': { bots: true },
 };
 
 export function hasBots(g: GameId): boolean {

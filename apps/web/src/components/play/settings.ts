@@ -95,16 +95,16 @@ export const DEFAULT_SETTINGS: Settings = {
   // Cờ đam, Đột phá, Cáo và chó săn không có preset: chuỗi rỗng = luật mặc định của spec.
   boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '' },
   boardSeats: {
-    kalah: ['human', 'human'],
-    'o-an-quan': ['human', 'human'],
-    'dots-and-boxes': ['human', 'human'],
-    'nine-mens-morris': ['human', 'human'],
-    reversi: ['human', 'human'],
-    draughts: ['human', 'human'],
-    'co-ganh': ['human', 'human'],
-    oware: ['human', 'human'],
-    breakthrough: ['human', 'human'],
-    'fox-and-hounds': ['human', 'human'],
+    kalah: ['human', DEFAULT_LEVEL],
+    'o-an-quan': ['human', DEFAULT_LEVEL],
+    'dots-and-boxes': ['human', DEFAULT_LEVEL],
+    'nine-mens-morris': ['human', DEFAULT_LEVEL],
+    reversi: ['human', DEFAULT_LEVEL],
+    draughts: ['human', DEFAULT_LEVEL],
+    'co-ganh': ['human', DEFAULT_LEVEL],
+    oware: ['human', DEFAULT_LEVEL],
+    breakthrough: ['human', DEFAULT_LEVEL],
+    'fox-and-hounds': ['human', DEFAULT_LEVEL],
   },
   speed: 'normal',
   showSettings: false,
@@ -159,7 +159,8 @@ export function freshSettings(): Settings {
   const g = defaultLevel('mnk-gravity');
   const l = defaultLevel('ludo');
   const h = defaultLevel('harvest');
-  return { ...DEFAULT_SETTINGS, mnkSeats: ['human', m], gravitySeats: ['human', g], ludoSeats: ['human', l, l, l], harvestSeats: ['human', h, h, h] };
+  const boardSeats = Object.fromEntries(BOARD_GAME_IDS.map((b) => [b, ['human', defaultLevel(b)]])) as Record<BoardGameId, SeatKind[]>;
+  return { ...DEFAULT_SETTINGS, boardSeats, mnkSeats: ['human', m], gravitySeats: ['human', g], ludoSeats: ['human', l, l, l], harvestSeats: ['human', h, h, h] };
 }
 
 export function loadSettings(): Settings {

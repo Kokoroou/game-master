@@ -4,7 +4,7 @@
  */
 import { INTL_TAG, type Locale } from '../i18n';
 import type { BotLevel, GameParams } from './EngineClient';
-import { effectiveParams, isBoardGame, type GameId } from './specs';
+import { effectiveParams, isBoardGame, type BoardGameId, type GameId } from './specs';
 
 export type SeatKind = 'human' | BotLevel;
 
@@ -16,7 +16,7 @@ export const LEVEL_LABEL_EN: Record<BotLevel, string> = { random: 'Random', easy
 export function levelLabel(level: BotLevel, locale: Locale = 'vi'): string {
   return (locale === 'en' ? LEVEL_LABEL_EN : LEVEL_LABEL)[level];
 }
-/** Số mô phỏng MCTS mỗi nước (khớp `gm_bot::Level::iterations`). */
+/** Số vòng tìm kiếm mỗi nước (khớp `gm_bot::Level::iterations`). */
 export const LEVEL_ITERATIONS: Record<BotLevel, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Mã số mức bot gửi lên API (`seats[].botLevel`). */
 export const LEVEL_NUMBER: Record<BotLevel, number> = { random: 0, easy: 1, medium: 2, hard: 3 };
@@ -93,10 +93,13 @@ export function defaultLevel(gameId: string): BotLevel {
   return gameConfig(gameId)?.defaultLevel ?? DEFAULT_LEVEL;
 }
 
-/** Chuỗi bot gửi cho engine WASM: tên mức nếu số mô phỏng như mặc định, ngược lại `mcts:N`. */
+/**
+ * Chuỗi bot gửi cho engine WASM: tên mức nếu số vòng như mặc định; ngược lại `guided:N` cho game bàn cờ (có hàm đánh
+ * giá `games/<id>/bot.json`) và `mcts:N` cho game khác.
+ */
 export function botSpec(level: BotLevel, gameId: string): string {
   const n = levelIterations(level, gameId);
-  return level === 'random' || n === LEVEL_ITERATIONS[level] ? level : `mcts:${n}`;
+  return level === 'random' || n === LEVEL_ITERATIONS[level] ? level : `${isBoardGame(gameId as GameId) ? 'guided' : 'mcts'}:${n}`;
 }
 
 /** Thời gian nghĩ tối đa chấp nhận được cho một nước, ước lượng trên máy tầm trung. */
@@ -112,7 +115,7 @@ export function msPerIteration(gameId: GameId, params: GameParams, players: numb
     const p = effectiveParams(gameId, params);
     return p['m']! * p['n']! * 0.0027;
   }
-  if (isBoardGame(gameId)) return BOARD_MS_PER_ITERATION;
+  if (isBoardGame(gameId)) return boardMsPerIteration(gameId, params);
   if (gameId === 'harvest') {
     const p = effectiveParams('harvest', params);
     return HARVEST_MS_PER_ROUND_PLAYER * players * p['max_rounds']!;
@@ -122,10 +125,27 @@ export function msPerIteration(gameId: GameId, params: GameParams, players: numb
 }
 
 /**
- * Các game bàn cờ (`BOARD_GAME_IDS`): ước lượng thô (chưa đo trong trình duyệt). Giai đoạn này các game đó chỉ chơi
- * người với người (`GAME_FEATURES`), nên giá trị chỉ dùng khi bật bot; đo lại trước khi bật.
+ * Các game bàn cờ: ms mỗi vòng tìm kiếm của bot có hàm đánh giá, theo preset (`''` = game hoặc preset không ghi riêng).
+ * Đo bằng gói wasm trong Node 22: hai ván mỗi preset, hỏi `guided:300` ở một phần tư số vị trí có từ hai nước trở lên,
+ * lấy mức mà 90% vị trí không vượt quá (làm tròn lên).
  */
-export const BOARD_MS_PER_ITERATION = 0.01;
+export const BOARD_MS_PER_ITERATION: Record<BoardGameId, Record<string, number>> = {
+  kalah: { '': 0.045 },
+  'o-an-quan': { '': 0.045 },
+  'dots-and-boxes': { '': 0.18, '2x2': 0.055, '5x5': 0.97 },
+  'nine-mens-morris': { '': 0.4 },
+  reversi: { '': 1.4, '6x6': 0.5, '10x10': 3.1 },
+  draughts: { '': 0.26 },
+  'co-ganh': { '': 0.78 },
+  oware: { '': 0.051 },
+  breakthrough: { '': 0.59 },
+  'fox-and-hounds': { '': 0.16 },
+};
+
+function boardMsPerIteration(gameId: BoardGameId, params: GameParams): number {
+  const table = BOARD_MS_PER_ITERATION[gameId];
+  return table[String(params.preset ?? '')] ?? table['']!;
+}
 
 /** Mùa vụ: ms mỗi mô phỏng chia cho (số người × số vòng tối đa), đo bằng gói wasm trong Node. */
 export const HARVEST_MS_PER_ROUND_PLAYER = 0.0015;

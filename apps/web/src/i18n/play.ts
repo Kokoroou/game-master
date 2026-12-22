@@ -21,7 +21,7 @@ export const play = defineDict({
     serverUnavailable: 'Không kiểm tra được đăng nhập: máy chủ tạm chưa dùng được.',
     retry: 'Thử lại',
     loginPitch:
-      'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot hoặc với người ngồi cùng máy. Cần có tài khoản để lưu ván; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
+      'Chơi cờ caro, cờ cá ngựa, Cờ lật, Ô ăn quan và nhiều game khác với bot hoặc với người ngồi cùng máy. Cần có tài khoản để lưu ván; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
     login: 'Đăng nhập',
 
     // Tên game và biến thể
@@ -321,7 +321,7 @@ export const play = defineDict({
     serverUnavailable: 'Could not check sign-in: the server is temporarily unavailable.',
     retry: 'Try again',
     loginPitch:
-      'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
+      'Play Caro (Gomoku), Ludo, Reversi, O an quan and more against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
     gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds' },
@@ -406,7 +406,7 @@ export const play = defineDict({
     },
     botLevel: 'Bot level',
     youMove: 'You play',
-    youHold: 'Your color',
+    youHold: 'You play as',
     moveFirst: 'First (X)',
     moveSecond: 'Second (O)',
     firstSuffix: ' (moves first)',
