@@ -41,6 +41,7 @@ import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/t
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
 import { fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
+import { FEATURES } from '../lib/features';
 import { parseMatchQuery } from '../lib/matches';
 import { online } from '../i18n/online';
 
@@ -171,6 +172,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const [mode, setMode] = useState<PlayMode>('local');
   const [room, setRoom] = useState<RoomTarget | null>(null);
   useEffect(() => {
+    if (!FEATURES.online) return;
     const q = parseMatchQuery(location.search);
     if (q.matchId) setRoom({ matchId: q.matchId, invite: q.invite });
     if (q.matchId || new URLSearchParams(location.search).get('mode') === 'online') setMode('online');
@@ -261,7 +263,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     if (m === 'local') history.replaceState(history.state, '', location.pathname);
   }
 
-  const modeTabs = <ModeTabs mode={mode} onChange={changeMode} locale={locale} />;
+  const modeTabs = FEATURES.online ? <ModeTabs mode={mode} onChange={changeMode} locale={locale} /> : null;
 
   /** Áp một nước lên state mới nhất của ván (nếu ván chưa đổi) rồi cập nhật lượt và thông báo. */
   const push = useCallback(
@@ -546,9 +548,11 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           }}
         />
       )}
-      <p className="dialog-alt">
-        <button type="button" className="btn btn-sm" onClick={goOnline}>{online[locale].playOnline}</button>
-      </p>
+      {FEATURES.online && (
+        <p className="dialog-alt">
+          <button type="button" className="btn btn-sm" onClick={goOnline}>{online[locale].playOnline}</button>
+        </p>
+      )}
     </dialog>
   );
 
@@ -560,7 +564,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   );
 
   // ---------- Bước 1: trước ván ----------
-  if (!session && mode === 'online') return <OnlineMatch user={user} locale={locale} initial={room} modeTabs={modeTabs} />;
+  if (FEATURES.online && !session && mode === 'online') return <OnlineMatch user={user} locale={locale} initial={room} modeTabs={modeTabs} />;
   if (!session) {
     return (
       <div className="play-setup">

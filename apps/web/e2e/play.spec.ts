@@ -61,3 +61,12 @@ test('cờ cá ngựa với bot Ngẫu nhiên: chơi vài lượt', async ({ pag
   const turns = page.getByRole('list', { name: /Danh sách lượt/ }).getByRole('listitem');
   await expect.poll(() => turns.count()).toBeGreaterThanOrEqual(2);
 });
+
+test('chơi trực tuyến đang ẩn: không có lối vào, link mời cũ mở màn chọn ván thường', async ({ page }) => {
+  await page.goto('/play?match=123e4567-e89b-42d3-a456-426614174000&invite=ABCDEFGH');
+  await expect(page.getByRole('group', { name: 'Trò chơi' })).toBeVisible();
+  await expect(page.getByText(/trực tuyến/i)).toHaveCount(0);
+  await page.goto('/play?mode=online');
+  await expect(page.getByRole('group', { name: 'Trò chơi' })).toBeVisible();
+  await expect(page.getByText(/trực tuyến/i)).toHaveCount(0);
+});

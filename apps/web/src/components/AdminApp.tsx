@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { LEVELS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
   adminFetch,
@@ -200,7 +201,7 @@ function UsersPanel() {
                     <th scope="col">{t.colEmail}</th>
                     <th scope="col">{t.colLastActive}</th>
                     <th scope="col">{t.colGames}</th>
-                    <th scope="col">{t.colRating}</th>
+                    {FEATURES.ranking && <th scope="col">{t.colRating}</th>}
                     <th scope="col">{t.colStatus}</th>
                     <th scope="col"><span className="sr-only">{t.colActions}</span></th>
                   </tr>
@@ -212,7 +213,7 @@ function UsersPanel() {
                       <td>{u.emails.join(', ') || '—'}</td>
                       <td>{time(u.lastActiveAt)}</td>
                       <td>{u.gamesCount}</td>
-                      <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>
+                      {FEATURES.ranking && <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>}
                       <td>{u.ban ? <span className="admin-badge admin-badge-ban">{t.bannedUsers}</span> : t.statusActive}</td>
                       <td>
                         <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={fmt(t.detailsOf, { name: u.displayName })}>
@@ -316,12 +317,16 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
             <dd>{data.user.activeSessions}</dd>
             <dt>{t.colGames}</dt>
             <dd>{data.user.gamesCount}</dd>
-            <dt>{t.colRating}</dt>
-            <dd>
-              {data.user.ratings.length
-                ? data.user.ratings.map((r) => fmt(t.ratingGames, { label: game(r.gameId), score: r.score, n: r.gamesPlayed })).join('; ')
-                : '—'}
-            </dd>
+            {FEATURES.ranking && (
+              <>
+                <dt>{t.colRating}</dt>
+                <dd>
+                  {data.user.ratings.length
+                    ? data.user.ratings.map((r) => fmt(t.ratingGames, { label: game(r.gameId), score: r.score, n: r.gamesPlayed })).join('; ')
+                    : '—'}
+                </dd>
+              </>
+            )}
             <dt>{t.colStatus}</dt>
             <dd>
               {data.user.ban

@@ -20,7 +20,7 @@ export const play = defineDict({
     serverUnavailable: 'Không kiểm tra được đăng nhập: máy chủ tạm chưa dùng được.',
     retry: 'Thử lại',
     loginPitch:
-      'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot hoặc với người. Cần có tài khoản để lưu ván và tính xếp hạng; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
+      'Chơi cờ caro, thả 4 quân, cờ cá ngựa và Mùa vụ với bot hoặc với người ngồi cùng máy. Cần có tài khoản để lưu ván; tạo tài khoản chỉ mất một bước sau khi đăng nhập bằng Google.',
     login: 'Đăng nhập',
 
     // Tên game và biến thể
@@ -259,7 +259,7 @@ export const play = defineDict({
     serverUnavailable: 'Could not check sign-in: the server is temporarily unavailable.',
     retry: 'Try again',
     loginPitch:
-      'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or other people. You need an account to save games and get a rating; creating one takes a single step after signing in with Google.',
+      'Play Caro (Gomoku), Gravity Four, Ludo and Harvest against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
     gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes' },
