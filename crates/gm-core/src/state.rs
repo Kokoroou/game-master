@@ -970,13 +970,11 @@ impl State {
                 let mut buf = [0i64; MAX_BOUND_SLOTS];
                 let n = bound_args(&mut buf, args, *slot);
                 let mut total = 0i64;
-                let mut v = lo;
-                while v <= hi {
+                for v in lo..=hi {
                     buf[*slot] = v;
                     if self.cond(c, &buf[..n])? {
                         total += 1;
                     }
-                    v += 1;
                 }
                 total
             }
