@@ -1,0 +1,11 @@
+{
+  "bot_version": "0",
+  "game": "kalah",
+  "description": "Số hạt trong kho của mình.",
+  "exploration_percent": 15,
+  "score": {
+    "var": "board",
+    "index": {"add": [{"mul": [{"arg": "seat"}, {"add": [{"param": "pits"}, 1]}]}, {"param": "pits"}]}
+  },
+  "scale": 8
+}

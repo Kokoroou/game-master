@@ -8,8 +8,10 @@
 //! diff native.txt wasm.txt
 //! ```
 
+use gm_bot::heuristic::BUILTIN_BOTS;
 use gm_bot::sim::{BotSpec, play_game};
 use gm_bot::{Bot, Level, MctsBot, MctsConfig, ReportConfig, balance_report};
+use gm_core::builtin::builtin_spec;
 use gm_core::{Game, State, Variant};
 
 const MNK: &str = include_str!("../../../games/mnk/spec.json");
@@ -52,6 +54,18 @@ fn main() {
     let s = State::new(&caro, 0, 2).unwrap();
     let r = MctsBot::new(MctsConfig::new(2_000, 9)).search(&s);
     println!("search {}", serde_json::to_string(&r).unwrap());
+
+    for (id, _) in BUILTIN_BOTS {
+        let game = Game::from_json(builtin_spec(id).unwrap(), &Variant::default()).unwrap();
+        let bot = Level::Easy.spec_for(&game);
+        println!(
+            "{id} {}",
+            moves_line(&game, 11, &mut [bot.build(1), bot.build(2)])
+        );
+        let s = State::new(&game, 0, 2).unwrap();
+        let r = Level::Medium.spec_for(&game).search(3, &s);
+        println!("{id} search {}", serde_json::to_string(&r).unwrap());
+    }
 
     let mut cfg = ReportConfig::new(2, 300, 1);
     cfg.skill_games = 10;

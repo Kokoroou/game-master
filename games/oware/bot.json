@@ -1,0 +1,19 @@
+{
+  "bot_version": "0",
+  "game": "oware",
+  "description": "Số hạt đã ăn (hệ số 4) cộng số hạt đang ở phía mình.",
+  "exploration_percent": 10,
+  "score": {
+    "add": [
+      {"mul": [4, {"var": "score", "player": "each"}]},
+      {
+        "sum": {
+          "var": "board",
+          "from": {"mul": [6, {"arg": "seat"}]},
+          "to": {"add": [{"mul": [6, {"arg": "seat"}]}, 5]}
+        }
+      }
+    ]
+  },
+  "scale": 24
+}

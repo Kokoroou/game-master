@@ -32,7 +32,7 @@ pub mod state;
 pub mod variant;
 
 pub use error::{ReplayError, RuleError, SpecError};
-pub use game::Game;
+pub use game::{Game, SeatExpr};
 pub use moves::{Args, Move, Name};
 pub use record::{GameRecord, GameResult, replay};
 pub use spec::RuleSpec;

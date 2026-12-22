@@ -1,0 +1,14 @@
+{
+  "bot_version": "0",
+  "game": "o-an-quan",
+  "description": "Điểm đã ăn: dân cộng quan quy đổi. Nợ trừ hai lần vì khi trả thì mình mất và đối thủ được.",
+  "exploration_percent": 20,
+  "score": {
+    "add": [
+      {"var": "dan", "player": "each"},
+      {"mul": [-2, {"var": "debt", "player": "each"}]},
+      {"mul": [{"param": "quan_value"}, {"var": "quan_won", "player": "each"}]}
+    ]
+  },
+  "scale": 15
+}

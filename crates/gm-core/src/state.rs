@@ -1052,6 +1052,18 @@ impl State {
         })
     }
 
+    /// Value of `e` for `seat`. `self` is only borrowed mutably to bind `"each"` during the
+    /// evaluation and is unchanged afterwards. `e` must come from this state's game.
+    pub fn eval_seat(&mut self, e: &SeatExpr, seat: u8) -> Result<i64, RuleError> {
+        if e.game.0.hash != self.game.0.hash {
+            return Err(eval_err("the expression belongs to another game"));
+        }
+        self.each = Some(self.seat(IPlayer::Seat(seat))?);
+        let r = self.eval(&e.expr, &[seat as i64]);
+        self.each = None;
+        r
+    }
+
     fn eval(&self, e: &IExpr, args: &[i64]) -> Result<i64, RuleError> {
         let ov = || eval_err("integer overflow");
         Ok(match e {

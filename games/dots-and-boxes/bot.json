@@ -1,0 +1,71 @@
+{
+  "bot_version": "0",
+  "game": "dots-and-boxes",
+  "description": "Số ô đã giành, cộng số ô đã có ba cạnh nếu đang tới lượt mình (khép được ngay).",
+  "exploration_percent": 7,
+  "score": {
+    "add": [
+      {"var": "score", "player": "each"},
+      {
+        "count": {
+          "bind": "b",
+          "from": 0,
+          "to": {"sub": [{"mul": [{"param": "rows"}, {"param": "cols"}]}, 1]},
+          "where": {
+            "all": [
+              {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}},
+              {
+                "compare": {
+                  "left": {
+                    "add": [
+                      {"min": [1, {"var": "edges", "index": {"arg": "b"}}]},
+                      {"min": [1, {"var": "edges", "index": {"add": [{"arg": "b"}, {"param": "cols"}]}}]},
+                      {
+                        "min": [
+                          1,
+                          {
+                            "var": "edges",
+                            "index": {
+                              "add": [
+                                {"mul": [{"add": [{"param": "rows"}, 1]}, {"param": "cols"}]},
+                                {"arg": "b"},
+                                {"div": [{"arg": "b"}, {"param": "cols"}]}
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "min": [
+                          1,
+                          {
+                            "var": "edges",
+                            "index": {
+                              "add": [
+                                {
+                                  "add": [
+                                    {"mul": [{"add": [{"param": "rows"}, 1]}, {"param": "cols"}]},
+                                    {"arg": "b"},
+                                    {"div": [{"arg": "b"}, {"param": "cols"}]}
+                                  ]
+                                },
+                                1
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "op": "eq",
+                  "right": 3
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "scale": 3
+}

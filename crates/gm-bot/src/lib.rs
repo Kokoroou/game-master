@@ -3,7 +3,9 @@
 //! - [`RandomBot`] (level 0): uniform among legal moves.
 //! - [`MctsBot`] (level 2): UCT with explicit chance nodes and one value per seat (max^n),
 //!   so it works for 1–N players and dice games without game-specific code.
-//! - [`Level`]: difficulty presets mapped to a number of MCTS iterations.
+//! - [`GuidedBot`]: the same tree search without rollouts, for games with a position evaluation in
+//!   `games/<id>/bot.json` ([`heuristic`]).
+//! - [`Level`]: difficulty presets mapped to a number of iterations.
 //! - [`sim`]: batch games between bots (parallel with rayon on native), [`stats`]: Wilson
 //!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown).
 //!
@@ -30,6 +32,8 @@
 //! ```
 
 pub mod detmath;
+pub mod guided;
+pub mod heuristic;
 pub mod mcts;
 pub mod random;
 pub mod report;
@@ -37,9 +41,11 @@ pub mod rng;
 pub mod sim;
 pub mod stats;
 
-use gm_core::{Move, State};
+use gm_core::{Game, Move, State};
 use serde::{Deserialize, Serialize};
 
+pub use guided::GuidedBot;
+pub use heuristic::{BotFile, Heuristic};
 pub use mcts::{MctsBot, MctsConfig, MoveStat, SearchResult};
 pub use random::RandomBot;
 pub use report::{BalanceReport, ReportConfig, balance_report};
@@ -77,7 +83,8 @@ impl Level {
         }
     }
 
-    /// The bot configuration of this level.
+    /// The plain MCTS configuration of this level, whatever the game (reports use it so that
+    /// games stay comparable). See [`Level::spec_for`].
     pub fn spec(self) -> BotSpec {
         match self {
             Level::Random => BotSpec::Random,
@@ -88,7 +95,20 @@ impl Level {
         }
     }
 
-    /// Builds the bot of this level with `seed`.
+    /// The bot of this level for `game`: heuristic search when the game has a `bot.json` that fits
+    /// its rules, plain MCTS otherwise.
+    pub fn spec_for(self, game: &Game) -> BotSpec {
+        match self {
+            Level::Random => BotSpec::Random,
+            _ if Heuristic::builtin(game).is_some() => BotSpec::Guided {
+                iterations: self.iterations(),
+                exploration: None,
+            },
+            _ => self.spec(),
+        }
+    }
+
+    /// Builds the plain bot of this level with `seed`.
     pub fn bot(self, seed: u64) -> Box<dyn Bot> {
         self.spec().build(seed)
     }

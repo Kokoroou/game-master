@@ -1,0 +1,61 @@
+{
+  "bot_version": "0",
+  "game": "nine-mens-morris",
+  "description": "Số quân (trên bàn và trong tay), quân sắp bắt được khi vừa tạo cối, và số điểm trống kề quân mình (độ cơ động).",
+  "exploration_percent": 10,
+  "score": {
+    "add": [
+      {"mul": [10, {"add": [{"var": "hand", "player": "each"}, {"count_cells": {"owner": "each"}}]}]},
+      {
+        "mul": [
+          10,
+          {
+            "count": {
+              "bind": "one",
+              "from": 0,
+              "to": 0,
+              "where": {
+                "all": [
+                  {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}},
+                  {"in_phase": "remove"}
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "count": {
+          "bind": "c",
+          "from": 0,
+          "to": 23,
+          "where": {
+            "all": [
+              {"cell_empty": {"arg": "c"}},
+              {
+                "compare": {
+                  "left": {
+                    "count": {
+                      "bind": "d",
+                      "from": 0,
+                      "to": 3,
+                      "where": {
+                        "cell_owner": {
+                          "cell": {"neighbor": {"cell": {"arg": "c"}, "dir": {"arg": "d"}}},
+                          "player": "each"
+                        }
+                      }
+                    }
+                  },
+                  "op": "gt",
+                  "right": 0
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "scale": 20
+}

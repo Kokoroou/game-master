@@ -39,8 +39,9 @@ lại. Với `GameRecord`, ghi `seed` bằng số JSON (dùng `JSON.rawJSON`/chu
 - Tên action/arg được intern vào bộ nhớ tĩnh của engine (`Name::intern`), nên dùng bộ tên hữu hạn (hợp đồng spec).
 
 ### Bot (`gm-bot`, ADR 0003)
-- `bot`: `random | easy | medium | hard | mcts:N[:C]` hoặc BotSpec JSON `{"kind":"mcts","iterations":N,"exploration":C}`.
-  Mức: `random` (bậc 0), `easy`/`medium`/`hard` = MCTS 100 / 1.000 / 5.000 mô phỏng mỗi nước.
+- `bot`: `random | easy | medium | hard | mcts:N[:C] | guided:N[:C]` hoặc BotSpec JSON
+  `{"kind":"mcts","iterations":N,"exploration":C}`. Mức: `random` (bậc 0), `easy`/`medium`/`hard` = 100 / 1.000 / 5.000
+  vòng tìm kiếm mỗi nước: có hàm đánh giá nếu game có `games/<id>/bot.json`, không thì MCTS thuần (ADR 0010).
 - Tất định: cùng (bot, seed, state) luôn ra cùng nước, native hay wasm. Ở nút may rủi `botMove` trả đúng
   `sampleChance` (bot không tự gieo). Ván đã xong thì ném lỗi.
 - `botSeed(gameSeed, seat)` = `derive(gameSeed, 1000 + seat)` như `gm_bot::sim`, để ván trên web khớp mô phỏng hàng loạt.

@@ -1,0 +1,90 @@
+{
+  "bot_version": "0",
+  "game": "fox-and-hounds",
+  "description": "Chỉ chấm cho cáo: số hàng đã leo, số chó không còn ở phía trước cáo (hệ số 3) và số ô cáo đi được. Chó muốn điểm này thấp.",
+  "exploration_percent": 20,
+  "score": {
+    "add": [
+      {
+        "count": {
+          "bind": "c",
+          "from": 0,
+          "to": 6,
+          "where": {
+            "all": [
+              {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+              {
+                "compare": {
+                  "left": {
+                    "count": {
+                      "bind": "f",
+                      "from": 0,
+                      "to": {"add": [{"mul": [8, {"arg": "c"}]}, 7]},
+                      "where": {"cell_piece": {"cell": {"arg": "f"}, "piece": "fox"}}
+                    }
+                  },
+                  "op": "gt",
+                  "right": 0
+                }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": 63,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "hound"}},
+                  {
+                    "compare": {
+                      "left": {
+                        "count": {
+                          "bind": "f",
+                          "from": 0,
+                          "to": {"add": [{"mul": [8, {"div": [{"arg": "c"}, 8]}]}, 7]},
+                          "where": {"cell_piece": {"cell": {"arg": "f"}, "piece": "fox"}}
+                        }
+                      },
+                      "op": "gt",
+                      "right": 0
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "count": {
+          "bind": "c",
+          "from": 0,
+          "to": 63,
+          "where": {
+            "all": [
+              {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+              {"cell_empty": {"arg": "c"}},
+              {
+                "any": [
+                  {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "c"}, "dir": 0}}, "piece": "fox"}},
+                  {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "c"}, "dir": 1}}, "piece": "fox"}},
+                  {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "c"}, "dir": 2}}, "piece": "fox"}},
+                  {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "c"}, "dir": 3}}, "piece": "fox"}}
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "scale": 6
+}
