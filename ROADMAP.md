@@ -125,6 +125,109 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
   ([cách chạy](docs/research/bot-ratings/README.md))
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
 
+**Trang quản trị** (`/admin`)
+
+Đã có: danh sách người chơi (tìm, lọc), chi tiết, khoá và mở khoá; bật tắt mức bot, số mô phỏng, mức mặc định; nhật ký
+thao tác.
+
+Số liệu:
+- ⬜ Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đang đọc ván của `POST /api/games`, trong khi web
+  hiện lưu ván qua `/api/archive`. Lưu kết quả tóm tắt lâu dài (không kèm nước đi), tách khỏi hạn 7 ngày
+- ⬜ Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, lỗi, mức dùng hạn mức
+  D1/Workers
+
+Quản lý bot:
+- ✅ Cấu hình cho mọi game có bot trên web
+- ✅ Mỗi game một bảng, hiện thuật toán và số vòng của từng phiên bản; số major của phiên bản là thuật toán
+- ⬜ Trang chi tiết cho một bot: lịch sử phiên bản, kết quả đối đầu với các bot khác
+- ✅ Đánh dấu bot có Elo cao nhất của mỗi bảng
+- ✅ Chọn phiên bản bot cho mỗi mức thay vì sửa số vòng tự do
+- ⬜ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
+- ✅ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình
+- ⬜ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot (kết quả từng cặp đã có trong `ratings.json`)
+- ⬜ Cấu hình bot cho từng tier của API (`realtime`, `standard`, `deep`) theo từng game; hiện gợi ý chỉ chơi ngẫu nhiên.
+  Cần chỗ chạy bot phía máy chủ trong ngân sách CPU của hạ tầng trước khi mở các tier này
+- ⬜ Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới)
+
+**Xếp hạng bằng OpenSkill Plackett-Luce**
+
+Mỗi board game (mỗi bộ luật có thang riêng) có một bảng xếp hạng, bot và người chơi dùng chung. Không cộng rating giữa các
+game; bảng tổng hợp toàn nền tảng, nếu có, đếm số game đứng hạng cao hoặc percentile theo từng game.
+
+- Mỗi đối thủ có `mu` (trình độ) và `sigma` (độ bất định), khởi đầu mặc định 25 và 25/3, người và bot như nhau
+- Bảng sắp theo `ordinal = mu - 3·sigma`, hiện thêm `mu`, `sigma`, trạng thái và số ván thắng, hoà, thua
+- Plackett-Luce không tự tính lợi thế vị trí, nên engine xử lý theo loại game:
+
+| Loại game | Cách xử lý |
+| --- | --- |
+| Hai bên cân bằng | Rating trực tiếp |
+| Đi trước có lợi thế nhẹ | Cân bằng số trận mỗi vị trí |
+| Đi trước có lợi thế lớn | Đấu theo cặp, đổi vị trí |
+| Đi trước gần như chắc thắng | Đấu hai lượt đổi vị trí, tính kết quả tổng |
+| Game nhiều người | Plackett-Luce theo thứ hạng |
+
+Lượt đấu hai ván cộng điểm cả hai ván (thắng 1, hoà ½), bên nhiều điểm hơn thắng lượt. Ở game mà hai bên chơi tối ưu
+không phân được thắng thua, rating tiến gần nhau là đúng.
+
+Trạng thái của bot:
+
+| Trạng thái | Số ván | Điều kiện thêm | Trên bảng |
+| --- | --- | --- | --- |
+| Chưa xếp hạng | dưới 40 | | Không có hạng |
+| Tạm tính | từ 40 | ≥ 5 đối thủ, ≥ 20 ván mỗi vị trí | Hiện, gắn nhãn chưa ổn định |
+| Đã xếp hạng | từ 100 | ≥ 10 đối thủ ở nhiều mức sức mạnh; game bất cân xứng ≥ 50 ván mỗi vị trí | Bảng chính thức |
+| Đã xác lập | từ 200 | `sigma` thấp, dữ liệu đa dạng | Bảng chính thức |
+
+Trạng thái của người chơi theo số ván: 0–9 chưa xếp hạng, 10–19 tạm tính, 20–29 đủ điều kiện hiển thị, từ 30 đã xếp hạng.
+
+Việc cần làm:
+
+- ⬜ Phân loại từng thang theo số liệu đo (tỉ lệ thắng theo ghế, tỉ lệ hoà), ghi trong dữ liệu xếp hạng ngoài Rule Spec để
+  không đổi `spec_hash` làm mất kết quả đã đo
+- ⬜ Đủ đối thủ: mỗi game hiện có 4 bot đăng ký và mỗi bot gặp nhiều nhất 3 đối thủ, chưa đạt mốc 5 và 10. Thêm bot (nhiều
+  số vòng, nhiều thuật toán), đấu vòng tròn trước, sau đó ghép cặp kiểu Swiss; giữ vài bot chuẩn cố định làm tham chiếu
+- ⬜ Thứ tự cập nhật cố định và `tau = 0` cho bot (một phiên bản không đổi sức mạnh): rating kiểu này phụ thuộc thứ tự ván,
+  mà cùng kết quả phải ra cùng số trên mọi máy
+- ⬜ Chuyển `ratings.json`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
+- ⬜ Trước khi người chơi vào chung bảng với bot: máy chủ phải xác nhận được ván (nước của cả người và bot). Hiện ván với
+  bot chạy trong trình duyệt, tự khai và không tính hạng; chỉ ván qua `/api/matches` tính hạng
+
+Quản lý người chơi và ván:
+- ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
+- ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
+- ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
+  quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
+- ⬜ Đăng xuất mọi phiên mà không khoá; xoá tài khoản kèm dữ liệu
+- ⬜ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
+- ⬜ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
+
+Quản lý API tích hợp:
+- ⬜ Mức dùng API của toàn hệ thống và từng tài khoản: lần gọi, credit đã dùng và còn lại theo ngày, phiên đang mở;
+  xếp theo mức dùng, gồm cả tài khoản quản trị
+- ⬜ Xem khoá, phiên ván theo người dùng; thu hồi khoá, xoá phiên
+- ⬜ Đặt hạn mức riêng cho từng người dùng (hiện là hằng số chung trong mã)
+
+**Trang cho người dùng và nhà phát triển**
+
+Đã có: `/account` (tên hiển thị, handle, đăng xuất), `/account/api-keys` (tạo, liệt kê, thu hồi, tối đa 5 khoá).
+
+Tích hợp API:
+- ⬜ Trang hướng dẫn tích hợp trên web (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript, hành động của
+  từng game, hạn mức, mã lỗi. Hiện chỉ có [docs/api](docs/api/README.md) trong repo
+- ⬜ Tra cứu endpoint sinh từ `openapi.yaml`
+- ⬜ Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn
+- ⬜ Nhật ký thay đổi của API
+
+Quản lý khoá và mức dùng:
+- ⬜ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
+- ⬜ Credit còn lại hôm nay, lần gọi đã dùng, phiên đang mở và mức dùng vài ngày gần đây
+- ⬜ Liệt kê và xoá phiên ván API trên web
+- ⬜ Gọi thử API ngay trên trang
+
+Tài khoản:
+- ⬜ Xem và đăng xuất các phiên đăng nhập
+- ⬜ Tải dữ liệu của mình, tự xoá tài khoản
+
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
