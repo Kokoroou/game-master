@@ -227,13 +227,15 @@ thể đấu lại từ seed và cấu hình khi engine và bot chưa đổi, v�
 Máy chạy đấu (Kaggle, Colab, máy cá nhân) xin việc từ máy chủ, thay cho việc chia phần bằng tay (`--shard`, vẫn giữ để
 chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
 
-- ⬜ Xin việc: client khai số lõi rảnh, RAM, thời gian định chạy, bản build engine và bot. Máy chủ giao lô (thang, hai
-  bot, dải số thứ tự ván) vừa sức máy, theo chi phí ước tính mỗi ván; ưu tiên cặp còn thiếu ván hoặc đối thủ để đủ hạng
-- ⬜ Khoá lô có hạn: nhận lô bằng một lệnh ghi có điều kiện; client gia hạn khi còn chạy, hết hạn thì lô trở về hàng đợi.
+- 🟡 Xin việc: client khai số lõi rảnh, RAM, thời gian định chạy, bản build engine và bot. Máy chủ giao lô (thang, hai
+  bot, dải số thứ tự ván) vừa sức máy, theo chi phí ước tính mỗi ván; ưu tiên cặp còn thiếu ván hoặc đối thủ để đủ hạng.
+  Đã có: khai số luồng và cỡ lô theo giây, lô lấy từ ván còn thiếu của kế hoạch; chưa khai RAM, chưa ưu tiên theo hạng
+- ✅ Khoá lô có hạn: nhận lô bằng một lệnh ghi có điều kiện; client gia hạn khi còn chạy, hết hạn thì lô trở về hàng đợi.
   Ô nhớ tính theo lô, không theo từng ván
-- ⬜ Trả kết quả theo lô, mỗi lô chỉ được nhận một lần. Kết quả tới muộn được nhận nếu lô chưa có ai nộp; gửi lại không
+- ✅ Trả kết quả theo lô, mỗi lô chỉ được nhận một lần. Kết quả tới muộn được nhận nếu lô chưa có ai nộp; gửi lại không
   cộng hai lần
-- ⬜ Từ chối bản build khác bản máy chủ đang giao: khác mã thì cùng seed không còn ra cùng ván
+- ✅ Từ chối bản build khác bản máy chủ đang giao: khác mã thì cùng seed không còn ra cùng ván
+- ✅ Huỷ khoá lô thủ công và theo dõi tiến độ, lô đang giữ trên trang quản trị
 - ⬜ Đấu lại ngẫu nhiên một phần nhỏ số ván trên máy tin cậy để phát hiện kết quả sai
 
 Đo tốc độ bot:
@@ -267,10 +269,11 @@ Quản lý API tích hợp:
 Đã có: `/account` (tên hiển thị, handle, đăng xuất), `/account/api-keys` (tạo, liệt kê, thu hồi, tối đa 5 khoá).
 
 Tích hợp API:
-- ⬜ Trang hướng dẫn tích hợp trên web (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript, hành động của
-  từng game, hạn mức, mã lỗi. Hiện chỉ có [docs/api](docs/api/README.md) trong repo
+- 🟡 Trang hướng dẫn tích hợp trên web (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript, hành động của
+  từng game, hạn mức, mã lỗi. Đã có trang `/developers` (bắt đầu nhanh, ví dụ, lệnh gọi); hành động từng game và mã lỗi
+  còn ở [docs/api](docs/api/README.md)
 - ⬜ Tra cứu endpoint sinh từ `openapi.yaml`
-- ⬜ Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn
+- 🟡 Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn (còn trang khoá API)
 - ⬜ Nhật ký thay đổi của API
 
 Quản lý khoá và mức dùng:
