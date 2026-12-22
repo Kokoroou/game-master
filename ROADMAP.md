@@ -210,7 +210,7 @@ luật không được mang sang file mới. Ván của người chỉ có kết
 
 - ⬜ Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
   theo thứ tự đầu trận (người hay bot, phiên bản và cấu hình bot); thứ hạng cuối trận của từng ghế; lý do kết thúc (luật,
-  chạm giới hạn nước, bỏ cuộc), số nước, thời điểm, nguồn và mức xác thực; lượt đấu hai ván thì ghi mã lượt
+  chạm giới hạn nước, bỏ cuộc), số nước, số nước và tổng thời gian nghĩ của từng ghế, thời điểm, nguồn và mức xác thực; lượt đấu hai ván thì ghi mã lượt
 - ⬜ Gửi lại cùng kết quả không tạo dòng mới; kết quả từ nhiều máy được cấp mã theo một thứ tự cố định
 - ⬜ Nạp các kết quả bot đã có trong `ratings.json` vào sổ
 - ⬜ Ghi kết quả ván của người ngay từ đầu dù chưa đưa lên bảng. Ván với bot do trình duyệt tự khai được đánh dấu chưa
@@ -222,6 +222,31 @@ luật không được mang sang file mới. Ván của người chỉ có kết
 
 Sổ đủ để tính lại điểm và phân tích theo ghế, tỉ lệ hoà, độ dài ván. Phân tích từng nước thì không: ván giữa hai bot có
 thể đấu lại từ seed và cấu hình khi engine và bot chưa đổi, ván của người thì không.
+
+**Đấu bot phân tán**
+
+Máy chạy đấu (Kaggle, Colab, máy cá nhân) xin việc từ máy chủ, thay cho việc chia phần bằng tay (`--shard`, vẫn giữ để
+chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
+
+- ⬜ Xin việc: client khai số lõi rảnh, RAM, thời gian định chạy, bản build engine và bot. Máy chủ giao lô (thang, hai
+  bot, dải số thứ tự ván) vừa sức máy, theo chi phí ước tính mỗi ván; ưu tiên cặp còn thiếu ván hoặc đối thủ để đủ hạng
+- ⬜ Khoá lô có hạn: nhận lô bằng một lệnh ghi có điều kiện; client gia hạn khi còn chạy, hết hạn thì lô trở về hàng đợi.
+  Ô nhớ tính theo lô, không theo từng ván
+- ⬜ Trả kết quả theo lô, mỗi lô chỉ được nhận một lần. Kết quả tới muộn được nhận nếu lô chưa có ai nộp; gửi lại không
+  cộng hai lần
+- ⬜ Từ chối bản build khác bản máy chủ đang giao: khác mã thì cùng seed không còn ra cùng ván
+- ⬜ Đấu lại ngẫu nhiên một phần nhỏ số ván trên máy tin cậy để phát hiện kết quả sai
+
+Đo tốc độ bot:
+
+- ⬜ Trong sổ kết quả, mỗi ghế chỉ ghi số nước và tổng thời gian nghĩ
+- ⬜ Client đếm thời gian từng nước vào biểu đồ tần suất có các ô cố định theo thang log, gửi kèm lô; máy chủ cộng dồn
+  theo (phiên bản bot, thang, bản build). Lấy trung vị và p90 từ đó: vài nước chậm bất thường không làm lệch, dung lượng
+  không tăng theo số ván, không lưu thời gian từng nước
+- ⬜ Chuẩn hoá theo máy: trước khi nhận việc client chạy một bài đo ngắn cố định, thời gian được quy về máy chuẩn trước
+  khi vào ô. Số ván chạy song song không vượt số lõi vật lý
+- ⬜ Trang quản trị hiện trung vị và p90 đo được thay cho ước lượng trong `apps/web/src/engine/bots.ts`, có hệ số quy đổi
+  sang trình duyệt
 
 Quản lý người chơi và ván:
 - ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
