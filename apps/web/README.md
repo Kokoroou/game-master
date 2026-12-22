@@ -10,6 +10,7 @@ Web của Game Master Engine: Astro (trang tĩnh) + React (đảo `/play`), Type
 | `/play` | Cần đăng nhập. Bước trước ván (chọn game, biến thể, đối thủ, ai đi trước) rồi trong ván: bàn cờ ở giữa, nút ẩn/hiện Cài đặt và Lịch sử, nút Ván mới mở hộp thoại cấu hình. Bot chạy WASM trong Web Worker |
 | `/login` | Đăng nhập bằng Google (đăng nhập bằng email sẽ thêm sau) và bước tạo tài khoản khi đăng nhập lần đầu (`?step=signup`); `?next=` để quay lại trang cũ |
 | `/account` | Sửa tên hiển thị, handle; đăng xuất |
+| `/account/api-keys` | Cần đăng nhập. Liệt kê, tạo (khoá đầy đủ chỉ hiện một lần) và thu hồi khoá API, tối đa 5 khoá |
 | `/admin` | Quản trị (chỉ admin theo `ADMIN_EMAILS`, kiểm ở API): người chơi, khoá tài khoản, cấu hình bot, nhật ký |
 
 ## Lệnh

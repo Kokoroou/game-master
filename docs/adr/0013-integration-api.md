@@ -1,6 +1,6 @@
 # ADR 0013: API tích hợp cho ứng dụng bên ngoài
 
-- Trạng thái: chấp nhận; đã thi công `gm-core`, `gm-wasm`, `apps/api`, chưa có trang quản lý khoá
+- Trạng thái: chấp nhận; đã thi công `gm-core`, `gm-wasm`, `apps/api` và trang quản lý khoá trong `apps/web`
 - Ngày: 2026-12-22
 - Phạm vi: `/api/v1/*` và `/api/me/api-keys` trong `apps/api`; hợp đồng dùng chung với `crates/gm-mcp`
 - Hợp đồng: [openapi.yaml](../api/openapi.yaml). Hướng dẫn: [docs/api/README.md](../api/README.md)

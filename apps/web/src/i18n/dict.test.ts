@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { account } from './account';
+import { apiKeys } from './apiKeys';
 import { home } from './home';
 import { online } from './online';
 import { site } from './site';
@@ -18,6 +19,7 @@ describe.each([
   ['site', site],
   ['home', home],
   ['account', account],
+  ['apiKeys', apiKeys],
   ['online', online],
 ])('từ điển %s', (_name, dict) => {
   const vi = flat(dict.vi);
