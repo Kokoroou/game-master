@@ -19,7 +19,7 @@ chỉ `/api/*` chạy mã Worker. Một tên miền, cùng origin, không cần 
 | --- | --- | --- |
 | `game.kokoroou.com` | Landing page: engine làm gì, game đang host | `apps/web` (trang tĩnh) |
 | `/guide` | Luật chơi, biến thể, số liệu cân bằng (có khoảng tin cậy), mẹo chơi; phả hệ game ở `/guide/tree` | `apps/web` (Markdown/MDX) |
-| `/play` | Chơi với bot (bot chạy WASM trong Web Worker trên máy người chơi) và với người; xem lại ván | `apps/web` + `crates/gm-wasm` |
+| `/play` | Chơi với bot (bot chạy WASM trong Web Worker trên máy người chơi) và người với người trên cùng một máy; xem lại ván | `apps/web` + `crates/gm-wasm` |
 | `/api/*` | Tài khoản, ghi ván (Worker phát lại ván bằng engine trước khi ghi), chơi người với người, xếp hạng | `apps/api` (Hono) + D1 |
 
 ### Tài khoản và dữ liệu ván
@@ -117,11 +117,13 @@ cần `Game` (`State::from_json`); `GameRecord` có thêm `game`, `params` tuỳ
 
 **Tiến độ:** `/play` chạy engine WASM trong Web Worker với caro và cá ngựa 2–4 người, bot Ngẫu nhiên/Dễ/Vừa/Khó (giới
 hạn mức theo cỡ bàn), xem lại ván; Worker phát lại ván bằng WASM (cá ngựa 4 người ~3,5 ms CPU đo cục bộ) và chơi người
-với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí mật); `gm-mcp` 7 tool; `/guide/ludo` và số liệu cân bằng
+với người qua `/api/matches` (máy chủ gieo xúc xắc, giữ seed bí mật); `gm-mcp` 9 tool; `/guide/ludo` và số liệu cân bằng
 ([docs/research/balance](docs/research/balance/)). Ván tự khai qua `POST /api/games` được kiểm luật nhưng không tính hạng;
-chỉ ván qua `/api/matches` tính hạng. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
+chỉ ván qua `/api/matches` tính hạng. **Chơi người với người trực tuyến và xếp hạng đang tạm ẩn trên web** (cờ trong
+`apps/web/src/lib/features.ts`; API vẫn giữ), trọng tâm hiện tại là chơi trên cùng một máy. Đợt 3: tài khoản người chơi, `/login`, bắt buộc đăng nhập để chơi, `/play` hai bước,
 trang quản trị, ký hiệu ghi ván GMN1 ([ADR 0005](docs/adr/0005-game-notation.md)), lưu ván 7 ngày kèm tải/nhập ván.
-Còn lại: thử đăng nhập trọn vòng trên site thật, UI chơi người với người trực tuyến, test Playwright tự động trong CI.
+Danh mục hiện có 10 game chơi được trên `/play`; sáu game mới nhất (Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật,
+Cờ đam) chỉ cho người với người trên một máy, chưa có bot. Còn lại: thử đăng nhập trọn vòng trên site thật.
 
 **Engine và bot**
 - ✅ Spec cờ cá ngựa (2–4 người, xúc xắc, đá quân) + test tham chiếu viết tay (primitive mới ở [ADR 0004](docs/adr/0004-ludo-primitives.md))
@@ -137,8 +139,11 @@ Còn lại: thử đăng nhập trọn vòng trên site thật, UI chơi ngườ
 - ✅ `/guide` thêm số liệu từ báo cáo cân bằng (có khoảng tin cậy)
 - ✅ `/guide/tree`: sơ đồ phả hệ game vẽ từ `games/lineage.json`
 - ✅ `/play` chia hai bước (cấu hình ván → trong ván), ẩn/hiện cài đặt và lịch sử, hộp thoại "Ván mới"
-- ⬜ UI chơi người với người trực tuyến qua `/api/matches`
-- ⬜ Test Playwright tự động trong CI
+- ✅ UI chơi người với người trực tuyến qua `/api/matches` (caro, cá ngựa); đang tạm ẩn
+- ✅ Test Playwright tự động trong CI
+- ✅ Thả 4 quân, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam trên `/play` và `/guide`
+- ⬜ Bot cho sáu game mới nhất
+- ⬜ Lưu ván của sáu game mới nhất lên máy chủ
 
 **API và triển khai**
 - ✅ Worker phát lại ván bằng WASM trước khi ghi D1; ván với bot đánh dấu không tính hạng
@@ -150,10 +155,10 @@ Còn lại: thử đăng nhập trọn vòng trên site thật, UI chơi ngườ
 - ✅ Trang quản trị `/admin` (quyền theo danh sách email phía máy chủ): khoá tài khoản, nhật ký, cấu hình bot
 - ✅ Ký hiệu ghi ván GMN1; lưu ván 7 ngày (`/api/archive`, cron dọn), yêu thích, tải và nhập tệp `.gmn`
 - ✅ CI an ninh: action ghim SHA, gitleaks, zizmor, Dependabot, giới hạn body 1 MiB
-- ⬜ Giới hạn tần suất ghi cho `/api/*`
+- ✅ Giới hạn tần suất ghi cho `/api/*` và hạn mức tổng số ván mỗi người
 
 **Skill cho AI cá nhân**
-- ✅ `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`; đầu ra JSON có schema ổn định
+- ✅ `crates/gm-mcp` (rmcp): `list_games`, `new_game`, `legal_moves`, `play`, `suggest_move`, `load_variant`, `explain_rules`; đầu ra JSON có schema ổn định
 - ✅ Hướng dẫn cài MCP cục bộ ([crates/gm-mcp/README.md](crates/gm-mcp/README.md))
 
 **Tiêu chí:** site chạy thật với landing, guide và play; chơi trọn một ván với luật gốc và một biến thể, không có lỗi luật;
@@ -161,13 +166,13 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 
 ### GĐ 2 · Luật chữ thành spec 🟡
 
-- ✅ Game thứ ba "Mùa vụ": xúc xắc thu thập tài nguyên, tự thiết kế ([ADR 0007](docs/adr/0007-harvest-and-for-each-player.md)); chưa có trên web
+- ✅ Game thứ ba "Mùa vụ": xúc xắc thu thập tài nguyên, tự thiết kế ([ADR 0007](docs/adr/0007-harvest-and-for-each-player.md)); có trên web
 - ✅ Biến thể cấu trúc trong Rule Spec: diff trên spec, `gm variant apply|diff` ([ADR 0006](docs/adr/0006-structural-variants.md))
 - ✅ Phả hệ game trong spec (`lineage`), `gm lineage`
 - ⬜ `pipeline/` Python: nhập → phân rã mệnh đề → sinh spec/diff → kiểm schema → sinh test → chạy test trên engine → sửa (≤ 3 vòng) → mô phỏng bắt lỗi cấu trúc → hỏi người dùng khi mơ hồ → chốt phiên bản kèm lịch sử
 - ✅ Bộ 10 biến thể có test tham chiếu viết tay (`gm reftest`), viết **trước** khi chạy pipeline
 - ⬜ Cache spec đã chốt; giới hạn chi phí LLM mỗi biến thể
-- ⬜ MCP: `load_variant`, `explain_rules` (chỉ trả mệnh đề luật khớp, không gọi LLM khi chạy)
+- ✅ MCP: `load_variant`, `explain_rules` (chỉ trả mệnh đề luật khớp, không gọi LLM khi chạy)
 - ⬜ Web: trang tải biến thể từ mô tả bằng lời (chỉ người đã đăng nhập, có hạn mức)
 
 ### GĐ 3 · Thích ứng với biến thể
@@ -188,7 +193,9 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 - ⬜ Chế độ trợ lý "xem và gợi ý": nhập trạng thái hoặc dán biên bản nước đi; mặc định phân tích sau ván; không tự thao tác, không đọc màn hình
 - ⬜ Bot bậc 4 (LLM đề xuất heuristic, engine đánh giá) ở chế độ thử nghiệm
 - ⬜ Game có bài úp (thông tin ẩn)
-- ⬜ Thêm game mới chỉ bằng spec; `/guide` sinh một phần từ spec
+- 🟡 Thêm game mới chỉ bằng spec ([kế hoạch danh mục](docs/catalog-plan.md)): đã thêm mảng và vòng lặp có chặn
+  ([ADR 0008](docs/adr/0008-arrays-and-bounded-loops.md)), primitive bàn cờ ([ADR 0009](docs/adr/0009-board-primitives.md))
+- ⬜ `/guide` sinh một phần từ spec
 - ⬜ Lô kiểm tra định kỳ ván với bot nếu muốn tính hạng
 - ⬜ PixiJS hoặc Three.js cho bàn cờ khi cần
 
