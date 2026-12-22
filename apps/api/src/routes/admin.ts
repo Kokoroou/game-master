@@ -3,6 +3,7 @@ import { z } from "zod";
 import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
 import { auditStmt } from "../admin/audit";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
+import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
 import { loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
 import { ApiError } from "../errors";
@@ -345,4 +346,32 @@ adminRoutes.put("/bots", async (c) => {
   const now = Date.now();
   await db.batch([saveBotConfigStmt(db, config, admin.userId, now), auditStmt(db, admin, "bots.update", { type: "config", id: "bots" }, config, now)]);
   return c.json({ config, updatedAt: now });
+});
+
+const CancelBody = z.object({ id: z.number().int().min(1).optional() });
+
+adminRoutes.get("/lots", async (c) => c.json(await loadLotBoard(c.env.DB, Date.now())));
+
+/** Huỷ khoá một lô (`id`), hoặc mọi lô đang giữ khi không có `id`: các ván trở về hàng đợi, máy đang giữ không nộp được nữa. */
+adminRoutes.post("/lots/cancel", async (c) => {
+  const { id } = await parseBody(c.req.raw, CancelBody);
+  const db = c.env.DB;
+  const now = Date.now();
+  const [cancel] = await db.batch([
+    cancelLotsStmt(db, id === undefined ? {} : { id }),
+    auditStmt(db, c.var.admin, "bots.lots.cancel", { type: "config", id: "bot-lots" }, { id: id ?? "all" }, now),
+  ]);
+  return c.json({ cancelled: cancel!.meta.changes });
+});
+
+/** Đổi bản build: bỏ bản đang giao và huỷ mọi lô đang giữ; máy xin việc đầu tiên sau đó chốt bản mới. Kết quả đã nộp giữ nguyên. */
+adminRoutes.post("/lots/reset-build", async (c) => {
+  const db = c.env.DB;
+  const now = Date.now();
+  const [cancel] = await db.batch([
+    cancelLotsStmt(db, {}),
+    resetBuildStmt(db),
+    auditStmt(db, c.var.admin, "bots.lots.reset-build", { type: "config", id: "bot-lots" }, {}, now),
+  ]);
+  return c.json({ cancelled: cancel!.meta.changes });
 });

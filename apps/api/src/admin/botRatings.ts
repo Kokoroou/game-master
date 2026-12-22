@@ -8,9 +8,9 @@ export const RATINGS_SCHEMA = 1;
 /** File đầy đủ, kể cả kết quả từng ván, khoảng vài trăm KB. */
 export const MAX_RATINGS_BYTES = 1024 * 1024;
 
-const Id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
+export const Id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const Version = z.string().regex(/^\d{1,3}\.\d{1,3}$/);
-const Bot = z.string().regex(/^(random|(mcts|guided):\d{1,7}(:\d{1,3}(\.\d{1,6})?)?)$/);
+export const Bot = z.string().regex(/^(random|(mcts|guided):\d{1,7}(:\d{1,3}(\.\d{1,6})?)?)$/);
 const Entry = z.union([Version, Bot]);
 const Count = z.number().int().min(0).max(1_000_000);
 const Elo = z.number().min(-10_000).max(10_000);
@@ -39,7 +39,7 @@ const Balance = z.strictObject({
 });
 
 /** Thời gian mỗi nước của một bot trong một lần chạy. */
-const TimingRun = z.strictObject({
+export const TimingRun = z.strictObject({
   run: z.string().regex(/^[0-9a-f-]{1,64}$/),
   bot: Bot,
   speed: z.number().positive().max(10_000),
