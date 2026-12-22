@@ -57,6 +57,8 @@ const GAME_THUMB: Record<GameId, Thumb> = {
   oware: { kind: 'glyph', glyph: 'oware' },
   breakthrough: { kind: 'glyph', glyph: 'breakthrough' },
   'fox-and-hounds': { kind: 'glyph', glyph: 'fox-and-hounds' },
+  chess: { kind: 'glyph', glyph: 'chess' },
+  xiangqi: { kind: 'glyph', glyph: 'xiangqi' },
 };
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */

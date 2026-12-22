@@ -9,7 +9,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -25,7 +25,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -54,9 +54,11 @@ export const play = defineDict({
       oware: { chuan: 'Luật chuẩn', 'an-sach': 'Được ăn sạch' },
       breakthrough: {},
       'fox-and-hounds': {},
+      chess: {},
+      xiangqi: {},
     } as Record<BoardGameId, Record<string, string>>,
     /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
-    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {} } as Record<BoardGameId, Record<string, string>>,
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {}, chess: {}, xiangqi: {} } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -246,6 +248,23 @@ export const play = defineDict({
     owareFeed: (who: string) => `Lượt của ${who}: đối thủ hết hạt, phải rải sang bên họ`,
     hintOware:
       'Bấm một hố còn hạt ở phía mình để bốc hết và rải ngược chiều kim đồng hồ. Hạt cuối làm hố đối thủ thành 2 hoặc 3 hạt thì ăn. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.',
+    // Cờ vua, Cờ tướng
+    chessLikeBoard: { chess: 'Bàn Cờ vua 8×8', xiangqi: 'Bàn Cờ tướng: 90 giao điểm, 10 hàng 9 cột' },
+    chessPiece: (piece: string, side: string) => `${piece} ${side}`,
+    river: 'Sông',
+    inCheck: 'đang bị chiếu',
+    turnInCheck: (who: string) => `Lượt của ${who}: đang bị chiếu`,
+    pieceCanEnPassant: 'bấm để bắt tốt qua đường',
+    pieceCanCastle: 'bấm để nhập thành',
+    promoteTitle: 'Phong tốt thành quân nào?',
+    promoteTo: (piece: string) => `Phong ${piece}`,
+    promoteCancel: 'Chọn nước khác',
+    hintChess:
+      'Chọn quân có viền rồi chọn ô có dấu. Chiếu hết vua đối thủ thì thắng. Nhập thành: chọn vua rồi chọn ô cách hai cột. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    hintXiangqi:
+      'Chọn quân có viền rồi chọn giao điểm có dấu. Đối thủ hết nước đi thì bạn thắng. Bàn phím: mũi tên, Home, End để chọn giao điểm; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    drawStalemate: 'Hoà: hết nước đi mà không bị chiếu.',
+    drawMaterial: 'Hoà: không bên nào còn đủ quân để thắng.',
     drawMaxMoves: (n: number) => `Hoà: ván đã đủ ${n} nước.`,
     drawEqualPieces: 'Hoà: hai bên bằng số quân.',
     drawRepetition: 'Hoà: thế cờ lặp lại lần thứ ba.',
@@ -303,7 +322,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi, Checkers, Co ganh, Oware, Breakthrough and Fox and Hounds right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi, Checkers, Co ganh, Oware, Breakthrough, Fox and Hounds, Chess and Xiangqi right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -324,7 +343,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Ludo, Reversi, O an quan and more against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi (Chinese chess)' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -361,6 +380,8 @@ export const play = defineDict({
       oware: { chuan: 'Standard rules', 'an-sach': 'Full capture allowed' },
       breakthrough: {},
       'fox-and-hounds': {},
+      chess: {},
+      xiangqi: {},
     } as Record<BoardGameId, Record<string, string>>,
     boardPresetDesc: {
       kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
@@ -376,6 +397,8 @@ export const play = defineDict({
       oware: { chuan: 'A move that would capture every opposing seed is legal but takes nothing', 'an-sach': 'You may capture every seed on the opponent’s side' },
       breakthrough: {},
       'fox-and-hounds': {},
+      chess: {},
+      xiangqi: {},
     } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
@@ -564,6 +587,22 @@ export const play = defineDict({
     owareFeed: (who: string) => `Turn: ${who}, your opponent has no seeds, so sow some to their side`,
     hintOware:
       'Click a pit on your side that has seeds to take them all and sow counter-clockwise. If the last seed brings an opposing pit to 2 or 3, you capture it. Keyboard: arrows to pick a pit, Enter or Space to sow.',
+    chessLikeBoard: { chess: 'Chess board, 8×8', xiangqi: 'Xiangqi board: 90 points, 10 rows by 9 columns' },
+    chessPiece: (piece: string, side: string) => `${side} ${piece}`,
+    river: 'River',
+    inCheck: 'in check',
+    turnInCheck: (who: string) => `Turn: ${who}, you are in check`,
+    pieceCanEnPassant: 'press to capture en passant',
+    pieceCanCastle: 'press to castle',
+    promoteTitle: 'Promote the pawn to which piece?',
+    promoteTo: (piece: string) => `Promote to ${piece}`,
+    promoteCancel: 'Choose another move',
+    hintChess:
+      'Select an outlined piece, then a marked square. Checkmate the opposing king to win. To castle, select the king, then the square two columns away. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    hintXiangqi:
+      'Select an outlined piece, then a marked point. You win when your opponent has no legal move. Keyboard: arrows, Home, End to pick a point; Enter or Space to select and move; Esc to deselect.',
+    drawStalemate: 'Draw: no legal move, but not in check.',
+    drawMaterial: 'Draw: neither side has enough pieces left to win.',
     drawMaxMoves: (n: number) => `Draw: the game reached ${n} moves.`,
     drawEqualPieces: 'Draw: both sides have the same number of discs.',
     drawRepetition: 'Draw: the same position occurred for the third time.',

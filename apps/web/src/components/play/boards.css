@@ -151,6 +151,25 @@
 /* Cờ gánh: điểm vừa bị mở, buộc phải đi vào */
 .cg-open { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 5 4; }
 
+/* Cờ vua, Cờ tướng: hình quân tự vẽ; quân tướng là đĩa gỗ khắc chữ, bên đỏ nền sáng, bên đen nền tối */
+.cm { stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
+.cm-white { fill: var(--disc-white); stroke: var(--disc-white-line); }
+.cm-black { fill: var(--disc-black); stroke: var(--disc-black-line); }
+.cm-line { fill: none; }
+.cm-white .cm-dot { fill: var(--disc-white-line); stroke: none; }
+.cm-black .cm-dot { fill: var(--disc-black-line); stroke: none; }
+.disc-red { --disc-red: #b3261e; }
+.disc-red .disc-body { fill: var(--disc-white); stroke: var(--disc-red); }
+.disc-red .disc-ring { stroke: var(--disc-red); }
+.xq-char { font-family: 'Noto Serif CJK TC', 'Songti TC', 'Songti SC', 'PMingLiU', 'SimSun', 'Noto Sans CJK TC', 'PingFang TC', 'Microsoft JhengHei', serif; font-weight: 700; }
+.xq-char-red { fill: #b3261e; }
+.xq-char-black { fill: #ffffff; }
+.xq-river { fill: var(--muted); font: italic 16px var(--font); }
+.pc-check { fill: color-mix(in srgb, var(--p1) 22%, transparent); stroke: var(--p1); stroke-width: 3; }
+.promote-bar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2); margin-top: var(--s-2); }
+.promote-bar p { flex-basis: 100%; margin: 0; text-align: center; font-weight: var(--w-strong); }
+.promote-bar .btn { touch-action: manipulation; }
+
 /* Cờ lật */
 .rv { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); width: 100%; }
 .rv-grid { fill: none; stroke: var(--grid); stroke-width: 1; }
@@ -192,5 +211,7 @@
   .dr-dark, .pc-badge circle, .cg-open { fill: Canvas; }
   .mm-point { fill: CanvasText; }
   .mm-point.is-open, .pc-goal, .pc-last { fill: Highlight; }
+  .cm, .disc-red { forced-color-adjust: none; }
+  .pc-check { fill: none; stroke: Mark; }
   .pc-ring, .pc-cross, .pc-from, .pc-from-square, .cg-open, .mm-mill, .pc-cell:focus-visible .pc-hit { stroke: Highlight; }
 }

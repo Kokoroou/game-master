@@ -19,6 +19,8 @@ import coGanhSpec from '../../../../games/co-ganh/spec.json';
 import owareSpec from '../../../../games/oware/spec.json';
 import breakthroughSpec from '../../../../games/breakthrough/spec.json';
 import foxSpec from '../../../../games/fox-and-hounds/spec.json';
+import chessSpec from '../../../../games/chess/spec.json';
+import xiangqiSpec from '../../../../games/xiangqi/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
@@ -41,10 +43,13 @@ export const GAME_IDS: readonly GameId[] = [
   'oware',
   'breakthrough',
   'fox-and-hounds',
+  'chess',
+  'xiangqi',
 ];
 
 /**
- * Game hai người chọn luật theo preset của spec (Cờ đam, Đột phá, Cáo và chó săn không có preset), vẽ trên bàn riêng.
+ * Game hai người chọn luật theo preset của spec (Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có
+ * preset), vẽ trên bàn riêng.
  */
 export type BoardGameId =
   | 'kalah'
@@ -56,7 +61,9 @@ export type BoardGameId =
   | 'co-ganh'
   | 'oware'
   | 'breakthrough'
-  | 'fox-and-hounds';
+  | 'fox-and-hounds'
+  | 'chess'
+  | 'xiangqi';
 export const BOARD_GAME_IDS: readonly BoardGameId[] = GAME_IDS.filter((g): g is BoardGameId => !['mnk', 'mnk-gravity', 'ludo', 'harvest'].includes(g));
 export function isBoardGame(g: GameId): g is BoardGameId {
   return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
@@ -82,6 +89,9 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   oware: { bots: true },
   breakthrough: { bots: true },
   'fox-and-hounds': { bots: true },
+  // Chưa có `games/<id>/bot.json`; bot sẽ là MCTS thuần, chưa đo sức cờ.
+  chess: { bots: false },
+  xiangqi: { bots: false },
 };
 
 export function hasBots(g: GameId): boolean {
@@ -130,12 +140,14 @@ export const SPECS: Record<GameId, SpecMeta> = {
   'dots-and-boxes': dotsSpec as unknown as SpecMeta,
   'nine-mens-morris': morrisSpec as unknown as SpecMeta,
   reversi: reversiSpec as unknown as SpecMeta,
-  // Cờ đam, Đột phá, Cáo và chó săn không khai báo preset; Đột phá cũng không có tham số.
+  // Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không khai báo preset; Đột phá cũng không có tham số.
   draughts: { presets: {}, ...(draughtsSpec as unknown as Omit<SpecMeta, 'presets'>) },
   'co-ganh': coGanhSpec as unknown as SpecMeta,
   oware: owareSpec as unknown as SpecMeta,
   breakthrough: { presets: {}, parameters: [], ...(breakthroughSpec as unknown as Omit<SpecMeta, 'presets' | 'parameters'>) },
   'fox-and-hounds': { presets: {}, ...(foxSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  chess: { presets: {}, ...(chessSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  xiangqi: { presets: {}, ...(xiangqiSpec as unknown as Omit<SpecMeta, 'presets'>) },
 };
 
 /**
@@ -158,6 +170,8 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     oware: JSON.stringify(owareSpec),
     breakthrough: JSON.stringify(breakthroughSpec),
     'fox-and-hounds': JSON.stringify(foxSpec),
+    chess: JSON.stringify(chessSpec),
+    xiangqi: JSON.stringify(xiangqiSpec),
   };
 }
 

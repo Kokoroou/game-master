@@ -176,7 +176,7 @@ export const account = defineDict({
     colTarget: 'Đối tượng',
     reasonInline: ' (lý do: {reason})',
     // Nhãn dùng chung
-    games: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn' } as Record<string, string>,
+    games: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng' } as Record<string, string>,
     levels: { random: 'Ngẫu nhiên', easy: 'Dễ', medium: 'Trung bình', hard: 'Khó' } as Record<string, string>,
     actions: {
       'user.ban': 'Khoá tài khoản',
@@ -352,7 +352,7 @@ export const account = defineDict({
     colAction: 'Action',
     colTarget: 'Target',
     reasonInline: ' (reason: {reason})',
-    games: { mnk: 'Tic-tac-toe & Gomoku', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds' } as Record<string, string>,
+    games: { mnk: 'Tic-tac-toe & Gomoku', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi' } as Record<string, string>,
     levels: { random: 'Random', easy: 'Easy', medium: 'Medium', hard: 'Hard' } as Record<string, string>,
     actions: {
       'user.ban': 'Banned account',

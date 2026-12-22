@@ -24,7 +24,7 @@ describe('lib/archive', () => {
   });
 
   it('từ chối game lạ và seed vượt số nguyên an toàn', () => {
-    expect(() => coreRecordText({ ...apiRecord, gameId: 'chess' })).toThrow();
+    expect(() => coreRecordText({ ...apiRecord, gameId: 'shogi' })).toThrow();
     expect(() => coreRecordText({ ...apiRecord, seed: '18446744073709551615' })).toThrow();
   });
 

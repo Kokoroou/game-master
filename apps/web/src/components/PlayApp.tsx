@@ -10,6 +10,7 @@ import MorrisBoard from './MorrisBoard';
 import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
 import StepBoard from './StepBoard';
+import ChessLikeBoard from './ChessLikeBoard';
 import GameArchive from './GameArchive';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
@@ -41,6 +42,7 @@ import { effectiveParams, isBoardGame, isGridGame, type GameId } from '../engine
 import { kalahTargets, kalahView } from '../engine/kalah';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
 import { dotsTargets, dotsView } from '../engine/dots';
+import { chessLikeTargets, isChessLike, pieceCount } from '../engine/chessLike';
 import { DRAUGHTS_SIZE, draughtsTargets, draughtsView } from '../engine/draughts';
 import { morrisTargets, morrisView } from '../engine/morris';
 import { reversiTargets, reversiView } from '../engine/reversi';
@@ -101,13 +103,16 @@ function isAbort(e: unknown): boolean {
 }
 
 /** Lý do hoà của game bàn cờ. */
-function boardDrawText(gameId: GameId, snap: Snapshot, L: PlayDict): string {
+function boardDrawText(gameId: GameId, params: GameParams, snap: Snapshot, L: PlayDict): string {
   if (gameId === 'reversi') return L.drawEqualPieces;
-  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts' && gameId !== 'co-ganh') return L.drawScore;
+  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts' && gameId !== 'co-ganh' && !isChessLike(gameId)) return L.drawScore;
   const seen = snap.history ?? [];
   const now = seen[seen.length - 1];
   if (gameId === 'co-ganh' && snap.move_count >= effectiveParams('co-ganh', {})['max_moves']!) return L.drawMaxMoves(snap.move_count);
-  return seen.filter((k) => k === now).length >= 3 ? L.drawRepetition : L.drawQuiet(snap.vars.global['quiet'] ?? 0);
+  if (seen.filter((k) => k === now).length >= 3) return L.drawRepetition;
+  const quiet = snap.vars.global['quiet'] ?? 0;
+  if (isChessLike(gameId) && quiet < effectiveParams(gameId, params)['quiet_limit']!) return snap.royal?.stuck ? L.drawStalemate : L.drawMaterial;
+  return L.drawQuiet(quiet);
 }
 
 /** Dòng nhắc việc cần làm của các game bàn cờ; `must`: việc bắt buộc cần báo cả cho trình đọc màn hình. */
@@ -128,12 +133,13 @@ function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], w
   if (gameId === 'oware') return mustFeed(snap) ? { text: L.owareFeed(who), must: true } : { text: L.kalahTurn(who), must: false };
   if (gameId === 'co-ganh' && snap.phase === 'forced') return { text: L.ganhForced(who), must: true };
   if (isStepGame(gameId)) return { text: L.draughtsTurn(who), must: false };
+  if (isChessLike(gameId)) return (snap.royal?.check ?? null) !== null ? { text: L.turnInCheck(who), must: true } : { text: L.draughtsTurn(who), must: false };
   return null;
 }
 
-function resultText(gameId: GameId, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
+function resultText(gameId: GameId, params: GameParams, snap: Snapshot, seats: readonly SeatKind[], locale: Locale): string {
   const L = play[locale];
-  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : isBoardGame(gameId) ? boardDrawText(gameId, snap, L) : L.noWinner;
+  if (snap.winner === null) return isGridGame(gameId) ? L.drawFull : isBoardGame(gameId) ? boardDrawText(gameId, params, snap, L) : L.noWinner;
   if (isYou(snap.winner, seats)) return L.youWin;
   return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
@@ -330,7 +336,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         const tail = !terminal && nextSeat !== null && cur.seats[nextSeat] === 'human' ? L.nextTurn(whoName(cur.gameId, nextSeat, cur.seats, locale)) : '';
         setStatus(turnSentence(cur.gameId, done, cur.seats, locale) + tail);
       }
-      if (terminal) setAlertText(L.gameOver(resultText(cur.gameId, snap, cur.seats, locale)));
+      if (terminal) setAlertText(L.gameOver(resultText(cur.gameId, cur.params, snap, cur.seats, locale)));
     },
     [engine, commit, L, locale],
   );
@@ -642,7 +648,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
 
   let turnText = starting ? L.settingUp : '';
   if (!isLatest) turnText = L.reviewing(view, latest);
-  else if (session.terminal) turnText = resultText(sg, snap, session.seats, locale);
+  else if (session.terminal) turnText = resultText(sg, session.params, snap, session.seats, locale);
   else if (paused) turnText = L.paused;
   else if (activeSeat !== null) {
     const name = whoName(sg, activeSeat, session.seats, locale);
@@ -700,6 +706,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     oware: L.hintOware,
     breakthrough: L.hintBreakthrough,
     'fox-and-hounds': L.hintFox,
+    chess: L.hintChess,
+    xiangqi: L.hintXiangqi,
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
@@ -721,6 +729,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     if (sg === 'reversi') return L.pieces(reversiView(snap).count[p as 0 | 1]);
     if (sg === 'oware') return L.seeds(owareView(snap).stores[p as 0 | 1]);
     if (sg === 'co-ganh' || sg === 'breakthrough') return L.pieces(stepView(snap).count[p as 0 | 1]);
+    if (isChessLike(sg)) return L.pieces(pieceCount(snap, p));
     if (sg === 'draughts') {
       const d = draughtsView(snap);
       return L.draughtsCount(d.men[p as 0 | 1], d.kings[p as 0 | 1]);
@@ -898,6 +907,17 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               prev={prevSnap}
               lastMove={lastMoveOfView}
               targets={boardLegal ? stepTargets(sg, boardLegal) : null}
+              onMove={onHumanMove}
+              locale={locale}
+            />
+          )}
+          {isChessLike(sg) && (
+            <ChessLikeBoard
+              game={sg}
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? chessLikeTargets(boardLegal) : null}
               onMove={onHumanMove}
               locale={locale}
             />

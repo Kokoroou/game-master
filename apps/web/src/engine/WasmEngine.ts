@@ -11,6 +11,7 @@ import {
   type Move,
 } from './EngineClient';
 import { botSpec } from './bots';
+import { ROYAL, type RoyalStatus } from './royal';
 import type { EngineRequest, WasmCore } from './wasmCore';
 
 /** Hình JSON của State do engine sinh (ADR 0002, ADR 0004). Chỉ đọc, không ghi lại. */
@@ -34,6 +35,8 @@ export interface Snapshot {
   terminal: boolean;
   winner: number | null;
   returns: number[] | null;
+  /** Không thuộc State: `WasmEngine` hỏi thêm engine cho Cờ vua, Cờ tướng (vua đang bị chiếu, hết nước đi). */
+  royal?: RoyalStatus;
 }
 
 export interface PieceSnapshot {
@@ -126,8 +129,10 @@ export class WorkerTransport implements Transport {
 export class WasmEngine implements EngineClient {
   constructor(private readonly transport: Transport) {}
 
-  private state(base: Omit<GameState, 'currentPlayer' | 'data'>, json: string): GameState {
+  private async state(base: Omit<GameState, 'currentPlayer' | 'data'>, json: string): Promise<GameState> {
     const snap = JSON.parse(json) as Snapshot;
+    const { gameId, params } = base;
+    if (gameId in ROYAL) snap.royal = JSON.parse((await this.transport.request({ op: 'royalStatus', gameId, params, state: json })) as string) as RoyalStatus;
     return { ...base, currentPlayer: snap.current_player ?? -1, data: { json, snap } satisfies WasmData };
   }
 

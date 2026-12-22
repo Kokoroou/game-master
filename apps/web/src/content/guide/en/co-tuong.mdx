@@ -1,0 +1,90 @@
+---
+title: Xiangqi (Chinese chess)
+game: xiangqi
+summary: "A two-player game hugely popular in Vietnam and China, on 9 files × 10 ranks with a river and two palaces. Every piece moves its own way; leave your opponent without a legal move to win."
+order: 16
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 60 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 7
+---
+
+> The rules below are written in our own words and describe exactly what the engine runs. Simplifications compared with tournament rules are listed under End of the game.
+
+## Rules
+
+### Board and pieces
+
+- Pieces stand on the **points** where lines cross, not inside the squares. The board has **9 columns and 10 rows** of points.
+- The **river** is the gap between rows 5 and 6. The **palace** is the 3×3 area with two diagonals around each general.
+- Each side has 16 pieces: 1 general, 2 advisors, 2 elephants, 2 horses, 2 chariots, 2 cannons and 5 soldiers. Red is at the bottom, Black at the top. **Red moves first.**
+
+### Recognising and moving the pieces
+
+<div class="piece-table">
+
+| Piece | Character (Red / Black) | Move |
+| --- | --- | --- |
+| General | 帥 / 將 | One step along a row or column, never leaving the palace |
+| Advisor | 仕 / 士 | One diagonal step, never leaving the palace |
+| Elephant | 相 / 象 | Exactly two diagonal steps, never crossing the river. A piece on the point in between (the eye) blocks it |
+| Horse | 傌 / 馬 | One straight step, then one diagonal step outwards. A piece on that first step (the leg) blocks that direction |
+| Chariot | 俥 / 車 | Any distance along a row or column |
+| Cannon | 炮 / 砲 | Moves like a chariot, but to capture it must jump over **exactly one piece** of either side (the screen) |
+| Soldier | 兵 / 卒 | One step forward. After crossing the river it may also step sideways. It never moves back |
+
+</div>
+
+Moving onto an opposing piece captures it. You cannot move onto your own piece.
+
+### Check
+
+- A general attacked by an opposing piece is **in check**. You may never make a move that leaves your own general in check.
+- **The two generals may not face each other**: if they are on the same column, at least one piece must stand between them.
+
+### End of the game
+
+- If it is your turn and you have **no legal move**, you **lose**, whether or not you are in check. Unlike Chess, this is not a draw.
+- The game is a **draw** when the same position occurs for the **third time**, or after **120 moves in a row** (60 each) with no capture.
+- It is a **draw** when neither side has a chariot, horse, cannon or soldier left.
+
+Unlike tournament rules, this page **does not judge perpetual check or perpetual chase**. A side that keeps checking until the third repetition gets a draw instead of losing or having to change its move. The 120-move limit is our own choice; tournament rule sets use different numbers.
+
+### On the play page
+
+Two players take turns on the same device; there is no bot yet. Red pieces are light, Black pieces are dark. Pieces that can move have a purple outline: click one, then a point with a purple dot, or a crossed piece to capture it. A general in check has a red ring, and the line above the board says so too. Rows and columns in the history count from the top left corner. Keyboard: arrows, Home and End to pick a point, Enter or Space to select and move, Esc to deselect.
+
+## Balance
+
+Players generally think moving first is a small advantage, but this page has **no measurement** with strong bots, so the balance shown above is only an estimate.
+
+Over 1,000 games between two random bots on this engine, Red won 23.1%, Black won 25.8% and 51.1% were draws, with 375 moves per game on average. Random play says little about games between people who know how to play.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Bring your chariots out early
+
+The chariot is the strongest piece. Leaving one in the corner for long is like playing a piece short.
+
+### 2. Keep your horses' legs free
+
+Before moving a horse, check whether the point next to it is easy to block. Blocking an opposing horse's leg is also the cheapest defence there is.
+
+### 3. Cannons are strong on a crowded board
+
+A cannon needs a screen to capture, so it has more chances early on. As pieces disappear, horses move more freely and cannons struggle.
+
+### 4. Don't give up advisors and elephants
+
+Without them your general is exposed to chariots and cannons. Trade them only when you have worked out the attack that follows.
+
+### 5. Use the facing generals
+
+When only one piece stands between the two generals, it cannot leave the column. Your general then attacks too, especially in the endgame.

@@ -19,7 +19,7 @@ describe('thiết lập ván', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     const s = parseSettings(null, JSON.stringify({ mnkPreset: '15x15', speed: 'fast', mnkSeats: ['hard', 'human'], ludoPlayers: 9 }));
     expect(s).toMatchObject({ mnkPreset: '15x15', speed: 'fast', mnkSeats: ['hard', 'human'], ludoPlayers: 4, gameId: 'mnk' });
-    expect(parseSettings(JSON.stringify({ gameId: 'chess', showHistory: true })).gameId).toBe('mnk');
+    expect(parseSettings(JSON.stringify({ gameId: 'shogi', showHistory: true })).gameId).toBe('mnk');
     expect(parseSettings(JSON.stringify({ showHistory: true })).showHistory).toBe(true);
   });
 
@@ -75,7 +75,7 @@ describe('link sâu vào /play', () => {
 
   it('không có truy vấn hoặc game lạ thì giữ thiết lập đã lưu', () => {
     expect(applyPlayQuery(saved, '')).toBe(saved);
-    expect(applyPlayQuery(saved, '?game=chess&preset=x')).toBe(saved);
+    expect(applyPlayQuery(saved, '?game=shogi&preset=x')).toBe(saved);
     expect(applyPlayQuery(saved, '?foo=1')).toBe(saved);
   });
 
