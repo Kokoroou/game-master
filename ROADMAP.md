@@ -82,16 +82,16 @@ của GĐ 1–5.
 
 **API nước đi (tài liệu trước, bot sau)**
 
-Đã có tài liệu; chưa thi công cho tới khi hợp đồng được duyệt.
+Hợp đồng đã viết; chưa thi công. Bản đầu chỉ cho game tất định, thông tin đầy đủ.
 
 - ✅ Viết tài liệu API (OpenAPI + trang hướng dẫn tích hợp có ví dụ) trước khi thi công: [docs/api](docs/api/README.md),
-  [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất)
-- ⬜ Tạo ván, liệt kê nước đi hợp lệ, áp nước đi: người tích hợp không phải tự dựng JSON trạng thái
-- ⬜ Nhận trạng thái, trả về một nước đi **ngẫu nhiên** trong các nước hợp lệ (engine kiểm trạng thái đầu vào); chưa chạy
-  bot trên máy chủ
-- ⬜ Khoá API theo tài khoản và hạn mức gọi
-- ⬜ Giữ nguyên hình request/response khi thay nước ngẫu nhiên bằng bot
-- ⬜ Sau đó: MCP từ xa qua HTTP, dùng chung hợp đồng với API
+  [ADR 0013](docs/adr/0013-integration-api.md) (đề xuất; thứ tự thi công ở cuối ADR)
+- ⬜ GMN1 cho ván chưa kết thúc và mã của từng nước
+- ⬜ Phiên ván 24 giờ (tối đa 10 mỗi tài khoản): tạo, liệt kê, xoá, gửi nước, lùi nước, khôi phục bằng `transcript`
+- ⬜ Gợi ý nước **ngẫu nhiên**; chưa chạy bot trên máy chủ
+- ⬜ Khoá API theo tài khoản, hạn mức lần gọi và credit
+- ⬜ Lớp `core` tách khỏi Cloudflare để sau đóng gói được thành container image
+- ⬜ Sau đó: bot theo tier, game có ngẫu nhiên hoặc thông tin ẩn, MCP từ xa dùng chung hợp đồng
 
 **Mức bot và bảng xếp hạng bot** (định hướng, chưa thi công)
 
