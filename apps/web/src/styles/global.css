@@ -100,6 +100,13 @@ p { text-wrap: pretty; }
 .login-divider + .hint { margin-top: 0; text-align: center; }
 .signup-who { display: flex; align-items: center; gap: var(--s-3); margin-bottom: var(--s-4); }
 .signup-who p { margin: 0; }
+.key-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.key-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
+.key-list li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.key-list li > .btn { flex: none; white-space: nowrap; }
+.key-new { margin-bottom: var(--s-4); border-color: var(--accent); }
+.key-new h2 { font-size: var(--fs-md); margin-top: 0; overflow-wrap: anywhere; }
+.key-value { display: block; padding: var(--s-2) var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--bg); overflow-wrap: anywhere; user-select: all; }
 .input-prefix { display: flex; align-items: stretch; }
 .input-prefix span {
   display: inline-flex; align-items: center; padding: 0 var(--s-2); border: 1px solid var(--grid); border-right: 0;

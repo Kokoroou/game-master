@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
 import { localePath, fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { apiKeys } from '../i18n/apiKeys';
 import { apiErrorText, fetchMe, loginHref, logout, updateProfile, type MeUser } from '../lib/auth';
 import { Avatar } from './AuthStatus';
 
@@ -62,45 +63,48 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
   }
 
   return (
-    <form className="auth-card" onSubmit={onSave} noValidate>
-      <div className="signup-who">
-        <Avatar user={user} size={48} />
-        <p>
-          <strong>{user.displayName}</strong>
-          {user.handle && <span className="muted"> @{user.handle}</span>}
-          <br />
-          <span className="muted">{fmt(t.signedInWith, { providers: user.providers.map((p) => t.providers[p] ?? p).join(', ') || '—' })}</span>
-        </p>
-      </div>
-      <div className="field">
-        <label htmlFor={nameId}>{t.displayName}</label>
-        <input id={nameId} name="displayName" autoComplete="nickname" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
-      </div>
-      <div className="field">
-        <label htmlFor={handleId}>{t.handleOptional}</label>
-        <div className="input-prefix">
-          <span aria-hidden="true">@</span>
-          <input
-            id={handleId}
-            name="handle"
-            autoComplete="username"
-            autoCapitalize="none"
-            spellCheck={false}
-            maxLength={21}
-            aria-describedby={`${handleId}-hint`}
-            value={handle}
-            onChange={(e) => setHandle(e.target.value)}
-          />
+    <>
+      <form className="auth-card" onSubmit={onSave} noValidate>
+        <div className="signup-who">
+          <Avatar user={user} size={48} />
+          <p>
+            <strong>{user.displayName}</strong>
+            {user.handle && <span className="muted"> @{user.handle}</span>}
+            <br />
+            <span className="muted">{fmt(t.signedInWith, { providers: user.providers.map((p) => t.providers[p] ?? p).join(', ') || '—' })}</span>
+          </p>
         </div>
-        <p id={`${handleId}-hint`} className="hint">{t.handleHintAccount}</p>
-      </div>
-      <p className={msg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{msg?.text ?? ''}</p>
-      <div className="form-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
-          {busy ? t.saving : t.saveChanges}
-        </button>
-        <button type="button" className="btn" onClick={onLogout}>{t.signOut}</button>
-      </div>
-    </form>
+        <div className="field">
+          <label htmlFor={nameId}>{t.displayName}</label>
+          <input id={nameId} name="displayName" autoComplete="nickname" maxLength={40} value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
+        </div>
+        <div className="field">
+          <label htmlFor={handleId}>{t.handleOptional}</label>
+          <div className="input-prefix">
+            <span aria-hidden="true">@</span>
+            <input
+              id={handleId}
+              name="handle"
+              autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              maxLength={21}
+              aria-describedby={`${handleId}-hint`}
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+            />
+          </div>
+          <p id={`${handleId}-hint`} className="hint">{t.handleHintAccount}</p>
+        </div>
+        <p className={msg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{msg?.text ?? ''}</p>
+        <div className="form-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy || !dirty}>
+            {busy ? t.saving : t.saveChanges}
+          </button>
+          <button type="button" className="btn" onClick={onLogout}>{t.signOut}</button>
+        </div>
+      </form>
+      <p><a className="text-link" href={localePath(locale, '/account/api-keys')}>{apiKeys[locale].link}</a></p>
+    </>
   );
 }

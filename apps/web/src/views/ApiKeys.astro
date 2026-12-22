@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import ApiKeysApp from '../components/ApiKeysApp';
+import { localePath, type Locale } from '../i18n';
+import { apiKeys } from '../i18n/apiKeys';
+
+const { locale } = Astro.props as { locale: Locale };
+const t = apiKeys[locale];
+---
+
+<Base title={t.title} description={t.description}>
+  <div class="wrap auth-page">
+    <p><a class="text-link" href={localePath(locale, '/account')}>{t.back}</a></p>
+    <h1>{t.heading}</h1>
+    <p class="muted">{t.intro}</p>
+    <noscript><p class="error">{t.noscript}</p></noscript>
+    <ApiKeysApp client:load locale={locale} />
+  </div>
+</Base>
