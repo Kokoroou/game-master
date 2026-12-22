@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import { localePath, type Locale } from '../i18n';
+import { developers } from '../i18n/developers';
+import '../styles/catalog.css';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const t = developers[locale];
+const repo = 'https://github.com/Kokoroou/game-master/blob/main';
+
+const curl = `export GM_API=https://game.kokoroou.com/api/v1
+export GM_API_KEY='...'
+auth="Authorization: Bearer $GM_API_KEY"; json='Content-Type: application/json'
+
+curl -sS "$GM_API/sessions" -H "$auth" -H "$json" \\
+  -d '{"game":"mnk","preset":"tictactoe"}' > pos.json
+id=$(jq -r .session_id pos.json)
+
+curl -sS "$GM_API/sessions/$id/legal-moves" -H "$auth" -H "$json" \\
+  -d '{"ply":0,"moves":[{"move":"b2","seat":0}]}' > pos.json
+jq -c '.terminal, .winner, .transcript' pos.json`;
+
+const loop = `const API = "https://game.kokoroou.com/api/v1";
+
+async function gm(path, body) {
+  const res = await fetch(\`\${API}/\${path}\`, {
+    method: "POST",
+    headers: { Authorization: \`Bearer \${process.env.GM_API_KEY}\`, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(\`\${data.error.code}: \${data.error.message}\`);
+  return data;
+}
+
+let position = await gm("sessions", { game: "reversi" });
+while (!position.terminal) {
+  const { session_id, revision, ply, legal_moves } = position;
+  const { code } = legal_moves[0]; // your player or your bot picks here
+  position = await gm(\`sessions/\${session_id}/legal-moves\`, { revision, ply, moves: [{ move: code }] });
+}
+console.log(position.winner);`;
+
+const calls = [
+  'GET /api/v1/games',
+  'POST /api/v1/sessions',
+  'POST /api/v1/sessions/{id}/legal-moves',
+  'POST /api/v1/sessions/{id}/suggest',
+  'GET /api/v1/sessions',
+  'GET /api/v1/sessions/{id}',
+  'POST /api/v1/sessions/{id}/rewind',
+  'DELETE /api/v1/sessions/{id}',
+];
+---
+
+<Base title={t.title} description={t.description}>
+  <div class="wrap dev-page">
+    <div class="page-head">
+      <h1>{t.heading}</h1>
+      <p>{t.intro}</p>
+      <div class="actions">
+        <a class="btn btn-primary" href={localePath(locale, '/account/api-keys')}>{t.getKey}</a>
+        <a class="text-link" href={`${repo}/docs/api/README.md`}>{t.fullDoc}</a>
+        <a class="text-link" href={`${repo}/docs/api/openapi.yaml`}>{t.openapi}</a>
+      </div>
+    </div>
+
+    <section aria-labelledby="scope">
+      <h2 id="scope" class="section-title">{t.scopeTitle}</h2>
+      <ul>{t.scope.map((s) => <li>{s}</li>)}</ul>
+    </section>
+
+    <section aria-labelledby="start">
+      <h2 id="start" class="section-title">{t.startTitle}</h2>
+      <pre class="code" tabindex="0" translate="no"><code>{curl}</code></pre>
+    </section>
+
+    <section aria-labelledby="loop">
+      <h2 id="loop" class="section-title">{t.loopTitle}</h2>
+      <p class="muted">{t.loopNote}</p>
+      <pre class="code" tabindex="0" translate="no"><code>{loop}</code></pre>
+    </section>
+
+    <section aria-labelledby="calls">
+      <h2 id="calls" class="section-title">{t.endpointsTitle}</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="calls">
+        <table class="calls">
+          <thead><tr><th scope="col">{t.colTask}</th><th scope="col">{t.colCall}</th></tr></thead>
+          <tbody>
+            {calls.map((c, i) => <tr><th scope="row">{t.endpoints[i]}</th><td translate="no"><code>{c}</code></td></tr>)}
+          </tbody>
+        </table>
+      </div>
+      <h2 class="section-title">{t.rulesTitle}</h2>
+      <ol>{t.rules.map((r) => <li>{r}</li>)}</ol>
+    </section>
+
+    <section aria-labelledby="mcp">
+      <h2 id="mcp" class="section-title">{t.mcpTitle}</h2>
+      <p>{t.mcp} <a href={`${repo}/crates/gm-mcp/README.md`}>{t.mcpLink}</a></p>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .dev-page { max-width: 52rem; }
+</style>

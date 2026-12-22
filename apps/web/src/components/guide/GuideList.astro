@@ -2,7 +2,7 @@
 // Danh sách game trong Hướng dẫn, dùng chung cho hai ngôn ngữ.
 import Base from '../../layouts/Base.astro';
 import { getCollection } from 'astro:content';
-import { localePath, type Locale } from '../../i18n';
+import { fmt, localePath, type Locale } from '../../i18n';
 import { guide } from '../../i18n/guide';
 import { playHref } from '../../lib/playLink';
 import { guideStatus } from '../../lib/guideStatus';
@@ -14,6 +14,9 @@ const { locale } = Astro.props;
 const L = guide[locale];
 const other: Locale = locale === 'vi' ? 'en' : 'vi';
 const games = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')).sort((a, b) => a.data.order - b.data.order);
+const groups = (['web', 'spec', 'rules'] as const)
+  .map((status) => ({ status, games: games.filter((g) => guideStatus(g) === status) }))
+  .filter((g) => g.games.length > 0);
 ---
 
 <Base title={L.listTitle} description={L.listDescription} altPath={localePath(other, '/guide')}>
@@ -22,41 +25,69 @@ const games = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')).sort(
       <h1>{L.listHeading}</h1>
       <p>{L.listIntro}</p>
     </div>
-    <ul class="game-list">
-      {games.map((g) => (
-        <li class="game-row">
-          <span class="dots" aria-hidden="true">
-            <span class="dot dot-1" /><span class="dot dot-2" />
-            {g.data.meta && g.data.meta.players.max > 2 && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
-          </span>
-          <div>
-            <h2><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h2>
-            <p>{g.data.summary}</p>
-          </div>
-          <div class="row-actions guide-row-status">
-            <span class="tag" data-status={guideStatus(g)}>{L.status[guideStatus(g)]}</span>
-            {guideStatus(g) === 'web' && (
-              <a class="btn btn-sm btn-primary" href={playHref(locale, { game: g.data.game! })}>{L.play}</a>
-            )}
-          </div>
-        </li>
-      ))}
-    </ul>
+    <div class="guide-filter" hidden>
+      <label for="guide-q">{L.searchLabel}</label>
+      <input id="guide-q" name="q" type="search" autocomplete="off" spellcheck="false" />
+      <p class="muted" role="status" data-empty={L.searchEmpty}></p>
+    </div>
+
+    {groups.map((group) => (
+      <section class="guide-group" aria-labelledby={`g-${group.status}`}>
+        <h2 id={`g-${group.status}`} class="section-title">{L.status[group.status]}</h2>
+        <ul class="guide-grid">
+          {group.games.map((g) => (
+            <li>
+              <h3><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h3>
+              <p>{g.data.summary}</p>
+              {group.status === 'web' && (
+                <a class="text-link" href={playHref(locale, { game: g.data.game! })} aria-label={fmt(L.playAria, { title: g.data.title })}>{L.play}</a>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
 
     <p class="guide-tree-link">
       <a href={localePath(locale, '/guide/tree')}>{L.treeLinkLead}</a>{L.treeLinkRest}
     </p>
 
-    <section class="prose guide-mcp" aria-labelledby="mcp">
-      <h2 id="mcp" class="section-title">{L.mcpTitle}</h2>
-      <p>
-        {L.mcpBefore}<code>cargo</code>{L.mcpMid}<code>crates/gm-mcp/README.md</code>{L.mcpAfter}
-      </p>
-    </section>
   </div>
 </Base>
 
+<script>
+  // Lọc theo tên và tóm tắt, không phân biệt dấu tiếng Việt. Không có JS thì ô tìm ẩn, danh sách vẫn đủ.
+  const box = document.querySelector<HTMLElement>('.guide-filter')!;
+  const input = box.querySelector('input')!;
+  const status = box.querySelector<HTMLElement>('[role="status"]')!;
+  const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  const apply = () => {
+    const q = fold(input.value.trim());
+    let shown = 0;
+    for (const group of document.querySelectorAll<HTMLElement>('.guide-group')) {
+      let n = 0;
+      for (const li of group.querySelectorAll<HTMLLIElement>('li')) {
+        li.hidden = !fold(li.textContent ?? '').includes(q);
+        if (!li.hidden) n += 1;
+      }
+      group.hidden = n === 0;
+      shown += n;
+    }
+    status.textContent = shown === 0 ? status.dataset.empty! : '';
+  };
+  box.hidden = false;
+  input.addEventListener('input', apply);
+  apply();
+</script>
+
 <style>
-  .guide-row-status { align-items: center; }
-  .guide-tree-link { margin: var(--s-5) 0 0; color: var(--muted); max-width: var(--measure); }
+  .guide-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+  .guide-filter input { flex: 1 1 16rem; max-width: 24rem; min-height: 2.75rem; padding: 0 var(--s-3); font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .guide-filter p { margin: 0; }
+  .guide-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--s-6); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+  .guide-grid li { border-top: 1px solid var(--line); padding-block: var(--s-4); }
+  .guide-grid h3 { margin: 0; font-size: var(--fs-base); }
+  .guide-grid h3 a { color: var(--ink); }
+  .guide-grid p { margin: var(--s-1) 0; color: var(--muted); font-size: var(--fs-sm); }
+  .guide-tree-link { margin: var(--s-6) 0 0; color: var(--muted); max-width: var(--measure); }
 </style>

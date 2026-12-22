@@ -20,6 +20,8 @@
 /* Thẻ chọn game: radio thật (ẩn hình, vẫn nhận focus), hình đại diện ở trên, tên ở dưới */
 .game-pick { border: 0; padding: 0; margin: 0 0 var(--s-5); }
 .game-pick legend { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-2); padding: 0; }
+.game-family + .game-family { margin-top: var(--s-4); }
+.game-family-name { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
 .game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 9.5rem)); justify-content: center; gap: var(--s-3); }
 @media (min-width: 48rem) { .game-cards { grid-template-columns: repeat(4, minmax(0, 9.5rem)); } }
 .game-card { position: relative; display: block; cursor: pointer; }
