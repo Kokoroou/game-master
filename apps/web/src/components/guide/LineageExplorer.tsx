@@ -17,7 +17,7 @@ import {
   type LayoutNode,
   type Lineage,
 } from '../../lib/lineage';
-import type { EdgeDetail, LineageView, NodeDetail } from '../../lib/lineageDetails';
+import { isPlayableNode, type EdgeDetail, type LineageView, type NodeDetail } from '../../lib/lineageDetails';
 import LineageThumb from './LineageThumb';
 
 interface Props {
@@ -295,7 +295,8 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
               const active = isSel('node', item.id);
               const name = d?.name ?? item.name;
               const isPrimary = item.id === block.primary;
-              const off = !!d?.play && !d.play.href;
+              // Chỉ game đã có giao diện chơi (có nút Chơi) mới hiện màu; họ game, game chưa thi công và biến thể chưa chơi được đều xám.
+              const off = !isPlayableNode(d);
               const cls = [
                 'lt-node',
                 `lt-node-${item.kind ?? (item.root ? 'game' : 'variant')}`,
