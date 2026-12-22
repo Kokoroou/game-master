@@ -60,6 +60,7 @@ h8i8h9i9h10i10h7i7h6
 | `S<seed>` | `S42` | seed ván; bỏ khi bằng 0 |
 | `S<seed>~` | `S42~` | như trên, và **không ghi kết quả may rủi**: đọc lại thì rút từ seed |
 | `W<ghế>` / `W-` | `W0` | ghế thắng / hoà; không có khi ván chưa xong; phải khớp kết quả phát lại |
+| `M<n>` | `M12` | số nước đã đi, kể cả nước bắt buộc và kết quả may rủi; bộ ghi chỉ thêm khi ván chưa xong (mục 5) |
 | `N<ghế>=tên` | `N0=Lan%20Anh` | tên hiển thị; mã hoá `%XX` cho khoảng trắng, `%`, `=` (chữ Việt giữ nguyên) |
 | `KHOÁ=giá trị` | `D=2026-12-19` | thẻ khác (khoá viết hoa); giữ lại, không kiểm |
 
@@ -118,7 +119,8 @@ bcaaabbacddddbacdcccbcbbcddbdbbcddbbdcaaaccbabbcccddabbdbcabbdaddada...
   tham số, xúc xắc theo seed hoặc tự do, gọn hoặc pretty: record → GMN1 → record giống hệt và `replay` qua được.
 - `gm-wasm`: `notationEncode(spec, variant, record, options)`, `notationHeader(text)`, `notationDecode(spec, text)`;
   lỗi trả `{ok:false, code, message}` với mã ổn định (`bad_header`, `wrong_game`, `bad_variant`,
-  `spec_hash_mismatch`, `setup_failed`, `bad_token`, `illegal_move`, `result_mismatch`, `too_long`).
+  `spec_hash_mismatch`, `setup_failed`, `bad_token`, `illegal_move`, `result_mismatch`, `move_count_mismatch`,
+  `too_long`).
 
 ### 4. Lưu trữ có hạn (migration 0006)
 
@@ -139,6 +141,32 @@ bcaaabbacddddbacdcccbcbbcddbdbbcddbbdcaaaccbabbcccddabbdbcabbdaddada...
 - Web: `apps/web/src/components/GameArchive.tsx` gắn cuối bảng lịch sử và ở bước "Ván mới": ván xong tự lưu, danh
   sách ván, yêu thích, tải `.gmn`, mở tệp `.gmn` (máy chủ kiểm rồi lưu bản mới) hoặc tệp JSON cũ.
 
+### 5. Ván chưa kết thúc và mã của từng nước (bổ sung 2026-12-22)
+
+**Ván chưa kết thúc.** Movetext bỏ qua nước bắt buộc, nên với ván dở dang nó không cho biết các nước bắt buộc ở cuối
+(tung, bỏ lượt, kết quả may rủi theo seed) đã đi hay chưa. Trường `M<n>` ghi rõ điều đó:
+
+```text
+GMN1 mnk #51ff0cfe P2 M2
+h8i9
+```
+
+- Có `M<n>`: bộ đọc dừng đúng sau `n` nước. Movetext thiếu nước, hoặc ván kết thúc trước đó, thì báo
+  `move_count_mismatch`; còn thừa chữ thì báo `bad_token`.
+- Không có `M`: như trước, bộ đọc tự đi các nước bắt buộc tới khi gặp lựa chọn hoặc hết ván. Mọi tệp `.gmn` cũ đọc ra
+  cùng kết quả, và ván đã xong vẫn được ghi y như cũ. Bộ đọc bản cũ từ chối `M<n>` (`bad_header`) chứ không đọc sai.
+- `encode_moves` ghi từ danh sách nước, không cần kết quả ván.
+
+**Mã nước** là token của một nước tại một thế cờ, dùng riêng ngoài movetext (ví dụ trong API):
+
+- Luôn là dạng ngắn nhất phân biệt được trong các nước hợp lệ lúc đó. Nước bắt buộc cũng có mã, dù movetext không ghi
+  (`R` = tung, `P` = bỏ lượt).
+- Mã chỉ có nghĩa tại thế cờ của nó; cùng một nước có thể có mã khác ở thế cờ khác.
+- Khi đọc, mã phải khớp trọn vẹn (không bỏ qua khoảng trắng hay chú thích) và nhận cả dạng dài (`[enter]a`). Mã không
+  chỉ tới nước hợp lệ nào, kể cả ô đã có quân, báo `bad_token`; nước (object) không hợp lệ báo `illegal_move`.
+- `gm_core::notation`: `coded_moves`, `move_code`, `move_from_code`. `gm-wasm`: `notationEncodeMoves`,
+  `WasmGame.codedMoves`, `moveCode`, `moveFromCode`.
+
 ## Phương án đã loại
 
 - **PGN đầy đủ với thẻ `[Key "value"]` mỗi dòng:** quen thuộc nhưng header dài gấp ~3; GMN1 giữ ý tag pair trên một
@@ -150,6 +178,8 @@ bcaaabbacddddbacdcccbcbbcddbdbbcddbbdcaaaccbabbcccddabbdbcabbdaddada...
 - **Toạ độ kiểu Gomocup `x,y` hoặc số ô:** không đọc được bằng mắt như `h8`, dài hơn ~2 lần.
 - **Luôn bỏ xúc xắc khi có seed:** ván qua `/api/matches` cũng theo seed, nhưng nếu một bản ghi có kết quả may rủi
   không khớp seed (ví dụ nhập tay), chế độ `auto` tự chuyển sang ghi xúc xắc thay vì báo lỗi.
+- **Ghi cả nước bắt buộc ở cuối ván dở dang thay cho `M<n>`:** bộ đọc cũ đã tự đi các nước đó nên sẽ hiểu sai văn bản.
+- **Thẻ tự do `KHOÁ=giá trị` cho số nước:** bộ đọc cũ bỏ qua thẻ lạ nên có thể đọc thừa nước mà không báo lỗi.
 - **Lưu ván yêu thích vĩnh viễn:** tốn D1 và cần chính sách dữ liệu; người chơi tự giữ file `.gmn`.
 
 ## Hệ quả

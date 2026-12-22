@@ -1,6 +1,7 @@
 //! Lõi Rust thuần (không phụ thuộc wasm-bindgen) của binding.
 
 use gm_bot::BotSpec;
+use gm_core::notation::{self, CodedMove, EncodeOptions, NotationError};
 use gm_core::{Game, GameRecord, Move, ReplayError, State, Variant};
 use serde_json::json;
 
@@ -62,6 +63,34 @@ impl GameHandle {
         let mv: Move = serde_json::from_str(move_json).map_err(err("bad move JSON"))?;
         let next = state.apply(&mv).map_err(err("apply"))?;
         Ok(next.to_json())
+    }
+
+    /// Mảng `[{"code","move"}]` các nước hợp lệ kèm mã nước GMN1, cùng thứ tự với [`Self::legal_moves`].
+    pub fn coded_moves(&self, state_json: &str) -> Result<String, ApiError> {
+        let list = notation::coded_moves(&self.state(state_json)?).map_err(err("coded_moves"))?;
+        serde_json::to_string(&list).map_err(err("coded_moves"))
+    }
+
+    /// Mã nước GMN1 của một nước tại `state`. Trả `{"ok":true,"coded":{"code","move"}}`, hoặc
+    /// `{"ok":false,"code":"illegal_move","message"}`; ném lỗi chỉ khi JSON hỏng.
+    pub fn move_code(&self, state_json: &str, move_json: &str) -> Result<String, ApiError> {
+        let state = self.state(state_json)?;
+        let mv: Move = serde_json::from_str(move_json).map_err(err("bad move JSON"))?;
+        Ok(coded(
+            notation::move_code(&state, &mv).map(|code| CodedMove { code, mv }),
+        ))
+    }
+
+    /// Nước mà `code` chỉ tới tại `state`. Nhận cả dạng dài (`Ea`, `[enter]a`); `code` trong kết quả luôn là dạng
+    /// ngắn nhất. Trả như [`Self::move_code`], lỗi là `bad_token`.
+    pub fn move_from_code(&self, state_json: &str, code: &str) -> Result<String, ApiError> {
+        let state = self.state(state_json)?;
+        Ok(coded(notation::move_from_code(&state, code).and_then(
+            |mv| {
+                let code = notation::move_code(&state, &mv)?;
+                Ok(CodedMove { code, mv })
+            },
+        )))
     }
 
     pub fn is_terminal(&self, state_json: &str) -> Result<bool, ApiError> {
@@ -181,8 +210,31 @@ fn parse_spec(spec_json: &str) -> Result<gm_core::RuleSpec, ApiError> {
     serde_json::from_str(spec_json).map_err(err("bad spec"))
 }
 
-fn notation_failure(e: &gm_core::notation::NotationError) -> serde_json::Value {
+fn notation_failure(e: &NotationError) -> serde_json::Value {
     json!({"ok": false, "code": e.code(), "message": e.to_string()})
+}
+
+fn coded(r: Result<CodedMove, NotationError>) -> String {
+    match r {
+        Ok(c) => json!({"ok": true, "coded": c}),
+        Err(e) => notation_failure(&e),
+    }
+    .to_string()
+}
+
+fn encoded(r: Result<String, NotationError>) -> String {
+    match r {
+        Ok(text) => json!({"ok": true, "text": text}),
+        Err(e) => notation_failure(&e),
+    }
+    .to_string()
+}
+
+fn parse_options(json: &str) -> Result<EncodeOptions, ApiError> {
+    if json.trim().is_empty() {
+        return Ok(EncodeOptions::default());
+    }
+    serde_json::from_str(json).map_err(err("bad options JSON"))
 }
 
 /// Ghi `record_json` (GameRecord) thành ký hiệu GMN1. `options_json`: `{"chance":"auto|explicit|seed",
@@ -197,23 +249,34 @@ pub fn notation_encode(
     let spec = parse_spec(spec_json)?;
     let variant = parse_variant(variant_json)?;
     let record: GameRecord = serde_json::from_str(record_json).map_err(err("bad record JSON"))?;
-    let opts: gm_core::notation::EncodeOptions = if options_json.trim().is_empty() {
-        Default::default()
-    } else {
-        serde_json::from_str(options_json).map_err(err("bad options JSON"))?
-    };
-    Ok(
-        match gm_core::notation::encode_with_variant(&spec, &variant, &record, &opts) {
-            Ok(text) => json!({"ok": true, "text": text}),
-            Err(e) => notation_failure(&e),
-        }
-        .to_string(),
-    )
+    let opts = parse_options(options_json)?;
+    Ok(encoded(notation::encode_with_variant(
+        &spec, &variant, &record, &opts,
+    )))
+}
+
+/// Ghi các nước đã đi (`moves_json`: mảng Move, gồm cả nước bắt buộc và kết quả may rủi) thành GMN1, dù ván đã xong
+/// hay chưa. Ván chưa xong có trường `M<n>` để đọc lại đúng thế cờ. Tuỳ chọn và kết quả như [`notation_encode`].
+pub fn notation_encode_moves(
+    spec_json: &str,
+    variant_json: &str,
+    seed: u64,
+    players: u8,
+    moves_json: &str,
+    options_json: &str,
+) -> Result<String, ApiError> {
+    let spec = parse_spec(spec_json)?;
+    let variant = parse_variant(variant_json)?;
+    let moves: Vec<Move> = serde_json::from_str(moves_json).map_err(err("bad moves JSON"))?;
+    let opts = parse_options(options_json)?;
+    Ok(encoded(notation::encode_moves(
+        &spec, &variant, seed, players, &moves, &opts,
+    )))
 }
 
 /// Đọc dòng đầu của ký hiệu (để chọn spec). Trả `{"ok":true,"header":{..}}` hoặc lỗi dạng `ok:false`.
 pub fn notation_header(text: &str) -> String {
-    match gm_core::notation::Header::parse(text) {
+    match notation::Header::parse(text) {
         Ok(h) => json!({"ok": true, "header": h}),
         Err(e) => notation_failure(&e),
     }
@@ -225,7 +288,7 @@ pub fn notation_header(text: &str) -> String {
 /// "record":GameRecord|null}` hoặc `{"ok":false,"code","message"}`; ném lỗi chỉ khi spec hỏng.
 pub fn notation_decode(spec_json: &str, text: &str) -> Result<String, ApiError> {
     let spec = parse_spec(spec_json)?;
-    Ok(match gm_core::notation::decode(&spec, text) {
+    Ok(match notation::decode(&spec, text) {
         Ok(d) => {
             let moves: Vec<serde_json::Value> = d
                 .moves

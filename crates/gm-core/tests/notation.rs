@@ -4,8 +4,10 @@
 mod common;
 
 use common::*;
+use gm_core::builtin::BUILTIN;
 use gm_core::notation::{
-    self, ChanceMode, EncodeOptions, Header, HeaderResult, NotationError, decode, encode,
+    self, ChanceMode, EncodeOptions, Header, HeaderResult, NotationError, coded_moves, decode,
+    encode, encode_moves, encode_with_variant, move_code, move_from_code,
 };
 use gm_core::playout::{bot_rng, random_playout, uniform_index};
 use gm_core::{Game, GameRecord, Move, RuleSpec, State, Variant, replay};
@@ -231,6 +233,201 @@ fn encode_checks_the_spec_hash() {
     assert_eq!(notation::MAGIC, "GMN1");
 }
 
+/// The first `n` moves of a game, written and read back: same moves, same state.
+fn prefix_round_trip(
+    rs: &RuleSpec,
+    variant: &Variant,
+    start: &State,
+    moves: &[Move],
+    o: &EncodeOptions,
+) -> String {
+    let mut s = start.clone();
+    for m in moves {
+        s.apply_in_place(m).unwrap();
+    }
+    let text = encode_moves(rs, variant, start.seed(), start.players(), moves, o).unwrap();
+    let d = decode(rs, &text).unwrap_or_else(|e| panic!("{e}\n{text}"));
+    assert_eq!(d.moves, moves, "{text}");
+    assert_eq!(d.state.to_json(), s.to_json(), "{text}");
+    let header = Header::parse(&text).unwrap();
+    let count = (!s.is_terminal()).then_some(moves.len() as u32);
+    assert_eq!(header.moves, count, "{text}");
+    assert_eq!(header.result.is_some(), s.is_terminal(), "{text}");
+    text
+}
+
+/// Every legal move has its own code, and the code names that move.
+fn check_codes(s: &State) {
+    let coded = coded_moves(s).unwrap();
+    let legal = s.legal_moves();
+    assert_eq!(coded.iter().map(|c| c.mv).collect::<Vec<_>>(), legal);
+    for c in &coded {
+        assert_eq!(move_from_code(s, &c.code).unwrap(), c.mv, "{}", c.code);
+    }
+    if let Some(c) = coded.last() {
+        assert_eq!(move_code(s, &c.mv).unwrap(), c.code);
+    }
+}
+
+/// Every built-in game and preset: unfinished prefixes and move codes survive a round trip.
+#[test]
+fn every_builtin_game_round_trips_mid_game() {
+    for (id, json) in BUILTIN {
+        let rs = spec(json);
+        let mut variants = vec![Variant::default()];
+        variants.extend(rs.presets.keys().map(|p| Variant::preset(p)));
+        for (k, variant) in variants.iter().enumerate() {
+            let game = Game::new(&rs, variant).unwrap();
+            let players = rs.players.max;
+            let start = State::new(&game, 40 + k as u64, players).unwrap();
+            let mut s = start.clone();
+            let mut rng = bot_rng(k as u64);
+            let mut moves = vec![];
+            while !s.is_terminal() && moves.len() < 120 {
+                let n = moves.len();
+                if n < 12 || n % 17 == 0 {
+                    check_codes(&s);
+                    for chance in [ChanceMode::Auto, ChanceMode::Explicit] {
+                        prefix_round_trip(&rs, variant, &start, &moves, &opts(chance, n % 2 == 1));
+                    }
+                }
+                let mv = s.sample_chance().unwrap_or_else(|| {
+                    let legal = s.legal_moves();
+                    legal[uniform_index(&mut rng, legal.len())]
+                });
+                s.apply_in_place(&mv).unwrap();
+                moves.push(mv);
+            }
+            assert!(!moves.is_empty(), "{id}");
+            prefix_round_trip(&rs, variant, &start, &moves, &EncodeOptions::default());
+        }
+    }
+}
+
+#[test]
+fn unfinished_game_records_its_move_count() {
+    let rs = spec(MNK);
+    let text = encode_moves(
+        &rs,
+        &Variant::default(),
+        0,
+        2,
+        &[place(112), place(98)],
+        &EncodeOptions::default(),
+    )
+    .unwrap();
+    let (header, body) = text.split_once('\n').unwrap();
+    assert!(header.ends_with(" P2 M2"), "{header}");
+    assert_eq!(body, "h8i9\n");
+}
+
+/// Stopping before, between and after forced moves gives different games; without `M` the reader
+/// plays the forced moves on, as it always did.
+#[test]
+fn forced_moves_at_the_end_are_not_lost_or_added() {
+    let rs = spec(LUDO);
+    let variant = Variant::default();
+    let start = State::new(&ludo(&variant), 7, 4).unwrap();
+    let (_, moves) = random_playout(start.game(), 7, 4).unwrap();
+    let at = |n: usize, chance| {
+        prefix_round_trip(&rs, &variant, &start, &moves[..n], &opts(chance, false))
+    };
+    // Nothing written in the movetext yet: the roll is forced and the die follows the seed.
+    for n in 0..3 {
+        assert!(at(n, ChanceMode::Seed).lines().count() == 1);
+    }
+    assert!(at(0, ChanceMode::Explicit).trim_end().ends_with("P4 S7 M0"));
+    let open = decode(&rs, "GMN1 ludo P4 S7\n").unwrap();
+    assert_eq!(open.moves.len(), 1, "the forced roll is played");
+}
+
+#[test]
+fn finished_games_are_written_as_before() {
+    for (json, seed) in [(MNK, 3), (LUDO, 7)] {
+        let rs = spec(json);
+        let variant = Variant::default();
+        let game = Game::new(&rs, &variant).unwrap();
+        let (end, moves) = random_playout(&game, seed, 2).unwrap();
+        let record = GameRecord::new(&end, moves.clone()).unwrap();
+        let o = EncodeOptions::default();
+        let text = encode_moves(&rs, &variant, seed, 2, &moves, &o).unwrap();
+        assert_eq!(
+            text,
+            encode_with_variant(&rs, &variant, &record, &o).unwrap()
+        );
+        assert_eq!(Header::parse(&text).unwrap().moves, None);
+    }
+}
+
+#[test]
+fn move_count_is_checked() {
+    let rs = spec(MNK);
+    for (text, code) in [
+        ("GMN1 mnk P2 M3\nh8i9", "move_count_mismatch"),
+        ("GMN1 mnk P2 M1\nh8i9", "bad_token"),
+        ("GMN1 mnk P2 M99999999999\nh8", "bad_header"),
+        ("GMN1 mnk P2 M1 M1\nh8", "bad_header"),
+        (
+            "GMN1 mnk @tictactoe P2 M6\na1b1a2b2a3",
+            "move_count_mismatch",
+        ),
+    ] {
+        let err = decode(&rs, text).expect_err(text);
+        assert_eq!(err.code(), code, "{text}: {err}");
+    }
+    assert!(decode(&rs, "GMN1 mnk P2 M1\nh8 ; hết\n").is_ok());
+    // `M=..` stays a free tag.
+    let h = Header::parse("GMN1 mnk P2 M=1").unwrap();
+    assert_eq!((h.moves, h.tags["M"].as_str()), (None, "1"));
+    assert!(
+        encode_moves(
+            &rs,
+            &Variant::default(),
+            0,
+            2,
+            &[place(0); 2],
+            &opts(ChanceMode::Auto, false)
+        )
+        .is_err()
+    );
+}
+
+#[test]
+fn move_codes_by_hand() {
+    let game = mnk(15, 15, 5);
+    let s = State::new(&game, 0, 2).unwrap();
+    assert_eq!(move_code(&s, &place(112)).unwrap(), "h8");
+    for form in ["h8", "Ph8", "[place]h8"] {
+        assert_eq!(move_from_code(&s, form).unwrap(), place(112));
+    }
+    // A code is one whole token, unlike a movetext.
+    for bad in ["", " h8", "h8 ", "h8i9", "h", "z99", "H8", "é"] {
+        assert_eq!(move_from_code(&s, bad).unwrap_err().code(), "bad_token");
+    }
+    let s = s.apply(&place(112)).unwrap();
+    assert_eq!(move_from_code(&s, "h8").unwrap_err().code(), "bad_token");
+    assert_eq!(
+        move_code(&s, &place(112)).unwrap_err().code(),
+        "illegal_move"
+    );
+
+    // Forced moves are absent from a movetext but still have a code; dice use their faces.
+    let s = State::new(&ludo(&Variant::default()), 1, 2).unwrap();
+    let roll = Move::new("roll", &[]).unwrap();
+    assert_eq!(move_code(&s, &roll).unwrap(), "R");
+    let s = s.apply(&roll).unwrap();
+    let codes: Vec<String> = coded_moves(&s)
+        .unwrap()
+        .into_iter()
+        .map(|c| c.code)
+        .collect();
+    assert_eq!(codes, ["1", "2", "3", "4", "5", "6"]);
+
+    let (end, _) = random_playout(&game, 1, 2).unwrap();
+    assert!(coded_moves(&end).unwrap().is_empty());
+    assert_eq!(move_from_code(&end, "a1").unwrap_err().code(), "bad_token");
+}
+
 fn ludo_variant() -> impl Strategy<Value = Variant> {
     (
         (1i64..=4, 0i64..=1, 0i64..=1, 2i64..=4),
@@ -293,6 +490,16 @@ proptest! {
         round_trip(LUDO, &game, &record, &opts(chance, pretty));
         if !free {
             round_trip(LUDO, &game, &record, &opts(ChanceMode::Explicit, pretty));
+        }
+    }
+    #[test]
+    fn ludo_prefix_round_trip(v in ludo_variant(), p in 2u8..=4, seed in any::<u64>(), free in any::<bool>(), cut in any::<prop::sample::Index>(), pretty in any::<bool>()) {
+        let game = ludo(&v);
+        let (_, moves) = if free { playout_free_chance(&game, seed, p) } else { random_playout(&game, seed, p).unwrap() };
+        let start = State::new(&game, seed, p).unwrap();
+        let n = cut.index(moves.len() + 1);
+        for chance in [ChanceMode::Auto, ChanceMode::Explicit] {
+            prefix_round_trip(&spec(LUDO), &v, &start, &moves[..n], &opts(chance, pretty));
         }
     }
 }
