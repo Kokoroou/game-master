@@ -40,6 +40,8 @@ pub const BUILTIN_BOTS: &[(&str, &str)] = &[
         "fox-and-hounds",
         include_str!("../../../games/fox-and-hounds/bot.json"),
     ),
+    ("chess", include_str!("../../../games/chess/bot.json")),
+    ("xiangqi", include_str!("../../../games/xiangqi/bot.json")),
 ];
 
 /// Contents of `games/<id>/bot.json`.
