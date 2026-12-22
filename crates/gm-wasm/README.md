@@ -16,6 +16,10 @@ class WasmGame {
   returns(stateJson: string): string;                                 // JSON mảng số nguyên, vd "[1,-1]"
   isChanceNode(stateJson: string): boolean;
   sampleChance(stateJson: string): string | undefined;                // Move may rủi do seed quyết định
+  codedMoves(stateJson: string): string;                              // JSON [{"code","move"}], cùng thứ tự legalMoves
+  moveCode(stateJson: string, moveJson: string): string;              // nước → mã GMN1
+  moveFromCode(stateJson: string, code: string): string;              // mã GMN1 → nước
+  // moveCode, moveFromCode: {"ok":true,"coded":{"code","move"}} | {"ok":false,"code":"illegal_move|bad_token","message"}
   botMove(stateJson: string, bot: string, seed: bigint | number | string): string;   // Move JSON
   botSearch(stateJson: string, bot: string, seed: bigint | number | string): string; // kèm thống kê MCTS
 }
@@ -25,6 +29,12 @@ function botSeed(gameSeed: bigint | number | string, seat: number): string; // u
 function replay(specJson: string, variantJson: string, recordJson: string): string;
 // {"ok":true,"spec_hash":"..","result":{"winner":0,"returns":[1,-1]}}
 // {"ok":false,"code":"spec_hash_mismatch|illegal_move|not_terminal|setup_failed|result_mismatch|bad_record","message":".."}
+// Ký hiệu GMN1 (ADR 0005); lỗi dạng {"ok":false,"code","message"}
+function notationEncode(specJson: string, variantJson: string, recordJson: string, optionsJson: string): string;
+function notationEncodeMoves(specJson: string, variantJson: string, seed: bigint | number | string, players: number,
+  movesJson: string, optionsJson: string): string; // như trên, cho cả ván chưa kết thúc
+function notationHeader(text: string): string;
+function notationDecode(specJson: string, text: string): string; // ván chưa kết thúc: finished=false, record=null
 ```
 
 `WasmGame` có `free()` do wasm-bindgen sinh; gọi khi bỏ game nếu giữ lâu.

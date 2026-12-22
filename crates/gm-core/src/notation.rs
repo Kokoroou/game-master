@@ -19,6 +19,12 @@
 //! Tokens are concatenated; a space is written only when a token is a prefix of another legal
 //! token (for example `h1` vs `h10`). Whitespace and `;` comments are ignored when reading.
 //! Decoding replays every move through the engine, so a notation that decodes is legal.
+//!
+//! An unfinished game carries `M<n>`, the number of moves played (forced moves and chance outcomes
+//! included). Without it a reader cannot tell whether trailing forced moves were already played.
+//!
+//! Single moves use the same tokens, called *move codes*: see [`coded_moves`], [`move_code`] and
+//! [`move_from_code`].
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -62,6 +68,8 @@ pub enum NotationError {
     Move { index: usize, message: String },
     #[error("result mismatch: header says {header}, replay gives {replay}")]
     Result { header: String, replay: String },
+    #[error("move count mismatch: header says {header}, notation has {replay}")]
+    MoveCount { header: u32, replay: usize },
     #[error("too many moves (limit {MAX_DECODED_MOVES})")]
     TooLong,
 }
@@ -78,6 +86,7 @@ impl NotationError {
             NotationError::Token { .. } => "bad_token",
             NotationError::Move { .. } => "illegal_move",
             NotationError::Result { .. } => "result_mismatch",
+            NotationError::MoveCount { .. } => "move_count_mismatch",
             NotationError::TooLong => "too_long",
         }
     }
@@ -88,7 +97,7 @@ impl NotationError {
 // ---------------------------------------------------------------------------------------------
 
 /// The header line. Field order when written: magic, game, `@preset`, params, `#hash`, `P`, `S`,
-/// `W`, names `N<i>=`, other tags `KEY=value`.
+/// `W`, `M`, names `N<i>=`, other tags `KEY=value`.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Header {
     /// Spec id (`games/<id>/spec.json`).
@@ -112,6 +121,11 @@ pub struct Header {
     /// `W0` (seat 0 won) or `W-` (draw); absent for an unfinished game.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<HeaderResult>,
+    /// `M12`: number of moves played, forced moves and chance outcomes included. Written for
+    /// unfinished games: reading stops exactly there. When absent, forced moves are played on
+    /// until a choice or the end of the game.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub moves: Option<u32>,
     /// `N0=Lan`: display name per seat (percent-encoded in the header).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub names: BTreeMap<u8, String>,
@@ -196,6 +210,13 @@ impl Header {
             } else if let Some(n) = digits_after(f, 'W') {
                 let w = n.parse().map_err(|_| bad(format!("bad winner `{f}`")))?;
                 h.result = Some(HeaderResult::Winner(w));
+            } else if let Some(n) = digits_after(f, 'M') {
+                let n = n
+                    .parse()
+                    .map_err(|_| bad(format!("bad move count `{f}`")))?;
+                if h.moves.replace(n).is_some() {
+                    return Err(bad("repeated move count field".into()));
+                }
             } else if let Some((k, v)) = f.split_once('=') {
                 if let Some(seat) = digits_after(k, 'N') {
                     let seat = seat.parse().map_err(|_| bad(format!("bad seat `{f}`")))?;
@@ -248,6 +269,9 @@ impl Header {
             }
             Some(HeaderResult::Draw) => s.push_str(" W-"),
             None => {}
+        }
+        if let Some(n) = self.moves {
+            let _ = write!(s, " M{n}");
         }
         for (seat, name) in &self.names {
             let _ = write!(s, " N{seat}={}", percent_encode(name));
@@ -497,6 +521,91 @@ impl Alphabet {
     }
 }
 
+/// How often each form occurs among `cands`; a form names a move only when it occurs once.
+fn form_counts(cands: &[Vec<String>]) -> BTreeMap<&str, usize> {
+    let mut count = BTreeMap::new();
+    for f in cands.iter().flatten() {
+        *count.entry(f.as_str()).or_default() += 1;
+    }
+    count
+}
+
+/// Shortest of `forms` that names one legal move only.
+fn shortest_form<'a>(forms: &'a [String], count: &BTreeMap<&str, usize>) -> Option<&'a str> {
+    forms
+        .iter()
+        .map(String::as_str)
+        .find(|f| count.get(f) == Some(&1))
+}
+
+// ---------------------------------------------------------------------------------------------
+// Codes of single moves
+// ---------------------------------------------------------------------------------------------
+
+/// A legal move with its code, the token that names it in a movetext.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct CodedMove {
+    pub code: String,
+    #[serde(rename = "move")]
+    pub mv: Move,
+}
+
+/// Every legal move at `state` with its code, in the order of [`State::legal_moves`]. Forced moves,
+/// which a movetext leaves out, have a code too. Codes are distinct and only meaningful at `state`.
+pub fn coded_moves(state: &State) -> Result<Vec<CodedMove>, NotationError> {
+    let legal = state.legal_moves();
+    let cands = Alphabet::new(state.game()).candidates(state, &legal);
+    let count = form_counts(&cands);
+    legal
+        .iter()
+        .zip(&cands)
+        .map(|(mv, forms)| {
+            let code = shortest_form(forms, &count).ok_or_else(|| NotationError::Move {
+                index: state.move_count() as usize,
+                message: format!("{mv} cannot be told apart"),
+            })?;
+            Ok(CodedMove {
+                code: code.to_string(),
+                mv: *mv,
+            })
+        })
+        .collect()
+}
+
+/// Code of `mv` at `state`; fails with `illegal_move` if `mv` is not legal there.
+pub fn move_code(state: &State, mv: &Move) -> Result<String, NotationError> {
+    coded_moves(state)?
+        .into_iter()
+        .find(|c| c.mv == *mv)
+        .map(|c| c.code)
+        .ok_or_else(|| NotationError::Move {
+            index: state.move_count() as usize,
+            message: format!("{mv} is not legal"),
+        })
+}
+
+/// The legal move at `state` named by `code`. Like a movetext reader it also accepts the longer
+/// forms (`Ea`, `[enter]a`) as long as they name one move only. The code must match in full:
+/// spaces and comments are not skipped. Fails with `bad_token` otherwise.
+pub fn move_from_code(state: &State, code: &str) -> Result<Move, NotationError> {
+    let legal = state.legal_moves();
+    let cands = Alphabet::new(state.game()).candidates(state, &legal);
+    let mut hits = legal
+        .iter()
+        .zip(&cands)
+        .filter(|(_, forms)| forms.iter().any(|f| f == code))
+        .map(|(mv, _)| *mv);
+    let bad = |what: &str| NotationError::Token {
+        pos: 0,
+        message: format!("`{}` {what}", code.chars().take(64).collect::<String>()),
+    };
+    match (hits.next(), hits.next()) {
+        (Some(mv), None) => Ok(mv),
+        (Some(_), Some(_)) => Err(bad("is ambiguous here")),
+        (None, _) => Err(bad("is not a legal move here")),
+    }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Encoding
 // ---------------------------------------------------------------------------------------------
@@ -581,55 +690,101 @@ pub fn encode_with_variant(
     opts: &EncodeOptions,
 ) -> Result<String, NotationError> {
     let game = Game::new(spec, variant)?;
-    let short = shortest_variant(spec, game.params(), variant.preset.as_deref());
-    let game = Game::new(spec, &short)?;
     if game.spec_hash() != record.spec_hash {
         return Err(NotationError::SpecHash {
             notation: record.spec_hash.clone(),
             game: game.spec_hash().to_string(),
         });
     }
-    let mut header = Header {
+    let line = Line {
+        seed: record.seed,
+        players: record.players,
+        moves: &record.moves,
+    };
+    let (text, end) = write_notation(spec, variant, &game, &line, opts)?;
+    if let Some(result) = GameResult::of(&end)
+        && result != record.result
+    {
+        return Err(NotationError::Result {
+            header: serde_json::to_string(&record.result).unwrap_or_default(),
+            replay: serde_json::to_string(&result).unwrap_or_default(),
+        });
+    }
+    Ok(text)
+}
+
+/// Writes the `moves` played so far on `spec` with `variant`, whether or not they finish the game.
+/// `moves` holds every move, forced moves and chance outcomes included, as in
+/// [`GameRecord::moves`]. An unfinished game gets the field `M<n>`, so that [`decode`] returns the
+/// same moves and state; a finished one is written exactly as by [`encode_with_variant`].
+pub fn encode_moves(
+    spec: &RuleSpec,
+    variant: &Variant,
+    seed: u64,
+    players: u8,
+    moves: &[Move],
+    opts: &EncodeOptions,
+) -> Result<String, NotationError> {
+    let game = Game::new(spec, variant)?;
+    let line = Line {
+        seed,
+        players,
+        moves,
+    };
+    write_notation(spec, variant, &game, &line, opts).map(|(text, _)| text)
+}
+
+/// Moves played from the start of a game.
+struct Line<'a> {
+    seed: u64,
+    players: u8,
+    moves: &'a [Move],
+}
+
+/// Header and movetext of `line`, and the state it reaches. `game` is `spec` with `variant`.
+fn write_notation(
+    spec: &RuleSpec,
+    variant: &Variant,
+    game: &Game,
+    line: &Line,
+    opts: &EncodeOptions,
+) -> Result<(String, State), NotationError> {
+    let alphabet = Alphabet::new(game);
+    let text = |from_seed| movetext(game, &alphabet, line, from_seed, opts.pretty);
+    let ((body, chance_from_seed), end) = match opts.chance {
+        ChanceMode::Explicit => text(false)?,
+        ChanceMode::Seed => text(true)?,
+        ChanceMode::Auto => match text(true) {
+            Err(NotationError::Move { .. }) => text(false)?,
+            other => other?,
+        },
+    };
+    let result = GameResult::of(&end);
+    // Same bound parameters, hence the same rules and hash as `game`.
+    let short = shortest_variant(spec, game.params(), variant.preset.as_deref());
+    let header = Header {
         game: spec.id.clone(),
         preset: short.preset,
         params: short.params,
         hash: Some(game.spec_hash()[..HASH_PREFIX_LEN].to_string()),
-        players: record.players,
-        seed: record.seed,
-        chance_from_seed: false,
-        result: None,
+        players: line.players,
+        seed: line.seed,
+        chance_from_seed,
+        result: result.as_ref().map(HeaderResult::of),
+        moves: match result {
+            Some(_) => None,
+            None => Some(u32::try_from(line.moves.len()).map_err(|_| NotationError::TooLong)?),
+        },
         names: opts.names.clone(),
         tags: opts.tags.clone(),
     };
-    let alphabet = Alphabet::new(&game);
-    let (body, end) = match opts.chance {
-        ChanceMode::Explicit => movetext(&game, &alphabet, record, false, opts.pretty)?,
-        ChanceMode::Seed => movetext(&game, &alphabet, record, true, opts.pretty)?,
-        ChanceMode::Auto => match movetext(&game, &alphabet, record, true, opts.pretty) {
-            Ok(out) => out,
-            Err(NotationError::Move { .. }) => {
-                movetext(&game, &alphabet, record, false, opts.pretty)?
-            }
-            Err(e) => return Err(e),
-        },
-    };
-    header.chance_from_seed = body.1;
-    if let Some(result) = GameResult::of(&end) {
-        if result != record.result {
-            return Err(NotationError::Result {
-                header: serde_json::to_string(&record.result).unwrap_or_default(),
-                replay: serde_json::to_string(&result).unwrap_or_default(),
-            });
-        }
-        header.result = Some(HeaderResult::of(&result));
-    }
     let mut out = header.to_line();
     out.push('\n');
-    out.push_str(&body.0);
-    if !body.0.is_empty() {
+    out.push_str(&body);
+    if !body.is_empty() {
         out.push('\n');
     }
-    Ok(out)
+    Ok((out, end))
 }
 
 /// Writes `record` as notation; the variant comes from `record.params` (all bound parameters, as
@@ -646,21 +801,21 @@ pub fn encode(
     encode_with_variant(spec, &variant, record, opts)
 }
 
-/// Movetext of `record`; returns `((text, chance_from_seed), final state)`.
+/// Movetext of `line`; returns `((text, chance_from_seed), final state)`.
 fn movetext(
     game: &Game,
     alphabet: &Alphabet,
-    record: &GameRecord,
+    line: &Line,
     from_seed: bool,
     pretty: bool,
 ) -> Result<((String, bool), State), NotationError> {
-    let mut state = State::new(game, record.seed, record.players).map_err(NotationError::Setup)?;
+    let mut state = State::new(game, line.seed, line.players).map_err(NotationError::Setup)?;
     let mut out = String::new();
     let mut line_start = 0usize;
     let mut need_space = false;
     let mut last_player: Option<u8> = None;
     let mut used_seed = false;
-    for (index, mv) in record.moves.iter().enumerate() {
+    for (index, mv) in line.moves.iter().enumerate() {
         let reject = |message: String| NotationError::Move { index, message };
         let legal = state.legal_moves();
         let Some(pos) = legal.iter().position(|m| m == mv) else {
@@ -676,17 +831,9 @@ fn movetext(
             None
         } else {
             let cands = alphabet.candidates(&state, &legal);
-            let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-            for forms in &cands {
-                for f in forms {
-                    *count.entry(f.as_str()).or_default() += 1;
-                }
-            }
-            let token = cands[pos]
-                .iter()
-                .find(|f| count[f.as_str()] == 1)
+            let token = shortest_form(&cands[pos], &form_counts(&cands))
                 .ok_or_else(|| reject("move cannot be told apart".into()))?
-                .clone();
+                .to_string();
             let prefix = cands
                 .iter()
                 .flatten()
@@ -766,7 +913,8 @@ pub fn decode(spec: &RuleSpec, text: &str) -> Result<Decoded, NotationError> {
     let mut moves = Vec::new();
     let mut i = 0usize;
     loop {
-        if state.is_terminal() {
+        let stop = header.moves.is_some_and(|n| moves.len() >= n as usize);
+        if state.is_terminal() || stop {
             break;
         }
         if moves.len() >= MAX_DECODED_MOVES {
@@ -824,7 +972,19 @@ pub fn decode(spec: &RuleSpec, text: &str) -> Result<Decoded, NotationError> {
     if i < body.len() {
         return Err(NotationError::Token {
             pos: body_start + i,
-            message: "text after the end of the game".into(),
+            message: if state.is_terminal() {
+                "text after the end of the game".into()
+            } else {
+                format!("text after move {} (`M` field)", moves.len())
+            },
+        });
+    }
+    if let Some(n) = header.moves
+        && n as usize != moves.len()
+    {
+        return Err(NotationError::MoveCount {
+            header: n,
+            replay: moves.len(),
         });
     }
     let replay = GameResult::of(&state).map(|r| HeaderResult::of(&r));

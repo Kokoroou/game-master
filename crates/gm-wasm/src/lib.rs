@@ -74,6 +74,24 @@ impl WasmGame {
         js(self.inner.legal_moves(state_json))
     }
 
+    /// Mảng JSON `[{"code","move"}]`: nước hợp lệ kèm mã nước GMN1 (ADR 0005), cùng thứ tự với `legalMoves`.
+    #[wasm_bindgen(js_name = codedMoves)]
+    pub fn coded_moves(&self, state_json: &str) -> Result<String, JsError> {
+        js(self.inner.coded_moves(state_json))
+    }
+
+    /// Nước → mã. Trả `{"ok":true,"coded":{"code","move"}}` hoặc `{"ok":false,"code":"illegal_move","message"}`.
+    #[wasm_bindgen(js_name = moveCode)]
+    pub fn move_code(&self, state_json: &str, move_json: &str) -> Result<String, JsError> {
+        js(self.inner.move_code(state_json, move_json))
+    }
+
+    /// Mã → nước. Trả `{"ok":true,"coded":{"code","move"}}` hoặc `{"ok":false,"code":"bad_token","message"}`.
+    #[wasm_bindgen(js_name = moveFromCode)]
+    pub fn move_from_code(&self, state_json: &str, code: &str) -> Result<String, JsError> {
+        js(self.inner.move_from_code(state_json, code))
+    }
+
     /// Trả State JSON mới; ném lỗi JS nếu nước đi hoặc state không hợp lệ.
     pub fn apply(&self, state_json: &str, move_json: &str) -> Result<String, JsError> {
         js(self.inner.apply(state_json, move_json))
@@ -159,6 +177,27 @@ pub fn notation_encode(
         spec_json,
         variant_json,
         record_json,
+        options_json,
+    ))
+}
+
+/// Ghi các nước đã đi thành GMN1, kể cả khi ván chưa kết thúc. `movesJson`: mảng Move từ đầu ván (gồm nước bắt buộc
+/// và kết quả may rủi). Trả như `notationEncode`.
+#[wasm_bindgen(js_name = notationEncodeMoves)]
+pub fn notation_encode_moves(
+    spec_json: &str,
+    variant_json: &str,
+    seed: JsValue,
+    players: u8,
+    moves_json: &str,
+    options_json: &str,
+) -> Result<String, JsError> {
+    js(api::notation_encode_moves(
+        spec_json,
+        variant_json,
+        seed_from_js(&seed)?,
+        players,
+        moves_json,
         options_json,
     ))
 }

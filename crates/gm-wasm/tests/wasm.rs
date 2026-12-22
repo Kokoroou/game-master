@@ -1,7 +1,9 @@
 //! Chạy bằng `wasm-bindgen-test` trong Node (xem build.sh test). Trên native tệp này rỗng.
 #![cfg(target_arch = "wasm32")]
 
-use gm_wasm::{WasmGame, apply_diff, bot_seed, replay, spec_hash};
+use gm_wasm::{
+    WasmGame, apply_diff, bot_seed, notation_decode, notation_encode_moves, replay, spec_hash,
+};
 use wasm_bindgen::JsValue;
 use wasm_bindgen_test::*;
 
@@ -137,4 +139,20 @@ fn apply_diff_builds_loadable_spec() {
     let legal: Vec<serde_json::Value> = serde_json::from_str(&g.legal_moves(&s).unwrap()).unwrap();
     assert_eq!(legal.len(), 7);
     assert_eq!(spec_hash(SPEC).unwrap().len(), 64);
+}
+
+#[wasm_bindgen_test]
+fn unfinished_notation_and_move_codes() {
+    let g = WasmGame::from_spec(SPEC, TTT).unwrap();
+    let s = g.new_game(JsValue::from(0u32), 2).unwrap();
+    let parse = |s: String| serde_json::from_str::<serde_json::Value>(&s).unwrap();
+    let coded = parse(g.move_from_code(&s, "b2").unwrap())["coded"].clone();
+    assert_eq!(coded, parse(g.coded_moves(&s).unwrap())[4]);
+    let mv = coded["move"].to_string();
+    assert_eq!(parse(g.move_code(&s, &mv).unwrap())["coded"], coded);
+    let seed = JsValue::bigint_from_str("18446744073709551615");
+    let out = parse(notation_encode_moves(SPEC, TTT, seed, 2, &format!("[{mv}]"), "").unwrap());
+    let dec = parse(notation_decode(SPEC, out["text"].as_str().unwrap()).unwrap());
+    assert_eq!(dec["finished"], false);
+    assert_eq!(dec["moves"], serde_json::json!([coded["move"]]));
 }

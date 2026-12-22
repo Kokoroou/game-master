@@ -255,3 +255,57 @@ fn apply_diff_rejects_bad_input() {
     assert!(apply_diff(SPEC, &other).is_err());
     assert!(spec_hash("{}").is_err());
 }
+
+fn json(s: String) -> serde_json::Value {
+    serde_json::from_str(&s).unwrap()
+}
+
+#[test]
+fn notation_of_an_unfinished_game() {
+    use gm_wasm::api::{notation_decode, notation_encode_moves};
+    let moves = r#"[{"action":"place","args":{"cell":4}},{"action":"place","args":{"cell":0}}]"#;
+    let enc = |moves: &str| notation_encode_moves(SPEC, TTT, u64::MAX, 2, moves, "");
+    let out = json(enc(moves).unwrap());
+    let text = out["text"].as_str().unwrap();
+    assert!(
+        text.ends_with(" S18446744073709551615 M2\nb2a3\n"),
+        "{text}"
+    );
+    let dec = json(notation_decode(SPEC, text).unwrap());
+    assert_eq!(dec["finished"], false);
+    assert!(dec["record"].is_null());
+    assert_eq!(dec["header"]["moves"], 2);
+    assert_eq!(dec["moves"], json(moves.into()));
+    let twice = r#"[{"action":"place","args":{"cell":4}},{"action":"place","args":{"cell":4}}]"#;
+    assert_eq!(json(enc(twice).unwrap())["code"], "illegal_move");
+    assert!(enc("{").is_err());
+}
+
+#[test]
+fn move_codes() {
+    let h = GameHandle::from_spec(SPEC, TTT).unwrap();
+    let s = h.new_game(0, 2).unwrap();
+    let coded = json(h.coded_moves(&s).unwrap());
+    let legal = json(h.legal_moves(&s).unwrap());
+    let plain: Vec<_> = coded
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| &c["move"])
+        .collect();
+    assert_eq!(plain, legal.as_array().unwrap().iter().collect::<Vec<_>>());
+    let centre = &coded[4];
+    assert_eq!(centre["code"], "b2");
+    let to = json(h.move_code(&s, &centre["move"].to_string()).unwrap());
+    assert_eq!(to, serde_json::json!({"ok": true, "coded": centre}));
+    // Dạng dài được nhận, kết quả luôn là dạng ngắn.
+    assert_eq!(json(h.move_from_code(&s, "[place]b2").unwrap()), to);
+    assert_eq!(
+        json(h.move_from_code(&s, "z9").unwrap())["code"],
+        "bad_token"
+    );
+    let bad = r#"{"action":"place","args":{"cell":99}}"#;
+    assert_eq!(json(h.move_code(&s, bad).unwrap())["code"], "illegal_move");
+    assert!(h.move_code(&s, "{").is_err());
+    assert!(h.move_from_code("{", "b2").is_err());
+}
