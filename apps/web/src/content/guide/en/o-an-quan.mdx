@@ -1,0 +1,86 @@
+---
+title: O an quan
+game: o-an-quan
+summary: "A Vietnamese folk game for two players: a board of 10 villager squares and 2 mandarin squares; pick up a square, sow in the direction you choose and capture what lies past an empty square. The game ends when the mandarins are gone; a mandarin is worth 10 villagers."
+order: 6
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 10, max: 25 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 1
+  complexity: 3
+  age: 7
+---
+
+> Ô ăn quan ("mandarin square capturing") is played with many regional rule sets. Game Master picks **one specific rule set** (described below in our own words) and the engine runs exactly that: **a mandarin is worth 10 villagers**, a mandarin square that still holds its mandarin but has **fewer than 5 villagers** is a **young mandarin** that cannot be captured yet, and you **may borrow pieces** to restart when your side runs out.
+
+## Rules
+
+### Board and pieces
+
+- The board is a rectangle of **2 rows × 5 villager squares**, with a half-circle **mandarin square** at each end. Each player owns the **5 villager squares in the row on their side**; the mandarin squares belong to nobody.
+- At the start every villager square holds **5 villagers** and each mandarin square holds **1 mandarin** (a big piece) and no villagers. The first player (red) moves first.
+
+### A turn: pick up and sow
+
+1. Choose a **villager square with pieces in your row** and a **direction** (left or right). Mandarin squares cannot be picked up.
+2. Take every villager from that square and sow **one villager per square** in that direction, going round the board, **mandarin squares included**.
+3. After sowing, look at the **next square** past the one that received the last villager (same direction):
+   - **A villager square with pieces**: pick it all up and keep sowing in the same direction.
+   - **A mandarin square with pieces** (its mandarin or any villagers): stop; the turn ends.
+   - **An empty square**: if the square right after it has pieces, **capture everything** there (villagers and mandarin).
+
+### Chain captures
+
+After a capture, if there is again **an empty square followed by a square with pieces**, capture that one too, and so on. The chain stops at **two empty squares in a row**, or when the next square **has pieces** (no empty square in between). After capturing you do not pick up and sow again; the turn ends.
+
+### Young mandarin
+
+A mandarin square that **still has its mandarin** but **fewer than 5 villagers** is a **young mandarin** and **cannot be captured**: the chain stops right before it. Once it holds 5 villagers or more (or its mandarin has been captured), it is captured like any other square. The "No young-mandarin rule" setup allows capturing a mandarin square at any time.
+
+### Your side is empty: restart and borrow
+
+If all 5 villager squares on your side are empty when your turn comes, you first put **one of your captured villagers on each square**. If you have fewer than 5, you **borrow the rest from your opponent** and owe them; debts are **paid back when the final score is counted**. Captured mandarins are never broken into villagers for this. If the two players together have no villagers left to restart with, the game ends.
+
+### End and scoring
+
+- The game ends when **both mandarin squares are empty** (no mandarin, no villagers), or when a restart is impossible as above. So that every game finishes, the engine also stops after **300 turns** (rarely reached).
+- Each player adds the villagers **still on the squares on their side**; villagers left in a mandarin square (only possible when the game stops for another reason) count for nobody. Debts are paid back.
+- **Score = villagers + 10 × mandarins.** A standard game has 70 points in total. The higher score wins; equal scores are a draw.
+
+### Setups
+
+| Setup | Villagers per square | A mandarin is worth | Young mandarin |
+| --- | --- | --- | --- |
+| Standard rules | 5 | 10 villagers | fewer than 5 villagers |
+| No young-mandarin rule | 5 | 10 villagers | none |
+
+### On the play page
+
+Two players take turns on the same device: red owns the bottom row, blue owns the top row. The squares you can pick on your turn have a dashed purple outline. Click a square to select it, then click an arrow on the board or the **Sow to the left** / **Sow to the right** button below; only the directions the engine allows can be pressed. Each square shows its villager count in a corner; a mandarin is the big purple dot in a mandarin square. Above and below the board you see how many villagers and mandarins each player has captured and how many villagers they owe. Keyboard: arrows to pick a square, Enter to select, Tab to a direction button; Esc to choose again. There is no bot for this game yet.
+
+## Balance
+
+This page does not have an engine-measured report for O an quan yet, and we know of no published result for exactly this rule set.
+
+## Playing well
+
+> These are general principles drawn from playing experience; none of them has been measured separately.
+
+### 1. Count the sowing path before you pick up
+
+For each square and direction, count where the last villager lands and what comes after it. A move ending in "empty square, then a full one" captures; a move ending before a villager square with pieces keeps going, so count one more leg.
+
+### 2. Go for a mandarin square once it is big enough
+
+A mandarin is worth 10 villagers, so capturing a mandarin square (once it is no longer young) is usually the best move available. Conversely, avoid sowing a mandarin square up to exactly 5 villagers right before your opponent's turn if they have a way to reach it.
+
+### 3. Don't leave "empty, then full" for your opponent
+
+After your move, check whether any of your opponent's squares can sow up to just before an empty square with a full square behind it. An empty square next to a crowded one is a weakness.
+
+### 4. Keep some villagers in reserve
+
+When your side runs out you must put captured villagers back, and borrow if you are short. Don't let your row dry up early before you have captured much.

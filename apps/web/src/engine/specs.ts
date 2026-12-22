@@ -9,14 +9,43 @@ import mnkSpec from '../../../../games/mnk/spec.json';
 import mnkGravityDiff from '../../../../games/mnk/variants/mnk-gravity.json';
 import ludoSpec from '../../../../games/ludo/spec.json';
 import harvestSpec from '../../../../games/harvest/spec.json';
+import kalahSpec from '../../../../games/kalah/spec.json';
+import oAnQuanSpec from '../../../../games/o-an-quan/spec.json';
+import dotsSpec from '../../../../games/dots-and-boxes/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
 export { variantOf };
 
 /** `mnk-gravity` là biến thể cấu trúc của `mnk` (quân rơi theo cột); trên web chơi preset `connect-4`. */
-export type GameId = 'mnk' | 'mnk-gravity' | 'ludo' | 'harvest';
-export const GAME_IDS: readonly GameId[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest'];
+export type GameId = 'mnk' | 'mnk-gravity' | 'ludo' | 'harvest' | 'kalah' | 'o-an-quan' | 'dots-and-boxes';
+export const GAME_IDS: readonly GameId[] = ['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes'];
+
+/** Game hai người chọn luật theo preset của spec, vẽ trên bàn riêng: Kalah, Ô ăn quan, Nối điểm tạo ô. */
+export type BoardGameId = 'kalah' | 'o-an-quan' | 'dots-and-boxes';
+export const BOARD_GAME_IDS: readonly BoardGameId[] = ['kalah', 'o-an-quan', 'dots-and-boxes'];
+export function isBoardGame(g: GameId): g is BoardGameId {
+  return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
+}
+
+/**
+ * Tính năng bật theo game. `bots: false` = giai đoạn này chỉ chơi người với người trên cùng một máy: giao diện ẩn
+ * lựa chọn đối thủ, mọi ghế là người, link `vs=bot` bị bỏ qua. Bật bot cho một game chỉ cần đổi cờ ở đây (engine đã
+ * có bot ngẫu nhiên và MCTS cho mọi spec).
+ */
+export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
+  mnk: { bots: true },
+  'mnk-gravity': { bots: true },
+  ludo: { bots: true },
+  harvest: { bots: true },
+  kalah: { bots: false },
+  'o-an-quan': { bots: false },
+  'dots-and-boxes': { bots: false },
+};
+
+export function hasBots(g: GameId): boolean {
+  return GAME_FEATURES[g].bots;
+}
 
 /** Game vẽ trên bàn lưới X/O (`Board`): caro và caro thả quân. */
 export type GridGameId = 'mnk' | 'mnk-gravity';
@@ -55,6 +84,9 @@ export const SPECS: Record<GameId, SpecMeta> = {
   'mnk-gravity': variantMeta(mnkSpec as unknown as SpecMeta, mnkGravityDiff),
   ludo: ludoSpec as unknown as SpecMeta,
   harvest: harvestSpec as unknown as SpecMeta,
+  kalah: kalahSpec as unknown as SpecMeta,
+  'o-an-quan': oAnQuanSpec as unknown as SpecMeta,
+  'dots-and-boxes': dotsSpec as unknown as SpecMeta,
 };
 
 /**
@@ -67,6 +99,9 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     'mnk-gravity': engine.applyDiff(JSON.stringify(mnkSpec), JSON.stringify(mnkGravityDiff)),
     ludo: JSON.stringify(ludoSpec),
     harvest: JSON.stringify(harvestSpec),
+    kalah: JSON.stringify(kalahSpec),
+    'o-an-quan': JSON.stringify(oAnQuanSpec),
+    'dots-and-boxes': JSON.stringify(dotsSpec),
   };
 }
 
