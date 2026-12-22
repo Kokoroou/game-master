@@ -120,7 +120,7 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
   (`/api/archive`) nhưng chỉ giữ 7 ngày; chưa có bản ghi kết quả lâu dài để thống kê
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
 - ✅ Đánh số phiên bản bot; ván đã ghi luôn biết do phiên bản nào chơi
-- ⬜ Bảng xếp hạng các bot theo game và thời gian xử lý trung bình mỗi nước (xem mục Trang quản trị bên dưới)
+- ✅ Bảng xếp hạng bot ở trang quản trị: Elo, khoảng tin cậy, số ván, thời gian mỗi nước ước lượng
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
 
 **Trang quản trị** (`/admin`)
@@ -135,18 +135,28 @@ Số liệu:
   D1/Workers
 
 Quản lý bot:
-- ⬜ Cấu hình cho mọi game có bot trên web (hiện chỉ caro, thả 4 quân, cá ngựa, Mùa vụ)
+- ✅ Cấu hình cho mọi game có bot trên web
+- ⬜ Hiện thuật toán và cấu hình của từng phiên bản (ngẫu nhiên, MCTS/UCT, tìm kiếm có hàm đánh giá; số vòng) và mô tả
+  ngắn từng thuật toán; có trang chi tiết cho một bot: lịch sử phiên bản, kết quả đối đầu với các bot khác
+- ⬜ Đánh dấu bot mạnh nhất của mỗi game
+- ⬜ Gắn cấu hình với danh sách bot: chọn phiên bản cho mỗi mức thay vì sửa số vòng tự do. Hiện đổi số vòng thì ván vẫn
+  được ghi theo phiên bản cũ, và Elo không áp dụng cho cấu hình mới
+- ⬜ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
 - ⬜ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình (người chơi không còn chọn được)
-- ⬜ Phiên bản bot, thời gian nghĩ mỗi nước, bảng xếp hạng bot theo game
 
 Quản lý người chơi và ván:
-- ⬜ Xem và xoá ván trong lịch sử của một người dùng
+- ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
+- ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
+- ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
+  quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
 - ⬜ Đăng xuất mọi phiên mà không khoá; xoá tài khoản kèm dữ liệu
 - ⬜ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
 - ⬜ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
 
 Quản lý API tích hợp:
-- ⬜ Xem khoá, phiên ván và mức dùng theo người dùng; thu hồi khoá, xoá phiên
+- ⬜ Mức dùng API của toàn hệ thống và từng tài khoản: lần gọi, credit đã dùng và còn lại theo ngày, phiên đang mở;
+  xếp theo mức dùng, gồm cả tài khoản quản trị
+- ⬜ Xem khoá, phiên ván theo người dùng; thu hồi khoá, xoá phiên
 - ⬜ Đặt hạn mức riêng cho từng người dùng (hiện là hằng số chung trong mã)
 
 **Trang cho người dùng và nhà phát triển**
@@ -162,7 +172,7 @@ Tích hợp API:
 
 Quản lý khoá và mức dùng:
 - ⬜ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
-- ⬜ Mức dùng trong ngày (lần gọi, credit, phiên đang mở) và vài ngày gần đây
+- ⬜ Credit còn lại hôm nay, lần gọi đã dùng, phiên đang mở và mức dùng vài ngày gần đây
 - ⬜ Liệt kê và xoá phiên ván API trên web
 - ⬜ Gọi thử API ngay trên trang
 
@@ -173,7 +183,7 @@ Tài khoản:
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- 🟡 Mỗi game có trang luật trên `/guide` (đã có 31); **chưa cần chơi được** trên web
+- 🟡 Mỗi game có trang luật trên `/guide` (đã có 53); **chưa cần chơi được** trên web
 - 🟡 Ghi rõ trạng thái từng game: chỉ có luật, có Rule Spec (dùng được qua API), chơi được trên web (đã có trong bản đồ,
   chưa hiện trên `/guide`)
 - ⬜ Luật tự viết bằng tiếng Việt, không chép rulebook có bản quyền
