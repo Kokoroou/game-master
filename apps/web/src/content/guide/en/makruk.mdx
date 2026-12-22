@@ -1,0 +1,51 @@
+---
+title: "Makruk (Thai chess)"
+summary: "Thai 8×8 checkmating chess with short-range pieces and endgame counting."
+order: 122
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 20, max: 90 }
+  balance: slight-first
+  balanceBasis: estimate
+  luck: 1
+  complexity: 4
+  age: 8
+---
+
+> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. This page follows the standard rules without the informal opening moves. Counting is read in several ways; what follows is our choice.
+
+## Rules
+
+### Board and setup
+
+An 8×8 board. White's back rank from the left: boat (rook), horse, khon, king, met, khon, horse, boat; Black mirrors it so each king faces the opposing met. Eight pawns stand on the **third rank**. White moves first.
+
+### Movement
+
+| Piece | Moves |
+| --- | --- |
+| King (khun) | 1 square any direction |
+| Met | 1 square diagonally |
+| Khon | 1 square diagonally or straight forward |
+| Horse | as a chess knight |
+| Boat | as a chess rook |
+| Pawn | 1 forward, captures diagonally forward |
+
+No castling and no double pawn step. A pawn reaching its **sixth rank** must promote to a piece that moves like a met.
+
+### Ending
+
+Checkmate wins. Stalemate is a draw.
+
+### Counting
+
+- With no pawns left, the weaker side may count: if it survives 64 of its own moves the game is drawn.
+- Once the weaker side has only its king, the count restarts according to the stronger side's material: 2 boats: 8; 1 boat: 16; no boat, 2 khon: 22; 2 horses: 32; 1 khon: 44; otherwise (1 horse, or mets only): 64. The count starts at the number of pieces on the board plus 1.
+- The stronger side must mate before the count reaches the limit.
+
+## Playing well
+
+- Khons and mets are slow: develop them early into a solid block.
+- The boat is by far the strongest piece.
+- When ahead, work out the counting limit before trading.

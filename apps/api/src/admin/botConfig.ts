@@ -11,7 +11,25 @@ export const LEVEL_NUMBER: Record<BotLevelName, number> = { random: 0, easy: 1, 
 /** Khớp `gm_bot::Level::iterations`. */
 export const DEFAULT_ITERATIONS: Record<BotLevelName, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Game có bot trên web. Thêm game mới vào đây khi web có bot cho game đó. */
-export const BOT_GAME_IDS = ["mnk", "ludo", "mnk-gravity", "harvest"] as const;
+export const BOT_GAME_IDS = [
+  "mnk",
+  "ludo",
+  "mnk-gravity",
+  "harvest",
+  "kalah",
+  "o-an-quan",
+  "dots-and-boxes",
+  "nine-mens-morris",
+  "reversi",
+  "draughts",
+  "co-ganh",
+  "oware",
+  "breakthrough",
+  "fox-and-hounds",
+  "chess",
+  "xiangqi",
+] as const;
+type BotGameId = (typeof BOT_GAME_IDS)[number];
 export const MAX_ITERATIONS = 20_000;
 
 const LevelSchema = z.object({
@@ -50,21 +68,20 @@ function defaultGameBot(): z.infer<typeof GameBotSchema> {
   };
 }
 
-// Game thêm sau (`mnk-gravity`, `harvest`) có mặc định để cấu hình đã lưu trước đó không bị coi là hỏng.
+// Game thêm sau `mnk`, `ludo` có mặc định để cấu hình đã lưu trước đó không bị coi là hỏng.
+type LaterGameId = Exclude<BotGameId, "mnk" | "ludo">;
+const withDefault = GameBotSchema.default(defaultGameBot);
+const laterGames = Object.fromEntries(
+  BOT_GAME_IDS.filter((id): id is LaterGameId => id !== "mnk" && id !== "ludo").map((id) => [id, withDefault]),
+) as Record<LaterGameId, typeof withDefault>;
+
 export const BotConfigSchema = z.object({
-  games: z.object({
-    mnk: GameBotSchema,
-    ludo: GameBotSchema,
-    "mnk-gravity": GameBotSchema.default(defaultGameBot),
-    harvest: GameBotSchema.default(defaultGameBot),
-  }),
+  games: z.object({ mnk: GameBotSchema, ludo: GameBotSchema, ...laterGames }),
 });
 export type BotConfig = z.infer<typeof BotConfigSchema>;
 
 export function defaultBotConfig(): BotConfig {
-  return {
-    games: { mnk: defaultGameBot(), ludo: defaultGameBot(), "mnk-gravity": defaultGameBot(), harvest: defaultGameBot() },
-  };
+  return { games: Object.fromEntries(BOT_GAME_IDS.map((id) => [id, defaultGameBot()])) as BotConfig["games"] };
 }
 
 export const BOTS_KEY = "bots";

@@ -106,10 +106,11 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
 | `GET /api/admin/audit?targetId=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm) |
-| `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot) |
+| `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot); `ratings` là Elo tải lên gần nhất hoặc `null` |
+| `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 512 KB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu ở bảng `bot_ratings`, ghi nhật ký `bots.ratings` |
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
-quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho `mnk`, `ludo`, `mnk-gravity`, `harvest`
+quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho mọi game có bot trên web
 (`BOT_GAME_IDS`); cấu hình đã lưu thiếu game mới thì game đó nhận mặc định. Chưa có dòng cấu hình thì trả mặc định (Easy 100, Medium 1.000,
 Hard 5.000). Lần hoạt động gần nhất là ước lượng từ dữ liệu sẵn có (đăng nhập, gia hạn phiên, ván, nước đi trong trận), không
 ghi thêm mỗi request.

@@ -2,6 +2,7 @@
 import type { BotLevel } from '../engine/EngineClient';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import type { Ratings } from './botRatings';
 
 export class AdminApiError extends Error {
   constructor(
@@ -121,6 +122,8 @@ export interface BotsResponse {
   defaults: BotConfig;
   stats: Record<string, Record<BotLevel, LevelStats>>;
   sampledGames: number;
+  /** Elo admin tải lên gần nhất; `null` = dùng file trong repo. */
+  ratings?: { data: Ratings; uploadedAt: number } | null;
 }
 
 const dateFmts = new Map<Locale, Intl.DateTimeFormat>();

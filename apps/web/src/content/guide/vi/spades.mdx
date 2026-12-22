@@ -1,0 +1,46 @@
+---
+title: "Spades"
+summary: "Hai đôi đoán trước số lượt sẽ ăn; bích luôn là chủ."
+order: 131
+status: available
+meta:
+  players: { min: 4, max: 4 }
+  duration: { min: 30, max: 60 }
+  balance: unknown
+  balanceBasis: estimate
+  luck: 3
+  complexity: 3
+  age: 8
+---
+
+> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Trang này chọn bản đôi 4 người tới 500 điểm, không đổi bài, không đoán mù.
+
+## Luật chơi
+
+### Chuẩn bị
+
+52 lá, mỗi người 13. **Bích là chủ**, A cao nhất. Đồng đội ngồi đối diện.
+
+### Đoán
+
+Từ người bên trái người chia, mỗi người nói số lượt mình định ăn (0 đến 13). Hợp đồng của đôi là tổng hai số. Đoán 0 gọi là **nil**: chính người đó không được ăn lượt nào.
+
+### Đánh
+
+- Người bên trái người chia ra trước.
+- Phải theo chất; không có thì đánh lá bất kỳ.
+- Không được ra bích đầu lượt cho tới khi đã có người dùng bích cắt, trừ khi chỉ còn bích.
+
+### Điểm
+
+- Đạt hợp đồng: 10 × hợp đồng, mỗi lượt dư +1 (gọi là "bag"). Cứ tích đủ 10 bag bị trừ 100.
+- Không đạt: trừ 10 × hợp đồng.
+- Nil thành công +100, thất bại −100. Lượt người đoán nil lỡ ăn không giúp hợp đồng của đồng đội, chỉ tính bag.
+
+Đôi đạt **500** trước thắng.
+
+## Chơi sao cho tốt
+
+- Đếm A, K và độ dài bích để đoán.
+- Khi đồng đội đoán nil, hãy đánh cao để che.
+- Gần đủ hợp đồng thì tránh ăn dư.
