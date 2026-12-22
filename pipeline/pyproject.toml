@@ -1,0 +1,31 @@
+[build-system]
+requires = ["hatchling==1.27.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "gm-pipeline"
+version = "0.1.0"
+description = "Dịch luật bằng lời thành biến thể Rule Spec, engine kiểm chứng"
+requires-python = ">=3.11"
+dependencies = ["jsonschema>=4.23,<5"]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.9,<3"]
+
+[dependency-groups]
+dev = ["anthropic>=2.9,<3", "pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+gm-pipeline = "gm_pipeline.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/gm_pipeline"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
