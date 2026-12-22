@@ -1,11 +1,9 @@
 openapi: 3.1.0
 info:
   title: Game Master API
-  version: 1.0.0-draft
-  summary: Hợp đồng dự kiến, chưa có trên máy chủ.
+  version: 1.0.0
+  summary: API tích hợp theo phiên ván.
   description: |
-    **API này chưa hoạt động.** Tệp mô tả hợp đồng dự kiến để góp ý; chưa đường dẫn nào ở đây trả lời trên máy chủ thật.
-
     Bản này chỉ hỗ trợ game không có yếu tố ngẫu nhiên và mọi người chơi thấy toàn bộ thế cờ.
 
     Máy chủ giữ mỗi ván trong một phiên, hết hạn sau 24 giờ không dùng. Ứng dụng gửi các nước mới kèm `ply`, và lưu
@@ -26,7 +24,7 @@ info:
     lạ và xử lý mã lạ theo HTTP status.
 servers:
   - url: https://game.kokoroou.com
-    description: Máy chủ dự kiến (API chưa mở)
+    description: Máy chủ chính
 security:
   - apiKey: []
 tags:

@@ -1,7 +1,6 @@
 # Tích hợp Game Master vào ứng dụng của bạn
 
-> **API này chưa hoạt động.** Trang này mô tả hợp đồng dự kiến để bạn xem trước và góp ý. Chưa đường dẫn `/api/v1` nào trả
-> lời trên máy chủ thật, và chưa tạo được khoá API.
+> Trang quản lý khoá trên web chưa có. Khoá được tạo bằng phiên đăng nhập qua `POST /api/me/api-keys`.
 
 API cho ứng dụng của bạn tạo ván, biết các nước đi hợp lệ, gửi nước đi và xin gợi ý. Engine giữ luật và
 kiểm mọi nước đi, nên bạn không phải viết luật.
