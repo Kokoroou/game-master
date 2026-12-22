@@ -28,6 +28,8 @@ chỉ `/api/*` chạy mã Worker. Một tên miền, cùng origin, không cần 
   vào ván, kể cả ván với bot.
 - **Ván với bot giữ trên máy chủ tối đa 1 tuần**, sau đó tự xoá. Ván nào muốn giữ lâu thì tải về máy; có thể nhập lại
   file đó để xem lại.
+- Định hướng: tách hai loại lịch sử. **Lịch sử ván đấu** (mã ván, các nước đi) giữ tối đa 7 ngày; **kết quả đấu** (kết
+  quả cuối trận, không kèm nước đi) lưu lâu dài. Chi tiết ở mục "Sổ kết quả đấu" (GĐ 1).
 - Ván người với người qua `/api/matches` được máy chủ kiểm từng nước và là loại ván duy nhất tính hạng.
 - Phiên đăng nhập là cookie `HttpOnly; Secure; SameSite=Lax`; máy chủ chỉ lưu mã băm của token phiên. Chi tiết ở
   [apps/api/README.md](apps/api/README.md).
@@ -132,7 +134,7 @@ thao tác.
 
 Số liệu:
 - ⬜ Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đang đọc ván của `POST /api/games`, trong khi web
-  hiện lưu ván qua `/api/archive`. Lưu kết quả tóm tắt lâu dài (không kèm nước đi), tách khỏi hạn 7 ngày
+  hiện lưu ván qua `/api/archive`; chuyển sang đọc sổ kết quả đấu (mục dưới)
 - ⬜ Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, lỗi, mức dùng hạn mức
   D1/Workers
 
@@ -191,6 +193,35 @@ Việc cần làm:
 - ⬜ Chuyển `ratings.json`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
 - ⬜ Trước khi người chơi vào chung bảng với bot: máy chủ phải xác nhận được ván (nước của cả người và bot). Hiện ván với
   bot chạy trong trình duyệt, tự khai và không tính hạng; chỉ ván qua `/api/matches` tính hạng
+
+**Sổ kết quả đấu (lưu lâu dài)**
+
+Nguồn để tính lại điểm khi đổi thuật toán, phân tích độ cân bằng và sau này xếp hạng người chơi cùng bot. Điểm trên bảng
+là số suy ra, tính lại được từ sổ.
+
+| Loại lịch sử | Nội dung | Thời hạn |
+| --- | --- | --- |
+| Ván đấu | Mã ván, các nước đi | Tối đa 7 ngày |
+| Kết quả đấu | Kết quả cuối trận, không có nước đi | Lâu dài |
+
+Đã có một phần: `ratings.json` ghi kết quả từng ván bot theo cặp (cấu hình hai bot, thắng, hoà, thua, chạm giới hạn nước;
+ghế đầu trận suy được từ số thứ tự ván). Chưa có mã trận chung tăng dần và thời điểm; ván bị bỏ khỏi kế hoạch hoặc đổi
+luật không được mang sang file mới. Ván của người chỉ có kết quả trong dữ liệu ván, nên mất theo khi ván hết hạn.
+
+- ⬜ Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
+  theo thứ tự đầu trận (người hay bot, phiên bản và cấu hình bot); thứ hạng cuối trận của từng ghế; lý do kết thúc (luật,
+  chạm giới hạn nước, bỏ cuộc), số nước, thời điểm, nguồn và mức xác thực; lượt đấu hai ván thì ghi mã lượt
+- ⬜ Gửi lại cùng kết quả không tạo dòng mới; kết quả từ nhiều máy được cấp mã theo một thứ tự cố định
+- ⬜ Nạp các kết quả bot đã có trong `ratings.json` vào sổ
+- ⬜ Ghi kết quả ván của người ngay từ đầu dù chưa đưa lên bảng. Ván với bot do trình duyệt tự khai được đánh dấu chưa
+  xác thực, không tính hạng
+- ⬜ Áp hạn 7 ngày cho mọi nơi đang giữ nước đi, kể cả ván người với người (hiện giữ lâu dài). Ghi kết quả vào sổ trước
+  khi xoá
+- ⬜ Xoá tài khoản thì ẩn danh ghế trong sổ, không xoá dòng, để điểm của đối thủ vẫn tính lại được
+- ⬜ Người chơi vào bảng khi điểm bot đã ổn định, tính từ các trận đã xác thực trong sổ
+
+Sổ đủ để tính lại điểm và phân tích theo ghế, tỉ lệ hoà, độ dài ván. Phân tích từng nước thì không: ván giữa hai bot có
+thể đấu lại từ seed và cấu hình khi engine và bot chưa đổi, ván của người thì không.
 
 Quản lý người chơi và ván:
 - ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
