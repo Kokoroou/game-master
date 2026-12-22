@@ -1,7 +1,8 @@
 /* Trang /admin. Dùng token chung trong tokens.css; chỉ thêm phần riêng của trang quản trị. */
 .admin { padding-bottom: var(--s-7); }
 .admin-tabs { display: flex; gap: var(--s-2); margin: var(--s-4) 0; flex-wrap: wrap; }
-.admin-tabs [aria-selected='true'] { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: var(--w-strong); }
+.admin-tabs [aria-selected='true'],
+.admin-tabs .btn[aria-selected='true']:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: var(--w-strong); }
 .admin-panel { min-height: 12rem; }
 .admin-filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s-4); }
 .admin-filters .field { margin: 0; min-width: 14rem; }
@@ -27,3 +28,7 @@
 .admin-actions { display: flex; gap: var(--s-3); flex-wrap: wrap; }
 .admin-notice:empty { display: none; }
 .admin-denied { max-width: var(--measure); }
+.admin-bot { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); white-space: nowrap; }
+.admin-pill { padding: 0 var(--s-2); border: 1px solid var(--grid); border-radius: 999px; font-size: var(--fs-sm); font-weight: var(--w-strong); color: var(--muted); }
+.admin-pill-released { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.admin-note { display: block; font-weight: normal; color: var(--muted); }
