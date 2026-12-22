@@ -199,6 +199,12 @@ struct RatingsOpts {
     /// Play part K of N, e.g. `1/4`.
     #[arg(long, default_value = "1/1", value_parser = parse_shard)]
     shard: (usize, usize),
+    /// Play only these games: `scale,a_bot,b_bot,from,count`.
+    #[arg(long, value_parser = parse_lot)]
+    lot: Option<LotArg>,
+    /// Name under which move times are stored. Runs that resume the same `<out>` may share one.
+    #[arg(long, value_parser = parse_run_id)]
+    run_id: Option<String>,
     /// Start no new game after this many seconds.
     #[arg(long)]
     time_limit: Option<u64>,
@@ -208,6 +214,35 @@ struct RatingsOpts {
     /// Only merge and fit.
     #[arg(long)]
     no_play: bool,
+}
+
+#[derive(Clone)]
+struct LotArg {
+    scale: String,
+    a_bot: String,
+    b_bot: String,
+    from: usize,
+    count: usize,
+}
+
+fn parse_lot(s: &str) -> Result<LotArg, String> {
+    let err = || "expected scale,a_bot,b_bot,from,count".to_string();
+    let [scale, a_bot, b_bot, from, count] = s.split(',').collect::<Vec<_>>()[..] else {
+        return Err(err());
+    };
+    Ok(LotArg {
+        scale: scale.into(),
+        a_bot: a_bot.into(),
+        b_bot: b_bot.into(),
+        from: from.parse().map_err(|_| err())?,
+        count: count.parse().map_err(|_| err())?,
+    })
+}
+
+fn parse_run_id(s: &str) -> Result<String, String> {
+    let ok = (1..=64).contains(&s.len()) && s.bytes().all(|b| b"0123456789abcdef-".contains(&b));
+    ok.then(|| s.to_string())
+        .ok_or_else(|| "expected up to 64 hex digits or dashes".into())
 }
 
 fn parse_shard(s: &str) -> Result<(usize, usize), String> {
@@ -899,7 +934,9 @@ fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
     };
 
     let mut jobs = Vec::new();
-    if !o.no_play {
+    if let Some(l) = &o.lot {
+        jobs = ladder.lot(&l.scale, &l.a_bot, &l.b_bot, l.from, l.count)?;
+    } else if !o.no_play {
         jobs = ladder.missing(o.shard.0 - 1, o.shard.1);
         jobs.retain(|j| {
             o.only.is_empty() || o.only.iter().any(|id| id == ladder.scale_id(j.scale))
@@ -919,7 +956,7 @@ fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
     } else {
         machine_speed(threads)?
     };
-    let run = run_id();
+    let run = o.run_id.clone().unwrap_or_else(run_id);
     let next = AtomicUsize::new(0);
     let shared = Mutex::new((ladder, 0usize, start));
     std::thread::scope(|scope| -> Result<(), AnyErr> {

@@ -771,6 +771,40 @@ impl Ladder {
         jobs
     }
 
+    /// Games `from..from + count` of one pair that have no result yet: a lot handed out by a server.
+    pub fn lot(
+        &self,
+        scale: &str,
+        a_bot: &str,
+        b_bot: &str,
+        from: usize,
+        count: usize,
+    ) -> Result<Vec<Job>, String> {
+        let unknown = || format!("{scale}: {a_bot} – {b_bot} is not in the plan");
+        let s = self
+            .scales
+            .iter()
+            .position(|x| x.bots.id == scale)
+            .ok_or_else(unknown)?;
+        let p = self.pairs[s]
+            .iter()
+            .position(|(c, _)| c.lineup[0].label() == a_bot && c.lineup[1].label() == b_bot)
+            .ok_or_else(unknown)?;
+        let (cfg, letters) = &self.pairs[s][p];
+        let end = from.saturating_add(count);
+        if count == 0 || end > cfg.games as usize {
+            return Err(format!("{scale}: games {from}..{end} are not in the plan"));
+        }
+        Ok((from..end)
+            .filter(|&index| letters[index] == b'-')
+            .map(|index| Job {
+                scale: s,
+                pair: p,
+                index,
+            })
+            .collect())
+    }
+
     /// The game of `job`, ready to play without the ladder.
     pub fn task(&self, job: Job) -> Task {
         Task {
@@ -1164,6 +1198,20 @@ mod tests {
         let short = full.ratings();
         assert_eq!(short.scales[0].bots[1].bound, Bound::Unmeasured);
         assert_eq!(short.scales[0].bots[1].games, 19);
+    }
+
+    #[test]
+    fn a_lot_is_the_unplayed_games_of_a_range() {
+        let mut l = ladder(&[]).unwrap();
+        let first = l.ratings().scales[0].pairs[0].clone();
+        let (id, a, b) = (l.scale_id(0).to_string(), first.a_bot, first.b_bot);
+        let jobs = l.lot(&id, &a, &b, 1, 3).unwrap();
+        assert_eq!(jobs.iter().map(|j| j.index).collect::<Vec<_>>(), [1, 2, 3]);
+        play_all(&mut l, jobs);
+        assert!(l.lot(&id, &a, &b, 1, 3).unwrap().is_empty());
+        assert_eq!(l.ratings().scales[0].pairs[0].results.find('-'), Some(0));
+        assert!(l.lot(&id, &b, &a, 0, 1).is_err());
+        assert!(l.lot(&id, &a, &b, 0, 100_000).is_err());
     }
 
     #[test]
