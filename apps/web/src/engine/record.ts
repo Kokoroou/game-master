@@ -4,7 +4,7 @@
  */
 import { LEVEL_NUMBER, LEVELS, type SeatKind } from './bots';
 import type { Move } from './EngineClient';
-import { effectiveParams, isGameId, SPECS, type GameId } from './specs';
+import { effectiveParams, GAME_IDS, isGameId, SPECS, type GameId } from './specs';
 
 export interface CoreRecord {
   spec_hash: string;
@@ -62,7 +62,7 @@ export function parseRecord(text: string): ParsedRecord {
   }
   const r = raw as Partial<CoreRecord> & { gameId?: unknown };
   const gameId = r.game ?? r.gameId;
-  if (!isGameId(gameId)) throw new Error('Tệp không ghi game (cần "game": "mnk" hoặc "ludo").');
+  if (!isGameId(gameId)) throw new Error(`Tệp không ghi game (cần "game" là một trong: ${GAME_IDS.map((g) => `"${g}"`).join(', ')}).`);
   if (typeof r.spec_hash !== 'string') throw new Error('Thiếu "spec_hash".');
   if (typeof r.seed !== 'number' || !Number.isSafeInteger(r.seed) || r.seed < 0) throw new Error('"seed" phải là số nguyên không âm.');
   const spec = SPECS[gameId];

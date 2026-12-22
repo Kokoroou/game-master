@@ -1,0 +1,99 @@
+---
+title: Harvest
+game: harvest
+summary: "A resource-gathering dice game designed for Game Master, for 2 to 4 players: roll to harvest rice, wood and fish, then build paddies, forests, ponds and houses to race to 10 points."
+order: 4
+status: available
+meta:
+  players: { min: 2, max: 4 }
+  duration: { min: 10, max: 30 }
+  balance: slight-first
+  balanceBasis: measured
+  luck: 3
+  complexity: 2
+  age: 8
+---
+import BalanceStats from '../../../components/guide/BalanceStats.astro';
+
+> Harvest is a game the project designed itself to exercise the engine with dice, resources and several players. This page describes the rules **as the engine runs them** in the standard setup; other setups change a few numbers (see "Setups").
+
+## Rules
+
+### Setup
+
+Each player has a village with **1 paddy** (makes rice), **1 forest** (makes wood) and **1 pond** (makes fish), a store holding **1 rice, 1 wood, 1 fish**, and starts on **3 points**. Players take turns in seat order (red first).
+
+### Start of a turn: the season die
+
+The active player rolls one six-sided die. The result applies to **everyone**:
+
+| Die | Season | Who gets what |
+| --- | --- | --- |
+| 1–2 | Rice season | Each player gains rice equal to their paddies; the roller gains 1 extra rice |
+| 3–4 | Wood season | Each player gains wood equal to their forests; the roller gains 1 extra wood |
+| 5 | Fish season | Each player gains fish equal to their ponds; the roller gains 1 extra fish |
+| 6 | Storm | Each player loses 1 rice and 1 wood (if they have any); the roller gains 1 fish |
+
+### After the roll: up to 3 actions
+
+The active player takes **up to 3 actions**, in any order, then ends the turn (ending early is allowed). Each action is one of:
+
+- **Build a paddy:** pay 1 wood + 1 fish, gain a paddy and **1 point**.
+- **Build a forest:** pay 1 rice + 1 fish, gain a forest and **1 point**.
+- **Build a pond:** pay 1 rice + 1 wood, gain a pond and **1 point**.
+- **Build a house:** pay 2 rice + 2 wood + 2 fish, gain **2 points**. Houses produce nothing.
+- **Trade:** give 3 resources of one kind to take 1 resource of another kind.
+
+Each player may own at most **4** paddies, 4 forests and 4 ponds. Houses are unlimited.
+
+### End of the game
+
+The first player to reach **10 points** wins at once. If nobody has after **30 rounds** (30 turns each), the game is a **draw**.
+
+### Setups
+
+| Name | Change from the standard rules |
+| --- | --- |
+| Standard | 10 points, 30 rounds, 3 actions per turn |
+| Quick game | 7 points to win; trade 2 of a kind for 1 |
+| Long game | 15 points to win, up to 60 rounds, up to 6 of each producing building |
+
+### On the play page
+
+Press "Roll the die", then pick actions from the "Build" and "Trade" lists: each button shows what the action costs and gives (worked out by the engine), and only legal actions appear. Press "End turn" when you are done. Each player's village panel shows their store, buildings and points.
+
+## Balance
+
+<p class="method">
+  Measured with the engine: <strong>random bots</strong> play each other thousands of times with fixed seeds, and we report win rates with <strong>95% confidence intervals</strong>. The "skill" part pits an MCTS bot with 100 simulations against a random bot.
+</p>
+
+Moving first helps a little: the first player rolls and builds first, so they tend to reach 10 points a turn earlier. The edge is small, a few percentage points. Skill matters far more than luck: a bot that looks ahead beats a random one almost every game, even though the die decides who gets which resources.
+
+<BalanceStats id="harvest-2" level={4} locale="en" />
+<BalanceStats id="harvest-3" level={4} locale="en" />
+<BalanceStats id="harvest-4" level={4} locale="en" />
+
+## Playing well
+
+> These tips follow from how the rules work; we have not measured each one separately.
+
+### 1. Build producers early
+
+Every paddy, forest or pond is worth a point and also yields more resources in every matching season, including seasons rolled by other players. The earlier you build, the longer it pays.
+
+### 2. Keep the three kinds balanced
+
+Every building needs two different resources, and a house needs all three. Running out of one kind leaves you almost unable to build; trading 3 for 1 is the way out, though an expensive one.
+
+### 3. Rice and wood come up more often than fish
+
+The die gives rice on two faces, wood on two faces and fish on only one (plus 1 fish for the roller in a storm). Fish is therefore usually scarce, and an extra pond is worth more than it looks.
+
+### 4. Spend before the storm
+
+A storm takes 1 rice and 1 wood from everyone. Hoarding rice and wood without building is a risk; if you can already afford a building, build it this turn.
+
+### 5. Houses to finish
+
+A house is worth 2 points and needs no producer slot, which makes it a good way to pull ahead late in the game, once your producers are maxed out or you are only a few points short.

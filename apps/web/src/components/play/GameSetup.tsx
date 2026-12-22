@@ -3,7 +3,7 @@ import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, LEVE
 import type { BotLevel } from '../../engine/EngineClient';
 import { capitalize, colorName } from '../../engine/ludo';
 import { MARK, MNK_LIMITS } from '../../engine/mnk';
-import { GAME_IDS, SPECS, type GameId } from '../../engine/specs';
+import { effectiveParams, GAME_IDS, isGridGame, SPECS, type GameId } from '../../engine/specs';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
 import type { Thumb } from '../../lib/lineageDetails';
@@ -12,6 +12,10 @@ import { seatSymbol } from './icons';
 import {
   describeSeats,
   gameTitle,
+  GRAVITY_PRESET,
+  harvestPresetDesc,
+  harvestPresetLabel,
+  isPartyGame,
   ludoPresetDesc,
   ludoPresetLabel,
   MNK_PRESETS,
@@ -37,7 +41,9 @@ interface Props {
 /** Hình đại diện của từng game (cùng kiểu thumbnail với sơ đồ phả hệ). */
 const GAME_THUMB: Record<GameId, Thumb> = {
   mnk: { kind: 'grid', rows: 7, cols: 7, line: 5 },
+  'mnk-gravity': { kind: 'grid', rows: 6, cols: 7, line: 4, mark: 'gravity' },
   ludo: { kind: 'race', seats: 4, pieces: 4 },
+  harvest: { kind: 'dice', badge: 10 },
 };
 
 /** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */
@@ -64,7 +70,13 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
   const errId = `${uid}-param-err`;
   const oppHintId = `${uid}-opp-hint`;
   const colorLabel = (i: number) => capitalize(colorName(i, locale));
-  const seatLabel = (i: number) => (g === 'mnk' ? `${MARK[i]}${i === 0 ? L.firstSuffix : ''}` : colorLabel(i));
+  const seatLabel = (i: number) => (isGridGame(g) ? `${MARK[i]}${i === 0 ? L.firstSuffix : ''}` : colorLabel(i));
+  const party = isPartyGame(g);
+  const presetLabel = (name: string) => (g === 'harvest' ? harvestPresetLabel(name, locale) : ludoPresetLabel(name, locale));
+  const presetDesc = (name: string) => (g === 'harvest' ? harvestPresetDesc(name, locale) : ludoPresetDesc(name, locale));
+  const partyPlayers = g === 'harvest' ? s.harvestPlayers : s.ludoPlayers;
+  const partyPreset = g === 'harvest' ? s.harvestPreset : s.ludoPreset;
+  const gravity = g === 'mnk-gravity' ? effectiveParams('mnk-gravity', { preset: GRAVITY_PRESET }) : null;
 
   function onSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -133,30 +145,42 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
             </div>
           )}
         </>
-      ) : (
+      ) : gravity ? (
+        <p className="hint setup-hint">{L.gravityBoard(gravity['m']!, gravity['n']!, gravity['k']!)}</p>
+      ) : party ? (
         <>
           <fieldset className="seg">
             <legend>{L.playersLegend}</legend>
             {[2, 3, 4].map((n) => (
               <label key={n}>
-                <input type="radio" name={`${uid}-players`} checked={s.ludoPlayers === n} onChange={() => update({ ludoPlayers: n })} />
+                <input
+                  type="radio"
+                  name={`${uid}-players`}
+                  checked={partyPlayers === n}
+                  onChange={() => update(g === 'harvest' ? { harvestPlayers: n } : { ludoPlayers: n })}
+                />
                 <span>{L.nPlayers(n)}</span>
               </label>
             ))}
           </fieldset>
           <div className="field setup-block setup-select">
             <label htmlFor={`${uid}-variant`}>{L.rules}</label>
-            <select id={`${uid}-variant`} value={s.ludoPreset} aria-describedby={`${uid}-variant-desc`} onChange={(e) => update({ ludoPreset: e.target.value })}>
-              {Object.keys(SPECS.ludo.presets).map((name) => (
+            <select
+              id={`${uid}-variant`}
+              value={partyPreset}
+              aria-describedby={`${uid}-variant-desc`}
+              onChange={(e) => update(g === 'harvest' ? { harvestPreset: e.target.value } : { ludoPreset: e.target.value })}
+            >
+              {Object.keys(SPECS[g].presets).map((name) => (
                 <option key={name} value={name}>
-                  {ludoPresetLabel(name, locale)}
+                  {presetLabel(name)}
                 </option>
               ))}
             </select>
-            <p id={`${uid}-variant-desc`} className="hint">{ludoPresetDesc(s.ludoPreset, locale)}</p>
+            <p id={`${uid}-variant-desc`} className="hint">{presetDesc(partyPreset)}</p>
           </div>
         </>
-      )}
+      ) : null}
 
       <fieldset className="seg seg-opponent" aria-describedby={oppHintId}>
         <legend>{L.opponent}</legend>
@@ -200,12 +224,12 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
             ))}
           </fieldset>
           <fieldset className="seg">
-            <legend>{g === 'mnk' ? L.youMove : L.youHold}</legend>
+            <legend>{isGridGame(g) ? L.youMove : L.youHold}</legend>
             {seats.map((_, i) => (
               <label key={i}>
                 <input type="radio" name={`${uid}-me`} checked={humanSeat === i} onChange={() => setQuick('bot', level, i)} />
                 <span>
-                  {g === 'mnk' ? (i === 0 ? L.moveFirst : L.moveSecond) : <>{seatSymbol(g, i)}&nbsp;{colorLabel(i)}</>}
+                  {isGridGame(g) ? (i === 0 ? L.moveFirst : L.moveSecond) : <>{seatSymbol(g, i)}&nbsp;{colorLabel(i)}</>}
                 </span>
               </label>
             ))}
@@ -216,7 +240,7 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
       {opponent === 'custom' && (
         <fieldset className="seats">
           <legend>
-            {L.seatsLegend} {g === 'ludo' ? L.redFirst : ''}
+            {L.seatsLegend} {party ? L.redFirst : ''}
           </legend>
           {seats.map((k, i) => (
             <div className="seat-row" key={i}>

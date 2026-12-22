@@ -5,6 +5,7 @@ import { fmt, localePath, type Locale } from '../i18n';
 import { home } from '../i18n/home';
 import { gameKey, guideSlug, type GuideEntryLike } from '../lib/gameList';
 import { playHref } from '../lib/playLink';
+import { SPECS } from '../engine/specs';
 
 interface Props {
   locale: Locale;
@@ -81,7 +82,7 @@ const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
           <li class="game-row">
             <span class="dots" aria-hidden="true">
               <span class="dot dot-1" /><span class="dot dot-2" />
-              {g.key !== 'mnk' && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
+              {SPECS[g.key].players.max > 2 && <><span class="dot dot-3" /><span class="dot dot-4" /></>}
             </span>
             <div>
               <h3>{g.title}</h3>

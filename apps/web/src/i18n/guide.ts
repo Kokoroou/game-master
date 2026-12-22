@@ -107,6 +107,9 @@ export const guide = defineDict({
       'ludo-4': 'Luật gốc, 4 người',
       'ludo-safe-4': 'Đi qua ngựa + ô an toàn + đá được tung thêm, 4 người',
       'ludo-short-2': 'Mỗi người 2 ngựa, 2 người',
+      'harvest-2': 'Luật chuẩn, 2 người',
+      'harvest-3': 'Luật chuẩn, 3 người',
+      'harvest-4': 'Luật chuẩn, 4 người',
     },
   },
   en: {
@@ -210,6 +213,9 @@ export const guide = defineDict({
       'ludo-4': 'Standard rules, 4 players',
       'ludo-safe-4': 'Jump over pieces + safe squares + extra roll on capture, 4 players',
       'ludo-short-2': '2 pieces each, 2 players',
+      'harvest-2': 'Standard rules, 2 players',
+      'harvest-3': 'Standard rules, 3 players',
+      'harvest-4': 'Standard rules, 4 players',
     },
   },
 });

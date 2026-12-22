@@ -841,7 +841,8 @@ function rootGame(id: string, lineage: Lineage, src: DetailSources, seen = new S
  * Đích của nút "Chơi" (suy từ dữ liệu, không ghi tay theo từng nút):
  * - nút `game` có spec mà web chơi được (`playable`) → game đó, preset mặc định;
  * - nút `preset` thuộc một game chơi được, và preset có thật trong spec của game đó → game + preset;
- * - còn lại (biến thể spec-diff, game chưa có giao diện chơi, preset của game đó) → `null`: chưa chơi được.
+ * - biến thể spec-diff mà web chơi được (id trong `playable`) → biến thể đó, preset mặc định của web;
+ * - còn lại (biến thể spec-diff khác, game chưa có giao diện chơi, preset của game đó) → `null`: chưa chơi được.
  * Họ game không có luật nên không có nút chơi (trả `undefined`).
  */
 export function playTargetOf(
@@ -852,7 +853,8 @@ export function playTargetOf(
   const r = resolveNode(node, { ...src, diffs: {}, refs: {}, guides: [] } as DetailSources, lineage);
   const kind = node.kind ?? (r.spec ? (node.id === r.spec.id ? 'game' : 'preset') : 'family');
   if (kind === 'family') return undefined;
-  if (kind === 'variant') return null;
+  // Biến thể spec-diff có giao diện chơi riêng (id biến thể nằm trong `playable`, vd `mnk-gravity`).
+  if (kind === 'variant') return src.playable.includes(node.id) ? { game: node.id as PlayTarget['game'] } : null;
   const spec = r.spec;
   if (!spec || !src.playable.includes(spec.id)) return null;
   const game = spec.id as PlayTarget['game'];

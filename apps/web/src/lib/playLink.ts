@@ -2,13 +2,13 @@
  * Hợp đồng link vào trang chơi. Mọi nơi (landing, hướng dẫn, sơ đồ phả hệ) tạo link bằng `playHref`;
  * `/play` đọc bằng `parsePlayQuery` rồi `applyPlayQuery` (components/play/settings.ts) điền sẵn form "trước ván"
  * để người chơi bấm Bắt đầu luôn. Truy vấn (mọi tham số đều tuỳ chọn, thứ tự khi tạo link cố định như dưới):
- *   ?game=mnk|ludo        game cần chơi (thiếu thì suy từ `rule`: mã luật, hoặc khoá preset chỉ thuộc một game)
+ *   ?game=<id game>       mnk | mnk-gravity | ludo | harvest (`GAME_IDS`); game cần chơi (thiếu thì suy từ `rule`: mã luật, hoặc khoá preset chỉ thuộc một game)
  *   &rule=<mã luật>       mã ngắn trong `games/rule-codes.json` (`{ game: { mã: khoá preset } }`, nguồn duy nhất),
  *                         vd `mnk01`, `ludo04`. Mã đã công bố thì giữ vĩnh viễn: không đổi, không dùng lại.
  *                         Link cũ ghi khoá preset (`rule=nhanh-2-ngua`) hoặc bí danh `preset=` vẫn nhận.
  *                         Preset chưa có mã thì link ghi khoá preset. Luật dài dòng chỉ truyền bằng mã luật,
  *                         không bằng danh sách tham số.
- *   &players=<2-4>        số người (chỉ cá ngựa)
+ *   &players=<2-4>        số người (cá ngựa, Mùa vụ)
  *   &size=<M>x<N>&k=<K>   chỉ caro, khi không có mã luật: bàn M hàng × N cột, nối K (vd `size=10x12&k=4`);
  *                         thiếu một trong hai thì lấy giá trị mặc định của game
  *   &vs=bot|pvp           đối thủ: `bot` (người với bot) hoặc `pvp` (người với người, cùng một thiết bị)
@@ -21,13 +21,14 @@
  */
 import ruleCodes from '../../../../games/rule-codes.json';
 import type { BotLevel } from '../engine/EngineClient';
+import type { GameId } from '../engine/specs';
 import { DEFAULT_LOCALE, localePath, type Locale } from '../i18n';
 
 export type PlayVs = 'bot' | 'pvp';
 export type PlaySide = 'first' | 'second' | number;
 
 export interface PlayTarget {
-  game: 'mnk' | 'ludo';
+  game: GameId;
   /** Khoá preset trong spec (hoặc mã luật), ra tham số `rule` dưới dạng mã luật. */
   rule?: string;
   /** Cũ: bí danh của `rule`, cũng ra `rule=<mã>`. Dùng `rule` cho code mới. */

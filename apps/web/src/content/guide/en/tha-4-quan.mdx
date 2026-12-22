@@ -1,0 +1,67 @@
+---
+title: Gravity Four
+game: mnk-gravity
+summary: "Two players take turns dropping pieces into the columns of an upright 6-row × 7-column board; each piece falls to the lowest empty cell. The first to line up 4 in a row wins."
+order: 3
+status: available
+meta:
+  players: { min: 2, max: 2 }
+  duration: { min: 3, max: 15 }
+  balance: first-advantage
+  balanceBasis: published
+  luck: 1
+  complexity: 2
+  age: 6
+---
+
+> Gravity Four is Game Master's name for the familiar "drop pieces into columns" game. The rules below are written in our own words and describe exactly what the engine runs.
+
+## Rules
+
+- The upright board has **6 rows** and **7 columns** and starts empty. Two players, X and O; X moves first.
+- On your turn, choose a **column that is not full** and drop one piece into it. The piece falls to the **lowest empty cell** of that column: the bottom row, or right on top of the pieces already there.
+- You cannot leave a piece floating in mid-air. A column holding 6 pieces is full.
+- The first player to make **4 of their pieces in a row** horizontally, vertically or diagonally wins at once.
+- If all 42 cells are filled and nobody has 4 in a row, the game is a **draw**.
+
+### How it relates to Caro
+
+In terms of rules, Gravity Four is the m,n,k game (see [Caro](/en/guide/caro)) with m = 6, n = 7, k = 4, plus one condition: the cell you play must be on the bottom row or directly above an occupied cell. Game Master's engine expresses that condition as a **structural variant** of the Caro spec (one extra condition on the place action) rather than with game-specific code.
+
+### On the play page
+
+Click any cell of a column to drop a piece into that column. In every column that still has room, the cell the piece would land on is shown faintly. With the keyboard: use the arrow keys to pick a column, Enter or Space to drop.
+
+## Balance
+
+The 6×7 board with 4 in a row was **fully solved** in the late 1980s (James D. Allen and Victor Allis, independently): with perfect play **the first player wins**, and the right first move is the **centre column**. That result is about perfect play only; between ordinary players the game stays wide open.
+
+This page does not yet have an engine-measured balance report for Gravity Four.
+
+## Playing well
+
+> The points below are general principles drawn from playing experience and published results; we have not measured each tip separately.
+
+### 1. Hold the centre
+
+The centre column lies on more possible lines of four than the edge columns: every row passes through it, and more diagonals do. A piece in the middle both builds your own lines and blocks many of your opponent's.
+
+### 2. Look at the cell above
+
+Before dropping, ask yourself whether your piece gives your opponent a **step to stand on**. If the cell right above your piece is one they need for four in a row, you have just opened the way for them.
+
+### 3. Stacked threats
+
+Two winning cells of yours stacked in the same column (one directly above the other) are very strong: if your opponent blocks the lower one, their blocking piece supports yours in the upper one.
+
+### 4. Count moves near the end
+
+When only a few columns remain, whoever is forced to play into a "bad" column first usually loses. Count the empty cells left in each column to see who gets the last moves, and keep safe moves in reserve.
+
+### 5. Priorities each turn
+
+1. Can I win right now?
+2. Can my opponent win right now? If so, block.
+3. Would this move give my opponent a winning step next turn? If so, avoid it.
+4. Make two threats at once, or stacked threats.
+5. Otherwise, prefer columns near the centre.
