@@ -405,7 +405,9 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'mnk/tictactoe': { en: 'Tic-tac-toe 3×3, three in a row' },
   'n-in-a-row': { en: 'N-in-a-row games' },
   pachisi: { en: 'Pachisi / Chaupar' },
-  reversi: { en: 'Reversi / Othello' },
+  reversi: { en: 'Reversi' },
+  'reversi/6x6': { en: '6×6 board, short game' },
+  'reversi/10x10': { en: '10×10 board, long game' },
   'dots-and-boxes': { en: 'Dots and Boxes' },
   'dots-and-boxes/2x2': { en: '2×2 boxes (3×3 dots), very short game' },
   'dots-and-boxes/5x5': { en: '5×5 boxes (6×6 dots)' },
@@ -415,7 +417,7 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'kalah/6-hat': { en: '6 pits, 6 seeds each (long game)' },
   'o-an-quan': { en: 'O an quan (Vietnamese mancala)' },
   'o-an-quan/khong-quan-non': { en: 'No young-mandarin rule: a mandarin square can be captured at any time' },
-  draughts: { en: 'Draughts / Checkers' },
+  draughts: { en: 'Checkers (English/American draughts, 8×8)' },
   backgammon: { en: 'Backgammon' },
   battleship: { en: 'Battleship' },
   catan: { en: 'Catan' },
@@ -427,6 +429,7 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   xiangqi: { en: 'Xiangqi (Chinese chess)' },
   shogi: { en: 'Shogi (Japanese chess)' },
   'nine-mens-morris': { en: "Nine Men's Morris" },
+  'nine-mens-morris/khong-bay': { en: 'No flying: with 3 pieces left you still move only to a neighbouring point' },
   go: { en: 'Go' },
 };
 
@@ -470,13 +473,13 @@ export const NODE_NOTES_EN: Record<string, string> = {
   "chess": "Usually said to have developed from chaturanga through the shatranj of Persia and the Arab world; the modern rules took shape in Europe in the late 15th century",
   "cluedo": "Deduce the culprit, weapon and room by asking about cards; designed by Anthony E. Pratt in England in the 1940s, called Clue in North America",
   "dots-and-boxes": "Take turns joining neighbouring dots; whoever closes a box claims it and moves again. Usually credited to Édouard Lucas, late 19th century",
-  "draughts": "Move diagonally, jump to capture, and promote on the far row. There are many rule sets (8×8 English and American, 10×10 international…); usually said to have formed in medieval Europe",
+  "draughts": "Move diagonally, jump to capture, and promote on the far row. There are many rule sets (8×8 English and American, 10×10 international…); usually said to have formed in medieval Europe. This spec follows the 8×8 English/American rules: capturing is compulsory and kings move one square",
   "go": "Place stones on intersections to surround territory and capture; usually said to have originated in China more than 2,500 years ago",
   "kalah": "A modern mancala with a store at each end of the board, created by William Julius Champion Jr. and popular in the United States since the mid-20th century",
   "mancala": "A very old family of seed-sowing games played in rows of pits, widespread in Africa, the Middle East and Asia; its exact origin is still debated",
   "nine-mens-morris": "Place and then move pieces to line up three and remove an opponent’s piece; very old, usually said to have existed since Roman times",
   "o-an-quan": "A Vietnamese folk game of the mancala family: sow pieces around a board of field squares and two mandarin squares, and capture to score. It is not Kalah: the board, capturing and ending all differ",
-  "reversi": "Place two-sided discs, trapping the opponent’s to flip them; whoever has more discs at the end wins. Reversi appeared in England in the 1880s; Othello is the standardised version popularised from Japan in the early 1970s",
+  "reversi": "Place two-sided discs, trapping the opponent’s to flip them; whoever has more discs at the end wins. Reversi appeared in England in the 1880s; the standardised version, on an 8×8 board with four discs set diagonally in the centre, spread from Japan in the early 1970s",
   "shogi": "Captured pieces can be dropped back as your own. Usually said to descend from chaturanga through Asia; the route it took is still debated",
   "stratego": "Both sides hide the ranks of their pieces and attack to capture the enemy flag; usually said to have developed from the French game L’Attaque of the early 20th century",
   "xiangqi": "Chinese chess, very popular in Vietnam: pieces sit on intersections, with a river and palaces. Usually said to share an origin with chaturanga, though this is debated",
@@ -596,6 +599,43 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
       chuan: '3×3 boxes (4×4 dots)',
       '2x2': '2×2 boxes (3×3 dots), very short game',
       '5x5': '5×5 boxes (6×6 dots)',
+    },
+  },
+  'nine-mens-morris': {
+    description:
+      'A two-player game on 24 points: three nested squares joined at the midpoints of their sides (common rules, paraphrased). Each player has 9 pieces by default; seat 0 (White) moves first. Placing: take turns putting a piece from your hand on an empty point. Moving: once your hand is empty, slide one of your pieces along a line to an empty neighbouring point. A player with only 3 pieces left on the board may fly to any empty point. Whenever your move puts three of your pieces in a row along a line (a mill), remove one opposing piece from the board; pieces in a mill are protected unless all opposing pieces are in mills. A player with fewer than 3 pieces (on the board and in hand), or with no legal move, loses. The game is drawn when the same position occurs for the third time, or after a limit of moves in a row (100 by default, both sides together) without a capture.',
+    params: {
+      pieces: 'Pieces per player',
+      flying: 'Flying with 3 pieces left (1 = yes, 0 = no)',
+      quiet_limit: 'Moves in a row without a capture (both sides together) that make a draw',
+    },
+    pieces: { man: 'piece' },
+    actions: {
+      place: 'Placing: put a piece from your hand on the empty point `cell`',
+      move: 'Moving: move the piece on point `from` to the empty neighbouring point `to` (with 3 pieces left, to any empty point if flying is on)',
+      remove: 'After making a mill: remove the opposing piece on point `cell` (not one in a mill, unless all of them are)',
+    },
+    presets: {
+      chuan: '9 pieces, flying with 3 pieces left',
+      'khong-bay': 'No flying: with 3 pieces left you still move only to a neighbouring point',
+    },
+  },
+  reversi: {
+    description:
+      'A two-player game on a square board, 8×8 by default (rules paraphrased). Four discs start in the centre, two black on one diagonal and two white on the other; Black moves first. On your turn, place a disc of your colour on an empty square so that at least one straight, unbroken run of opposing discs lies between it and another disc of yours, horizontally, vertically or diagonally. Every run trapped this way, in any number of directions, is flipped to your colour. If you have no legal placement you pass; when neither player can move (usually when the board is full) the game ends and the player with more discs wins, equal counts are a draw.',
+    params: { half: 'Half the board side (the board has 2 × half rows and columns)' },
+    pieces: { disc: 'disc' },
+    actions: { place: 'Place a disc on square `cell` (index = row × columns + column) and flip every trapped run of opposing discs' },
+    presets: { chuan: '8×8 board', '6x6': '6×6 board, short game', '10x10': '10×10 board, long game' },
+  },
+  draughts: {
+    description:
+      'A two-player game on the 32 dark squares of an 8×8 board (English/American rules, paraphrased), usually called checkers. Each player has 12 men on the three dark rows nearest them; seat 0 (Black) moves first. Men move one square diagonally forward to an empty square. Capture by jumping diagonally over an adjacent opposing piece to the empty square just behind it; the jumped piece is removed. Capturing is compulsory: while a capture is available you may not make an ordinary move. If the piece that jumped can capture again it must go on (each jump is recorded as one move). A man reaching the far row is crowned a king and the turn ends at once. Kings move and capture one square diagonally in all four directions. A player with no pieces or no legal move on their turn loses. The game is drawn when the same position occurs for the third time, or after a limit of moves in a row (80 by default, 40 per side) without a capture or a man move.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture or a man move that make a draw' },
+    pieces: { man: 'man', king: 'king' },
+    actions: {
+      step: 'Move the piece on square `from` one square diagonally in direction `dir` (0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right); only when no capture is available',
+      jump: 'Jump the piece on square `from` diagonally in direction `dir` over an adjacent opposing piece to the empty square behind it, capturing it; during a multiple capture only the piece that just jumped may go on',
     },
   },
 };

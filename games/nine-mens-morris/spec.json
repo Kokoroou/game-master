@@ -2,7 +2,7 @@
   "spec_version": "0",
   "id": "nine-mens-morris",
   "name": "Cờ Mill (Nine Men's Morris)",
-  "description": "Game hai người trên bàn 24 điểm gồm ba hình vuông lồng nhau nối với nhau ở trung điểm các cạnh (luật diễn đạt lại theo bộ luật phổ biến). Mỗi người có 9 quân, ghế 0 (Trắng) đi trước. Pha đặt: lần lượt đặt từng quân trong tay vào một điểm trống. Khi đã hết quân trong tay thì sang pha đi: mỗi lượt đưa một quân của mình theo đường kẻ sang điểm trống kề bên. Ai chỉ còn 3 quân trên bàn thì được bay: đưa quân tới bất kỳ điểm trống nào. Mỗi lần xếp được ba quân của mình thẳng hàng trên một đường kẻ (một cối) bằng nước vừa đặt hoặc vừa đi, người đó bắt một quân của đối thủ khỏi bàn; không được bắt quân đang nằm trong cối, trừ khi mọi quân của đối thủ đều nằm trong cối. Người còn ít hơn 3 quân (trên bàn cộng trong tay) hoặc tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đã đi 100 nước liền (tính cả hai bên) mà không ai bắt được quân.",
+  "description": "Game hai người trên bàn 24 điểm gồm ba hình vuông lồng nhau nối với nhau ở trung điểm các cạnh (luật diễn đạt lại theo bộ luật phổ biến). Mỗi người có 9 quân (mặc định), ghế 0 (Trắng) đi trước. Pha đặt: lần lượt đặt từng quân trong tay vào một điểm trống. Khi đã hết quân trong tay thì sang pha đi: mỗi lượt đưa một quân của mình theo đường kẻ sang điểm trống kề bên. Ai chỉ còn 3 quân trên bàn thì được bay: đưa quân tới bất kỳ điểm trống nào. Mỗi lần xếp được ba quân của mình thẳng hàng trên một đường kẻ (một cối) bằng nước vừa đặt hoặc vừa đi, người đó bắt một quân của đối thủ khỏi bàn; không được bắt quân đang nằm trong cối, trừ khi mọi quân của đối thủ đều nằm trong cối. Người còn ít hơn 3 quân (trên bàn cộng trong tay) hoặc tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đã đi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không ai bắt được quân.",
   "players": {
     "min": 2,
     "max": 2
@@ -14,7 +14,7 @@
       "type": "int",
       "default": 9,
       "min": 3,
-      "max": 12
+      "max": 11
     },
     {
       "name": "flying",

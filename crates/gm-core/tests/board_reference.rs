@@ -369,7 +369,7 @@ proptest! {
 }
 
 #[test]
-fn random_playouts_are_deterministic_and_bots_run() {
+fn random_playouts_are_deterministic() {
     for spec in [MORRIS, REVERSI, DRAUGHTS] {
         let g = game(spec, &Variant::default());
         for seed in 0..3 {
