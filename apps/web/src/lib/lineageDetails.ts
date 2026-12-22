@@ -93,15 +93,25 @@ export interface ExternalLink {
   title: string;
   url: string;
   lang: Locale;
+  /** Bài tương ứng bằng tiếng Việt (Wikipedia), dùng cho trang tiếng Việt. */
+  vi?: { title: string; url: string };
 }
 
-/** Chỉ giữ liên kết `https:` có tiêu đề. */
-export function safeLinks(raw: unknown): ExternalLink[] {
+/**
+ * Chỉ giữ liên kết `https:` có tiêu đề, chọn theo ngôn ngữ trang: trang tiếng Việt dùng bài `vi` nếu có, không thì
+ * rơi về bản tiếng Anh.
+ */
+export function safeLinks(raw: unknown, locale: Locale = DEFAULT_LOCALE): ExternalLink[] {
   if (!Array.isArray(raw)) return [];
+  const read = (l: unknown, lang: Locale): ExternalLink | undefined => {
+    if (!isRecord(l) || typeof l.title !== 'string' || !l.title || typeof l.url !== 'string') return undefined;
+    if (!URL.canParse(l.url) || new URL(l.url).protocol !== 'https:') return undefined;
+    return { title: l.title, url: l.url, lang };
+  };
   return raw.flatMap((l): ExternalLink[] => {
-    if (!isRecord(l) || typeof l.title !== 'string' || !l.title || typeof l.url !== 'string') return [];
-    if (!URL.canParse(l.url) || new URL(l.url).protocol !== 'https:') return [];
-    return [{ title: l.title, url: l.url, lang: l.lang === 'en' ? 'en' : 'vi' }];
+    const vi = locale === 'vi' && isRecord(l) ? read(l.vi, 'vi') : undefined;
+    const out = vi ?? (isRecord(l) ? read(l, l.lang === 'en' ? 'en' : 'vi') : undefined);
+    return out ? [out] : [];
   });
 }
 
@@ -917,7 +927,7 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
       params: [],
       presets: [],
       changes: [],
-      links: safeLinks(src.links?.[n.id]),
+      links: safeLinks(src.links?.[n.id], locale),
       thumb: thumbs.get(n.id) ?? familyThumb(n.id),
     };
     const parentName = parentsOf(lineage, n.id, 'variant_of').map((p) => names.get(p) ?? p)[0];

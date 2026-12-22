@@ -8,45 +8,46 @@
   ],
   "mnk": [
     {
-      "title": "Cờ ca-rô – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4",
-      "lang": "vi"
-    },
-    {
       "title": "m,n,k-game – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/M,n,k-game",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
     }
   ],
   "mnk/tictactoe": [
     {
       "title": "Tic-tac-toe – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Tic-tac-toe",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Tic-tac-toe – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Tic-tac-toe"
+      }
     }
   ],
   "mnk/gomoku-freestyle": [
     {
-      "title": "Cờ ca-rô – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4",
-      "lang": "vi"
-    },
-    {
       "title": "Gomoku – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Gomoku",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
     }
   ],
   "mnk/caro-19": [
     {
-      "title": "Cờ ca-rô – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4",
-      "lang": "vi"
-    },
-    {
       "title": "Gomoku – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Gomoku",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
     }
   ],
   "mnk-gravity": [
@@ -67,19 +68,22 @@
     {
       "title": "Gomoku – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Gomoku",
-      "lang": "en"
-    },
-    {
-      "title": "Cờ ca-rô – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4",
-      "lang": "vi"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ ca-rô – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_ca-r%C3%B4"
+      }
     }
   ],
   "mnk-center-first": [
     {
       "title": "Renju (nước đầu ở tâm) – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Renju",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Liên Châu (cờ) – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Li%C3%AAn_Ch%C3%A2u_(c%E1%BB%9D)"
+      }
     },
     {
       "title": "Gomoku (luật mở đầu Pro) – Wikipedia",
@@ -113,14 +117,13 @@
   ],
   "ludo": [
     {
-      "title": "Cờ cá ngựa – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_c%C3%A1_ng%E1%BB%B1a",
-      "lang": "vi"
-    },
-    {
       "title": "Ludo – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Ludo",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ cá ngựa – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_c%C3%A1_ng%E1%BB%B1a"
+      }
     }
   ],
   "ludo/ra-quan-1-6": [
@@ -160,14 +163,13 @@
   ],
   "reversi": [
     {
-      "title": "Cờ Othello – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_Othello",
-      "lang": "vi"
-    },
-    {
       "title": "Reversi – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Reversi",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ Othello – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_Othello"
+      }
     },
     {
       "title": "Reversi and Othello rules – Masters of Games",
@@ -186,7 +188,11 @@
     {
       "title": "Mancala – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Mancala",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Mancala – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Mancala"
+      }
     }
   ],
   "kalah": [
@@ -200,26 +206,33 @@
     {
       "title": "Ô ăn quan – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/%C3%94_%C4%83n_quan",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Ô ăn quan – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/%C3%94_%C4%83n_quan"
+      }
     }
   ],
   "draughts": [
     {
-      "title": "Cờ đam – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C4%91am",
-      "lang": "vi"
-    },
-    {
       "title": "Draughts (checkers) – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Draughts",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ đam – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C4%91am"
+      }
     }
   ],
   "backgammon": [
     {
       "title": "Backgammon – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Backgammon",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Backgammon – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Backgammon"
+      }
     }
   ],
   "battleship": [
@@ -233,19 +246,22 @@
     {
       "title": "Catan – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Catan",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Catan – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Catan"
+      }
     }
   ],
   "carcassonne": [
     {
-      "title": "Carcassonne (trò chơi trên bàn) – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/Carcassonne_(tr%C3%B2_ch%C6%A1i_tr%C3%AAn_b%C3%A0n)",
-      "lang": "vi"
-    },
-    {
       "title": "Carcassonne (board game) – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Carcassonne_(board_game)",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Carcassonne (trò chơi trên bàn) – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Carcassonne_(tr%C3%B2_ch%C6%A1i_tr%C3%AAn_b%C3%A0n)"
+      }
     }
   ],
   "stratego": [
@@ -264,45 +280,46 @@
   ],
   "chaturanga": [
     {
-      "title": "History of chess (chaturanga) – Wikipedia",
-      "url": "https://en.wikipedia.org/wiki/History_of_chess",
-      "lang": "en"
+      "title": "Chaturanga – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Chaturanga",
+      "lang": "en",
+      "vi": {
+        "title": "Saturanga – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Saturanga"
+      }
     }
   ],
   "chess": [
     {
-      "title": "Cờ vua – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_vua",
-      "lang": "vi"
-    },
-    {
       "title": "Rules of chess – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Rules_of_chess",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ vua – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_vua"
+      }
     }
   ],
   "xiangqi": [
     {
-      "title": "Cờ tướng – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_t%C6%B0%E1%BB%9Bng",
-      "lang": "vi"
-    },
-    {
       "title": "Xiangqi – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Xiangqi",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ tướng – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_t%C6%B0%E1%BB%9Bng"
+      }
     }
   ],
   "shogi": [
     {
       "title": "Shogi – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/Sh%C5%8Dgi",
-      "lang": "vi"
-    },
-    {
-      "title": "Shogi – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Shogi",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Shogi – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/Shogi"
+      }
     }
   ],
   "nine-mens-morris": [
@@ -319,14 +336,13 @@
   ],
   "go": [
     {
-      "title": "Cờ vây – Wikipedia",
-      "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_v%C3%A2y",
-      "lang": "vi"
-    },
-    {
       "title": "Go (game) – Wikipedia",
       "url": "https://en.wikipedia.org/wiki/Go_(game)",
-      "lang": "en"
+      "lang": "en",
+      "vi": {
+        "title": "Cờ vây – Wikipedia",
+        "url": "https://vi.wikipedia.org/wiki/C%E1%BB%9D_v%C3%A2y"
+      }
     }
   ]
 }

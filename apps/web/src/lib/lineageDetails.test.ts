@@ -350,6 +350,14 @@ describe('tên không lặp "Như luật gốc", liên kết ngoài, cạnh liê
     expect(safeLinks(undefined)).toEqual([]);
   });
 
+  it('chọn liên kết theo ngôn ngữ, thiếu bản Việt thì dùng tiếng Anh', () => {
+    const en = { title: 'Go', url: 'https://en.wikipedia.org/wiki/Go_(game)', lang: 'en' };
+    const vi = { title: 'Cờ vây', url: 'https://vi.wikipedia.org/wiki/Go' };
+    const only = { title: 'Ludo', url: 'https://en.wikipedia.org/wiki/Ludo', lang: 'en' };
+    expect(safeLinks([{ ...en, vi }, only], 'vi')).toEqual([{ ...vi, lang: 'vi' }, only]);
+    expect(safeLinks([{ ...en, vi }, only], 'en')).toEqual([en, only]);
+  });
+
   it('cạnh related: không đổi cha/con, panel có ghi chú', () => {
     const l = parseLineage({
       nodes: [{ id: 'a', name: 'A' }, { id: 'b', name: 'B' }],
