@@ -7,6 +7,7 @@ import { render, type CollectionEntry } from 'astro:content';
 import { localePath, fmt, type Locale } from '../../i18n';
 import { guide } from '../../i18n/guide';
 import { playHref } from '../../lib/playLink';
+import { guideStatus } from '../../lib/guideStatus';
 import '../../styles/guide.css';
 
 interface Props {
@@ -18,7 +19,7 @@ const L = guide[locale];
 const { Content, headings } = await render(entry);
 const other: Locale = locale === 'vi' ? 'en' : 'vi';
 const d = entry.data;
-const playable = d.status === 'available' && d.game;
+const status = guideStatus(entry);
 ---
 
 <Base
@@ -34,7 +35,8 @@ const playable = d.status === 'available' && d.game;
       <article class="prose guide-article">
         <h1>{d.title}</h1>
         <p class="lead">{d.summary}</p>
-        {playable && (
+        <p class="tag" data-status={status}>{L.statusLabel}: {L.status[status]}</p>
+        {status === 'web' && (
           <p class="guide-play">
             <a class="btn btn-primary btn-lg" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}>{L.play}</a>
           </p>

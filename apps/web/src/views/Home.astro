@@ -14,7 +14,9 @@ const { locale } = Astro.props;
 const t = home[locale];
 
 const all = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')) as unknown as GuideEntryLike[];
-const games = [...all]
+// Trang chủ chỉ liệt kê game có bàn chơi (hoặc sắp có); trang "chỉ có luật" nằm ở /guide.
+const games = all
+  .filter((e) => e.data.game)
   .sort((a, b) => a.data.order - b.data.order)
   .map((e) => {
     const key = gameKey(e);
