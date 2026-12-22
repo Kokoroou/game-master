@@ -1,6 +1,8 @@
 /**
  * Danh mục game: spec JSON lấy thẳng từ `games/<id>/spec.json` lúc build (luật là dữ liệu). Biến thể cấu trúc
- * (`games/<gốc>/variants/<id>.json`) được dựng thành spec đầy đủ bằng `applyDiff` rồi nạp vào engine như game riêng.
+ * (`games/<gốc>/variants/<id>.json`) được engine WASM dựng thành spec đầy đủ (`applyDiff`, ADR 0006) trong
+ * `specStrings`, rồi nạp như game riêng. Giao diện (luồng chính, không nạp WASM) chỉ cần siêu dữ liệu: của spec gốc
+ * cộng phần đầu và preset mà diff thêm (test đối chiếu với spec engine dựng ra).
  * Chỉ đọc siêu dữ liệu (tham số, preset) để dựng giao diện và ghi `GameRecord`; luật do engine chạy.
  */
 import mnkSpec from '../../../../games/mnk/spec.json';
@@ -10,7 +12,6 @@ import harvestSpec from '../../../../games/harvest/spec.json';
 import kalahSpec from '../../../../games/kalah/spec.json';
 import oAnQuanSpec from '../../../../games/o-an-quan/spec.json';
 import dotsSpec from '../../../../games/dots-and-boxes/spec.json';
-import { applyDiff, type SpecDiff } from './diff';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
@@ -67,33 +68,42 @@ export interface SpecMeta {
   presets: Record<string, { description: string; params: Record<string, number> }>;
 }
 
-const mnkGravitySpec = applyDiff(mnkSpec, mnkGravityDiff as unknown as SpecDiff);
-
-/** Spec đầy đủ (đối tượng JSON) theo id game, để gửi cho engine. */
-export const SPEC_JSON: Record<GameId, object> = {
-  mnk: mnkSpec,
-  'mnk-gravity': mnkGravitySpec,
-  ludo: ludoSpec,
-  harvest: harvestSpec,
-  kalah: kalahSpec,
-  'o-an-quan': oAnQuanSpec,
-  'dots-and-boxes': dotsSpec,
-};
-
-/** Chuỗi spec cho `WasmCore` (engine chuẩn hoá trước khi băm nên `JSON.stringify` cho cùng `spec_hash`). */
-export function specStrings(): Record<GameId, string> {
-  return Object.fromEntries(GAME_IDS.map((g) => [g, JSON.stringify(SPEC_JSON[g])])) as Record<GameId, string>;
+/** Siêu dữ liệu của biến thể cấu trúc: chỉ đọc đầu diff và các preset diff thêm, không áp diff. */
+function variantMeta(base: SpecMeta, diff: typeof mnkGravityDiff): SpecMeta {
+  const presets = { ...base.presets };
+  for (const op of diff.ops) {
+    if (op.op === 'add' && op.path.startsWith('/presets/')) {
+      presets[op.path.slice('/presets/'.length)] = op.value as SpecMeta['presets'][string];
+    }
+  }
+  return { ...base, id: diff.id, name: diff.name, presets };
 }
 
 export const SPECS: Record<GameId, SpecMeta> = {
   mnk: mnkSpec as unknown as SpecMeta,
-  'mnk-gravity': mnkGravitySpec as unknown as SpecMeta,
+  'mnk-gravity': variantMeta(mnkSpec as unknown as SpecMeta, mnkGravityDiff),
   ludo: ludoSpec as unknown as SpecMeta,
   harvest: harvestSpec as unknown as SpecMeta,
   kalah: kalahSpec as unknown as SpecMeta,
   'o-an-quan': oAnQuanSpec as unknown as SpecMeta,
   'dots-and-boxes': dotsSpec as unknown as SpecMeta,
 };
+
+/**
+ * Chuỗi spec cho `WasmCore` (engine chuẩn hoá trước khi băm nên `JSON.stringify` cho cùng `spec_hash`). Gọi sau khi
+ * WASM đã init, vì biến thể cấu trúc do chính engine dựng.
+ */
+export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: string): string }): Record<GameId, string> {
+  return {
+    mnk: JSON.stringify(mnkSpec),
+    'mnk-gravity': engine.applyDiff(JSON.stringify(mnkSpec), JSON.stringify(mnkGravityDiff)),
+    ludo: JSON.stringify(ludoSpec),
+    harvest: JSON.stringify(harvestSpec),
+    kalah: JSON.stringify(kalahSpec),
+    'o-an-quan': JSON.stringify(oAnQuanSpec),
+    'dots-and-boxes': JSON.stringify(dotsSpec),
+  };
+}
 
 export function isGameId(v: unknown): v is GameId {
   return typeof v === 'string' && (GAME_IDS as readonly string[]).includes(v);

@@ -23,7 +23,7 @@ beforeAll(async () => {
   const fs = (await import('node:fs' as string)) as { readFileSync(u: URL): Uint8Array };
   const url = new URL('../../../../crates/gm-wasm/pkg/web/gm_wasm_bg.wasm', import.meta.url);
   wasm.initSync({ module: fs.readFileSync(url) });
-  engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, specStrings())));
+  engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, specStrings(wasm))));
 });
 
 const STD = { preset: 'chuan' };
