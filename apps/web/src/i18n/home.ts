@@ -21,7 +21,7 @@ export const home = defineDict({
       { t: 'Báo cáo cân bằng', d: 'Bot tự đánh hàng nghìn ván để đo lợi thế đi trước và mức may rủi, kèm khoảng tin cậy.' },
       { t: 'Dùng được với AI', d: 'Cùng engine mở qua MCP và dòng lệnh để trợ lý AI tra luật và chơi.' },
     ],
-    note: 'Bot trên trang là engine Rust (WASM) chạy ngay trong trình duyệt của bạn, có bốn mức từ ngẫu nhiên tới tìm kiếm Monte Carlo (MCTS); cờ caro và cờ cá ngựa đều chơi được. Cần tạo tài khoản (đăng nhập bằng Google) để chơi. Ván với bot được giữ trên máy chủ một tuần; ván yêu thích thì tải về máy và nhập lại khi muốn xem.',
+    note: 'Bot trên trang là engine Rust (WASM) chạy ngay trong trình duyệt của bạn, có ba mức Dễ, Trung bình, Khó dùng tìm kiếm Monte Carlo (MCTS); cờ caro và cờ cá ngựa đều chơi được. Cần tạo tài khoản (đăng nhập bằng Google) để chơi. Ván với bot được giữ trên máy chủ một tuần; ván yêu thích thì tải về máy và nhập lại khi muốn xem.',
   },
   en: {
     title: 'Game Master: play board games against bots right in your browser',
@@ -42,6 +42,6 @@ export const home = defineDict({
       { t: 'Balance reports', d: 'Bots play thousands of games to measure first-move advantage and luck, with confidence intervals.' },
       { t: 'Works with AI', d: 'The same engine is exposed through MCP and a command line so AI assistants can look up rules and play.' },
     ],
-    note: 'The bots on this site run on a Rust engine (compiled to WASM) right in your browser, with four levels from random to Monte Carlo tree search (MCTS). Both Gomoku and Ludo are playable. You need an account (sign in with Google) to play. Games against bots are kept on the server for a week; save the ones you like to your device and import them back to review.',
+    note: 'The bots on this site run on a Rust engine (compiled to WASM) right in your browser, with three levels, Easy, Medium and Hard, using Monte Carlo tree search (MCTS). Both Gomoku and Ludo are playable. You need an account (sign in with Google) to play. Games against bots are kept on the server for a week; save the ones you like to your device and import them back to review.',
   },
 });
