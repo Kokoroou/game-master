@@ -28,6 +28,51 @@
       ]
     },
     {
+      "id": "caro-19", "name": "Caro 19", "game": "mnk", "preset": "caro-19",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "1.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "1.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "1.3", "bot": "mcts:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "gomoku-exact", "name": "Gomoku Exact", "game": "mnk-exact", "preset": "gomoku-freestyle",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": []},
+        {"version": "1.1", "bot": "mcts:100", "tags": []},
+        {"version": "1.2", "bot": "mcts:1000", "tags": []},
+        {"version": "1.3", "bot": "mcts:5000", "tags": []}
+      ]
+    },
+    {
+      "id": "tictactoe-misere", "name": "TicTacToe Misere", "game": "mnk-misere", "preset": "tictactoe",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": []},
+        {"version": "1.1", "bot": "mcts:100", "tags": []},
+        {"version": "1.2", "bot": "mcts:1000", "tags": []},
+        {"version": "1.3", "bot": "mcts:5000", "tags": []}
+      ]
+    },
+    {
+      "id": "tictactoe-no-diagonal", "name": "TicTacToe No Diagonal", "game": "mnk-no-diagonal", "preset": "tictactoe",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": []},
+        {"version": "1.1", "bot": "mcts:100", "tags": []},
+        {"version": "1.2", "bot": "mcts:1000", "tags": []},
+        {"version": "1.3", "bot": "mcts:5000", "tags": []}
+      ]
+    },
+    {
+      "id": "tictactoe-center-first", "name": "TicTacToe Center First", "game": "mnk-center-first", "preset": "tictactoe",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": []},
+        {"version": "1.1", "bot": "mcts:100", "tags": []},
+        {"version": "1.2", "bot": "mcts:1000", "tags": []},
+        {"version": "1.3", "bot": "mcts:5000", "tags": []}
+      ]
+    },
+    {
       "id": "ludo", "name": "Ludo", "game": "ludo", "preset": "dan-gian",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
