@@ -46,6 +46,31 @@ pub fn ln(x: f64) -> f64 {
     e as f64 * LN2 + 2.0 * sum
 }
 
+/// Exponential function. Returns `0.0` / `f64::INFINITY` outside the range of `f64`.
+pub fn exp(x: f64) -> f64 {
+    if x.is_nan() {
+        return f64::NAN;
+    }
+    if x > 709.0 {
+        return f64::INFINITY;
+    }
+    if x < -708.0 {
+        return 0.0;
+    }
+    // x = k ln2 + r with |r| <= ln2 / 2, so exp(x) = 2^k exp(r).
+    let k = (x / LN2).round();
+    let r = x - k * LN2;
+    let mut term = 1.0;
+    let mut sum = 1.0;
+    let mut n = 1.0;
+    for _ in 0..17 {
+        term *= r / n;
+        sum += term;
+        n += 1.0;
+    }
+    sum * f64::from_bits(((k as i64 + 1023) as u64) << 52)
+}
+
 /// Base-10 logarithm built on [`ln`].
 pub fn log10(x: f64) -> f64 {
     ln(x) / LN10
@@ -84,6 +109,19 @@ mod tests {
         assert!((ln(f64::MIN_POSITIVE / 8.0) - (f64::MIN_POSITIVE / 8.0).ln()).abs() < 1e-12);
         assert_eq!(ln(0.0), f64::NEG_INFINITY);
         assert!(ln(f64::NAN).is_nan());
+    }
+
+    #[test]
+    fn exp_matches_std_closely() {
+        let mut x = -700.0;
+        while x < 700.0 {
+            let (a, b) = (exp(x), x.exp());
+            assert!((a - b).abs() <= 1e-13 * b, "exp({x}) = {a} vs {b}");
+            x += 0.37;
+        }
+        assert_eq!(exp(0.0), 1.0);
+        assert_eq!(exp(-1000.0), 0.0);
+        assert_eq!(exp(1000.0), f64::INFINITY);
     }
 
     #[test]

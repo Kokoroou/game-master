@@ -1,6 +1,6 @@
-# Elo của bot
+# Xếp hạng bot
 
-Elo đo bằng cách cho các bot đấu với nhau. Bảng số ở [ratings.md](ratings.md); trang quản trị đọc
+Mỗi bot có Elo và điểm OpenSkill, đo bằng cách cho các bot đấu với nhau. Bảng số ở [ratings.md](ratings.md); trang quản trị đọc
 [ratings.json](ratings.json), hoặc bản admin tải lên nếu có.
 
 ## Tên, phiên bản, tag
@@ -30,8 +30,40 @@ ví dụ "Chess GM Bot 2.2".
 - "chưa đo": chưa nối được bot đó với bot ngẫu nhiên qua các cặp có ít nhất 20 ván. Cặp ít ván hơn vẫn nằm trong bảng kết
   quả nhưng không dùng để tính.
 
-Thời gian mỗi nước trên trang quản trị không nằm trong các file này. Đó là ước lượng cho trình duyệt trên máy tầm trung, theo
-số đo ở `apps/web/src/engine/bots.ts`.
+## OpenSkill và trạng thái
+
+Cạnh Elo, mỗi bot có điểm OpenSkill Plackett-Luce (`mu`, `sigma`, khởi đầu 25 và 25/3, `tau = 0`). Bảng sắp theo
+`ordinal = mu - 3·sigma`. Bot ngẫu nhiên không bị ghim mốc như ở Elo. Kết quả phụ thuộc thứ tự ván, nên ván được nạp theo
+thứ tự cố định (số thứ tự ván, rồi cặp bot): cùng kết quả thì ra cùng số trên mọi máy.
+
+| Trạng thái | Số ván | Đối thủ | Ván mỗi ghế |
+| --- | --- | --- | --- |
+| Chưa xếp hạng | dưới 40 | | |
+| Tạm tính | từ 40 | ≥ 5 | ≥ 20 |
+| Đã xếp hạng | từ 100 | ≥ 10 | ≥ 50 nếu đi trước có lợi thế |
+| Đã xác lập | từ 200, `sigma` ≤ 2 | ≥ 10 | như trên |
+
+**Lợi thế đi trước** của mỗi thang đo trên các ván không có bot ngẫu nhiên (cần ít nhất 40 ván): điểm của ghế đi trước lệch
+khỏi 50% tối đa 3 điểm % là cân bằng, tới 15 là lợi nhẹ, tới 40 là lợi lớn, hơn nữa là gần như chắc thắng. Hai loại sau
+được đấu theo cặp: hai ván đổi ghế (số thứ tự `2k` và `2k + 1`) tính thành một trận, bên nhiều điểm hơn thắng.
+
+## Thời gian mỗi nước
+
+Mỗi lần chạy ghi một biểu đồ tần suất thời gian đi nước cho từng bot (`timing`, ô theo thang log), từ đó lấy trung vị và
+p90. Trước khi đấu, chương trình chạy một bài đo ngắn trên mọi luồng và quy thời gian về máy chuẩn (hệ số `speed`). Thời
+gian không ảnh hưởng kết quả đấu hay điểm. Đây là thời gian của bản native, không phải trong trình duyệt.
+
+## Thang của một dòng game
+
+Trong [plan.json](plan.json), thang có `line` thuộc một dòng game được đánh giá cùng nhau. Dòng `tictactoe` gồm mọi biến
+thể của cờ m,n,k: tic-tac-toe (thường, misère, không chéo, mở ở tâm), thả 4 quân, gomoku (tự do, đúng 5 quân) và caro 19×19.
+
+- `round_robin`: mọi cặp của danh sách bot, mỗi cặp `games` ván; `games_with` giảm số ván cho cặp có bot chậm. Mỗi bot đã
+  đăng ký gặp ít nhất 10 đối thủ, đủ để đạt "đã xếp hạng".
+- `pairs`: cặp đấu kê riêng (số ván khác), không lặp lại trong `round_robin`.
+- `report`: báo cáo cân bằng chạy kèm khi đánh giá cả dòng.
+
+Thêm một dòng game mới: đăng ký thang trong `games/bots.json` rồi thêm các thang đó vào `plan.json` với cùng một `line`.
 
 ## Chạy lại hoặc đấu thêm
 

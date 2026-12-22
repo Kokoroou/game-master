@@ -247,6 +247,17 @@ pub struct SeriesConfig {
 
 /// Runs one game of a series (exposed so callers can stream or parallelise differently).
 pub fn run_one(game: &Game, cfg: &SeriesConfig, index: u64) -> Result<GameSummary, RuleError> {
+    run_one_with(game, cfg, index, |_, bot| bot)
+}
+
+/// [`run_one`] with every bot passed through `wrap(lineup_entry, bot)` first, e.g. to time its
+/// moves. The wrapper must not change the moves chosen.
+pub fn run_one_with(
+    game: &Game,
+    cfg: &SeriesConfig,
+    index: u64,
+    mut wrap: impl FnMut(usize, Box<dyn Bot>) -> Box<dyn Bot>,
+) -> Result<GameSummary, RuleError> {
     let players = cfg.lineup.len();
     let seed = derive(cfg.seed, index);
     let shift = if cfg.rotate_seats {
@@ -263,7 +274,7 @@ pub fn run_one(game: &Game, cfg: &SeriesConfig, index: u64) -> Result<GameSummar
                 .iter()
                 .position(|&s| s as usize == seat)
                 .expect("permutation");
-            cfg.lineup[b].build(derive(seed, 1000 + seat as u64))
+            wrap(b, cfg.lineup[b].build(derive(seed, 1000 + seat as u64)))
         })
         .collect();
     let g = play_game(game, seed, &mut bots, cfg.max_decisions)?;

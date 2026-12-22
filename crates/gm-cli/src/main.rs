@@ -3,15 +3,15 @@
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::time::{Duration, Instant};
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use clap::{Args as ClapArgs, Parser, Subcommand};
 use gm_bot::ratings::{BotRegistry, Ladder, RatingPlan, Ratings, Scale};
 use gm_bot::sim::{BotSpec, SeriesConfig, run_series};
 use gm_bot::stats::{Proportion, elo_estimate, length_summary};
-use gm_bot::{ReportConfig, balance_report};
+use gm_bot::{Bot, ReportConfig, balance_report};
 use gm_core::builtin::BUILTIN;
 use gm_core::diff::{SpecDiff, apply_diff, make_diff};
 use gm_core::lineage::LineageSource;
@@ -793,6 +793,61 @@ fn sim(
     Ok(())
 }
 
+/// A bot whose move times are collected.
+struct Timed {
+    bot: Box<dyn Bot>,
+    ms: Arc<Mutex<Vec<f64>>>,
+}
+
+impl Bot for Timed {
+    fn choose(&mut self, state: &State) -> Move {
+        let start = Instant::now();
+        let mv = self.bot.choose(state);
+        let ms = start.elapsed().as_secs_f64() * 1000.0;
+        self.ms.lock().expect("no panics").push(ms);
+        mv
+    }
+}
+
+/// Time the calibration workload takes on the reference machine.
+const REFERENCE_MS: f64 = 180.0;
+
+/// Factor that expresses times of this machine on the reference one: a fixed search (tic-tac-toe,
+/// opening position) repeated on every thread at once.
+fn machine_speed(threads: usize) -> Result<f64, AnyErr> {
+    let game = load_game("mnk", &Variant::preset("tictactoe"))?;
+    let state = State::new(&game, 0, 2)?;
+    let bot = BotSpec::parse("mcts:20000")?;
+    let ms: Vec<f64> = std::thread::scope(|scope| {
+        let workers: Vec<_> = (0..threads)
+            .map(|_| {
+                scope.spawn(|| {
+                    let start = Instant::now();
+                    bot.search(0, &state);
+                    start.elapsed().as_secs_f64() * 1000.0
+                })
+            })
+            .collect();
+        workers
+            .into_iter()
+            .map(|w| w.join().expect("no panics"))
+            .collect()
+    });
+    let mean = ms.iter().sum::<f64>() / ms.len() as f64;
+    let speed = REFERENCE_MS / mean.max(0.001);
+    eprintln!("calibration {mean:.0} ms, move times scaled by {speed:.3}");
+    Ok((speed * 1000.0).round() / 1000.0)
+}
+
+/// Distinguishes the move times of this run from those of other runs and machines.
+fn run_id() -> String {
+    let now = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_nanos();
+    format!("{now:x}-{:x}", std::process::id())
+}
+
 fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
     let plan: RatingPlan = serde_json::from_str(&std::fs::read_to_string(&o.plan)?)?;
     let registry: BotRegistry = serde_json::from_str(&std::fs::read_to_string(&o.bots)?)?;
@@ -819,8 +874,8 @@ fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
             };
             Ok(Scale {
                 game: load_game(&bots.game, &variant)?,
+                pairs: s.all_pairs(&bots)?,
                 bots,
-                pairs: s.pairs.clone(),
             })
         })
         .collect::<Result<Vec<_>, AnyErr>>()?;
@@ -857,6 +912,14 @@ fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
     let start = Instant::now();
     let limit = o.time_limit.map(Duration::from_secs);
     eprintln!("{} games to play on {threads} threads", jobs.len());
+    // Move times are expressed on the reference machine, measured with the same number of
+    // threads busy as during the games.
+    let speed = if jobs.is_empty() {
+        1.0
+    } else {
+        machine_speed(threads)?
+    };
+    let run = run_id();
     let next = AtomicUsize::new(0);
     let shared = Mutex::new((ladder, 0usize, start));
     std::thread::scope(|scope| -> Result<(), AnyErr> {
@@ -868,10 +931,25 @@ fn ratings(o: &RatingsOpts) -> Result<(), AnyErr> {
                         break;
                     };
                     let task = shared.lock().expect("no panics").0.task(job);
-                    let letter = task.play()?;
+                    let times: [Arc<Mutex<Vec<f64>>>; 2] = Default::default();
+                    let letter = task.play_with(|entry, bot| {
+                        Box::new(Timed {
+                            bot,
+                            ms: times[entry].clone(),
+                        })
+                    })?;
                     let mut held = shared.lock().expect("no panics");
                     let (ladder, done, saved) = &mut *held;
                     ladder.record(job, letter);
+                    for (entry, ms) in times.iter().enumerate() {
+                        ladder.record_times(
+                            job,
+                            &run,
+                            speed,
+                            entry,
+                            &ms.lock().expect("no panics"),
+                        );
+                    }
                     *done += 1;
                     if saved.elapsed() > Duration::from_secs(30) {
                         save(ladder).map_err(|e| e.to_string())?;

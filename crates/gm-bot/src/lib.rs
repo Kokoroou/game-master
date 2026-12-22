@@ -7,8 +7,8 @@
 //!   `games/<id>/bot.json` ([`heuristic`]).
 //! - [`Level`]: difficulty presets mapped to a number of iterations.
 //! - [`sim`]: batch games between bots (parallel with rayon on native), [`stats`]: Wilson
-//!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown), [`ratings`]: Elo scale
-//!   of the bots of each game.
+//!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown), [`ratings`]: Elo and
+//!   OpenSkill ([`openskill`]) scales of the bots of each game, [`timing`]: move time histograms.
 //!
 //! Determinism: a bot's choice is a pure function of its configuration and the state (its RNG is
 //! re-derived from `seed` and the position on each call, ChaCha8 on a private stream). The search
@@ -36,12 +36,14 @@ pub mod detmath;
 pub mod guided;
 pub mod heuristic;
 pub mod mcts;
+pub mod openskill;
 pub mod random;
 pub mod ratings;
 pub mod report;
 pub mod rng;
 pub mod sim;
 pub mod stats;
+pub mod timing;
 
 use gm_core::{Game, Move, State};
 use serde::{Deserialize, Serialize};

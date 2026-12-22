@@ -11,16 +11,26 @@
 //! information of all bots of the scale. When no chain of points taken links `Random` to a bot
 //! (some step was won 100%), the rating has no upper bound: [`Bound::AtLeast`] is reported with
 //! the lower end of the interval instead of a point estimate.
+//!
+//! Next to Elo every scale has an OpenSkill rating ([`crate::openskill`]) with a [`Status`] that
+//! says how much it can be trusted. OpenSkill does not know about the first move, so each scale is
+//! classified by the score of the first seat ([`Advantage`]); where that advantage is large, two
+//! games with swapped seats make one match. Move times ([`crate::timing`]) travel in the same file
+//! but never change a result.
 
+use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
 
 use gm_core::Game;
 use serde::{Deserialize, Serialize};
 
+use crate::Bot;
 use crate::detmath::{ln, log10, round_to};
+use crate::openskill::{self, Outcome, Skill};
 use crate::rng::derive;
-use crate::sim::{BotSpec, SeriesConfig, run_one};
+use crate::sim::{BotSpec, SeriesConfig, run_one, run_one_with};
 use crate::stats::Z95;
+use crate::timing::{BINS, TimingRun, quantile};
 
 /// Rating of the `Random` bot in every scale.
 pub const ANCHOR_ELO: f64 = 1000.0;
@@ -31,6 +41,8 @@ pub const MIN_GAMES: u64 = 20;
 /// Version of the [`Ratings`] file format.
 pub const SCHEMA: u32 = 1;
 const MAX_DECISIONS: u32 = 10_000;
+/// Games between searching bots needed before the first move is classified.
+pub const MIN_BALANCE_GAMES: u64 = 40;
 
 /// Bots of every game (`games/bots.json`). The major version names the algorithm; a version always
 /// means the same configuration, and a new configuration takes the next number. Tags say where a bot is used now and may move.
@@ -86,7 +98,71 @@ pub struct RatingPlan {
 #[serde(deny_unknown_fields)]
 pub struct ScalePlan {
     pub id: String,
+    /// Line of games evaluated together, e.g. `tictactoe`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+    /// Balance report made along with the ratings of this scale (read by the run script).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub report: Option<ReportPlan>,
+    #[serde(default)]
     pub pairs: Vec<PairPlan>,
+    /// Every pair of these bots, on top of `pairs`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub round_robin: Option<RoundRobin>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoundRobin {
+    /// Versions or bots, weakest first: the later one of a pair is its `a`.
+    pub bots: Vec<String>,
+    /// Games per pair.
+    pub games: u64,
+    /// Fewer games for pairs with these entries, e.g. a slow bot on a large board.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub games_with: BTreeMap<String, u64>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ReportPlan {
+    pub games: u64,
+    pub skill_games: u64,
+    pub skill_bot: String,
+}
+
+impl ScalePlan {
+    /// `pairs`, then the pairs of the round robin that are not among them.
+    pub fn all_pairs(&self, bots: &GameBots) -> Result<Vec<PairPlan>, String> {
+        let mut pairs = self.pairs.clone();
+        let Some(rr) = &self.round_robin else {
+            return Ok(pairs);
+        };
+        let key = |a: &str, b: &str| -> Result<[String; 2], String> {
+            let mut k = [resolve(bots, a)?.label(), resolve(bots, b)?.label()];
+            k.sort();
+            Ok(k)
+        };
+        let mut seen = BTreeSet::new();
+        for p in &pairs {
+            seen.insert(key(&p.a, &p.b)?);
+        }
+        for (i, a) in rr.bots.iter().enumerate() {
+            for b in &rr.bots[..i] {
+                if seen.insert(key(a, b)?) {
+                    pairs.push(PairPlan {
+                        a: a.clone(),
+                        b: b.clone(),
+                        games: [a, b]
+                            .iter()
+                            .filter_map(|x| rr.games_with.get(*x))
+                            .fold(rr.games, |n, &m| n.min(m)),
+                    });
+                }
+            }
+        }
+        Ok(pairs)
+    }
 }
 
 /// A pair of bots: a version of the registry, or a reference bot such as `guided:10`.
@@ -116,6 +192,85 @@ pub struct ScaleRatings {
     pub spec_hash: String,
     pub bots: Vec<BotRating>,
     pub pairs: Vec<PairResult>,
+    /// First-move advantage measured in these games; absent in files made before it existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balance: Option<Balance>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub timing: Vec<TimingRun>,
+}
+
+/// Score of the first seat in games between searching bots (`Random` left out).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Balance {
+    pub games: u64,
+    /// Wins of the first seat plus half the draws, over `games`.
+    pub first_score: f64,
+    pub draw_rate: f64,
+    /// `None` below [`MIN_BALANCE_GAMES`].
+    pub advantage: Option<Advantage>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Advantage {
+    /// The first seat scores within 3 points of 50%.
+    Balanced,
+    /// Within 15 points: seats are balanced by playing each as often.
+    Slight,
+    /// Within 40 points: two games with swapped seats make one match.
+    Large,
+    /// Further: the same pairing, the first mover almost always wins.
+    Decisive,
+}
+
+impl Advantage {
+    fn of(first_score: f64) -> Advantage {
+        let off = (first_score - 0.5).abs();
+        if off <= 0.03 {
+            Advantage::Balanced
+        } else if off <= 0.15 {
+            Advantage::Slight
+        } else if off <= 0.40 {
+            Advantage::Large
+        } else {
+            Advantage::Decisive
+        }
+    }
+
+    pub fn paired(self) -> bool {
+        matches!(self, Advantage::Large | Advantage::Decisive)
+    }
+}
+
+/// How far an OpenSkill rating can be trusted.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Status {
+    #[default]
+    Unranked,
+    /// 40 games, 5 opponents, 20 games in each seat.
+    Provisional,
+    /// 100 games, 10 opponents; with a first-move advantage also 50 games in each seat.
+    Ranked,
+    /// Ranked, 200 games and `sigma` at most 2.
+    Established,
+}
+
+fn status(t: &Tally, sigma: f64, asymmetric: bool) -> Status {
+    let games = t.wins + t.draws + t.losses;
+    let seats = t.first.min(games - t.first);
+    let opponents = t.opponents.len();
+    if games >= 100 && opponents >= 10 && (!asymmetric || seats >= 50) {
+        if games >= 200 && sigma <= 2.0 {
+            Status::Established
+        } else {
+            Status::Ranked
+        }
+    } else if games >= 40 && opponents >= 5 && seats >= 20 {
+        Status::Provisional
+    } else {
+        Status::Unranked
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -141,6 +296,24 @@ pub struct BotRating {
     pub ci95: [Option<f64>; 2],
     /// Games this bot played in the scale.
     pub games: u64,
+    /// Absent in files made before OpenSkill ratings.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub openskill: Option<OpenSkill>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct OpenSkill {
+    pub mu: f64,
+    pub sigma: f64,
+    /// `mu - 3 sigma`, the order of the board.
+    pub ordinal: f64,
+    pub status: Status,
+    pub wins: u64,
+    pub draws: u64,
+    pub losses: u64,
+    pub opponents: u64,
+    /// Games in the first seat.
+    pub first_games: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -163,6 +336,122 @@ impl PairResult {
     fn games(&self) -> u64 {
         self.a_wins + self.draws + self.b_wins
     }
+}
+
+/// Played games of a pair as `(index, a_is_first_seat, outcome for a)`. The two bots swap seats
+/// after every game, starting with `a` in the first seat.
+fn played(p: &PairResult) -> impl Iterator<Item = (usize, bool, Outcome)> + '_ {
+    p.results.bytes().enumerate().filter_map(|(i, letter)| {
+        let outcome = match letter {
+            b'a' => Outcome::Win,
+            b'b' => Outcome::Loss,
+            b'd' | b't' => Outcome::Draw,
+            _ => return None,
+        };
+        Some((i, i % 2 == 0, outcome))
+    })
+}
+
+fn balance(pairs: &[PairResult]) -> Balance {
+    let (mut games, mut points, mut draws) = (0u64, 0.0, 0u64);
+    for p in pairs
+        .iter()
+        .filter(|p| p.a_bot != "random" && p.b_bot != "random")
+    {
+        for (_, a_first, outcome) in played(p) {
+            games += 1;
+            points += match (outcome, a_first) {
+                (Outcome::Draw, _) => {
+                    draws += 1;
+                    0.5
+                }
+                (Outcome::Win, true) | (Outcome::Loss, false) => 1.0,
+                _ => 0.0,
+            };
+        }
+    }
+    let share = |x: f64| {
+        if games == 0 { 0.0 } else { x / games as f64 }
+    };
+    let first_score = share(points);
+    Balance {
+        games,
+        first_score: round_to(first_score, 4),
+        draw_rate: round_to(share(draws as f64), 4),
+        advantage: (games >= MIN_BALANCE_GAMES).then(|| Advantage::of(first_score)),
+    }
+}
+
+/// Matches fed to OpenSkill, in an order that depends only on the results: by game index, then
+/// pair. With `paired`, games `2k` and `2k + 1` make one match won by the higher total.
+fn matches(pairs: &[PairResult], ids: &[&str], paired: bool) -> Vec<(usize, usize, Outcome)> {
+    let at = |x: &str| ids.iter().position(|&i| i == x).expect("listed");
+    let mut order: Vec<&PairResult> = pairs.iter().collect();
+    order.sort_by(|x, y| (&x.a_bot, &x.b_bot).cmp(&(&y.a_bot, &y.b_bot)));
+    let mut all = Vec::new();
+    for p in order {
+        let (a, b) = (at(&p.a), at(&p.b));
+        let games: BTreeMap<usize, Outcome> = played(p).map(|(i, _, o)| (i, o)).collect();
+        for (&i, &o) in &games {
+            if !paired {
+                all.push((i, a, b, o));
+            } else if i % 2 == 0
+                && let Some(&second) = games.get(&(i + 1))
+            {
+                let half = |o| match o {
+                    Outcome::Win => 2,
+                    Outcome::Draw => 1,
+                    Outcome::Loss => 0,
+                };
+                let total = match (half(o) + half(second)).cmp(&2) {
+                    Ordering::Greater => Outcome::Win,
+                    Ordering::Equal => Outcome::Draw,
+                    Ordering::Less => Outcome::Loss,
+                };
+                all.push((i / 2, a, b, total));
+            }
+        }
+    }
+    // Stable: pairs stay in label order within one index.
+    all.sort_by_key(|m| m.0);
+    all.into_iter().map(|(_, a, b, o)| (a, b, o)).collect()
+}
+
+#[derive(Default, Clone)]
+struct Tally {
+    wins: u64,
+    draws: u64,
+    losses: u64,
+    first: u64,
+    opponents: BTreeSet<usize>,
+}
+
+fn tallies(pairs: &[PairResult], ids: &[&str]) -> Vec<Tally> {
+    let at = |x: &str| ids.iter().position(|&i| i == x).expect("listed");
+    let mut t = vec![Tally::default(); ids.len()];
+    for p in pairs {
+        let (a, b) = (at(&p.a), at(&p.b));
+        for (_, a_first, outcome) in played(p) {
+            t[if a_first { a } else { b }].first += 1;
+            t[a].opponents.insert(b);
+            t[b].opponents.insert(a);
+            match outcome {
+                Outcome::Draw => {
+                    t[a].draws += 1;
+                    t[b].draws += 1;
+                }
+                Outcome::Win => {
+                    t[a].wins += 1;
+                    t[b].losses += 1;
+                }
+                Outcome::Loss => {
+                    t[a].losses += 1;
+                    t[b].wins += 1;
+                }
+            }
+        }
+    }
+    t
 }
 
 /// Rating of one bot relative to the anchor.
@@ -348,6 +637,8 @@ pub struct Ladder {
     scales: Vec<Scale>,
     /// `[scale][pair]`: the series to play and its letters.
     pairs: Vec<Vec<(SeriesConfig, Vec<u8>)>>,
+    /// `[scale]`: move times by `(run, bot)`.
+    timing: Vec<BTreeMap<(String, String), TimingRun>>,
 }
 
 impl Ladder {
@@ -384,10 +675,12 @@ impl Ladder {
             }
             pairs.push(of_scale);
         }
+        let timing = vec![BTreeMap::new(); scales.len()];
         Ok(Ladder {
             seed,
             scales,
             pairs,
+            timing,
         })
     }
 
@@ -413,6 +706,18 @@ impl Ladder {
             if old.spec_hash != self.scales[s].game.spec_hash() {
                 skipped.push(format!("{}: the rules changed", old.id));
                 continue;
+            }
+            for t in &old.timing {
+                if t.bins.len() != BINS {
+                    return Err(format!("{}: bad move time histogram", old.id));
+                }
+                // The same run seen twice: the later file holds more moves.
+                let have = self.timing[s]
+                    .entry((t.run.clone(), t.bot.clone()))
+                    .or_insert_with(|| t.clone());
+                if t.moves() > have.moves() {
+                    *have = t.clone();
+                }
             }
             for p in &old.pairs {
                 let found = self.pairs[s].iter_mut().find(|(c, _)| {
@@ -480,9 +785,21 @@ impl Ladder {
         self.pairs[job.scale][job.pair].1[job.index] = letter;
     }
 
+    /// Adds the move times (ms on this machine) of one bot of `job`: entry 0 is `a`, 1 is `b`.
+    pub fn record_times(&mut self, job: Job, run: &str, speed: f64, entry: usize, ms: &[f64]) {
+        let bot = self.pairs[job.scale][job.pair].0.lineup[entry].label();
+        let t = self.timing[job.scale]
+            .entry((run.to_string(), bot.clone()))
+            .or_insert_with(|| TimingRun::new(run, &bot, speed));
+        for &x in ms {
+            t.add(x);
+        }
+    }
+
     /// Fits every scale on the games recorded so far.
     pub fn ratings(&self) -> Ratings {
-        let scales = self.scales.iter().zip(&self.pairs).map(|(scale, series)| {
+        let scales = self.scales.iter().zip(&self.pairs).zip(&self.timing);
+        let scales = scales.map(|((scale, series), timing)| {
             let pairs = scale
                 .pairs
                 .iter()
@@ -502,7 +819,9 @@ impl Ladder {
                     }
                 })
                 .collect();
-            scale_ratings(scale, pairs)
+            let mut rated = scale_ratings(scale, pairs);
+            rated.timing = timing.values().cloned().collect();
+            rated
         });
         Ratings {
             schema: SCHEMA,
@@ -524,12 +843,25 @@ impl Task {
     /// Plays the game and returns its result letter.
     pub fn play(&self) -> Result<u8, String> {
         let g = run_one(&self.game, &self.cfg, self.index).map_err(|e| e.to_string())?;
-        Ok(match g.winner {
+        Ok(Self::letter(g))
+    }
+
+    /// [`Task::play`] with every bot passed through `wrap` (0 = `a`, 1 = `b`), e.g. to time it.
+    pub fn play_with(
+        &self,
+        wrap: impl FnMut(usize, Box<dyn Bot>) -> Box<dyn Bot>,
+    ) -> Result<u8, String> {
+        let g = run_one_with(&self.game, &self.cfg, self.index, wrap).map_err(|e| e.to_string())?;
+        Ok(Self::letter(g))
+    }
+
+    fn letter(g: crate::sim::GameSummary) -> u8 {
+        match g.winner {
             Some(w) if w == g.seat_of[0] => b'a',
             Some(_) => b'b',
             None if g.truncated => b't',
             None => b'd',
-        })
+        }
     }
 }
 
@@ -561,10 +893,19 @@ fn scale_ratings(scale: &Scale, pairs: Vec<PairResult>) -> ScaleRatings {
         })
         .collect();
     let fits = fit(ids.len(), &results);
+    let balance = balance(&pairs);
+    let advantage = balance.advantage.unwrap_or(Advantage::Balanced);
+    // Every bot, reference ones included, takes part; only registered bots are listed.
+    let mut skills = vec![Skill::default(); ids.len()];
+    for (a, b, outcome) in matches(&pairs, &ids, advantage.paired()) {
+        (skills[a], skills[b]) = openskill::update(skills[a], skills[b], outcome);
+    }
+    let tallies = tallies(&pairs, &ids);
     let bots = registered
         .iter()
         .zip(&fits)
-        .map(|(b, f)| BotRating {
+        .zip(skills.iter().zip(&tallies))
+        .map(|((b, f), (skill, t))| BotRating {
             version: b.version.clone(),
             bot: b.bot.clone(),
             bound: f.bound,
@@ -575,6 +916,17 @@ fn scale_ratings(scale: &Scale, pairs: Vec<PairResult>) -> ScaleRatings {
                 .filter(|p| p.a == b.version || p.b == b.version)
                 .map(PairResult::games)
                 .sum(),
+            openskill: Some(OpenSkill {
+                mu: round_to(skill.mu, 2),
+                sigma: round_to(skill.sigma, 2),
+                ordinal: round_to(skill.ordinal(), 2),
+                status: status(t, skill.sigma, advantage != Advantage::Balanced),
+                wins: t.wins,
+                draws: t.draws,
+                losses: t.losses,
+                opponents: t.opponents.len() as u64,
+                first_games: t.first,
+            }),
         })
         .collect();
     ScaleRatings {
@@ -585,6 +937,8 @@ fn scale_ratings(scale: &Scale, pairs: Vec<PairResult>) -> ScaleRatings {
         spec_hash: scale.game.spec_hash().to_string(),
         bots,
         pairs,
+        balance: Some(balance),
+        timing: Vec::new(),
     }
 }
 
@@ -596,8 +950,10 @@ impl Ratings {
     /// Markdown tables: ratings, then the result of every pair.
     pub fn to_markdown(&self) -> String {
         let mut s = String::from(
-            "# Elo của bot theo game\n\nSinh bằng `gm ratings`; cách đo và giới hạn ở [README](README.md).\n\n\
-             | Bot | Cấu hình | Elo | Khoảng tin cậy 95% | Số ván |\n| --- | --- | --- | --- | --- |\n",
+            "# Xếp hạng bot theo game\n\nSinh bằng `gm ratings`; cách đo và giới hạn ở [README](README.md).\n\n\
+             | Bot | Cấu hình | Elo | Khoảng tin cậy 95% | OpenSkill (mu ± sigma) | Trạng thái | Thắng/Hoà/Thua \
+             | Thời gian mỗi nước (trung vị / p90) | Số ván |\n\
+             | --- | --- | --- | --- | --- | --- | --- | --- | --- |\n",
         );
         let num = |x: Option<f64>| x.map_or("…".to_string(), |v| format!("{v:.0}"));
         for (x, b) in self
@@ -614,9 +970,47 @@ impl Ratings {
                 Bound::AtLeast => (format!("≥ {}", num(b.elo)), "không có cận trên".into()),
                 Bound::Unmeasured => ("chưa đo".into(), "—".into()),
             };
+            let (skill, status, record) = match &b.openskill {
+                Some(o) if b.games > 0 => (
+                    format!("{:.1} ({:.1} ± {:.1})", o.ordinal, o.mu, o.sigma),
+                    match o.status {
+                        Status::Unranked => "chưa xếp hạng",
+                        Status::Provisional => "tạm tính",
+                        Status::Ranked => "đã xếp hạng",
+                        Status::Established => "đã xác lập",
+                    },
+                    format!("{}/{}/{}", o.wins, o.draws, o.losses),
+                ),
+                _ => ("—".into(), "—", "—".into()),
+            };
             s += &format!(
-                "| {} GM Bot {} | `{}` | {elo} | {ci} | {} |\n",
-                x.name, b.version, b.bot, b.games
+                "| {} GM Bot {} | `{}` | {elo} | {ci} | {skill} | {status} | {record} | {} | {} |\n",
+                x.name,
+                b.version,
+                b.bot,
+                move_time(&x.timing, &b.bot),
+                b.games
+            );
+        }
+        s += "\n## Lợi thế đi trước\n\n| Game | Ván giữa bot biết tìm kiếm | Điểm ghế đi trước | Tỉ lệ hoà | Loại |\n\
+              | --- | --- | --- | --- | --- |\n";
+        for x in &self.scales {
+            let Some(bal) = x.balance.filter(|b| b.games > 0) else {
+                continue;
+            };
+            s += &format!(
+                "| {} | {} | {:.1}% | {:.1}% | {} |\n",
+                x.name,
+                bal.games,
+                bal.first_score * 100.0,
+                bal.draw_rate * 100.0,
+                match bal.advantage {
+                    None => "chưa đủ ván",
+                    Some(Advantage::Balanced) => "hai bên cân bằng",
+                    Some(Advantage::Slight) => "đi trước lợi nhẹ",
+                    Some(Advantage::Large) => "đi trước lợi lớn (đấu theo cặp)",
+                    Some(Advantage::Decisive) => "đi trước gần như chắc thắng (đấu theo cặp)",
+                }
             );
         }
         s += "\n## Kết quả từng cặp\n\n| Game | A | B | A thắng | Hoà | B thắng |\n| --- | --- | --- | --- | --- | --- |\n";
@@ -629,6 +1023,27 @@ impl Ratings {
             }
         }
         s
+    }
+}
+
+/// Median and p90 move time of `bot` over all runs, on the reference machine.
+fn move_time(timing: &[TimingRun], bot: &str) -> String {
+    let mut bins = [0u64; BINS];
+    for t in timing.iter().filter(|t| t.bot == bot) {
+        for (sum, n) in bins.iter_mut().zip(&t.bins) {
+            *sum += n;
+        }
+    }
+    let show = |ms: f64| {
+        if ms < 1000.0 {
+            format!("{ms:.1} ms")
+        } else {
+            format!("{:.1} s", ms / 1000.0)
+        }
+    };
+    match (quantile(&bins, 0.5), quantile(&bins, 0.9)) {
+        (Some(median), Some(p90)) => format!("{} / {}", show(median), show(p90)),
+        _ => "—".into(),
     }
 }
 
@@ -767,6 +1182,141 @@ mod tests {
         assert_eq!(l.absorb(&other).unwrap().len(), 1);
     }
 
+    fn result(a: &str, b: &str, results: &str) -> PairResult {
+        let count = |x: char| results.chars().filter(|&c| c == x).count() as u64;
+        PairResult {
+            a: a.into(),
+            b: b.into(),
+            a_bot: a.into(),
+            b_bot: b.into(),
+            a_wins: count('a'),
+            draws: count('d'),
+            b_wins: count('b'),
+            truncated: 0,
+            results: results.into(),
+        }
+    }
+
+    #[test]
+    fn the_first_seat_is_scored_across_seat_swaps() {
+        // Seats swap every game: `ab` is the first mover winning twice.
+        let p = [result("mcts:2", "mcts:1", &"ab".repeat(20))];
+        let b = balance(&p);
+        assert_eq!((b.games, b.first_score), (40, 1.0));
+        assert_eq!(b.advantage, Some(Advantage::Decisive));
+        // `aa` is the same bot winning from both seats.
+        let b = balance(&[result("mcts:2", "mcts:1", &"aa".repeat(20))]);
+        assert_eq!(b.advantage, Some(Advantage::Balanced));
+        // Games against `random` and short series do not classify.
+        let b = balance(&[result("mcts:2", "random", &"ab".repeat(20))]);
+        assert_eq!((b.games, b.advantage), (0, None));
+        let b = balance(&[result("mcts:2", "mcts:1", "ab")]);
+        assert_eq!(b.advantage, None);
+    }
+
+    #[test]
+    fn a_large_advantage_scores_two_games_as_one_match() {
+        let ids = ["x", "y"];
+        // Each bot wins once from the first seat: a drawn match. Then `x` wins both.
+        let p = [result("x", "y", "abaad")];
+        assert_eq!(
+            matches(&p, &ids, true),
+            [(0, 1, Outcome::Draw), (0, 1, Outcome::Win)]
+        );
+        assert_eq!(matches(&p, &ids, false).len(), 5);
+    }
+
+    #[test]
+    fn status_needs_games_opponents_and_seats() {
+        let tally = |games: u64, first: u64, opponents: usize| Tally {
+            wins: games,
+            first,
+            opponents: (0..opponents).collect(),
+            ..Tally::default()
+        };
+        assert_eq!(status(&tally(39, 20, 10), 1.0, false), Status::Unranked);
+        assert_eq!(status(&tally(40, 20, 5), 5.0, false), Status::Provisional);
+        assert_eq!(status(&tally(40, 19, 5), 5.0, false), Status::Unranked);
+        assert_eq!(status(&tally(100, 30, 10), 3.0, false), Status::Ranked);
+        assert_eq!(status(&tally(100, 30, 10), 3.0, true), Status::Provisional);
+        assert_eq!(status(&tally(100, 50, 9), 3.0, false), Status::Provisional);
+        assert_eq!(status(&tally(200, 100, 10), 2.0, true), Status::Established);
+        assert_eq!(status(&tally(200, 100, 10), 2.1, true), Status::Ranked);
+    }
+
+    #[test]
+    fn open_skill_and_times_survive_the_file_and_count_once() {
+        let mut l = ladder(&[]).unwrap();
+        let jobs = l.missing(0, 1);
+        play_all(&mut l, jobs.clone());
+        l.record_times(jobs[0], "run1", 1.0, 0, &[5.0, 5.0]);
+        let file: Ratings = serde_json::from_str(&l.ratings().to_json_pretty()).unwrap();
+        let scale = &file.scales[0];
+        let strong = scale.bots[1].openskill.as_ref().unwrap();
+        let random = scale.bots[0].openskill.as_ref().unwrap();
+        assert!(strong.ordinal > random.ordinal);
+        assert_eq!(strong.wins + strong.draws + strong.losses, 20);
+        assert_eq!((strong.opponents, strong.first_games), (1, 10));
+        assert_eq!(scale.timing[0].moves(), 2);
+
+        let mut other = ladder(&[]).unwrap();
+        other.absorb(&file).unwrap();
+        other.absorb(&file).unwrap();
+        other.record_times(jobs[0], "run2", 1.0, 0, &[5.0]);
+        let moves: u64 = other.ratings().scales[0]
+            .timing
+            .iter()
+            .map(|t| t.moves())
+            .sum();
+        assert_eq!(moves, 3);
+        assert_eq!(other.ratings().scales[0].bots, scale.bots);
+        assert!(other.ratings().to_markdown().contains("ms /"));
+    }
+
+    #[test]
+    fn files_without_the_new_fields_still_merge() {
+        let mut l = ladder(&[]).unwrap();
+        let first = l.missing(0, 1)[0];
+        l.record(first, b'a');
+        let mut json: serde_json::Value =
+            serde_json::from_str(&l.ratings().to_json_pretty()).unwrap();
+        let scale = &mut json["scales"][0];
+        scale.as_object_mut().unwrap().remove("balance");
+        for b in scale["bots"].as_array_mut().unwrap() {
+            b.as_object_mut().unwrap().remove("openskill");
+        }
+        let old: Ratings = serde_json::from_value(json).unwrap();
+        let mut fresh = ladder(&[]).unwrap();
+        assert!(fresh.absorb(&old).unwrap().is_empty());
+        assert_eq!(fresh.ratings(), l.ratings());
+    }
+
+    #[test]
+    fn a_round_robin_adds_the_missing_pairs() {
+        let bots = ladder(&[]).unwrap().scales[0].bots.clone();
+        let plan: ScalePlan = serde_json::from_str(
+            r#"{"id": "tictactoe", "pairs": [{"a": "1.1", "b": "1.0", "games": 400}],
+                "round_robin": {"bots": ["1.0", "mcts:10", "1.1"], "games": 40,
+                                "games_with": {"mcts:10": 10}}}"#,
+        )
+        .unwrap();
+        let pairs: Vec<_> = plan
+            .all_pairs(&bots)
+            .unwrap()
+            .into_iter()
+            .map(|p| (p.a, p.b, p.games))
+            .collect();
+        let want = [
+            ("1.1", "1.0", 400),
+            ("mcts:10", "1.0", 10),
+            ("1.1", "mcts:10", 10),
+        ];
+        assert_eq!(
+            pairs,
+            want.map(|(a, b, g)| (a.to_string(), b.to_string(), g))
+        );
+    }
+
     #[test]
     fn a_pair_is_listed_once() {
         assert!(ladder(&[pair("random", "mcts:100")]).is_err());
@@ -801,6 +1351,33 @@ mod tests {
                     g.id,
                     b.bot
                 );
+            }
+        }
+    }
+
+    /// Every scale of the published plan is registered, and in a line every bot can meet the ten
+    /// opponents that a `ranked` status asks for.
+    #[test]
+    fn the_published_plan_can_rank_every_bot_of_a_line() {
+        let reg: BotRegistry =
+            serde_json::from_str(include_str!("../../../games/bots.json")).unwrap();
+        let plan: RatingPlan =
+            serde_json::from_str(include_str!("../../../docs/research/bot-ratings/plan.json"))
+                .unwrap();
+        for scale in &plan.scales {
+            let bots = reg.games.iter().find(|g| g.id == scale.id).unwrap();
+            let pairs = scale.all_pairs(bots).unwrap();
+            if scale.line.is_none() {
+                continue;
+            }
+            for bot in &bots.bots {
+                let of_bot: Vec<_> = pairs
+                    .iter()
+                    .filter(|p| p.a == bot.version || p.b == bot.version)
+                    .collect();
+                assert!(of_bot.len() >= 10, "{} {}", scale.id, bot.version);
+                let games: u64 = of_bot.iter().map(|p| p.games).sum();
+                assert!(games >= 100, "{} {}", scale.id, bot.version);
             }
         }
     }
