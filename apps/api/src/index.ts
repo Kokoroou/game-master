@@ -12,6 +12,7 @@ import { accountRoutes } from "./routes/account";
 import { apiKeyRoutes } from "./routes/api-keys";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
+import { botRatingsRoutes } from "./routes/bot-ratings";
 import { configRoutes } from "./routes/config";
 import { gameRoutes } from "./routes/games";
 import { matchRoutes } from "./routes/matches";
@@ -43,6 +44,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   });
   // API tích hợp xác thực bằng khoá và có hạn mức riêng: đặt trước để không đọc cookie, không kiểm Origin.
   app.all("/api/v1/*", (c) => handleV1(c.req.raw, c.env.DB));
+  app.route("/api/admin/bot-ratings", botRatingsRoutes);
   app.use("/api/*", requireSameOrigin);
   // Chặn body lớn trước khi route đọc cả body vào bộ nhớ (c.req.text()); từng route vẫn có giới hạn riêng nhỏ hơn.
   app.use(
