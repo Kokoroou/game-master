@@ -84,8 +84,8 @@
         "bonus_roll_on_capture": 0
       }
     },
-    "ve-dich-tu-do": {"description": "Như luật gốc nhưng dư bước vẫn vào đích", "params": {"exact_finish": 0}},
-    "ra-quan-1-6": {"description": "Như luật gốc nhưng tung 1 hoặc 6 đều được ra quân", "params": {"enter_on_one": 1}},
+    "ve-dich-tu-do": {"description": "Dư bước vẫn vào đích", "params": {"exact_finish": 0}},
+    "ra-quan-1-6": {"description": "Tung 1 hoặc 6 đều được ra quân", "params": {"enter_on_one": 1}},
     "nhay-qua-o-an-toan": {
       "description": "Được đi qua đầu ngựa khác, có ô an toàn, đá được ngựa thì tung thêm",
       "params": {"no_jump": 0, "safe_cells": 1, "bonus_roll_on_capture": 1}

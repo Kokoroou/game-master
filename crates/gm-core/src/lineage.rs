@@ -4,10 +4,13 @@
 //! - `lineage` of every spec (`games/<id>/spec.json`), each preset of a spec (a variant of it),
 //! - structural variants (`games/<id>/variants/*.json` except `*.ref.json` reference suites,
 //!   a variant of their base),
-//! - `games/families.json`: traditional games or families without a spec of their own.
+//! - `games/families.json`: traditional games or families without a spec of their own, the
+//!   non-hierarchical `relations` between nodes, and the `base_presets` (presets equal to the
+//!   spec defaults, represented by the game node itself).
 //!
 //! The graph is written to `games/lineage.json` by `gm lineage --format json` (edges go from the
-//! child or combined game to the parent or component) and can be drawn with `--format mermaid`.
+//! child or combined game to the parent or component; `related` edges have no direction) and can
+//! be drawn with `--format mermaid`.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -29,6 +32,24 @@ pub const FAMILIES_PATH: &str = "games/families.json";
 #[serde(deny_unknown_fields)]
 pub struct Families {
     pub families: Vec<Family>,
+    /// Links between nodes that are not parent/child.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub relations: Vec<Relation>,
+    /// `<spec id>/<preset>` of presets that equal the spec's parameter defaults (the base
+    /// rules): no node or edge is emitted for them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub base_presets: Vec<String>,
+}
+
+/// A link between two related nodes (no hierarchy, `from`/`to` order carries no meaning).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct Relation {
+    pub from: String,
+    pub to: String,
+    /// What the two share and how they differ (shown to players).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// A game or game family without a spec in this repository.
@@ -82,6 +103,8 @@ pub enum EdgeKind {
     VariantOf,
     /// `from` combines `to` (one edge per component).
     Combines,
+    /// `from` and `to` are related without hierarchy (not part of the cycle or parent checks).
+    Related,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
@@ -89,6 +112,9 @@ pub struct Edge {
     pub from: String,
     pub to: String,
     pub kind: EdgeKind,
+    /// Only `related` edges carry a note.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub note: String,
 }
 
 /// The family tree (a DAG): nodes sorted by id, edges by `(from, to, kind)`.
@@ -191,6 +217,7 @@ fn push_lineage(edges: &mut Vec<Edge>, from: &str, l: &Option<Lineage>) {
             from: from.to_string(),
             to: p.clone(),
             kind: EdgeKind::VariantOf,
+            note: String::new(),
         });
     }
     for c in &l.combines {
@@ -198,6 +225,7 @@ fn push_lineage(edges: &mut Vec<Edge>, from: &str, l: &Option<Lineage>) {
             from: from.to_string(),
             to: c.clone(),
             kind: EdgeKind::Combines,
+            note: String::new(),
         });
     }
 }
@@ -208,9 +236,40 @@ fn note(l: &Option<Lineage>) -> String {
         .unwrap_or_default()
 }
 
+/// Checks that every `base_presets` entry names a preset equal to the spec defaults.
+fn check_base_presets(src: &LineageSource) -> Result<BTreeSet<&str>, SpecError> {
+    let mut base = BTreeSet::new();
+    for id in &src.families.base_presets {
+        let (spec, preset) = id
+            .split_once('/')
+            .and_then(|(sid, pname)| {
+                let (_, s) = src.specs.iter().find(|(_, s)| s.id == sid)?;
+                Some((s, s.presets.get(pname)?))
+            })
+            .ok_or_else(|| {
+                SpecError::new(format!("lineage: base preset `{id}` names unknown preset"))
+            })?;
+        for (k, v) in &preset.params {
+            if !spec
+                .parameters
+                .iter()
+                .any(|p| p.name == *k && p.default == *v)
+            {
+                return Err(SpecError::new(format!(
+                    "lineage: base preset `{id}`: `{k}` = {v} is not the default"
+                )));
+            }
+        }
+        base.insert(id.as_str());
+    }
+    Ok(base)
+}
+
 /// Builds and validates the graph: unique ids, every edge between known nodes, no node that is
-/// a variant of more than one parent, no cycle.
+/// a variant of more than one parent, no cycle among `variant_of`/`combines` edges, no
+/// repeated relation (in either direction).
 pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
+    let base_presets = check_base_presets(src)?;
     let mut nodes = Vec::new();
     let mut edges = Vec::new();
     for f in &src.families.families {
@@ -240,6 +299,9 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
         push_lineage(&mut edges, &s.id, &s.lineage);
         for (pname, p) in &s.presets {
             let id = format!("{}/{pname}", s.id);
+            if base_presets.contains(id.as_str()) {
+                continue;
+            }
             nodes.push(Node {
                 id: id.clone(),
                 name: if p.description.is_empty() {
@@ -256,6 +318,7 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
                 from: id,
                 to: s.id.clone(),
                 kind: EdgeKind::VariantOf,
+                note: String::new(),
             });
         }
     }
@@ -272,6 +335,16 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
             from: d.id.clone(),
             to: d.base.clone(),
             kind: EdgeKind::VariantOf,
+            note: String::new(),
+        });
+    }
+
+    for r in &src.families.relations {
+        edges.push(Edge {
+            from: r.from.clone(),
+            to: r.to.clone(),
+            kind: EdgeKind::Related,
+            note: r.note.clone(),
         });
     }
 
@@ -285,6 +358,7 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
         }
     }
     let mut parents: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut related: BTreeSet<(&str, &str)> = BTreeSet::new();
     for e in &edges {
         for end in [&e.from, &e.to] {
             if !ids.contains(end.as_str()) {
@@ -303,6 +377,14 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
         if e.kind == EdgeKind::VariantOf {
             *parents.entry(e.from.as_str()).or_default() += 1;
         }
+        if e.kind == EdgeKind::Related {
+            let (a, b) = (e.from.as_str(), e.to.as_str());
+            if !related.insert((a.min(b), a.max(b))) {
+                return Err(SpecError::new(format!(
+                    "lineage: duplicate relation {a} -- {b}"
+                )));
+            }
+        }
     }
     if let Some((id, _)) = parents.iter().find(|(_, n)| **n > 1) {
         return Err(SpecError::new(format!(
@@ -320,7 +402,11 @@ pub fn build(src: &LineageSource) -> Result<LineageGraph, SpecError> {
 fn check_acyclic(ids: &BTreeSet<&str>, edges: &[Edge]) -> Result<(), SpecError> {
     // Kahn's algorithm over BTree collections (deterministic).
     let mut indeg: BTreeMap<&str, usize> = ids.iter().map(|i| (*i, 0)).collect();
-    for e in edges {
+    let edges: Vec<&Edge> = edges
+        .iter()
+        .filter(|e| e.kind != EdgeKind::Related)
+        .collect();
+    for e in &edges {
         *indeg.get_mut(e.to.as_str()).expect("checked") += 1;
     }
     let mut ready: Vec<&str> = indeg
@@ -354,7 +440,7 @@ impl LineageGraph {
     }
 
     /// Mermaid flowchart, parents above children: `parent --> child` for variants,
-    /// `component -.->|kết hợp| game` for combinations.
+    /// `component -.->|kết hợp| game` for combinations, `a -.- b` for relations.
     pub fn to_mermaid(&self) -> String {
         let mid = |id: &str| -> String {
             id.chars()
@@ -376,6 +462,7 @@ impl LineageGraph {
             let line = match e.kind {
                 EdgeKind::VariantOf => format!("  {} --> {}\n", mid(&e.to), mid(&e.from)),
                 EdgeKind::Combines => format!("  {} -.->|kết hợp| {}\n", mid(&e.to), mid(&e.from)),
+                EdgeKind::Related => format!("  {} -.- {}\n", mid(&e.from), mid(&e.to)),
             };
             out.push_str(&line);
         }

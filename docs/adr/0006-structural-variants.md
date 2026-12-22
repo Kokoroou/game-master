@@ -66,7 +66,10 @@ dẫn file diff (`gm sim --game mnk-gravity --preset connect-4`).
   `variant_of: "C"`; D kết hợp E và F: `combines: ["E", "F"]`). **Không tính vào mã băm** (bị bỏ trước khi băm) vì
   không đổi luật; nhờ vậy mã băm caro và cá ngựa không đổi và các ván đã lưu vẫn hợp lệ.
 - `games/families.json`: game truyền thống chưa có spec (Pachisi, Ludo, họ game xếp hàng).
-- Preset của spec là nút con `<spec>/<preset>`; biến thể cấu trúc là nút con của spec gốc.
+- Preset của spec là nút con `<spec>/<preset>`; biến thể cấu trúc là nút con của spec gốc. Preset trùng mặc định của
+  spec (luật gốc) khai ở `base_presets` trong `families.json`: không sinh nút hay cạnh, nút game đại diện cho nó.
+- `relations: [{from, to, note}]` trong `families.json` nối hai nút không phân cấp (cạnh `related`, không có chiều):
+  không tính vào kiểm chu trình và kiểm một cha; không được trỏ vào chính nó hay lặp lại (kể cả đảo chiều).
 - `gm lineage --format json|mermaid` dựng đồ thị, kiểm id trùng, cạnh trỏ tới nút không có, nút là biến thể của hơn
   một cha (khi đó dùng `combines`), chu trình. `games/lineage.json` sinh từ lệnh này; test báo lỗi nếu file cũ.
 
@@ -79,7 +82,7 @@ dẫn file diff (`gm sim --game mnk-gravity --preset connect-4`).
 }
 ```
 
-`from` là con (hoặc game kết hợp), `to` là cha (hoặc thành phần). Trường thêm trên nút: `kind` (`game`, `preset`,
+`from` là con (hoặc game kết hợp), `to` là cha (hoặc thành phần); cạnh `related` có thêm `note` (bỏ khi rỗng). Trường thêm trên nút: `kind` (`game`, `preset`,
 `variant`, `family`), `preset` (tên preset), `note` (ghi chú quan hệ); nút sắp theo `id`, cạnh theo `(from, to, kind)`.
 
 ### 3. Bộ test tham chiếu viết tay (`<id>.ref.json`, schema `games/schema/ref-suite.v0.json`)
