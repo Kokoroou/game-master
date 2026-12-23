@@ -189,10 +189,10 @@ struct RatingsOpts {
     #[arg(long, default_value = "games/bots.json")]
     bots: PathBuf,
     /// Plan file: pairs of bots and games per pair.
-    #[arg(long, default_value = "docs/research/bot-ratings/plan.json")]
+    #[arg(long, default_value = "research/bot-ratings/plan.json")]
     plan: PathBuf,
     /// Writes `<out>.json` (every 30 seconds and at the end) and `<out>.md`.
-    #[arg(long, default_value = "docs/research/bot-ratings/ratings")]
+    #[arg(long, default_value = "research/bot-ratings/ratings")]
     out: PathBuf,
     /// Add the games of these result files (shards, or a published file).
     #[arg(long, value_delimiter = ',')]

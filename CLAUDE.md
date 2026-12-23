@@ -10,6 +10,7 @@ giữa các thành phần. Quy trình đóng góp chung ở `CONTRIBUTING.md`.
 - `apps/web` — Astro + React + TypeScript: landing `/`, `/guide`, `/play`
 - `apps/api` — Cloudflare Worker (Hono) + D1: tài khoản, ván, xếp hạng
 - `docs/adr/` — quyết định kiến trúc; `docs/research/` — kết quả đo đã công bố (báo cáo cân bằng)
+- `research/` — script chạy đo (đấu bot, sinh báo cáo cân bằng); code chạy được nằm ở đây, không nằm trong `docs/`
 
 Mỗi app trong `apps/` có `package.json` và lockfile riêng; không có `package.json` ở gốc.
 

@@ -62,6 +62,7 @@ apps/api           Cloudflare Worker: tài khoản, ván, xếp hạng; migratio
 pipeline/          Python: luật chữ → spec/diff
 docs/adr/          quyết định kiến trúc
 docs/research/     kết quả đo đã công bố (báo cáo cân bằng)
+research/          script chạy đo: đấu bot (Kaggle, máy riêng), sinh báo cáo cân bằng
 ```
 
 ---
@@ -125,7 +126,7 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
 - ✅ Đánh số phiên bản bot (`games/bots.json`); ván đã ghi luôn biết do phiên bản nào chơi
 - 🟡 Trang quản trị: bảng xếp hạng bot theo game (OpenSkill, trung vị và p90 thời gian mỗi nước); còn một số game chưa đo
-  ([cách chạy](docs/research/bot-ratings/README.md))
+  ([cách chạy](research/bot-ratings/README.md))
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
 
 **Trang quản trị** (`/admin`)

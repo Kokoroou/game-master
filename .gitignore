@@ -35,5 +35,5 @@ __pycache__/
 .claude/worktrees/
 /bot-ratings-out*
 # Kết quả đấu bot: điểm chỉ admin xem, không commit (đầu ra mặc định của `gm ratings`)
-/docs/research/bot-ratings/ratings.json*
-/docs/research/bot-ratings/ratings.md
+/research/bot-ratings/ratings.json*
+/research/bot-ratings/ratings.md

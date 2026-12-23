@@ -5,7 +5,7 @@ chứa file kết quả, trang quản trị đọc bản admin đã tải lên m
 
 ## Tên, phiên bản, tag
 
-[`games/bots.json`](../../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
+[`games/bots.json`](../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
 ví dụ "Chess GM Bot 2.2".
 
 - Số major là thuật toán, giống nhau ở mọi game: `0` ngẫu nhiên, `1` MCTS (`mcts:N`), `2` tìm kiếm có hàm đánh giá
@@ -101,7 +101,7 @@ Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust 
 Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
 
 ```sh
-python3 docs/research/bot-ratings/run.py --line tictactoe --hours 10 --upload
+python3 research/bot-ratings/run.py --line tictactoe --hours 10 --upload
 ```
 
 Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
@@ -109,7 +109,7 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
 | File | Nội dung |
 | --- | --- |
 | `bot-ratings.json`, `.md` | Xếp hạng và kết quả từng ván; giữ riêng, không đưa vào repo. Chạy tiếp thì cần file này |
-| `balance/<game>-<preset>.json`, `.md` | Báo cáo cân bằng; chép vào [docs/research/balance](../balance/) rồi chạy `strip_elo.py` ở đó để công bố |
+| `balance/<game>-<preset>.json`, `.md` | Báo cáo cân bằng; chép vào [docs/research/balance](../../docs/research/balance/) rồi chạy `python3 research/balance/strip_elo.py` để công bố |
 | `run.txt` | Commit và số CPU của lần chạy |
 
 - Ước tính cho dòng `tictactoe`: khoảng 26 giờ CPU, tức 6 tới 7 giờ trên 4 CPU nhanh; Kaggle có thể chậm hơn và cần lần chạy

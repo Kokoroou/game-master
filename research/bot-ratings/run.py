@@ -2,9 +2,9 @@
 """Đấu bot với bot trên máy khác (ví dụ notebook Kaggle) rồi tải xếp hạng lên trang quản trị.
 
 Chạy từ gốc repo:
-    python3 docs/research/bot-ratings/run.py --line tictactoe --hours 10 --upload   # đánh giá cả một dòng game
-    python3 docs/research/bot-ratings/run.py --only caro-19 --hours 10 --upload    # chỉ một game
-    python3 docs/research/bot-ratings/run.py --hours 8 --upload                     # mọi thang trong plan.json
+    python3 research/bot-ratings/run.py --line tictactoe --hours 10 --upload   # đánh giá cả một dòng game
+    python3 research/bot-ratings/run.py --only caro-19 --hours 10 --upload    # chỉ một game
+    python3 research/bot-ratings/run.py --hours 8 --upload                     # mọi thang trong plan.json
 
 Với `--line` hoặc `--only`, báo cáo cân bằng của từng thang được chọn được sinh trước (báo cáo đã có thì bỏ qua), rồi đấu xếp hạng trong thời gian
 còn lại. Engine và bot chạy bằng CPU, nên GPU không làm nhanh hơn. Chạy lại lệnh thì tiếp tục từ kết quả đang có;
@@ -32,7 +32,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-REPO = Path(__file__).resolve().parents[3]
+REPO = Path(__file__).resolve().parents[2]
 PLAN = Path(__file__).resolve().parent / "plan.json"
 BOTS = REPO / "games/bots.json"
 # Cùng seed với báo cáo đã công bố trong docs/research/balance.

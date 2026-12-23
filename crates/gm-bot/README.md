@@ -115,7 +115,7 @@ impl BalanceReport { pub fn to_json_pretty(&self) -> String; pub fn to_markdown(
 
 `ratings`: thang Elo của các bot trong từng game (`BotRegistry` đọc `games/bots.json`, `RatingPlan`, `Ladder`, `Ratings`).
 Mỗi ván có seed riêng suy từ thang, hai bot và số thứ tự, nên đấu được theo phần, chạy tiếp và gộp lại; cách đo ở
-[docs/research/bot-ratings](../../docs/research/bot-ratings/README.md).
+[research/bot-ratings](../../research/bot-ratings/README.md).
 
 Báo cáo v0 gồm: lợi thế theo ghế (bot ngẫu nhiên tự đấu, tỉ lệ thắng từng ghế + hoà, khoảng 95%), độ dài ván (số nước
 của người chơi), kỹ năng so với may rủi (bot kỹ năng đấu N−1 bot ngẫu nhiên, luân phiên ghế, so với phần công bằng
