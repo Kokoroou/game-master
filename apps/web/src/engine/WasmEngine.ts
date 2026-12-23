@@ -179,10 +179,16 @@ export class WasmEngine implements EngineClient {
     return out === null ? null : (JSON.parse(out) as Move);
   }
 
-  async botMove(state: GameState, level: BotLevel): Promise<Move> {
+  /** Spec bản nháp (Studio) thay spec của `gameId` trong engine này; ném `draft_rejected` nếu không qua `checkSpec`. */
+  async loadDraft(gameId: string, spec: string, base: string | null): Promise<void> {
+    await this.transport.request({ op: 'loadDraft', gameId, spec, base });
+  }
+
+  /** `spec`: chuỗi bot thay cho cấu hình theo game (ví dụ `mcts:100` cho bản nháp). */
+  async botMove(state: GameState, level: BotLevel, spec?: string): Promise<Move> {
     const seat = Math.max(0, state.currentPlayer);
     // Số mô phỏng theo cấu hình admin (`mcts:N` hoặc `guided:N`) nếu khác mặc định của mức.
-    const bot = botSpec(level, state.gameId);
+    const bot = spec ?? botSpec(level, state.gameId);
     const out = (await this.transport.request({ op: 'botMove', ...this.ref(state), level: bot, seed: state.seed, seat })) as string;
     return JSON.parse(out) as Move;
   }

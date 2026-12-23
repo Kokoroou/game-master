@@ -19,6 +19,8 @@ export interface BoardProps {
    * Bấm ô nào trong cột cũng đặt vào ô đích của cột đó; cột không có trong map là cột đã đầy.
    */
   dropTargets?: ReadonlyMap<number, number> | null;
+  /** Các ô chọn được theo nước hợp lệ của engine, khi luật không chỉ là "ô trống" (bản nháp của Studio). */
+  legal?: ReadonlyMap<number, unknown> | null;
   locale?: Locale;
 }
 
@@ -63,12 +65,13 @@ function Mark({ value, x, y, size, className }: { value: number; x: number; y: n
   return <circle className={`${className} mark-o`} strokeWidth={w} cx={x + size / 2} cy={y + size / 2} r={size * 0.27} />;
 }
 
-export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null, dropTargets = null, locale = 'vi' }: BoardProps) {
+export default function Board({ rows, cols, cells, winLine, lastCell, interactive, onPlace, turnMark = null, dropTargets = null, legal = null, locale = 'vi' }: BoardProps) {
   const size = cellSize(rows, cols);
   /** Ô thực sự được đặt khi chọn `cell` (null nếu không chơi được ô đó). */
   const targetOf = (cell: number): number | null => {
     if (!interactive) return null;
     if (dropTargets) return dropTargets.get(cell % cols) ?? null;
+    if (legal) return legal.has(cell) ? cell : null;
     return cells[cell] === -1 ? cell : null;
   };
   const root = useRef<SVGSVGElement>(null);

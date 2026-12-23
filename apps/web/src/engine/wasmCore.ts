@@ -23,6 +23,7 @@ export interface WasmModule {
   WasmGame: { fromSpec(spec: string, variant: string): WasmGameLike };
   botSeed(gameSeed: unknown, seat: number): string;
   replay(spec: string, variant: string, record: string): string;
+  checkSpec(spec: string, maxStepCost: number): string;
 }
 
 export type EngineRequest =
@@ -33,10 +34,16 @@ export type EngineRequest =
   | { op: 'botMove'; gameId: string; params: GameParams; state: string; level: string; seed: number; seat: number }
   /** Bị chiếu, hết nước (chỉ game trong `ROYAL`); trả JSON `RoyalStatus`. */
   | { op: 'royalStatus'; gameId: string; params: GameParams; state: string }
-  | { op: 'replay'; gameId: string; params: GameParams; record: string };
+  | { op: 'replay'; gameId: string; params: GameParams; record: string }
+  /**
+   * Nạp spec bản nháp của Studio dưới tên `gameId`, sau khi nó qua `checkSpec` như ở máy chủ (`base`: game gốc của
+   * biến thể, để nới trần chi phí theo game đó).
+   */
+  | { op: 'loadDraft'; gameId: string; spec: string; base: string | null };
 
 export class WasmCore {
   private games = new Map<string, WasmGameLike>();
+  private draft: { gameId: string; spec: string } | null = null;
 
   constructor(
     private readonly mod: WasmModule,
@@ -53,7 +60,7 @@ export class WasmCore {
     const key = `${gameId}\n${variant}\n${probe}`;
     let g = this.games.get(key);
     if (!g) {
-      const spec = this.specs[gameId];
+      const spec = this.draft?.gameId === gameId ? this.draft.spec : this.specs[gameId];
       if (spec === undefined) throw new Error(`Không có game "${gameId}"`);
       g = this.mod.WasmGame.fromSpec(probe ? checkProbeSpec(spec, ROYAL[gameId]!) : spec, variant);
       if (this.games.size > 16) {
@@ -74,7 +81,18 @@ export class WasmCore {
     return { check: checked ? Number(checked.args['cell']) : null, stuck: ask(false).length === 0 };
   }
 
+  private loadDraft(gameId: string, spec: string, base: string | null): void {
+    const check = (json: string, cap: number) => JSON.parse(this.mod.checkSpec(json, cap)) as { ok: boolean; info: { step_cost: number } | null };
+    const like = base === null ? undefined : this.specs[base];
+    const cap = like === undefined ? 0 : (check(like, Number.MAX_VALUE).info?.step_cost ?? 0) * 4;
+    if (!check(spec, cap).ok) throw new Error('draft_rejected');
+    for (const old of this.games.values()) old.free();
+    this.games.clear();
+    this.draft = { gameId, spec };
+  }
+
   handle(req: EngineRequest): unknown {
+    if (req.op === 'loadDraft') return this.loadDraft(req.gameId, req.spec, req.base);
     if (req.op === 'replay') {
       const spec = this.specs[req.gameId];
       if (spec === undefined) throw new Error(`Không có game "${req.gameId}"`);
