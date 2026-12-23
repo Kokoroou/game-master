@@ -24,6 +24,7 @@ const section = (root: string): Current => (path === root ? 'page' : path.starts
 const nav: { href: string; label: string; current: Current }[] = (
   [
     ['/play', L.play],
+    ['/studio', L.studio],
     ['/developers', L.api],
     ['/guide', L.guide],
   ] as const
