@@ -1,6 +1,6 @@
 /**
- * Elo và OpenSkill của bot do `gm ratings` sinh ra (crates/gm-bot/src/ratings.rs, cùng định dạng với
- * docs/research/bot-ratings/ratings.json). Máy chủ không tính lại điểm, chỉ kiểm hình dạng và số ván khớp với kết quả từng ván.
+ * Elo và OpenSkill của bot do `gm ratings` sinh ra (crates/gm-bot/src/ratings.rs, file `<out>.json`). Máy chủ không tính
+ * lại điểm, chỉ kiểm hình dạng và số ván khớp với kết quả từng ván. Điểm chỉ trả cho admin.
  */
 import { z } from "zod";
 
@@ -121,7 +121,7 @@ export interface StoredRatings {
   uploadedAt: number;
 }
 
-/** Bản tải lên mới nhất; chưa có, hoặc không còn đúng định dạng → null (web dùng file trong repo). */
+/** Bản tải lên mới nhất; chưa có, hoặc không còn đúng định dạng → null. */
 export async function loadBotRatings(db: D1Database): Promise<StoredRatings | null> {
   const row = await db
     .prepare("SELECT data, created_at FROM game_master_bot_ratings ORDER BY id DESC LIMIT 1")
