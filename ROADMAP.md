@@ -93,7 +93,8 @@ API v1 đã chạy trên máy chủ. Bản đầu chỉ cho game tất định, 
 - ✅ Gợi ý nước **ngẫu nhiên**; chưa chạy bot trên máy chủ
 - ✅ Khoá API theo tài khoản (trang `/account/api-keys`), hạn mức lần gọi và credit
 - ✅ Lớp `core` tách khỏi Cloudflare để sau đóng gói được thành container image
-- ⬜ Nới trần cỡ bàn và độ dài `transcript`: sinh mã nước trong engine cần rẻ hơn
+- 🟡 Nới trần: sinh mã nước đã rẻ hơn, bàn tối đa 625 ô và mỗi request nhận thêm nước. Trần `transcript` chưa nới được
+  (khôi phục chủ yếu tốn ở kiểm luật), bàn từ 256 ô còn phải hạ
 - ⬜ Sau đó: bot theo tier, game có ngẫu nhiên hoặc thông tin ẩn, MCP từ xa dùng chung hợp đồng
 
 **Mức bot và bảng xếp hạng bot** (định hướng, chưa thi công)
@@ -119,8 +120,8 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 - ✅ Web chỉ còn ba mức Dễ, Trung bình, Khó
 - ✅ Trên web, một mức bot chỉ bị tắt khi p90 thời gian đi nước trên 10 giây (90% số nước không lâu hơn), coi như thời
   gian người chơi quyết định nước tiếp theo. Còn tắt: Khó ở Cờ lật 10×10 và Cờ vua
-- 🟡 Ván với bot của mọi game tự ghi vào lịch sử, kèm mức, phiên bản bot và thời gian nghĩ (giữ 7 ngày); chưa
-  lưu lâu dài để thống kê
+- 🟡 Ván với bot của mọi game tự ghi vào lịch sử, kèm mức, phiên bản bot và thời gian nghĩ (giữ 7 ngày); sổ kết
+  quả giữ lâu dài số nước và tổng thời gian nghĩ
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
 - ✅ Đánh số phiên bản bot (`games/bots.json`); ván đã ghi luôn biết do phiên bản nào chơi
 - 🟡 Trang quản trị: bảng xếp hạng bot theo game (OpenSkill, trung vị và p90 thời gian mỗi nước); còn một số game chưa đo
@@ -133,10 +134,9 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 thao tác.
 
 Số liệu:
-- 🟡 Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đã đọc ván web tự lưu (giữ 7 ngày); chưa chuyển
-  sang đọc sổ kết quả đấu (mục dưới)
+- ✅ Nối lại thống kê: số ván và tỉ lệ thắng thua đọc sổ kết quả đấu (mục dưới), ván gần đây đọc lịch sử 7 ngày
 - 🟡 Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, mức dùng hạn mức API (đã
-  có); lỗi và mức dùng hạn mức D1/Workers (chưa, hiện không nơi nào ghi lại)
+  có); lỗi máy chủ và dung lượng D1 (đã có); mức dùng hạn mức D1/Workers (chưa, không đo được từ trong Worker)
 
 Quản lý bot:
 - ✅ Cấu hình cho mọi game có bot trên web
@@ -150,7 +150,7 @@ Quản lý bot:
 - ✅ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot
 - ⬜ Cấu hình bot cho từng tier của API (`realtime`, `standard`, `deep`) theo từng game; hiện gợi ý chỉ chơi ngẫu nhiên.
   Cần chỗ chạy bot phía máy chủ trong ngân sách CPU của hạ tầng trước khi mở các tier này
-- 🟡 Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới): trang quản trị đã xếp theo OpenSkill và không hiện Elo; số liệu chờ đợt đấu chạy xong
+- 🟡 Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới): trang quản trị đã xếp theo OpenSkill và không hiện Elo; dòng tic-tac-toe đã đo xong, các game khác chưa
 
 **Xếp hạng bằng OpenSkill Plackett-Luce**
 
@@ -187,7 +187,7 @@ Việc cần làm:
 
 - ✅ Phân loại từng thang theo số liệu đo (tỉ lệ thắng theo ghế, tỉ lệ hoà), ghi trong dữ liệu xếp hạng ngoài Rule Spec để
   không đổi `spec_hash` làm mất kết quả đã đo
-- 🟡 Đủ đối thủ: kế hoạch đấu của dòng tic-tac-toe đã có đấu vòng tròn đủ để đạt mốc đối thủ, chờ chạy. Còn lại: các game
+- 🟡 Đủ đối thủ: kế hoạch đấu của dòng tic-tac-toe đã có đấu vòng tròn đủ để đạt mốc đối thủ, đã chạy xong. Còn lại: các game
   khác, ghép cặp kiểu Swiss, bot chuẩn cố định làm tham chiếu
 - ✅ Thứ tự cập nhật cố định và `tau = 0` cho bot (một phiên bản không đổi sức mạnh): rating kiểu này phụ thuộc thứ tự ván,
   mà cùng kết quả phải ra cùng số trên mọi máy
@@ -206,7 +206,7 @@ là số suy ra, tính lại được từ sổ.
 | Kết quả đấu | Kết quả cuối trận, không có nước đi | Lâu dài |
 
 Đã có một phần: máy chủ ghi mỗi ván bot được tải lên thành một dòng (thang, game, preset, `spec_hash`, seed, cấu hình hai
-bot, ghế đi trước, kết quả, thời điểm). Chưa có số nước, thời gian nghĩ và phiên bản bot trên từng dòng. Ván của người được ghi vào sổ riêng, chưa có số nước và lý do kết thúc khác ngoài luật.
+bot, ghế đi trước, kết quả, thời điểm). Dòng ván bot chưa có số nước, thời gian nghĩ và phiên bản bot. Ván của người đã ghi số nước và thời gian nghĩ từng ghế; chưa có lý do kết thúc khác ngoài luật.
 
 - 🟡 Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
   theo thứ tự đầu trận (người hay bot, phiên bản và cấu hình bot); thứ hạng cuối trận của từng ghế; lý do kết thúc (luật,
@@ -241,7 +241,7 @@ chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
 
 Đo tốc độ bot:
 
-- ⬜ Trong sổ kết quả, mỗi ghế chỉ ghi số nước và tổng thời gian nghĩ
+- 🟡 Trong sổ kết quả, mỗi ghế chỉ ghi số nước và tổng thời gian nghĩ (ván của người đã có, ván bot chưa)
 - 🟡 Client đếm thời gian từng nước vào biểu đồ tần suất có các ô cố định theo thang log, gửi kèm lô; máy chủ cộng dồn
   theo (phiên bản bot, thang, bản build). Lấy trung vị và p90 từ đó: vài nước chậm bất thường không làm lệch, dung lượng
   không tăng theo số ván, không lưu thời gian từng nước
@@ -252,7 +252,7 @@ chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
 
 Quản lý người chơi và ván:
 - ✅ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
-- ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
+- ✅ Máy chủ ghi thời điểm từng nước của trận trực tuyến (ván với bot chơi trong trình duyệt vẫn do trình duyệt khai)
 - ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
   quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
 - ✅ Đăng xuất mọi phiên mà không khoá; xoá hẳn tài khoản đã khoá kèm dữ liệu
@@ -409,7 +409,7 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 
 ### GĐ 4 · Tích hợp và mở rộng
 
-- ⬜ MCP: `analyze_variant`; CLI có cùng bộ lệnh
+- ✅ MCP: `analyze_variant`; CLI có cùng bộ lệnh
 - ⬜ Chế độ trợ lý "xem và gợi ý": nhập trạng thái hoặc dán biên bản nước đi; mặc định phân tích sau ván; không tự thao tác, không đọc màn hình
 - ⬜ Bot bậc 4 (LLM đề xuất heuristic, engine đánh giá) ở chế độ thử nghiệm
 - ⬜ Game có bài úp (thông tin ẩn)
@@ -425,7 +425,7 @@ một agent chơi hết ván chỉ qua MCP, không đọc mã; cùng seed chạy
 
 - ⬜ Bộ biến thể chuẩn công khai + cách đo
 - ⬜ Landing cập nhật kết quả, bài viết giới thiệu
-- ⬜ Quan sát: log lỗi Worker, hạn mức D1/Workers
+- 🟡 Quan sát: đã đếm lỗi Worker và dung lượng D1; mức dùng hạn mức D1/Workers chưa đo
 
 ---
 
