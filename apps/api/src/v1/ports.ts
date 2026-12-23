@@ -2,6 +2,7 @@
  * Những gì `core` cần từ bên ngoài (ADR 0013, mục 10). Không import gì của Cloudflare ở đây hay trong `core/`:
  * `adapters/` cài các interface này cho từng nền tảng.
  */
+import type { QuotaOverride } from "./core/limits";
 
 export interface Move {
   action: string;
@@ -144,8 +145,8 @@ export interface SessionStore {
 }
 
 export interface KeyStore {
-  /** Chủ của khoá có mã băm SHA-256 (hex) này. */
-  findOwner(keyHash: string): Promise<{ userId: string; locked: boolean } | null>;
+  /** Chủ của khoá có mã băm SHA-256 (hex) này, kèm hạn mức riêng nếu admin đã đặt. */
+  findOwner(keyHash: string): Promise<{ userId: string; locked: boolean; quota?: QuotaOverride } | null>;
   /** Ghi lần dùng gần nhất của khoá; bỏ qua nếu lần ghi trước còn mới hơn `LAST_USED_STEP_MS`. */
   markUsed(keyHash: string, now: number): Promise<void>;
 }

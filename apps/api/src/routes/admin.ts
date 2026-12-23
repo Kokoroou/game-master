@@ -6,11 +6,10 @@ import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } f
 import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
 import { loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
+import { likePattern, parseBody, parseQuery, USER_ID_RE, userIdParam } from "../admin/parse";
 import { ApiError } from "../errors";
 import { SESSION_TTL_MS } from "../session";
-
-const MAX_BODY_BYTES = 16 * 1024;
-const USER_ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
+import { adminApiRoutes } from "./admin-api";
 
 const PageQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -36,38 +35,6 @@ const AuditQuery = PageQuery.extend({
   to: Time,
 });
 const BanBody = z.object({ reason: z.string().trim().max(500).optional() });
-
-function parseQuery<T extends z.ZodType>(schema: T, query: Record<string, string | undefined>): z.infer<T> {
-  const parsed = schema.safeParse(query);
-  if (!parsed.success) throw new ApiError(400, "invalid_query", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return parsed.data;
-}
-
-async function parseBody<T extends z.ZodType>(req: Request, schema: T): Promise<z.infer<T>> {
-  const text = await req.text();
-  if (text.length > MAX_BODY_BYTES) throw new ApiError(413, "too_large", "Dữ liệu quá lớn.");
-  let json: unknown = {};
-  if (text.trim() !== "") {
-    try {
-      json = JSON.parse(text);
-    } catch {
-      throw new ApiError(400, "invalid_json", "Body không phải JSON hợp lệ.");
-    }
-  }
-  const parsed = schema.safeParse(json);
-  if (!parsed.success) throw new ApiError(400, "invalid_body", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  return parsed.data;
-}
-
-function userIdParam(raw: string): string {
-  if (!USER_ID_RE.test(raw)) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
-  return raw;
-}
-
-/** `%` và `_` trong từ khoá là ký tự thường, không phải ký tự đại diện của LIKE. */
-function likePattern(q: string): string {
-  return `%${q.replace(/[\\%_]/g, (ch) => `\\${ch}`)}%`;
-}
 
 interface UserListRow {
   id: string;
@@ -152,6 +119,7 @@ function userDto(r: UserListRow, ratings: RatingRow[]) {
 export const adminRoutes = new Hono<AdminEnv>();
 
 adminRoutes.use("*", requireAdmin);
+adminRoutes.route("/", adminApiRoutes);
 
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
 

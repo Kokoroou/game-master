@@ -6,7 +6,6 @@ import {
   checkBoard,
   checkTranscript,
   CHECKPOINT_EVERY,
-  DAILY_CREDITS,
   DAY_MS,
   MAX_SESSIONS,
   SESSION_REFRESH_MS,
@@ -21,6 +20,7 @@ const MAX_ATTEMPTS = 5;
 export interface Caller {
   userId: string;
   creditsUsed: number;
+  creditLimit: number;
 }
 
 type Position = ReturnType<typeof positionOf>;
@@ -159,7 +159,7 @@ export function sessionService(ports: Ports) {
         tier,
         suggestions,
         credits_charged: charged,
-        credits_remaining: Math.max(0, DAILY_CREDITS - caller.creditsUsed),
+        credits_remaining: Math.max(0, caller.creditLimit - caller.creditsUsed),
       });
 
       if (game.view(step.state).terminal) {
@@ -192,7 +192,7 @@ export function sessionService(ports: Ports) {
 
   async function charge(caller: Caller, day: number, amount: number): Promise<void> {
     if (amount === 0) return;
-    const used = await ports.usage.chargeCredits(caller.userId, day, amount, DAILY_CREDITS);
+    const used = await ports.usage.chargeCredits(caller.userId, day, amount, caller.creditLimit);
     if (used === null) throw new V1Error(429, "out_of_credits", "Đã hết credit trong ngày.");
     caller.creditsUsed = used;
   }

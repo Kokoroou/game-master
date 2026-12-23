@@ -3,7 +3,7 @@ import { bodyLimit } from "hono/body-limit";
 import { sha256Hex } from "../../crypto";
 import type { Ports } from "../ports";
 import { V1Error } from "./errors";
-import { DAILY_CALLS, DAY_MS, MAX_BODY_BYTES } from "./limits";
+import { dailyLimits, DAY_MS, MAX_BODY_BYTES } from "./limits";
 import { CreateSchema, MovesSchema, readBody, RewindSchema, SuggestSchema } from "./schemas";
 import { sessionService, type Caller } from "./sessions";
 
@@ -70,12 +70,13 @@ function authenticate(ports: Ports): MiddlewareHandler<Env> {
 
     const now = ports.clock.now();
     await ports.keys.markUsed(keyHash, now);
-    const usage = await ports.usage.countCall(owner.userId, Math.floor(now / DAY_MS), DAILY_CALLS);
-    c.header("RateLimit-Limit", String(DAILY_CALLS));
-    c.header("RateLimit-Remaining", String(usage ? DAILY_CALLS - usage.calls : 0));
+    const limits = dailyLimits(owner.quota);
+    const usage = await ports.usage.countCall(owner.userId, Math.floor(now / DAY_MS), limits.calls);
+    c.header("RateLimit-Limit", String(limits.calls));
+    c.header("RateLimit-Remaining", String(usage ? limits.calls - usage.calls : 0));
     c.header("RateLimit-Reset", String(secondsToReset(now)));
     if (!usage) throw new V1Error(429, "rate_limited", "Đã hết hạn mức.");
-    c.set("caller", { userId: owner.userId, creditsUsed: usage.credits });
+    c.set("caller", { userId: owner.userId, creditsUsed: usage.credits, creditLimit: limits.credits });
     await next();
   };
 }

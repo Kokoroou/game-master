@@ -158,12 +158,13 @@ export function d1KeyStore(db: D1Database): KeyStore {
     async findOwner(keyHash) {
       const row = await db
         .prepare(
-          `SELECT k.user_id, EXISTS (SELECT 1 FROM game_master_user_bans b WHERE b.user_id = k.user_id) AS locked
-           FROM game_master_api_keys k WHERE k.key_hash = ?`,
+          `SELECT k.user_id, EXISTS (SELECT 1 FROM game_master_user_bans b WHERE b.user_id = k.user_id) AS locked,
+             q.daily_calls, q.daily_credits
+           FROM game_master_api_keys k LEFT JOIN game_master_api_quotas q ON q.user_id = k.user_id WHERE k.key_hash = ?`,
         )
         .bind(keyHash)
-        .first<{ user_id: string; locked: number }>();
-      return row && { userId: row.user_id, locked: row.locked === 1 };
+        .first<{ user_id: string; locked: number; daily_calls: number | null; daily_credits: number | null }>();
+      return row && { userId: row.user_id, locked: row.locked === 1, quota: { calls: row.daily_calls, credits: row.daily_credits } };
     },
 
     async markUsed(keyHash, now) {
@@ -184,8 +185,9 @@ export function d1UsageStore(db: D1Database): UsageStore {
     countCall: (userId, day, limit) =>
       db
         .prepare(
-          `INSERT INTO game_master_api_usage (user_id, day, calls, credits) VALUES (?, ?, 1, 0)
-           ON CONFLICT (user_id, day) DO UPDATE SET calls = calls + 1 WHERE calls < ?
+          // `WHERE ?3 > 0`: hạn mức riêng bằng 0 thì cả lần gọi đầu tiên trong ngày cũng bị chặn.
+          `INSERT INTO game_master_api_usage (user_id, day, calls, credits) SELECT ?1, ?2, 1, 0 WHERE ?3 > 0
+           ON CONFLICT (user_id, day) DO UPDATE SET calls = calls + 1 WHERE calls < ?3
            RETURNING calls, credits`,
         )
         .bind(userId, day, limit)
@@ -195,8 +197,9 @@ export function d1UsageStore(db: D1Database): UsageStore {
     async chargeCredits(userId, day, amount, limit) {
       const row = await db
         .prepare(
+          // Hoàn credit (`?3 < 0`) luôn được, kể cả khi admin vừa hạ hạn mức xuống dưới mức đã dùng.
           `INSERT INTO game_master_api_usage (user_id, day, calls, credits) SELECT ?1, ?2, 0, MAX(0, ?3) WHERE ?3 <= ?4
-           ON CONFLICT (user_id, day) DO UPDATE SET credits = MAX(0, credits + ?3) WHERE credits + ?3 <= ?4
+           ON CONFLICT (user_id, day) DO UPDATE SET credits = MAX(0, credits + ?3) WHERE ?3 < 0 OR credits + ?3 <= ?4
            RETURNING credits`,
         )
         .bind(userId, day, amount, limit)
