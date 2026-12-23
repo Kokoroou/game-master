@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import { z } from "zod";
+import { confirmsName, deleteAccount } from "../account-delete";
 import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
 import { auditStmt } from "../admin/audit";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
@@ -39,6 +40,7 @@ const AuditQuery = PageQuery.extend({
   to: Time,
 });
 const BanBody = z.object({ reason: z.string().trim().max(500).optional() });
+const DeleteBody = z.strictObject({ confirm: z.string().max(200) });
 
 interface UserListRow {
   id: string;
@@ -379,6 +381,28 @@ adminRoutes.post("/users/:id/sign-out", async (c) => {
     db.prepare("DELETE FROM game_master_sessions WHERE user_id = ?").bind(id),
   ]);
   return c.json({ ok: true, revokedSessions: del!.meta.changes ?? 0 });
+});
+
+/** Xoá hẳn một tài khoản: chỉ khi đang bị khoá, không phải admin hay chính mình; `confirm` là tên hiển thị của người đó. */
+adminRoutes.delete("/users/:id", async (c) => {
+  const id = userIdParam(c.req.param("id"));
+  const { confirm } = await parseBody(c.req.raw, DeleteBody);
+  const admin = c.var.admin;
+  const db = c.env.DB;
+  const user = await db
+    .prepare(
+      `SELECT u.display_name, EXISTS (SELECT 1 FROM game_master_user_bans b WHERE b.user_id = u.id) AS banned
+       FROM game_master_users u WHERE u.id = ?`,
+    )
+    .bind(id)
+    .first<{ display_name: string; banned: number }>();
+  if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
+  if (id === admin.userId) throw new ApiError(409, "cannot_delete_self", "Không thể tự xoá tài khoản của mình.");
+  if (await isAdminUser(c.env, id)) throw new ApiError(409, "cannot_delete_admin", "Không thể xoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
+  if (!user.banned) throw new ApiError(409, "not_banned", "Chỉ xoá được tài khoản đang bị khoá.");
+  if (!confirmsName(confirm, user.display_name)) throw new ApiError(422, "confirm_mismatch", "Tên xác nhận không khớp.");
+  await deleteAccount(db, id, admin);
+  return c.json({ ok: true });
 });
 
 adminRoutes.get("/audit", async (c) => {

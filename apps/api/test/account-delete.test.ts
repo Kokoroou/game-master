@@ -1,0 +1,288 @@
+import { env } from "cloudflare:workers";
+import { beforeEach, describe, expect, it } from "vitest";
+import { DELETED_EMAIL, deleteAccount, USER_COLUMNS } from "../src/account-delete";
+import { createApp } from "../src";
+import { clearDb, FakeProvider, insertSession, insertUser, ORIGIN } from "./helpers";
+
+const DAY = 24 * 60 * 60 * 1000;
+const db = () => env.DB;
+
+beforeEach(async () => {
+  await clearDb();
+  for (const t of ["admin_audit", "app_config", "user_bans", "bot_ratings"]) await db().prepare(`DELETE FROM game_master_${t}`).run();
+});
+
+const app = createApp({ providers: () => ({ google: new FakeProvider("google") }) });
+function call(method: string, path: string, token?: string, body?: unknown) {
+  const headers = new Headers({ Origin: ORIGIN, "Content-Type": "application/json" });
+  if (token) headers.set("Cookie", `gm_session=${token}`);
+  return app.fetch(new Request(`${ORIGIN}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }), {
+    ...env,
+    ADMIN_EMAILS: "boss@example.com,second@example.com",
+  });
+}
+const code = async (res: Response) => ((await res.json()) as { error: { code: string } }).error.code;
+
+const run = (sql: string, ...binds: unknown[]) => db().prepare(sql).bind(...binds).run();
+const all = async <T = Record<string, unknown>>(sql: string, ...binds: unknown[]) => (await db().prepare(sql).bind(...binds).all<T>()).results;
+
+async function makeUser(id: string, name: string, email: string): Promise<string> {
+  await insertUser(id, name);
+  await run(
+    "INSERT INTO game_master_oauth_accounts (provider, provider_user_id, user_id, email, email_verified, created_at) VALUES ('google', ?, ?, ?, 1, 0)",
+    `g-${id}`,
+    id,
+    email,
+  );
+  const token = `tok-${id}`;
+  await insertSession(id, token, Date.now() + 30 * DAY);
+  return token;
+}
+
+const ban = (id: string, by = "boss") =>
+  run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES (?, 'spam', ?, 0)", id, by);
+
+const seats = (...ids: (string | null)[]) => JSON.stringify(ids.map((userId) => ({ userId, botLevel: null })));
+
+const game = (id: string, createdBy: string, s: string | null) =>
+  run(
+    `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
+     VALUES (?, 'mnk', 'h', '1', 2, '[]', '{"winner":0,"returns":[1,-1]}', ?, 0, ?)`,
+    id,
+    createdBy,
+    s,
+  );
+
+async function match(id: string, status: string, players: number, createdBy: string, seated: string[], gamePk: string | null = null) {
+  await run(
+    `INSERT INTO game_master_matches (id, game_id, variant, spec_hash, players, seed, invite_code, status, state, moves, current_seat,
+       game_pk, created_by, created_at, updated_at) VALUES (?, 'mnk', '{}', 'h', ?, '1', ?, ?, '{}', '[]', 0, ?, ?, 0, 0)`,
+    id,
+    players,
+    `code-${id}`,
+    status,
+    gamePk,
+    createdBy,
+  );
+  for (const [seat, user] of seated.entries()) {
+    await run("INSERT INTO game_master_match_seats (match_id, seat, user_id, joined_at) VALUES (?, ?, ?, 0)", id, seat, user);
+  }
+}
+
+/** Đặt `u` vào mọi cột trong `USER_COLUMNS`; `friend` là người dùng chung ván, không được hỏng. */
+async function seed(u: string) {
+  const email = `${u}@example.com`;
+  await run(
+    `INSERT INTO game_master_pending_signups (id, provider, provider_user_id, email, display_name, expires_at, created_at)
+     VALUES ('p1', 'google', ?, ?, 'x', 0, 0)`,
+    `g-${u}`,
+    email.toUpperCase(),
+  );
+  await game("shared", u, seats(u, "friend"));
+  await game("solo", u, seats(u, null));
+  await game("theirs", "friend", seats("friend", u));
+  await match("done", "finished", 2, u, [u, "friend"], "shared");
+  await match("live", "active", 2, "friend", ["friend", u]);
+  await match("lobby", "waiting", 3, u, [u, "friend"]);
+  await match("alone", "waiting", 2, u, [u]);
+  await run("INSERT INTO game_master_ratings (user_id, game_id, mu, sigma, updated_at) VALUES (?, 'mnk', 1, 0, 0), ('friend', 'mnk', 2, 0, 0)", u);
+  for (const who of [u, "friend"]) {
+    await run(
+      `INSERT INTO game_master_rating_events (game_pk, game_id, user_id, algorithm, seat, place, mu_before, sigma_before, mu_after,
+         sigma_after, games_before, created_at) VALUES ('shared', 'mnk', ?, 'elo', 0, 1, 0, 0, 0, 0, 0, 0)`,
+      who,
+    );
+  }
+  for (const [id, owner] of [["a1", u], ["a2", "friend"]] as const) {
+    await run(
+      `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, seats, move_count, notation, source, created_at, expires_at)
+       VALUES (?, ?, 'mnk', '{}', 2, ?, 0, 'x', 'play', 0, 0)`,
+      id,
+      owner,
+      seats(owner, u),
+    );
+  }
+  await run("INSERT INTO game_master_api_keys (id, user_id, key_hash, hint, name, created_at) VALUES ('k', ?, 'hash', 'abcd', 'khoá', 0)", u);
+  await run(
+    `INSERT INTO game_master_api_sessions (id, user_id, game_id, variant, spec_hash, players, version, revision, ply, terminal, state,
+       history, prefix, checkpoints, created_at, expires_at) VALUES ('s', ?, 'mnk', '{}', 'h', 2, 1, 0, 0, 0, '{}', '[]', '{}', '[]', 0, 0)`,
+    u,
+  );
+  await run("INSERT INTO game_master_api_usage (user_id, day, calls, credits) VALUES (?, 1, 1, 1)", u);
+  await run("INSERT INTO game_master_api_quotas (user_id, daily_calls, updated_by, updated_at) VALUES (?, 1, 'boss', 0), ('friend', 1, ?, 0)", u, u);
+  await run("INSERT INTO game_master_rate_limits (key, window_start, count, expires_at) VALUES (?, 0, 1, 0)", `default:user:${u}`);
+  await run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES ('friend', NULL, ?, 0)", u);
+  await run("INSERT INTO game_master_app_config (key, value, updated_by, updated_at) VALUES ('bots', '{}', ?, 0)", u);
+  await run("INSERT INTO game_master_bot_ratings (uploaded_by, created_at, data) VALUES (?, 0, '{}')", u);
+  const audit = (admin: string, adminEmail: string, target: string, details: string | null) =>
+    run(
+      `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)
+       VALUES (?, ?, 'user.ban', 'user', ?, ?, 0)`,
+      admin,
+      adminEmail,
+      target,
+      details,
+    );
+  await audit("boss", "boss@example.com", u, JSON.stringify({ reason: `${u} ${email}` }));
+  await audit(u, email, "friend", null);
+}
+
+/** Số dòng của `bảng.cột` còn chứa một trong các dấu vết. */
+async function hits(column: string, needles: string[]): Promise<number> {
+  const [table, col] = column.split(".");
+  const where = needles.map(() => `instr(lower(COALESCE(${col}, '')), lower(?)) > 0`).join(" OR ");
+  const rows = await all<{ n: number }>(`SELECT COUNT(*) AS n FROM game_master_${table} WHERE ${where}`, ...needles);
+  return rows[0]!.n;
+}
+
+/** Cột của lược đồ trông như trỏ tới người dùng mà chưa được xử lý. */
+async function unhandledColumns(): Promise<string[]> {
+  const tables = await all<{ name: string }>(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'game\\_master\\_%' ESCAPE '\\' AND name <> 'game_master_migrations'",
+  );
+  const out: string[] = [];
+  for (const { name } of tables) {
+    const fks = await all<{ from: string; table: string; on_delete: string }>(`SELECT "from", "table", on_delete FROM pragma_foreign_key_list('${name}')`);
+    const userFks = fks.filter((f) => f.table === "game_master_users");
+    for (const c of await all<{ name: string }>(`SELECT name FROM pragma_table_info('${name}')`)) {
+      const key = `${name.slice("game_master_".length)}.${c.name}`;
+      const fk = userFks.find((f) => f.from === c.name);
+      if (fk?.on_delete === "SET NULL" || key in USER_COLUMNS) continue;
+      if (fk || /user|email|owner|seats|_by$|player_id|account_id|member|author|handle/.test(c.name)) out.push(key);
+    }
+  }
+  // Không phải danh tính: `users.handle` nằm trong chính dòng `users` (xoá cùng `users.id`), `email_verified` là cờ 0/1.
+  return out.filter((k) => !k.endsWith(".email_verified") && k !== "users.handle");
+}
+
+describe("lược đồ", () => {
+  it("mọi cột trỏ tới người dùng đều được xử lý khi xoá tài khoản; thêm cột mới thì test hỏng", async () => {
+    expect(await unhandledColumns()).toEqual([]);
+    await run("CREATE TABLE game_master_zz_probe (who TEXT REFERENCES game_master_users(id), owner_email TEXT)");
+    try {
+      expect((await unhandledColumns()).sort()).toEqual(["zz_probe.owner_email", "zz_probe.who"]);
+    } finally {
+      await run("DROP TABLE game_master_zz_probe");
+    }
+  });
+});
+
+describe("deleteAccount", () => {
+  it("không còn dấu vết ở cột nào; người chơi chung ván không bị hỏng", async () => {
+    const u = "victim-id";
+    await makeUser(u, "Victim Name", `${u}@example.com`);
+    const friendTok = await makeUser("friend", "Bạn", "friend@example.com");
+    await makeUser("boss", "Sếp", "boss@example.com");
+    await seed(u);
+    await ban(u);
+    const needles = [u, `g-${u}`, `${u}@example.com`];
+    // `users.id` và các cột khác: dữ liệu mẫu phải phủ hết `USER_COLUMNS`, nếu không việc kiểm sau đây vô nghĩa.
+    for (const column of Object.keys(USER_COLUMNS)) expect(await hits(column, needles), column).toBeGreaterThan(0);
+
+    await deleteAccount(db(), u, { userId: "boss", email: "boss@example.com" });
+
+    for (const [column, how] of Object.entries(USER_COLUMNS)) {
+      if (how !== "keep") expect(await hits(column, needles), column).toBe(0);
+    }
+    // Quét mọi cột của mọi bảng: chỉ còn id trong nhật ký quản trị.
+    const tables = await all<{ name: string }>("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE 'game_master_%'");
+    for (const { name } of tables) {
+      for (const c of await all<{ name: string }>(`SELECT name FROM pragma_table_info('${name}')`)) {
+        const column = `${name.slice("game_master_".length)}.${c.name}`;
+        if (USER_COLUMNS[column] !== "keep") expect(await hits(column, [...needles, "Victim Name"]), column).toBe(0);
+      }
+    }
+
+    expect(await all("SELECT id, created_by, seats FROM game_master_games ORDER BY id")).toEqual([
+      { id: "shared", created_by: "friend", seats: seats(null, "friend") },
+      { id: "theirs", created_by: "friend", seats: seats("friend", null) },
+    ]);
+    expect(await all("SELECT id, status, created_by, game_pk FROM game_master_matches ORDER BY id")).toEqual([
+      { id: "done", status: "finished", created_by: "friend", game_pk: "shared" },
+      { id: "live", status: "finished", created_by: "friend", game_pk: null },
+      { id: "lobby", status: "waiting", created_by: "friend", game_pk: null },
+    ]);
+    expect(await all("SELECT user_id FROM game_master_rating_events")).toEqual([{ user_id: "friend" }]);
+    expect(await all("SELECT user_id FROM game_master_ratings")).toEqual([{ user_id: "friend" }]);
+    expect(await all("SELECT admin_email, details, action FROM game_master_admin_audit ORDER BY id")).toEqual([
+      { admin_email: "boss@example.com", details: null, action: "user.ban" },
+      { admin_email: DELETED_EMAIL, details: null, action: "user.ban" },
+      { admin_email: "boss@example.com", details: null, action: "user.delete" },
+    ]);
+
+    // Người còn lại đọc được mọi trận, kể cả trận bị dừng giữa chừng. (Dữ liệu mẫu có khoá họ để phủ `banned_by`.)
+    await run("DELETE FROM game_master_user_bans");
+    const live = await call("GET", "/api/matches/live", friendTok);
+    expect(live.status).toBe(200);
+    const { match: m } = (await live.json()) as { match: { status: string; result: unknown; seats: { userId: string | null }[] } };
+    expect(m.status).toBe("finished");
+    expect(m.result).toEqual({ winner: null, abandoned: true, returns: [0, 0] });
+    expect(m.seats.map((s) => s.userId)).toEqual(["friend", null]);
+    expect((await call("GET", "/api/matches?mine=1", friendTok)).status).toBe(200);
+  });
+
+  it("điều kiện đổi giữa chừng thì cả batch bị huỷ", async () => {
+    await makeUser("u1", "An", "an@example.com");
+    await expect(deleteAccount(db(), "u1", { userId: "boss", email: "boss@example.com" })).rejects.toMatchObject({ code: "account_changed" });
+    await ban("u1");
+    await expect(deleteAccount(db(), "u1")).rejects.toMatchObject({ code: "account_changed" });
+    expect(await all("SELECT id FROM game_master_users")).toEqual([{ id: "u1" }]);
+    expect(await all("SELECT COUNT(*) AS n FROM game_master_sessions")).toEqual([{ n: 1 }]);
+    expect(await all("SELECT id FROM game_master_admin_audit")).toEqual([]);
+  });
+});
+
+describe("DELETE /api/admin/users/:id", () => {
+  it("chỉ xoá tài khoản đã khoá, không xoá admin hay chính mình, phải gõ đúng tên", async () => {
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    await makeUser("boss2", "Sếp hai", "second@example.com");
+    const user = await makeUser("u1", "Trần Văn An", "an@example.com");
+    await ban("boss2");
+
+    const del = (id: string, confirm: string, token: string | undefined = boss) => call("DELETE", `/api/admin/users/${id}`, token, { confirm });
+    expect((await call("DELETE", "/api/admin/users/u1", undefined, { confirm: "Trần Văn An" })).status).toBe(401);
+    expect(await code(await del("u1", "Trần Văn An"))).toBe("not_banned");
+    expect((await del("u1", "x", user)).status).toBe(403);
+    expect(await code(await del("boss", "Sếp"))).toBe("cannot_delete_self");
+    expect(await code(await del("boss2", "Sếp hai"))).toBe("cannot_delete_admin");
+    expect((await del("nope", "x")).status).toBe(404);
+    await ban("u1");
+    expect(await code(await del("u1", "Trần Văn"))).toBe("confirm_mismatch");
+    expect((await call("DELETE", "/api/admin/users/u1", boss, {})).status).toBe(400);
+    expect(await all("SELECT COUNT(*) AS n FROM game_master_users")).toEqual([{ n: 3 }]);
+
+    // Gõ tên ở dạng NFD vẫn khớp.
+    expect((await del("u1", "Trần Văn An".normalize("NFD"))).status).toBe(200);
+    expect(await all("SELECT id FROM game_master_users ORDER BY id")).toEqual([{ id: "boss" }, { id: "boss2" }]);
+    const res = await call("GET", "/api/admin/audit?targetId=u1", boss);
+    const { items } = (await res.json()) as { items: { action: string; targetId: string; targetName: null; details: null }[] };
+    expect(items).toMatchObject([{ action: "user.delete", targetId: "u1", targetName: null, details: null }]);
+    expect((await del("u1", "Trần Văn An")).status).toBe(404);
+  });
+});
+
+describe("DELETE /api/me", () => {
+  it("tự xoá: cần đăng nhập và đúng tên; xoá cookie; không ghi nhật ký", async () => {
+    const token = await makeUser("u1", "An", "an@example.com");
+    expect((await call("DELETE", "/api/me", undefined, { confirm: "An" })).status).toBe(401);
+    expect(await code(await call("DELETE", "/api/me", token, { confirm: "an khác" }))).toBe("confirm_mismatch");
+    expect((await call("DELETE", "/api/me", token)).status).toBe(400);
+    const res = await call("DELETE", "/api/me", token, { confirm: "An" });
+    expect(res.status).toBe(200);
+    expect(res.headers.getSetCookie().join()).toMatch(/gm_session=;/);
+    expect(await all("SELECT id FROM game_master_users")).toEqual([]);
+    expect(await all("SELECT user_id FROM game_master_oauth_accounts")).toEqual([]);
+    expect(await all("SELECT id FROM game_master_admin_audit")).toEqual([]);
+    expect(await (await call("GET", "/api/me", token)).json()).toEqual({ user: null });
+  });
+
+  it("tài khoản bị khoá không tự xoá được (việc khoá còn nguyên); admin cũng không", async () => {
+    const banned = await makeUser("u1", "An", "an@example.com");
+    await ban("u1");
+    expect((await call("DELETE", "/api/me", banned, { confirm: "An" })).status).toBe(401);
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    expect(await code(await call("DELETE", "/api/me", boss, { confirm: "Sếp" }))).toBe("cannot_delete_admin");
+    expect(await all("SELECT COUNT(*) AS n FROM game_master_users")).toEqual([{ n: 2 }]);
+    expect(await all("SELECT user_id FROM game_master_user_bans")).toEqual([{ user_id: "u1" }]);
+  });
+});
