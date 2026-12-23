@@ -192,4 +192,6 @@ export interface Ports {
   suggester: Suggester;
   clock: Clock;
   random: Random;
+  /** Đếm lỗi ngoài dự kiến theo mẫu đường dẫn; không được ném. Bỏ trống thì không đếm. */
+  reportError?(route: string, error: unknown): Promise<void>;
 }

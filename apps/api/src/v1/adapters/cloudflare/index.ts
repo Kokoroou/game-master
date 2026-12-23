@@ -1,4 +1,5 @@
 /** Gắn `core` vào Worker: D1 cho các kho, engine WASM do Wrangler nạp. */
+import { errorCode, recordError } from "../../../admin/errorLog";
 import {
   wasmApplyDiff,
   wasmFromSpec,
@@ -36,6 +37,7 @@ export function cloudflarePorts(db: D1Database, clock: Clock = webClock): Ports 
     suggester: randomSuggester(webRandom),
     clock,
     random: webRandom,
+    reportError: (route, error) => recordError(db, { source: "http", route, code: errorCode(error), status: 500 }),
   };
 }
 
