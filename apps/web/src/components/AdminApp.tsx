@@ -117,7 +117,7 @@ function AdminInner() {
   return (
     <>
       <p className="muted">{fmt(t.adminAs, { email: gate.email })}</p>
-      <div className="admin-tabs" role="tablist" aria-label={t.sections}>
+      <div className="subnav admin-tabs" role="tablist" aria-label={t.sections}>
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -127,7 +127,6 @@ function AdminInner() {
             aria-selected={tab === t.id}
             aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
-            className="btn btn-sm"
             onClick={() => goToTab(t.id)}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
@@ -262,7 +261,7 @@ function UsersPanel() {
             <p>{t.noMatch}</p>
           ) : (
             <div className="table-scroll" tabIndex={0} role="region" aria-label={t.usersTable}>
-              <table className="admin-table">
+              <table className="data-table admin-table">
                 <thead>
                   <tr>
                     <th scope="col">{t.colPlayer}</th>
@@ -284,7 +283,7 @@ function UsersPanel() {
                       <td>{time(u.lastActiveAt)}</td>
                       <td>{fmt(t.gamesVerified, { n: u.gamesCount, v: u.verifiedGamesCount })}</td>
                       {FEATURES.ranking && <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>}
-                      <td>{u.ban ? <span className="admin-badge admin-badge-ban">{t.bannedUsers}</span> : t.statusActive}</td>
+                      <td>{u.ban ? <span className="badge badge-danger">{t.bannedUsers}</span> : t.statusActive}</td>
                       <td>
                         <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={fmt(t.detailsOf, { name: u.displayName })}>
                           {t.details}
@@ -464,7 +463,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
                   <label htmlFor={reasonId}>{t.banReasonLabel}</label>
                   <input id={reasonId} value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
                 </div>
-                <button type="submit" className="btn admin-danger" disabled={busy}>{t.ban}</button>
+                <button type="submit" className="btn btn-danger" disabled={busy}>{t.ban}</button>
               </form>
             )
           )}
@@ -493,7 +492,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
             <p>{t.noGames}</p>
           ) : (
             <div className="table-scroll" tabIndex={0} role="region" aria-label={t.recentGames}>
-              <table className="admin-table">
+              <table className="data-table admin-table">
                 <thead>
                   <tr>
                     <th scope="col">{t.colTime}</th>
@@ -624,7 +623,7 @@ function AuditPanel() {
             <p>{query.actor || query.action || query.from || query.to ? t.noMatchingActions : t.noActions}</p>
           ) : (
             <div className="table-scroll" tabIndex={0} role="region" aria-label={t.auditLabel}>
-              <table className="admin-table">
+              <table className="data-table admin-table">
                 <thead>
                   <tr>
                     <th scope="col">{t.colTime}</th>

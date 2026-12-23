@@ -1,0 +1,17 @@
+---
+import { localePath, stripLocale, type Locale } from '../../i18n';
+import { apiKeys } from '../../i18n/apiKeys';
+import { developers } from '../../i18n/developers';
+
+/** Mục con của khu Developers: tài liệu (`/developers`) và khoá API (`/account/api-keys`). */
+const { locale } = Astro.props as { locale: Locale };
+const path = stripLocale(Astro.url.pathname.replace(/\/$/, '') || '/');
+const links = [
+  ['/developers', apiKeys[locale].guide],
+  ['/account/api-keys', apiKeys[locale].heading],
+] as const;
+---
+
+<nav class="subnav" aria-label={developers[locale].subnavLabel}>
+  {links.map(([to, label]) => <a href={localePath(locale, to)} aria-current={path === to ? 'page' : undefined}>{label}</a>)}
+</nav>

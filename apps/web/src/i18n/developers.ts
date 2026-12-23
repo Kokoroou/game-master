@@ -5,7 +5,8 @@ type Limits = Record<'calls' | 'credits' | 'sessions' | 'hours' | 'bodyKiB' | 'c
 /** Chuỗi của trang hướng dẫn tích hợp (`/developers`); tài liệu đầy đủ ở `docs/api/`. */
 export const developers = defineDict({
   vi: {
-    title: 'API · Game Master',
+    title: 'Developers · Game Master',
+    subnavLabel: 'Mục Developers',
     description: 'Tích hợp Game Master vào ứng dụng của bạn: tạo ván, lấy nước hợp lệ, gửi nước đi qua HTTP.',
     heading: 'API cho ứng dụng của bạn',
     intro: 'Máy chủ giữ ván, trả danh sách nước hợp lệ và kiểm mọi nước đi, nên bạn không phải viết luật.',
@@ -80,7 +81,8 @@ export const developers = defineDict({
     mcpLink: 'Hướng dẫn gm-mcp',
   },
   en: {
-    title: 'API · Game Master',
+    title: 'Developers · Game Master',
+    subnavLabel: 'Developers sections',
     description: 'Integrate Game Master into your app: create games, list legal moves and send moves over HTTP.',
     heading: 'An API for your app',
     intro: 'The server keeps the game, lists legal moves and checks every move, so you do not write rules.',

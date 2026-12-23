@@ -41,7 +41,7 @@ function Days({ locale, days, label, limits }: { locale: Locale; days: UsageDay[
       </div>
       <TableView locale={locale}>
         <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-          <table className="admin-table">
+          <table className="data-table admin-table">
             <thead>
               <tr>
                 <th scope="col">{t.colDate}</th>
@@ -151,7 +151,7 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
       {data && data.items.length > 0 && (
         <>
           <div className="table-scroll" tabIndex={0} role="region" aria-label={t.accounts}>
-            <table className="admin-table">
+            <table className="data-table admin-table">
               <thead>
                 <tr>
                   <th scope="col">{t.colAccount}</th>
@@ -170,8 +170,8 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
                     <th scope="row">
                       <span className="admin-bot">
                         {u.displayName}
-                        {u.isAdmin && <span className="admin-pill">{t.adminAccount}</span>}
-                        {u.custom && <span className="admin-pill">{t.customLimit}</span>}
+                        {u.isAdmin && <span className="badge">{t.adminAccount}</span>}
+                        {u.custom && <span className="badge">{t.customLimit}</span>}
                       </span>
                       <span className="admin-note">{u.emails.join(', ')}</span>
                     </th>
@@ -306,7 +306,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
         <p>{t.noKeys}</p>
       ) : (
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t.keys}>
-          <table className="admin-table">
+          <table className="data-table admin-table">
             <thead>
               <tr>
                 <th scope="col">{t.colName}</th>
@@ -326,7 +326,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
                   <td>
                     <button
                       type="button"
-                      className="btn btn-sm admin-danger"
+                      className="btn btn-sm btn-danger"
                       disabled={busy}
                       aria-label={fmt(t.revokeNamed, { name: k.name })}
                       onClick={() => {
@@ -350,7 +350,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
         <p>{t.noSessions}</p>
       ) : (
         <div className="table-scroll" tabIndex={0} role="region" aria-label={t.sessions}>
-          <table className="admin-table">
+          <table className="data-table admin-table">
             <thead>
               <tr>
                 <th scope="col">{t.colSession}</th>
@@ -372,7 +372,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
                   <td>
                     <button
                       type="button"
-                      className="btn btn-sm admin-danger"
+                      className="btn btn-sm btn-danger"
                       disabled={busy}
                       aria-label={fmt(t.removeNamed, { id: s.id })}
                       onClick={() => {

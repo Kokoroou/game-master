@@ -57,7 +57,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
 
   const table = (lots: Lot[], label: string, cancel: boolean) => (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-      <table className="admin-table">
+      <table className="data-table admin-table">
         <thead>
           <tr>
             <th scope="col">{t.colLot}</th>
@@ -82,7 +82,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
                 <td>
                   <button
                     type="button"
-                    className="btn btn-sm admin-danger"
+                    className="btn btn-sm btn-danger"
                     disabled={busy}
                     aria-label={fmt(t.cancelLot, { id: l.id })}
                     onClick={() => act('/api/admin/lots/cancel', { id: l.id }, fmt(t.confirmCancelLot, { id: l.id }))}
@@ -133,10 +133,10 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
             </>
           )}
           <div className="admin-filters">
-            <button type="button" className="btn admin-danger" disabled={busy || data.open.length === 0} onClick={() => act('/api/admin/lots/cancel', {}, t.confirmCancelAll)}>
+            <button type="button" className="btn btn-danger" disabled={busy || data.open.length === 0} onClick={() => act('/api/admin/lots/cancel', {}, t.confirmCancelAll)}>
               {t.unlockAll}
             </button>
-            <button type="button" className="btn admin-danger" disabled={busy || data.campaigns.length === 0} onClick={() => act('/api/admin/lots/reset-build', {}, t.confirmResetBuild)}>
+            <button type="button" className="btn btn-danger" disabled={busy || data.campaigns.length === 0} onClick={() => act('/api/admin/lots/reset-build', {}, t.confirmResetBuild)}>
               {t.resetBuild}
             </button>
           </div>

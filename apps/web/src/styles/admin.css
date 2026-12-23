@@ -1,51 +1,32 @@
 /* Trang /admin. Dùng token chung trong tokens.css; chỉ thêm phần riêng của trang quản trị. */
 .admin { padding-bottom: var(--s-7); }
-.admin-tabs { display: flex; gap: var(--s-2); margin: var(--s-4) 0; flex-wrap: wrap; }
-.admin-tabs [aria-selected='true'],
-.admin-tabs .btn[aria-selected='true']:hover:not(:disabled) { background: var(--ink); border-color: var(--ink); color: var(--bg); font-weight: var(--w-strong); }
+.admin-tabs { margin-top: var(--s-4); }
 .admin-panel { min-height: 12rem; }
-.admin-filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s-4); }
-.admin-filters .field { margin: 0; min-width: 14rem; }
-.admin-filters select,
-.admin-filters input { min-height: var(--control-h); max-width: 100%; }
-/* Nhãn sr-only (position: absolute) trong bảng phải nằm trong khung cuộn, nếu không trang cuộn ngang trên màn hẹp. */
-.admin .table-scroll { position: relative; }
-.admin-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
-.admin-table th,
-.admin-table td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); vertical-align: middle; }
-.admin-table thead th { color: var(--muted); font-weight: var(--w-strong); white-space: nowrap; }
+.admin-table :is(th, td) { vertical-align: middle; }
+.admin-table thead th { font-weight: var(--w-strong); white-space: nowrap; }
 .admin-table tbody th { font-weight: var(--w-strong); }
 .admin-table input[type='checkbox'],
 .admin-table input[type='radio'] { width: 1.25rem; height: 1.25rem; accent-color: var(--accent); }
-.admin-num { width: 7rem; min-height: 36px; padding: 0 var(--s-2); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+.admin-filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s-4); }
+.admin-filters .field { margin: 0; min-width: 14rem; }
+.admin-filters .field :is(input, select) { min-height: var(--control-h); }
+/* Nhãn sr-only (position: absolute) trong bảng phải nằm trong khung cuộn, nếu không trang cuộn ngang trên màn hẹp. */
+.admin .table-scroll { position: relative; }
 .admin-pager { display: flex; gap: var(--s-3); align-items: center; margin-top: var(--s-4); flex-wrap: wrap; }
-.admin-badge { display: inline-block; padding: 0 var(--s-2); border-radius: var(--radius-sm); font-size: var(--fs-sm); font-weight: var(--w-strong); }
-.admin-badge-ban { background: var(--p1); color: #fff; }
-.admin-danger { border-color: var(--p1); color: var(--p1); }
 .admin-facts { display: grid; grid-template-columns: max-content 1fr; gap: var(--s-1) var(--s-4); margin: 0 0 var(--s-4); }
 .admin-facts dt { color: var(--muted); }
 .admin-facts dd { margin: 0; overflow-wrap: anywhere; }
 .admin-fieldset { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-3) var(--s-4); margin: 0 0 var(--s-5); }
 .admin-fieldset legend { font-weight: var(--w-strong); padding: 0 var(--s-2); }
-.admin-actions { display: flex; gap: var(--s-3); flex-wrap: wrap; }
 .admin-notice:empty { display: none; }
 .admin-denied { max-width: var(--measure); }
 .admin-bot { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-2); white-space: nowrap; }
-.admin-pill { padding: 0 var(--s-2); border: 1px solid var(--grid); border-radius: 999px; font-size: var(--fs-sm); font-weight: var(--w-strong); color: var(--muted); }
-.admin-pill-released { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .admin-note { display: block; font-weight: normal; color: var(--muted); }
-.admin-pill-top { border-color: var(--ink); color: var(--ink); }
 .admin-scale { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-4); margin: var(--s-4) 0 var(--s-2); }
 .admin-scale a { font-size: var(--fs-sm); font-weight: var(--w-regular); }
-/* Mục con của Bot: liên kết gạch chân, nhẹ hơn hàng tab bên trên. */
-.admin-subnav { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); margin-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
-.admin-subnav a { display: inline-flex; align-items: center; min-height: var(--control-h); margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: var(--w-strong); text-decoration: none; }
-.admin-subnav a:hover { color: var(--ink); }
-.admin-subnav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
 .admin-family { margin: var(--s-5) 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
 .admin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
-.admin-cards a { display: block; height: 100%; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); transition: border-color var(--dur-fast) var(--ease); }
-.admin-cards a:hover { border-color: var(--accent); }
+.admin-cards a { display: block; height: 100%; padding: var(--s-3) var(--s-4); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); }
 .admin-card-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-base); font-weight: var(--w-strong); }
 .admin-cards + form, .admin-panel section + form, .admin-panel section ~ .admin-note { margin-top: var(--s-5); }
 .admin-levels select { min-height: var(--control-h); max-width: 100%; }
@@ -76,11 +57,8 @@
 
 /* Ô tìm và lọc game nằm cạnh nhau cả trên điện thoại. */
 .admin-search .field { flex: 1 1 9rem; min-width: 0; max-width: 18rem; }
-.admin-search .field input,
-.admin-search .field select { width: 100%; }
-/* Màn hẹp: ba mục con vừa một hàng; bảng cấu hình mức thấy được ô chọn phiên bản mà không phải cuộn. */
+/* Màn hẹp: bảng cấu hình mức thấy được ô chọn phiên bản mà không phải cuộn. */
 @media (max-width: 40rem) {
-  .admin-subnav { gap: 0 var(--s-4); font-size: var(--fs-sm); }
   .admin-levels th,
   .admin-levels td { padding-inline: var(--s-1); }
   .admin-levels thead th { white-space: normal; vertical-align: bottom; }
@@ -164,7 +142,7 @@
 .viz-meter-full { background: color-mix(in srgb, var(--viz-loss) 25%, transparent); }
 .viz-meter-full > span { background: var(--viz-loss); }
 .viz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; }
-.viz-tiles > div { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.viz-tiles > div { padding: var(--s-3) var(--s-4); }
 .viz-tiles dt { font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-tight); }
 .viz-tiles dd { margin: 0; font-size: var(--fs-xl); font-weight: var(--w-strong); line-height: var(--lh); }
 .viz-tiles dd small { display: block; font-size: var(--fs-sm); font-weight: var(--w-regular); color: var(--muted); }

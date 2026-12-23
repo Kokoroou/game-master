@@ -120,7 +120,7 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
     <>
       <BoardCharts locale={locale} rows={table.rows} />
       <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-        <table className="admin-table">
+        <table className="data-table admin-table">
           <thead>
             <tr>
               <th scope="col">{t.colBot}</th>
@@ -140,9 +140,9 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
                   <span className="admin-bot">
                     <a className="admin-botlink" href={botHref(r)}>{r.name}</a>
                     {rowTags(r, config).map((tag) => (
-                      <span key={tag} className={`admin-pill admin-pill-${tag}`}>{PILL_LABEL[tag]}</span>
+                      <span key={tag} className={tag === 'released' ? 'badge badge-solid' : 'badge'}>{PILL_LABEL[tag]}</span>
                     ))}
-                    {table.strongest === r.key && <span className="admin-pill admin-pill-top">{t.topSkill}</span>}
+                    {table.strongest === r.key && <span className="badge badge-strong">{t.topSkill}</span>}
                   </span>
                 </th>
                 <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
@@ -312,7 +312,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         {one && others.length > 0 && <p className="muted">{fmt(b.alsoSaves, { games: others.map(gameName).join(', ') })}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <p role="status" className="admin-notice">{notice}</p>
-        <div className="admin-actions">
+        <div className="btn-row">
           <button type="submit" className="btn btn-primary" disabled={busy}>{t.saveConfig}</button>
           <button
             type="button"
@@ -352,6 +352,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                 return (
                   <li key={id}>
                     <a
+                      className="card"
                       href={gameHref(id)}
                       ref={(el) => {
                         if (el) links.current.set(id, el);
@@ -359,7 +360,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                     >
                       <span className="admin-card-name">
                         {gameName(id)}
-                        {isDirty(id) && <span className="admin-pill admin-pill-top">{b.unsavedBadge}</span>}
+                        {isDirty(id) && <span className="badge badge-strong">{b.unsavedBadge}</span>}
                       </span>
                       <span className="admin-note">{fmt(b.summary, { level: level(c.defaultLevel), list: list.join(', ') })}</span>
                     </a>
@@ -401,7 +402,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         <form onSubmit={save}>
           {isDirty(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
           <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: gameName(id) })}>
-            <table className="admin-table admin-levels">
+            <table className="data-table admin-table admin-levels">
               <thead>
                 <tr>
                   <th scope="col">{t.colLevel}</th>
@@ -553,7 +554,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         <GameSearch locale={locale} groups={groups} filter={filter} onChange={setFilter} found={shown.reduce((n, g) => n + g.items.length, 0)} />
         {shown.length > 0 && (
           <div className="table-scroll" tabIndex={0} role="region" aria-label={b.apiTable}>
-            <table className="admin-table admin-compact">
+            <table className="data-table admin-table admin-compact">
               <thead>
                 <tr>
                   <th scope="col">{t.colBot}</th>
@@ -584,7 +585,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
 
   return (
     <>
-      <nav className="admin-subnav" aria-label={b.views}>
+      <nav className="subnav subnav-minor" aria-label={b.views}>
         {([['web', '#bots', b.web], ['api', '#bots/api', b.api], ['ratings', '#bots/ratings', b.ratings]] as const).map(([id, href, label]) => (
           <a key={id} href={href} aria-current={section === id ? 'page' : undefined}>{label}</a>
         ))}

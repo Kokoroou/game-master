@@ -43,11 +43,11 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
 
           <h3 className="section-title">{t.users}</h3>
           <dl className="viz-tiles">
-            <div>
+            <div className="card">
               <dt>{c.totalUsers}</dt>
               <dd>{num(data.users.total)}</dd>
             </div>
-            <div>
+            <div className="card">
               <dt>{fmt(c.newIn, { period: t.week })}</dt>
               <dd>
                 {num(data.users.new.week)}
@@ -55,7 +55,7 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
                 <small>{fmt(c.also, { period: t.month, n: num(data.users.new.month) })}</small>
               </dd>
             </div>
-            <div>
+            <div className="card">
               <dt>{fmt(c.activeIn, { period: t.week })}</dt>
               <dd>
                 {num(data.users.active.week)}
@@ -82,7 +82,7 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
               </Figure>
               <TableView locale={locale}>
               <div className="table-scroll" tabIndex={0} role="region" aria-label={t.games}>
-                <table className="admin-table">
+                <table className="data-table admin-table">
                   <thead>
                     <tr>
                       <th scope="col">{t.colGame}</th>
@@ -127,7 +127,7 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
           </div>
           <TableView locale={locale}>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={t.api}>
-              <table className="admin-table">
+              <table className="data-table admin-table">
                 <thead>
                   <tr>
                     <th scope="col">{api.colDate}</th>

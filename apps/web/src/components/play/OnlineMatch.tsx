@@ -135,7 +135,7 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
     <div className="play-setup online-lobby">
       <h1>{T.title}</h1>
       {modeTabs}
-      <div className="auth-card setup-card">
+      <div className="card auth-card setup-card">
         <p className="hint online-intro">{T.intro}</p>
 
         <form className="setup" onSubmit={onCreate} noValidate aria-busy={busy || undefined}>

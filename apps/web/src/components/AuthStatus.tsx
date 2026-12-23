@@ -72,12 +72,15 @@ function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale;
     };
   }, [open]);
 
+  // Menu chỉ vẽ ở trình duyệt (trạng thái ban đầu là `loading`), nên đọc được `location`.
+  const here = stripLocale(location.pathname).replace(/\/$/, '');
+  const current = (path: string) => (here === path ? 'page' : undefined);
+
   async function onLogout() {
     setError(null);
     if (await logout()) {
       onLoggedOut();
       // Trang chơi cần đăng nhập: tải lại để hiện lời mời đăng nhập.
-      const here = stripLocale(location.pathname);
       if (here.startsWith('/play') || here.startsWith('/account')) location.assign(localePath(locale, '/'));
     } else setError(t.signOutFailed);
   }
@@ -111,8 +114,8 @@ function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale;
           {user.handle && <span className="muted">@{user.handle}</span>}
         </p>
         <ul className="menu-list">
-          <li><a href={localePath(locale, '/account')}>{t.account}</a></li>
-          {user.isAdmin && <li><a href={localePath(locale, '/admin')}>{t.admin}</a></li>}
+          <li><a href={localePath(locale, '/account')} aria-current={current('/account')}>{t.account}</a></li>
+          {user.isAdmin && <li><a href={localePath(locale, '/admin')} aria-current={current('/admin')}>{t.admin}</a></li>}
           <li><button type="button" onClick={onLogout}>{t.signOut}</button></li>
         </ul>
         {error && <p className="error" role="alert">{error}</p>}

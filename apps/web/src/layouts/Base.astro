@@ -24,11 +24,16 @@ const section = (root: string): Current => (path === root ? 'page' : path.starts
 const nav: { href: string; label: string; current: Current }[] = (
   [
     ['/play', L.play],
-    ['/studio', L.studio],
-    ['/developers', L.api],
     ['/guide', L.guide],
+    ['/studio', L.studio],
+    ['/developers', L.developers],
   ] as const
-).map(([root, label]) => ({ href: localePath(locale, root), label, current: section(root) }));
+).map(([root, label]) => ({
+  href: localePath(locale, root),
+  label,
+  // Khoá API nằm dưới /account nhưng thuộc khu Developers (cùng thanh mục con).
+  current: section(root) ?? (root === '/developers' && path === '/account/api-keys' ? ('true' as const) : undefined),
+}));
 const favicon =
   "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%235b2bd1'/%3E%3Cpath d='M12.5 6v20M19.5 6v20M6 12.5h20M6 19.5h20' stroke='white' stroke-opacity='.45' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='3.2' fill='white'/%3E%3C/svg%3E";
 ---
@@ -70,7 +75,7 @@ const favicon =
         <p><span translate="no">Game Master Engine</span>, {L.footer}</p>
         <nav aria-label={L.footerNav}>
           <ul>
-            {nav.map((n) => <li><a href={n.href}>{n.label}</a></li>)}
+            {nav.map((n) => <li><a href={n.href} aria-current={n.current}>{n.label}</a></li>)}
             <li><a href="https://github.com/Kokoroou/game-master">{L.repo}</a></li>
             <li><span class="sr-only">{L.langLabel}: </span><a class="lang-switch" href={switchHref} hreflang={other} lang={other} title={L.switchHint} aria-label={L.switchHint}>{L.switchTo}</a></li>
           </ul>

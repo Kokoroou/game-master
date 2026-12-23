@@ -57,7 +57,7 @@ export default function TryApi({ locale }: { locale: Locale }) {
   const off = !hasKey || busy;
 
   return (
-    <div className="panel try-api">
+    <div className="card panel try-api">
       <div className="field">
         <label htmlFor={keyId}>{t.keyLabel}</label>
         <input

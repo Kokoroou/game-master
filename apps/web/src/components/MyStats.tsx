@@ -44,13 +44,13 @@ export default function MyStats({ userId, locale, onSignedOut }: { userId: strin
         <p className="hint">{fmt(t.note, { verified: stats.verifiedGames })}</p>
         <dl className="usage-stats">
           {tiles.map(([label, value]) => (
-            <div key={label}>
+            <div key={label} className="card">
               <dt>{label}</dt>
               <dd>{value}</dd>
             </div>
           ))}
         </dl>
-        <table className="usage-table">
+        <table className="data-table usage-table">
           <caption>{t.byGame}</caption>
           <thead>
             <tr>

@@ -57,7 +57,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
 
   const historyTable = current?.data && (
     <div className="table-scroll" tabIndex={0} role="region" aria-label={d.history}>
-      <table className="admin-table admin-compact">
+      <table className="data-table admin-table admin-compact">
         <thead>
           <tr>
             <th scope="col">{d.colUploaded}</th>
@@ -88,7 +88,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
       <h3 className="section-title">{d.versions}</h3>
       {rated.length > 0 && <RatingChart locale={locale} rows={rated} />}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={d.versions}>
-        <table className="admin-table admin-compact">
+        <table className="data-table admin-table admin-compact">
           <thead>
             <tr>
               <th scope="col">{t.colVersion}</th>
@@ -132,7 +132,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
               <WdlChart locale={locale} title={c.record} rows={current.data.opponents.map((o) => ({ ...o, key: o.bot, label: nameOf(o.bot) }))} />
               <TableView locale={locale}>
                 <div className="table-scroll" tabIndex={0} role="region" aria-label={d.vs}>
-                  <table className="admin-table admin-compact">
+                  <table className="data-table admin-table admin-compact">
                     <thead>
                       <tr>
                         <th scope="col">{d.colOpponent}</th>

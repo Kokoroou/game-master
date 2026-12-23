@@ -217,7 +217,7 @@ export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
     );
   }
   return (
-    <div className="play-gate auth-card">
+    <div className="play-gate card auth-card">
       <h1>{L.loginToPlay}</h1>
       {authError && <p className="error" role="alert">{authError}</p>}
       {auth.status === 'unavailable' ? (
@@ -793,7 +793,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       <div className={`play-setup${configReady && step === 'pick' ? ' is-picking' : ''}`}>
         <h1>{L.newGame}</h1>
         {modeTabs}
-        <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
+        <div className="card auth-card setup-card" aria-busy={starting || !configReady || undefined}>
           {!configReady ? (
             <p className="muted" role="status">{L.loading}</p>
           ) : step === 'pick' ? (
@@ -1148,7 +1148,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         {(showSettings || showHistory) && (
           <div className="side">
             {showSettings && (
-              <section id="play-settings" className="panel" aria-labelledby="play-settings-title">
+              <section id="play-settings" className="card panel" aria-labelledby="play-settings-title">
                 <h2 id="play-settings-title">{L.settingsTitle}</h2>
                 {hasBot && (
                   <fieldset className="seg">

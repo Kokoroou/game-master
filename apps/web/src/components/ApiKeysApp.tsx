@@ -51,7 +51,7 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
   if (view === 'unavailable') return <p className="error">{a.serverDown}</p>;
   if (view === 'anonymous') {
     return (
-      <div className="auth-card">
+      <div className="card auth-card">
         <p>{a.notSignedIn}</p>
         <a className="btn btn-primary" href={loginHref(localePath(locale, '/account/api-keys'), locale)}>{a.signIn}</a>
       </div>
@@ -59,7 +59,7 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
   }
   if (typeof view === 'object') {
     return (
-      <div className="auth-card">
+      <div className="card auth-card">
         <p className="error" role="alert">{view.error}</p>
         <button type="button" className="btn" onClick={() => { setView('loading'); void reload(); }}>{t.retry}</button>
       </div>
@@ -144,7 +144,7 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
   return (
     <>
       {fresh && (
-        <section className="auth-card key-new" aria-labelledby="new-key-title">
+        <section className="card auth-card key-new" aria-labelledby="new-key-title">
           <h2 id="new-key-title">{fmt(t.newHeading, { name: fresh.name })}</h2>
           <p>{t.newWarning}</p>
           <code className="key-value" translate="no">{fresh.key}</code>
@@ -231,7 +231,7 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
 
       <p className={msg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{msg?.text ?? ''}</p>
 
-      <form className="auth-card" onSubmit={onCreate} noValidate>
+      <form className="card auth-card" onSubmit={onCreate} noValidate>
         <div className="field">
           <label htmlFor={nameId}>{t.nameLabel}</label>
           <input
