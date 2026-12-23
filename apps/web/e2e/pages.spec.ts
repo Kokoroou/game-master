@@ -7,6 +7,8 @@ const PAGES = [
   { path: '/en/guide', lang: 'en' },
   { path: '/developers', lang: 'vi' },
   { path: '/en/developers', lang: 'en' },
+  { path: '/developers/playground', lang: 'vi' },
+  { path: '/en/developers/playground', lang: 'en' },
 ];
 
 for (const { path, lang, heading } of PAGES) {

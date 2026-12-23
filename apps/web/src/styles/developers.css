@@ -22,8 +22,25 @@
 .endpoint .summary { font-weight: var(--w-strong); }
 .dev-main p code, .dev-main li code { overflow-wrap: anywhere; }
 
-/* Ô "Gọi thử". */
-.try-api .form-actions:last-of-type { margin-bottom: 0; }
-.try-moves { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+/* Playground: trái là điều khiển và thế cờ, phải là request và phản hồi. */
+.playground { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; margin-top: var(--s-4); }
+@media (min-width: 64rem) { .playground { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.playground > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
+.playground h2 { font-size: var(--fs-md); margin: 0 0 var(--s-3); }
+.playground h3 { font-size: var(--fs-sm); margin: var(--s-4) 0 var(--s-2); }
+.playground .form-actions { margin-bottom: 0; }
+.playground .field + .field { margin-bottom: 0; }
+.try-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: var(--s-3); }
+.try-moves { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); max-height: 12rem; overflow: auto; padding: 3px; }
+.try-board { overflow: auto; max-height: 24rem; margin-top: var(--s-3); padding: 3px; }
+.try-board table { border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.try-board td { border: 1px solid var(--grid); min-width: 2.25rem; height: 2.25rem; padding: 0 var(--s-1); text-align: center; color: var(--muted); white-space: nowrap; }
+.try-board td[data-seat] { font-weight: var(--w-strong); color: var(--ink); }
+.try-board td[data-seat='0'] { color: var(--p1); }
+.try-board td[data-seat='1'] { color: var(--p2); }
+.try-board td[data-seat='2'] { color: var(--p3); }
+.try-board td[data-seat='3'] { color: var(--p4); }
+.try-sessions span { min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
 .try-status { overflow-wrap: anywhere; }
-.try-api .code { max-height: 20rem; overflow: auto; margin-top: var(--s-2); }
+.playground .code { max-height: 24rem; overflow: auto; margin: 0; }
+.playground summary { cursor: pointer; font-size: var(--fs-sm); margin: var(--s-3) 0 var(--s-2); }

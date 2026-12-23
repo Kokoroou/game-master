@@ -9,7 +9,6 @@ import DevNav from '../components/developers/DevNav.astro';
 import Toc from '../components/guide/Toc.astro';
 import ApiReference from '../components/developers/ApiReference.astro';
 import Rich from '../components/developers/Rich.astro';
-import TryApi from '../components/developers/TryApi';
 import { tryApi } from '../i18n/tryApi';
 import openapiSource from '../../../../docs/api/openapi.yaml?raw';
 import {
@@ -132,10 +131,8 @@ const headings = [
 
     <section aria-labelledby="try">
       <h2 id="try" class="section-title">{t.tryTitle}</h2>
-      <p>{tryApi[locale].intro} {tryApi[locale].quota}</p>
-      <p class="muted">{tryApi[locale].safety}</p>
-      <noscript><p class="error">{tryApi[locale].noscript}</p></noscript>
-      <TryApi client:load locale={locale} />
+      <p>{tryApi[locale].teaser}</p>
+      <p><a class="btn" href={localePath(locale, '/developers/playground')}>{tryApi[locale].open}</a></p>
     </section>
 
     <section aria-labelledby="loop">

@@ -2,12 +2,14 @@
 import { localePath, stripLocale, type Locale } from '../../i18n';
 import { apiKeys } from '../../i18n/apiKeys';
 import { developers } from '../../i18n/developers';
+import { tryApi } from '../../i18n/tryApi';
 
-/** Mục con của khu Developers: tài liệu (`/developers`) và khoá API (`/account/api-keys`). */
+/** Mục con của khu Developers: tài liệu (`/developers`), playground (`/developers/playground`) và khoá API (`/account/api-keys`). */
 const { locale } = Astro.props as { locale: Locale };
 const path = stripLocale(Astro.url.pathname.replace(/\/$/, '') || '/');
 const links = [
   ['/developers', apiKeys[locale].guide],
+  ['/developers/playground', tryApi[locale].nav],
   ['/account/api-keys', apiKeys[locale].heading],
 ] as const;
 ---
