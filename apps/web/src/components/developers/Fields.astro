@@ -1,0 +1,51 @@
+---
+// Bảng trường (tham số, body, object): cuộn ngang trong vùng focus được.
+import Source from './Source.astro';
+import Types from './Types.astro';
+import { developers } from '../../i18n/developers';
+import type { Locale } from '../../i18n';
+import type { Field } from '../../lib/openapi';
+
+interface Props {
+  fields: (Field & { in?: string })[];
+  locale: Locale;
+  label: string;
+}
+const { fields, locale, label } = Astro.props;
+const t = developers[locale];
+
+function constraints(f: Field): string {
+  const out: string[] = [];
+  if (f.default !== undefined) out.push(`${t.defaultValue} ${JSON.stringify(f.default)}`);
+  if (f.minimum !== undefined && f.maximum !== undefined) out.push(`${f.minimum}–${f.maximum}`);
+  else if (f.minimum !== undefined) out.push(`≥ ${f.minimum}`);
+  else if (f.maximum !== undefined) out.push(`≤ ${f.maximum}`);
+  if (f.minLength !== undefined || f.maxLength !== undefined) out.push(`${f.minLength ?? 0}–${f.maxLength ?? '∞'} ${t.characters}`);
+  if (f.maxItems !== undefined) out.push(`≤ ${f.maxItems} ${t.items}`);
+  return out.join(' · ');
+}
+---
+
+<div class="table-scroll" tabindex="0" role="region" aria-label={label}>
+  <table class="ref-table">
+    <thead>
+      <tr><th scope="col">{t.colField}</th><th scope="col">{t.colType}</th><th scope="col">{t.colDescription}</th></tr>
+    </thead>
+    <tbody>
+      {fields.map((f) => (
+        <tr>
+          <th scope="row">
+            <code translate="no">{f.name}</code>
+            {f.in && <span class="tag">{f.in}</span>}
+            {f.required && <span class="tag">{t.required}</span>}
+          </th>
+          <td><Types types={f.types} /></td>
+          <td>
+            {f.description && <Source text={f.description} locale={locale} />}
+            {constraints(f) && <span class="muted constraint">{constraints(f)}</span>}
+          </td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>

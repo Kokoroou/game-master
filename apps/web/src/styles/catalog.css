@@ -33,9 +33,3 @@
 
 .about { padding-top: var(--s-6); border-top: 1px solid var(--line); margin-top: 0; }
 .about h2 { margin-top: 0; }
-
-/* Bảng lệnh gọi trên trang API. */
-.calls { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
-.calls th, .calls td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); white-space: nowrap; }
-.calls th:first-child { padding-left: 0; }
-.calls thead th { font-weight: var(--w-regular); color: var(--muted); }

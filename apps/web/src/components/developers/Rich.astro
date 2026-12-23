@@ -1,0 +1,11 @@
+---
+// Câu ngắn có `mã` và **đậm**. Mọi giá trị đều qua escape của Astro.
+interface Props {
+  text: string;
+}
+const parts = Astro.props.text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).filter(Boolean);
+---
+
+{parts.map((p) =>
+  p.startsWith('`') ? <code translate="no">{p.slice(1, -1)}</code> : p.startsWith('**') ? <strong>{p.slice(2, -2)}</strong> : p,
+)}

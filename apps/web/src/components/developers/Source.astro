@@ -1,0 +1,15 @@
+---
+// Câu lấy từ openapi.yaml: trang tiếng Anh dùng bản dịch, chưa có thì giữ nguyên văn và ghi rõ ngôn ngữ.
+import Rich from './Rich.astro';
+import { openapiEn } from '../../i18n/openapiEn';
+import type { Locale } from '../../i18n';
+
+interface Props {
+  text: string;
+  locale: Locale;
+}
+const { text, locale } = Astro.props;
+const translated = locale === 'en' ? openapiEn[text] : text;
+---
+
+{translated === undefined ? <span lang="vi"><Rich text={text} /></span> : <Rich text={translated} />}

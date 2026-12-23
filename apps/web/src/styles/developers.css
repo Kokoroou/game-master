@@ -1,0 +1,23 @@
+/* Trang hướng dẫn tích hợp API: cột nội dung và mục lục (bố cục lấy từ guide.css). */
+.dev-page { max-width: 52rem; }
+@media (min-width: 64rem) {
+  .dev-page.guide-layout { max-width: var(--max); grid-template-columns: minmax(0, 52rem) 15rem; }
+}
+.dev-main { min-width: 0; }
+/* Chữ chỉ cho trình đọc màn hình (`position: absolute`) phải nằm trong vùng cuộn, không làm trang cuộn ngang. */
+.dev-main .table-scroll { position: relative; }
+.dev-page .toc a { overflow-wrap: anywhere; }
+
+.ref-table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: var(--fs-sm); }
+.ref-table :is(th, td) { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); }
+.ref-table :is(th, td):first-child { padding-left: 0; }
+.ref-table thead th { font-weight: var(--w-regular); color: var(--muted); }
+.ref-table th code, .ref-table .chip-code { white-space: nowrap; }
+.chip-code { display: block; width: max-content; }
+.constraint { display: block; font-weight: var(--w-regular); }
+.tag { display: block; font-weight: var(--w-regular); color: var(--muted); }
+
+.endpoint h3 { margin-top: var(--s-6); overflow-wrap: anywhere; }
+.endpoint h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-sm); }
+.endpoint .summary { font-weight: var(--w-strong); }
+.dev-main p code, .dev-main li code { overflow-wrap: anywhere; }

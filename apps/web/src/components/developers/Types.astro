@@ -1,0 +1,14 @@
+---
+import type { TypeRef } from '../../lib/openapi';
+
+interface Props {
+  types: TypeRef[];
+}
+const { types } = Astro.props;
+---
+
+<span translate="no" class="types">
+  {types.map((type, i) => (
+    <>{i > 0 && ' | '}{type.ref ? <a href={`#schema-${type.ref}`}><code>{type.label}</code></a> : <code>{type.label}</code>}</>
+  ))}
+</span>
