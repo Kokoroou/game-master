@@ -17,6 +17,9 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/me` | `{ user: { id, displayName, handle, avatarUrl, providers } \| null }` |
 | `PATCH /api/me` | Cần đăng nhập; `{ displayName?, handle? }` (`handle: null` để bỏ) |
 | `GET /api/me/handle-available?handle=` | `{ available, reason, message }` |
+| `GET /api/me/sessions` | Cần đăng nhập; phiên còn hạn của tôi `{ sessions: [{ id, createdAt, expiresAt, current }] }`. `id` là mã ngẫu nhiên riêng (migration `0010`), không phải token hay mã băm |
+| `DELETE /api/me/sessions/:id`, `DELETE /api/me/sessions` | Đăng xuất một phiên khác (`204`; phiên đang dùng → `409 current_session`) / mọi phiên khác (`{ signedOut }`) |
+| `POST /api/me/export` | Cần đăng nhập; tệp JSON dữ liệu của tôi: hồ sơ, tài khoản liên kết, phiên, điểm xếp hạng, ván đã lưu, ván tự ghi và trận (mỗi loại tối đa 500, mới nhất; phần bị cắt ghi ở `truncated`), thông tin khoá API (không có khoá), mức dùng API. Không có id, tên hay email người chơi khác |
 | `POST /api/games` | Cần đăng nhập; nhận `GameRecord` (tuỳ chọn `preset`, `params`, `seats: [{ userId, botLevel }]`, người gửi phải ngồi một ghế). Phát lại bằng WASM: hợp lệ → lưu `verified=1`; sai → 422. Luôn `ranked=0` (xem "Xếp hạng") |
 | `GET /api/games/:id` | Đọc một ván (kèm `preset`, `params`) |
 | `POST /api/matches` | Cần đăng nhập; tạo ván người với người, người tạo ngồi ghế 0, nhận mã mời |
