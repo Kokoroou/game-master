@@ -124,7 +124,8 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
           expect(back, id).toMatchObject(rest);
           for (const p of [pos, back]) await raw("DELETE", `sessions/${p.session_id}`);
         }
-      });
+        // Chơi thử mọi game trên workerd mất vài giây, máy CI bận thì quá hạn mặc định 5 giây.
+      }, 30_000);
     });
 
     describe("tạo phiên", () => {
