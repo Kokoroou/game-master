@@ -20,6 +20,7 @@ import {
 import { adminApi } from '../i18n/adminApi';
 import { adminOverview } from '../i18n/adminOverview';
 import { adminHistory } from '../i18n/adminHistory';
+import AdminBotDetail from './AdminBotDetail';
 import AdminHistory from './AdminHistory';
 import AdminPager from './AdminPager';
 import ApiPanel, { UserApi } from './ApiPanel';
@@ -514,7 +515,7 @@ const PLAYER = ['easy', 'medium', 'hard'] as const;
 const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Released' } as const;
 
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
-function BotBoard({ table, config }: { table: ScaleTable; config?: GameBotConfig }) {
+function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameBotConfig; onOpen: (r: BotRow) => void }) {
   const { t, locale } = useL();
   const num = (n: number | null) => (n === null ? '' : String(Math.round(n)));
   const label = fmt(t.boardLabel, { name: table.name });
@@ -543,7 +544,7 @@ function BotBoard({ table, config }: { table: ScaleTable; config?: GameBotConfig
               <tr key={r.key}>
                 <th scope="row">
                   <span className="admin-bot">
-                    {r.name}
+                    <button type="button" className="admin-botlink" onClick={() => onOpen(r)}>{r.name}</button>
                     {rowTags(r, config).map((tag) => (
                       <span key={tag} className={`admin-pill admin-pill-${tag}`}>{PILL_LABEL[tag]}</span>
                     ))}
@@ -597,6 +598,8 @@ function BotsPanel() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [opened, setOpened] = useState<{ scaleId: string; version: string } | null>(null);
+  const openBot = (r: BotRow) => setOpened({ scaleId: r.scaleId, version: r.version });
   const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'skill' });
   const ids = { game: useId(), tag: useId(), sort: useId() };
   const uploaded = data?.ratings ?? null;
@@ -640,6 +643,17 @@ function BotsPanel() {
 
   if (error && !data) return <p className="error" role="alert">{error}</p>;
   if (!data || !draft) return <p role="status">{t.loading}</p>;
+  if (opened) {
+    return (
+      <AdminBotDetail
+        locale={locale}
+        versions={rows.filter((r) => r.scaleId === opened.scaleId)}
+        version={opened.version}
+        onSelect={(version) => setOpened({ ...opened, version })}
+        onBack={() => setOpened(null)}
+      />
+    );
+  }
   const tables = scaleTables(rows, filter.sort, uploaded?.data ?? PUBLISHED_RATINGS);
   const tagged = (x: ScaleTable, config?: GameBotConfig) =>
     filter.tag ? { ...x, rows: x.rows.filter((r) => rowTags(r, config).includes(filter.tag as BotTag)) } : x;
@@ -700,7 +714,7 @@ function BotsPanel() {
             {JSON.stringify(g) !== JSON.stringify(data.config.games[gameId]) && <p className="admin-note" role="status">{h.unsaved}</p>}
             {tables
               .filter((x) => x.gameId === gameId)
-              .map((x) => <BotBoard key={x.id} table={tagged(x, g)} config={g} />)}
+              .map((x) => <BotBoard key={x.id} table={tagged(x, g)} config={g} onOpen={openBot} />)}
             <h4 className="admin-scale">{t.configHeading}</h4>
             <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: game(gameId) })}>
               <table className="admin-table">
@@ -776,7 +790,7 @@ function BotsPanel() {
         {!filter.game && evalOnly.length > 0 && (
           <fieldset className="admin-fieldset">
             <legend>{t.evalScales}</legend>
-            {evalOnly.map((x) => <BotBoard key={x.id} table={tagged(x)} />)}
+            {evalOnly.map((x) => <BotBoard key={x.id} table={tagged(x)} onOpen={openBot} />)}
           </fieldset>
         )}
         <p className="muted">{fmt(t.sampled, { n: data.sampledGames })}</p>

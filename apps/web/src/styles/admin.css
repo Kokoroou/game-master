@@ -39,3 +39,10 @@
 .admin-games { list-style: none; margin: 0; padding: 0; }
 .admin-games li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
 .admin-games li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+/* Tên bot mở trang chi tiết: nút trông như liên kết. */
+.admin-botlink { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; min-height: 24px; min-width: 24px; }
+.admin-botlink[aria-current] { text-decoration: none; }
+.admin-botlink[aria-current]::after { content: ' ●'; }
+.admin-compact th,
+.admin-compact td { padding-inline: var(--s-1); }
+.admin-compact thead th { white-space: normal; vertical-align: bottom; }

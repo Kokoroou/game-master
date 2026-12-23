@@ -68,3 +68,46 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
   await expect(chess.getByRole('rowheader').first()).toContainText('2.3');
   await expect(page.getByText('Ghế đi trước ghi 62.5% điểm, hoà 30.0%, trên 80 ván giữa các bot biết tìm kiếm: đi trước lợi nhẹ.')).toBeVisible();
 });
+
+for (const [path, tab, back, vs] of [
+  ['/admin', 'Bot', 'Về bảng xếp hạng', 'Đối đầu'],
+  ['/en/admin', 'Bots', 'Back to the ratings', 'Head to head'],
+] as const) {
+  test(`chi tiết một bot trên ${path}: phiên bản, đối đầu, lịch sử điểm ở màn 320px`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 700 });
+    const asked: string[] = [];
+    await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
+    await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
+    await page.route('**/api/admin/bots', (r) => r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, ratings: null } }));
+    await page.route('**/api/admin/bot-detail?*', (r) => {
+      asked.push(new URL(r.request().url()).search);
+      return r.fulfill({
+        json: {
+          opponents: [{ bot: 'random', wins: 30, draws: 10, losses: 0, lastAt: 1 }],
+          otherRulesGames: 4,
+          history: [{ uploadedAt: 1_700_000_000_000, elo: 1500, bound: 'estimate', games: 40, ordinal: 12.34 }],
+        },
+      });
+    });
+    await page.goto(path);
+    await page.getByRole('tab', { name: tab, exact: true }).click();
+    await page.getByRole('button', { name: 'TicTacToe GM Bot 1.1' }).click();
+
+    await expect(page.getByRole('heading', { name: 'TicTacToe GM Bot 1.1' })).toBeFocused();
+    await expect(page.getByRole('region', { name: vs }).getByRole('row', { name: /GM Bot 0\.1/ })).toContainText('30 / 10 / 0');
+    await expect(page.getByRole('region', { name: vs })).toContainText('88%');
+    await expect(page.getByText('12.3', { exact: true })).toBeVisible();
+    // Các bảng của trang chi tiết vừa khung, không phải cuộn ngang trong khung.
+    expect(await page.locator('.table-scroll').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).length)).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+    await page.getByRole('button', { name: '1.2', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'TicTacToe GM Bot 1.2' })).toBeVisible();
+    await expect.poll(() => asked.length).toBe(2);
+    expect(new URLSearchParams(asked[1]).get('scale')).toBe('tictactoe');
+    expect(new URLSearchParams(asked[0]).get('bot')).not.toBe(new URLSearchParams(asked[1]).get('bot'));
+
+    await page.getByRole('button', { name: back }).click();
+    await expect(page.getByRole('button', { name: 'TicTacToe GM Bot 1.1' })).toBeVisible();
+  });
+}
