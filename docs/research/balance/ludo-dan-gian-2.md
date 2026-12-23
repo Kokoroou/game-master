@@ -25,7 +25,6 @@ Số nước của người chơi (bot `random`): trung bình 392.66, trung vị
 
 - Tỉ lệ thắng: 79.0% (70.0% – 85.8%) (phần công bằng 50.0%)
 - Hoà: 0.0% (0.0% – 3.7%)
-- Elo hơn `random`: +230 (+147 – +313), điểm 0.790 (79 thắng, 0 hoà, 21 thua)
 - Độ dài ván: trung bình 376.27, trung vị 370.5, p95 473
 
 Tỉ lệ thắng càng xa phần công bằng thì kỹ năng càng quyết định; gần phần công bằng nghĩa là may rủi lấn át (hoặc bot còn yếu).

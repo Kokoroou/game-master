@@ -1,7 +1,7 @@
 # Xếp hạng bot
 
-Mỗi bot có Elo và điểm OpenSkill, đo bằng cách cho các bot đấu với nhau. Bảng số ở [ratings.md](ratings.md); trang quản trị đọc
-[ratings.json](ratings.json), hoặc bản admin tải lên nếu có.
+Mỗi bot có Elo và điểm OpenSkill, đo bằng cách cho các bot đấu với nhau. Điểm chỉ dành cho quản trị viên: repo và web không
+chứa file kết quả, trang quản trị đọc bản admin đã tải lên máy chủ (`GET /api/admin/bots`).
 
 ## Tên, phiên bản, tag
 
@@ -74,10 +74,12 @@ cargo run --release -p gm-cli -- ratings --out part1 --shard 1/4       # chia ch
 cargo run --release -p gm-cli -- ratings --merge part1.json,part2.json,part3.json,part4.json --no-play
 ```
 
-Kết quả từng ván được lưu trong `ratings.json` (`results`: `a`/`b` thắng, `d` hoà, `t` chạm giới hạn nước, `-` chưa đấu),
+Kết quả từng ván được lưu trong `<out>.json` (`results`: `a`/`b` thắng, `d` hoà, `t` chạm giới hạn nước, `-` chưa đấu),
 ghi ra mỗi 30 giây, nên ngắt giữa chừng thì chạy lại lệnh cũ là tiếp tục. Mỗi ván có seed riêng suy từ seed của kế hoạch, thang,
 hai bot và số thứ tự: đấu ở máy nào, theo thứ tự nào, bao nhiêu luồng cũng ra cùng kết quả. Riêng `--time-limit` quyết định
 đấu được bao nhiêu ván.
+
+Không đặt `--out` thì `gm ratings` ghi `ratings.json`, `ratings.md` vào thư mục này. Hai file được `.gitignore`; đừng commit.
 
 ## Chạy trên Kaggle
 
@@ -85,7 +87,8 @@ Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng
 
 1. Tải [kaggle.ipynb](kaggle.ipynb) lên Kaggle, bật Internet.
 2. Tạo khoá API bằng tài khoản admin, lưu vào Add-ons → Secrets với tên `GM_API_KEY` và gắn vào notebook.
-3. Save Version → Save & Run All. Chưa xong thì thêm Output của lần trước làm Input rồi chạy lại.
+3. Save Version → Save & Run All. Chưa xong thì **phải** thêm Output của lần trước làm Input rồi chạy lại: repo không chứa kết
+   quả, thiếu Input thì đấu lại từ đầu và bản tải lên thay bản đang có trên máy chủ.
 
 Hết `HOURS` thì script không nhận ván mới, đợi các ván đang dở, rồi vẫn gói Output và tải lên phần đã đấu. Muốn đấu một
 game thì đặt `GAME` trong notebook (hoặc `--only caro-19`), khi đó chỉ sinh báo cáo cân bằng của game ấy.
@@ -101,8 +104,8 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
 
 | File | Nội dung |
 | --- | --- |
-| `bot-ratings.json`, `.md` | Xếp hạng và kết quả từng ván; chép đè lên `ratings.json`, `ratings.md` ở đây để công bố |
-| `balance/<game>-<preset>.json`, `.md` | Báo cáo cân bằng; chép vào [docs/research/balance](../balance/) để công bố |
+| `bot-ratings.json`, `.md` | Xếp hạng và kết quả từng ván; giữ riêng, không đưa vào repo. Chạy tiếp thì cần file này |
+| `balance/<game>-<preset>.json`, `.md` | Báo cáo cân bằng; chép vào [docs/research/balance](../balance/) rồi chạy `strip_elo.py` ở đó để công bố |
 | `run.txt` | Commit và số CPU của lần chạy |
 
 - Ước tính cho dòng `tictactoe`: khoảng 26 giờ CPU, tức 6 tới 7 giờ trên 4 CPU nhanh; Kaggle có thể chậm hơn và cần lần chạy
@@ -123,9 +126,3 @@ Thêm `--dispatch` (trong notebook: `MODE = '--dispatch'`) để máy chủ giao
   `run.py --release` (thêm `--worker <tên>` để chỉ huỷ của một máy).
 - Máy chủ chỉ giao cho một bản build (engine, bot, luật). Đổi mã thì bấm "Đổi bản build" ở trang quản trị.
 - Cuối đợt, mỗi máy gộp kết quả của mọi máy rồi mới tải xếp hạng lên.
-
-## Nhận xét từ lần đo đầu
-
-- Nhiều vòng tìm kiếm hơn không luôn mạnh hơn. Ở Cờ Mill, `guided:300` thua `guided:100` 88 trên 100 ván, và mức Trung bình
-  (2.2) đo được thấp hơn mức Dễ (2.1). Ở Ô ăn quan, `guided:1000` thua `guided:300` 138 trên 200 ván.
-- Ở Mùa vụ, 5.000 vòng không hơn 1.000 vòng (67 thắng, 83 thua). Tic-tac-toe gần như luôn hoà từ 1.000 vòng trở lên.
