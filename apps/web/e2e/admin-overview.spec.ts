@@ -3,8 +3,8 @@ import { expect, test } from './fixtures';
 const overview = {
   users: { total: 1234, new: { today: 2, week: 15, month: 60 }, active: { today: 7, week: 41 } },
   games: [
-    { gameId: 'nine-mens-morris', saved: { today: 3, week: 12 }, online: { week: 0, month: 0 } },
-    { gameId: 'mnk', saved: { today: 0, week: 4 }, online: { week: 0, month: 0 } },
+    { gameId: 'nine-mens-morris', saved: { today: 3, week: 12, month: 30 }, online: { week: 0, month: 0 } },
+    { gameId: 'mnk', saved: { today: 0, week: 4, month: 9 }, online: { week: 0, month: 0 } },
   ],
   api: { days: [{ date: '2026-12-23', calls: 4021, credits: 1001 }], openSessions: 2 },
   quota: { used: 4, near: 1, exhausted: 2 },

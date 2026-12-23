@@ -2,7 +2,7 @@ import { expect, test } from './fixtures';
 
 const user = (id: string, name: string, activeSessions?: number) => ({
   id, displayName: name, avatarUrl: null, emails: [`${id}@example.com`], createdAt: 1_700_000_000_000,
-  lastActiveAt: 1_700_000_100_000, gamesCount: 0, ratings: [], ban: null,
+  lastActiveAt: 1_700_000_100_000, gamesCount: 0, verifiedGamesCount: 0, ratings: [], ban: null,
   ...(activeSessions === undefined ? {} : { isAdmin: false, activeSessions, accounts: [] }),
 });
 

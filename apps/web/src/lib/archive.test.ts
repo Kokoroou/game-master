@@ -39,6 +39,7 @@ describe('lib/archive', () => {
       { userId: null, botLevel: 1, botVersion: '1.1', thinkMs: 30 },
     ]);
     expect(savePayload('id-1', rec, true, ['human', 'easy'], [], 'u1').result).toEqual(rec.result);
+    expect(savePayload('id-1', rec, true, ['human', 'easy'], [], 'u1', [3, 2]).seats.map((x) => 'moveCount' in x && x.moveCount)).toEqual([3, 2]);
   });
 
   it('tên bot theo game và phiên bản', () => {

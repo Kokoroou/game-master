@@ -14,6 +14,8 @@ export interface ApiSeat {
   botVersion?: string;
   /** Tổng thời gian nghĩ (ms). */
   thinkMs?: number;
+  /** Số nước ghế này tự đi (không tính nước may rủi và bỏ lượt). */
+  moveCount?: number;
 }
 
 export interface ArchivedGame {
@@ -53,7 +55,7 @@ export class ArchiveError extends Error {
   }
 }
 
-async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
+export async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const res = await fetch(path, {
     credentials: 'same-origin',
     ...init,
@@ -70,7 +72,15 @@ export function listArchive(): Promise<{ ttlDays: number; maxItems: number; game
 }
 
 /** Body của `POST /api/archive`. Ván chưa xong gửi `result: null`; `id` giữ nguyên thì máy chủ cập nhật cùng bản ghi. */
-export function savePayload(id: string, rec: CoreRecord, finished: boolean, seats: readonly SeatKind[], thinkMs: readonly number[], userId: string) {
+export function savePayload(
+  id: string,
+  rec: CoreRecord,
+  finished: boolean,
+  seats: readonly SeatKind[],
+  thinkMs: readonly number[],
+  userId: string,
+  moveCounts: readonly number[] = [],
+) {
   const base = apiPayload(rec, seats, userId);
   return {
     ...base,
@@ -79,7 +89,7 @@ export function savePayload(id: string, rec: CoreRecord, finished: boolean, seat
     result: finished ? rec.result : null,
     seats: base.seats.map((s, i) => {
       const kind = seats[i]!;
-      return { ...s, ...(kind === 'human' ? {} : { botVersion: levelVersion(kind, base.gameId) }), thinkMs: Math.round(thinkMs[i] ?? 0) };
+      return { ...s, ...(kind === 'human' ? {} : { botVersion: levelVersion(kind, base.gameId) }), thinkMs: Math.round(thinkMs[i] ?? 0), ...(moveCounts[i] !== undefined && { moveCount: moveCounts[i] }) };
     }),
   };
 }

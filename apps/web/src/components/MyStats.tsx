@@ -3,12 +3,12 @@ import { isGameId } from '../engine/specs';
 import { fmt, type Locale } from '../i18n';
 import { myStatsDict } from '../i18n/myStats';
 import { play } from '../i18n/play';
-import { ArchiveError, listArchive } from '../lib/archive';
-import { myStats, type MyStats as Stats } from '../lib/myStats';
+import { ArchiveError, listArchive, type ArchivedGame } from '../lib/archive';
+import { getMyStats, recentGames, type MyStats as Stats } from '../lib/myStats';
 import { botsText, dateFmt, resultText, title } from './GameArchive';
 import { gameTitle } from './play/settings';
 
-type State = { stats: Stats; days: number } | 'loading' | 'failed';
+type State = { stats: Stats; recent: ArchivedGame[]; days: number } | 'loading' | 'failed';
 
 /** Phần thống kê trên trang /account. `onSignedOut` gọi khi máy chủ báo phiên này đã hết. */
 export default function MyStats({ userId, locale, onSignedOut }: { userId: string; locale: Locale; onSignedOut: () => void }) {
@@ -16,8 +16,8 @@ export default function MyStats({ userId, locale, onSignedOut }: { userId: strin
   const [state, setState] = useState<State>('loading');
 
   useEffect(() => {
-    listArchive().then(
-      (r) => setState({ stats: myStats(r.games, userId), days: r.ttlDays }),
+    Promise.all([getMyStats(), listArchive()]).then(
+      ([stats, r]) => setState({ stats, recent: recentGames(r.games), days: r.ttlDays }),
       (e: unknown) => {
         if (e instanceof ArchiveError && e.status === 401) onSignedOut();
         else setState('failed');
@@ -28,8 +28,8 @@ export default function MyStats({ userId, locale, onSignedOut }: { userId: strin
   function body() {
     if (state === 'loading') return <p className="muted" role="status">…</p>;
     if (state === 'failed') return <p className="error" role="alert">{t.failed}</p>;
-    const { stats, days } = state;
-    if (stats.games === 0) return <p className="muted">{fmt(t.empty, { days })}</p>;
+    const { stats, recent, days } = state;
+    if (stats.games === 0 && recent.length === 0) return <p className="muted">{t.empty}</p>;
     const { wins, losses, draws } = stats.vsBot;
     const decided = wins + losses + draws;
     const tiles: [string, string | number][] = [
@@ -41,7 +41,7 @@ export default function MyStats({ userId, locale, onSignedOut }: { userId: strin
     ];
     return (
       <>
-        <p className="hint">{fmt(t.note, { days })}</p>
+        <p className="hint">{fmt(t.note, { verified: stats.verifiedGames })}</p>
         <dl className="usage-stats">
           {tiles.map(([label, value]) => (
             <div key={label}>
@@ -73,9 +73,9 @@ export default function MyStats({ userId, locale, onSignedOut }: { userId: strin
             ))}
           </tbody>
         </table>
-        <h3 id="recent-title">{t.recent}</h3>
+        <h3 id="recent-title">{fmt(t.recent, { days })}</h3>
         <ul className="key-list" aria-labelledby="recent-title">
-          {stats.recent.map((g) => (
+          {recent.map((g) => (
             <li key={g.id}>
               <div>
                 <strong>{title(g, locale)}</strong>

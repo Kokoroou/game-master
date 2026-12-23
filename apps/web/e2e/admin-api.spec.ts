@@ -84,7 +84,7 @@ test('mức dùng, sắp xếp, hạn mức riêng, thu hồi khoá và xoá phi
 });
 
 test('bản tiếng Anh: từ chi tiết người chơi mở phần API, nhãn nhật ký mới', async ({ page }) => {
-  const user = { id: 'u1', displayName: 'An', avatarUrl: null, emails: [], createdAt: 1, lastActiveAt: null, gamesCount: 0, ratings: [], ban: null };
+  const user = { id: 'u1', displayName: 'An', avatarUrl: null, emails: [], createdAt: 1, lastActiveAt: null, gamesCount: 0, verifiedGamesCount: 0, ratings: [], ban: null };
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [user], page: 1, pageSize: 20, total: 1 } }));
   await page.route('**/api/admin/users/u1', (r) =>
     r.fulfill({
