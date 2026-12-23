@@ -215,6 +215,18 @@ export interface ApiUsagePage extends Page<ApiUsageRow> {
   system: { openSessions: number; days: UsageDay[] };
 }
 
+/** `GET /api/admin/overview`: các mốc theo ngày UTC; "tuần" là 7 ngày, "tháng" là 30 ngày. */
+export interface Overview {
+  users: {
+    total: number;
+    new: { today: number; week: number; month: number };
+    active: { today: number; week: number };
+  };
+  games: { gameId: string; saved: { today: number; week: number }; online: { week: number; month: number } }[];
+  api: { days: UsageDay[]; openSessions: number };
+  quota: { used: number; near: number; exhausted: number };
+}
+
 /** `GET /api/admin/users/:id/api`: chỉ thông tin mô tả của khoá, không có khoá hay mã băm. */
 export interface UserApiDetail {
   user: { id: string; displayName: string; isAdmin: boolean };

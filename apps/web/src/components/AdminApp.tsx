@@ -18,13 +18,15 @@ import {
   type UserDetail,
 } from '../lib/admin';
 import { adminApi } from '../i18n/adminApi';
+import { adminOverview } from '../i18n/adminOverview';
 import AdminPager from './AdminPager';
 import ApiPanel, { UserApi } from './ApiPanel';
 import LotsPanel from './LotsPanel';
+import OverviewPanel from './OverviewPanel';
 
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
-type Tab = 'users' | 'bots' | 'lots' | 'api' | 'audit';
-const TAB_IDS: Tab[] = ['users', 'bots', 'lots', 'api', 'audit'];
+type Tab = 'overview' | 'users' | 'bots' | 'lots' | 'api' | 'audit';
+const TAB_IDS: Tab[] = ['overview', 'users', 'bots', 'lots', 'api', 'audit'];
 
 /** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
 function useL() {
@@ -55,7 +57,7 @@ export default function AdminApp({ locale = 'vi' }: { locale?: Locale }) {
 
 function AdminInner() {
   const { locale, t, api, errorText } = useL();
-  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, api: adminApi[locale].tab, audit: t.tabAudit }[id] }));
+  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { overview: adminOverview[locale].tab, users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, api: adminApi[locale].tab, audit: t.tabAudit }[id] }));
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('users');
 
@@ -115,6 +117,7 @@ function AdminInner() {
         ))}
       </div>
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="admin-panel">
+        {tab === 'overview' && <OverviewPanel locale={locale} />}
         {tab === 'users' && <UsersPanel />}
         {tab === 'bots' && <BotsPanel />}
         {tab === 'lots' && <LotsPanel locale={locale} />}
@@ -197,6 +200,7 @@ function UsersPanel() {
   return (
     <>
       <h2 className="section-title">{t.tabUsers}</h2>
+      <p className="muted">{t.gamesNote}</p>
       <form className="admin-filters" onSubmit={onSearch} role="search">
         <div className="field">
           <label htmlFor={qId}>{t.searchLabel}</label>
@@ -426,6 +430,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
           {showApi && <UserApi locale={locale} userId={userId} />}
 
           <h3 className="section-title">{t.recentGames}</h3>
+          <p className="muted">{t.gamesNote}</p>
           {data.recentGames.length === 0 ? (
             <p>{t.noGames}</p>
           ) : (
