@@ -10,6 +10,7 @@
     "check": "tsc --noEmit",
     "pretest": "npm run build:wasm",
     "test": "vitest run",
+    "test:r2": "node --test --test-timeout=3600000 scripts/r2/r2.test.mjs",
     "prebuild": "npm run build:wasm",
     "build": "mkdir -p .wrangler/empty-assets && wrangler deploy --dry-run --outdir .wrangler/dist --assets .wrangler/empty-assets",
     "predeploy": "npm run build:wasm",

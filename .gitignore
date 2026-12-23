@@ -37,3 +37,5 @@ __pycache__/
 # Kết quả đấu bot: điểm chỉ admin xem, không commit (đầu ra mặc định của `gm ratings`)
 /research/bot-ratings/ratings.json*
 /research/bot-ratings/ratings.md
+# Bản sao lưu D1 của scripts/r2 (chứa điểm bot chỉ admin xem)
+.r2-backups/
