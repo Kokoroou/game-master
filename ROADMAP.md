@@ -123,7 +123,7 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
   lưu lâu dài để thống kê
 - ⬜ Hiệu chỉnh ba mức theo tỉ lệ thắng của người chơi khi đủ số ván, có khoảng tin cậy
 - ✅ Đánh số phiên bản bot (`games/bots.json`); ván đã ghi luôn biết do phiên bản nào chơi
-- 🟡 Trang quản trị: bảng xếp hạng bot theo game (Elo, thời gian mỗi nước); còn một số game chưa đo
+- 🟡 Trang quản trị: bảng xếp hạng bot theo game (OpenSkill, trung vị và p90 thời gian mỗi nước); còn một số game chưa đo
   ([cách chạy](docs/research/bot-ratings/README.md))
 - ⬜ Bot theo tier cho API, làm sau khi API chạy
 
@@ -143,14 +143,14 @@ Quản lý bot:
 - ✅ Mỗi game một bảng, hiện thuật toán và số vòng của từng phiên bản; số major của phiên bản là thuật toán
 - 🟡 Trang chi tiết cho một bot: kết quả đối đầu, điểm qua các lần tải (đã có); lịch sử phiên bản (mới có danh sách phiên bản
   hiện hành, chưa lưu ngày phát hành và thay đổi)
-- ✅ Đánh dấu bot có Elo cao nhất của mỗi bảng
+- ✅ Đánh dấu bot có OpenSkill cao nhất của mỗi bảng
 - ✅ Chọn phiên bản bot cho mỗi mức thay vì sửa số vòng tự do
 - ✅ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
 - ✅ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình
 - ✅ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot
 - ⬜ Cấu hình bot cho từng tier của API (`realtime`, `standard`, `deep`) theo từng game; hiện gợi ý chỉ chơi ngẫu nhiên.
   Cần chỗ chạy bot phía máy chủ trong ngân sách CPU của hạ tầng trước khi mở các tier này
-- 🟡 Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới): đã tính và hiện cạnh Elo; số liệu mới chờ đợt đấu
+- 🟡 Đổi xếp hạng từ Elo sang OpenSkill Plackett-Luce (mục dưới): trang quản trị đã xếp theo OpenSkill và không hiện Elo; số liệu chờ đợt đấu chạy xong
 
 **Xếp hạng bằng OpenSkill Plackett-Luce**
 
@@ -191,7 +191,7 @@ Việc cần làm:
   khác, ghép cặp kiểu Swiss, bot chuẩn cố định làm tham chiếu
 - ✅ Thứ tự cập nhật cố định và `tau = 0` cho bot (một phiên bản không đổi sức mạnh): rating kiểu này phụ thuộc thứ tự ván,
   mà cùng kết quả phải ra cùng số trên mọi máy
-- ✅ Chuyển `ratings.json`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
+- ✅ Chuyển file kết quả của `gm ratings`, API nhận kết quả và trang quản trị sang `mu`, `sigma`; tính lại từ kết quả các ván đã có
 - ⬜ Trước khi người chơi vào chung bảng với bot: máy chủ phải xác nhận được ván (nước của cả người và bot). Hiện ván với
   bot chạy trong trình duyệt, tự khai và không tính hạng; chỉ ván qua `/api/matches` tính hạng
 
@@ -206,18 +206,18 @@ là số suy ra, tính lại được từ sổ.
 | Kết quả đấu | Kết quả cuối trận, không có nước đi | Lâu dài |
 
 Đã có một phần: máy chủ ghi mỗi ván bot được tải lên thành một dòng (thang, game, preset, `spec_hash`, seed, cấu hình hai
-bot, ghế đi trước, kết quả, thời điểm). Chưa có số nước, thời gian nghĩ và phiên bản bot trên từng dòng. Ván của người chỉ có kết quả trong dữ liệu ván, nên mất theo khi ván hết hạn.
+bot, ghế đi trước, kết quả, thời điểm). Chưa có số nước, thời gian nghĩ và phiên bản bot trên từng dòng. Ván của người được ghi vào sổ riêng, chưa có số nước và lý do kết thúc khác ngoài luật.
 
 - 🟡 Mỗi trận một dòng, chỉ thêm, không sửa: mã trận tăng dần do máy chủ cấp; game, preset, `spec_hash`, seed; từng ghế
   theo thứ tự đầu trận (người hay bot, phiên bản và cấu hình bot); thứ hạng cuối trận của từng ghế; lý do kết thúc (luật,
   chạm giới hạn nước, bỏ cuộc), số nước, số nước và tổng thời gian nghĩ của từng ghế, thời điểm, nguồn và mức xác thực; lượt đấu hai ván thì ghi mã lượt
 - ✅ Gửi lại cùng kết quả không tạo dòng mới; kết quả từ nhiều máy được cấp mã theo một thứ tự cố định
-- 🟡 Nạp các kết quả bot đã có trong `ratings.json` vào sổ (nạp ở lần tải kết quả đầu tiên)
-- ⬜ Ghi kết quả ván của người ngay từ đầu dù chưa đưa lên bảng. Ván với bot do trình duyệt tự khai được đánh dấu chưa
+- 🟡 Nạp các kết quả bot đã có vào sổ (nạp ở lần tải kết quả đầu tiên)
+- ✅ Ghi kết quả ván của người ngay từ đầu dù chưa đưa lên bảng. Ván với bot do trình duyệt tự khai được đánh dấu chưa
   xác thực, không tính hạng
-- ⬜ Áp hạn 7 ngày cho mọi nơi đang giữ nước đi, kể cả ván người với người (hiện giữ lâu dài). Ghi kết quả vào sổ trước
+- ✅ Áp hạn 7 ngày cho mọi nơi đang giữ nước đi, kể cả ván người với người. Ghi kết quả vào sổ trước
   khi xoá
-- ⬜ Xoá tài khoản thì ẩn danh ghế trong sổ, không xoá dòng, để điểm của đối thủ vẫn tính lại được
+- ✅ Xoá tài khoản thì ẩn danh ghế trong sổ, không xoá dòng, để điểm của đối thủ vẫn tính lại được
 - ⬜ Người chơi vào bảng khi điểm bot đã ổn định, tính từ các trận đã xác thực trong sổ
 
 Sổ đủ để tính lại điểm và phân tích theo ghế, tỉ lệ hoà, độ dài ván. Phân tích từng nước thì không: ván giữa hai bot có
@@ -255,7 +255,7 @@ Quản lý người chơi và ván:
 - ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
 - ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
   quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
-- 🟡 Đăng xuất mọi phiên mà không khoá (đã có); xoá tài khoản kèm dữ liệu (chưa)
+- ✅ Đăng xuất mọi phiên mà không khoá; xoá hẳn tài khoản đã khoá kèm dữ liệu
 - ✅ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
 - ✅ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
 
@@ -285,7 +285,7 @@ Quản lý khoá và mức dùng:
 
 Tài khoản:
 - ✅ Xem và đăng xuất các phiên đăng nhập
-- 🟡 Tải dữ liệu của mình (đã có), tự xoá tài khoản (chưa)
+- ✅ Tải dữ liệu của mình, tự xoá tài khoản
 
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
