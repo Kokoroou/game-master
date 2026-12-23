@@ -3,7 +3,6 @@ import { defineDict } from './index';
 /** Chuỗi của trang chi tiết một bot trên /admin. */
 export const adminBotDetail = defineDict({
   vi: {
-    back: 'Về bảng xếp hạng',
     versions: 'Các phiên bản',
     colScore: 'Tỉ lệ điểm',
     history: 'Điểm qua các lần tải lên',
@@ -17,7 +16,6 @@ export const adminBotDetail = defineDict({
     colUploaded: 'Tải lên',
   },
   en: {
-    back: 'Back to the ratings',
     versions: 'Versions',
     colScore: 'Score',
     history: 'Ratings across uploads',

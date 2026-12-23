@@ -1,8 +1,7 @@
-import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
-import { formatMs, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
+import { createContext, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
+import { LEVELS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
@@ -11,16 +10,13 @@ import {
   formatTime,
   type AdminUser,
   type AuditPage,
-  type BotConfig,
-  type GameBotConfig,
-  type BotsResponse,
   type Page,
   type UserDetail,
 } from '../lib/admin';
 import { adminApi } from '../i18n/adminApi';
 import { adminOverview } from '../i18n/adminOverview';
 import { adminHistory } from '../i18n/adminHistory';
-import AdminBotDetail from './AdminBotDetail';
+import AdminBots from './AdminBots';
 import ConfirmDelete from './ConfirmDelete';
 import AdminHistory from './AdminHistory';
 import AdminPager from './AdminPager';
@@ -31,6 +27,29 @@ import OverviewPanel from './OverviewPanel';
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
 type Tab = 'overview' | 'users' | 'bots' | 'lots' | 'api' | 'audit';
 const TAB_IDS: Tab[] = ['overview', 'users', 'bots', 'lots', 'api', 'audit'];
+
+/** Tab và mục con nằm ở `#tab/...` để tải lại và nút Back giữ đúng chỗ; hash lạ (neo trong trang) thì bỏ qua. */
+function useRoute(): string {
+  const read = () => {
+    const hash = window.location.hash.slice(1);
+    if (!hash) return 'users';
+    return (TAB_IDS as string[]).includes(hash.split('/')[0]!) ? hash : null;
+  };
+  const [route, setRoute] = useState(() => read() ?? 'users');
+  useEffect(() => {
+    const onHash = () => {
+      const next = read();
+      if (next) setRoute(next);
+    };
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+  return route;
+}
+
+const goToTab = (id: Tab) => {
+  window.location.hash = id;
+};
 
 /** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
 function useL() {
@@ -63,7 +82,8 @@ function AdminInner() {
   const { locale, t, api, errorText } = useL();
   const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { overview: adminOverview[locale].tab, users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, api: adminApi[locale].tab, audit: t.tabAudit }[id] }));
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
-  const [tab, setTab] = useState<Tab>('users');
+  const route = useRoute();
+  const tab = route.split('/')[0] as Tab;
 
   useEffect(() => {
     api<{ admin: { email: string } }>('/api/admin/me')
@@ -107,12 +127,12 @@ function AdminInner() {
             aria-controls={`panel-${t.id}`}
             tabIndex={tab === t.id ? 0 : -1}
             className="btn btn-sm"
-            onClick={() => setTab(t.id)}
+            onClick={() => goToTab(t.id)}
             onKeyDown={(e) => {
               if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
               const i = TABS.findIndex((x) => x.id === tab);
               const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!;
-              setTab(next.id);
+              goToTab(next.id);
               document.getElementById(`tab-${next.id}`)?.focus();
             }}
           >
@@ -123,7 +143,7 @@ function AdminInner() {
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="admin-panel">
         {tab === 'overview' && <OverviewPanel locale={locale} />}
         {tab === 'users' && <UsersPanel />}
-        {tab === 'bots' && <BotsPanel />}
+        {tab === 'bots' && <AdminBots locale={locale} path={route.split('/').slice(1)} />}
         {tab === 'lots' && <LotsPanel locale={locale} />}
         {tab === 'api' && <ApiPanel locale={locale} />}
         {tab === 'audit' && <AuditPanel />}
@@ -531,315 +551,6 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
       )}
     </>
   );
-}
-
-function pct(n: number, d: number): string {
-  return d === 0 ? '—' : `${Math.round((n / d) * 100)}%`;
-}
-
-const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2 } as const;
-const PLAYER = ['easy', 'medium', 'hard'] as const;
-const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Released' } as const;
-
-/** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
-function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameBotConfig; onOpen: (r: BotRow) => void }) {
-  const { t, locale } = useL();
-  const label = fmt(t.boardLabel, { name: table.name });
-  return (
-    <>
-      <h4 className="admin-scale">{table.name}</h4>
-      <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-        <table className="admin-table">
-          <thead>
-            <tr>
-              <th scope="col">{t.colBot}</th>
-              <th scope="col">{t.colAlgorithm}</th>
-              <th scope="col">{t.colIterations}</th>
-              <th scope="col">OpenSkill</th>
-              <th scope="col">{t.colStatus}</th>
-              <th scope="col">{t.colRecord}</th>
-              <th scope="col">{t.colRatedGames}</th>
-              <th scope="col">{t.colMoveTime}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {table.rows.map((r) => (
-              <tr key={r.key}>
-                <th scope="row">
-                  <span className="admin-bot">
-                    <button type="button" className="admin-botlink" onClick={() => onOpen(r)}>{r.name}</button>
-                    {rowTags(r, config).map((tag) => (
-                      <span key={tag} className={`admin-pill admin-pill-${tag}`}>{PILL_LABEL[tag]}</span>
-                    ))}
-                    {table.strongest === r.key && <span className="admin-pill admin-pill-top">{t.topSkill}</span>}
-                  </span>
-                </th>
-                <td>{t.algorithms[r.algorithm]}</td>
-                <td>{r.iterations || '—'}</td>
-                <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
-                <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
-                <td>{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
-                <td>{r.games}</td>
-                <td>{r.measured ? `${formatMs(r.measured.median, locale)} / ${formatMs(r.measured.p90, locale)}` : '—'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-      {table.balance && (
-        <p className="muted">
-          {fmt(t.balanceLine, {
-            score: (table.balance.first_score * 100).toFixed(1),
-            draws: (table.balance.draw_rate * 100).toFixed(1),
-            n: table.balance.games,
-            kind: table.balance.advantage ? t.advantages[table.balance.advantage] : t.advantageUnknown,
-          })}
-        </p>
-      )}
-    </>
-  );
-}
-
-/** Mức đang bật và đang dùng phiên bản này, cộng tag Released của API. */
-function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
-  const levels: BotTag[] = config ? PLAYER.filter((l) => config.levels[l].enabled && config.levels[l].version === r.version) : [];
-  return r.tags.includes('released') ? [...levels, 'released'] : levels;
-}
-
-function BotsPanel() {
-  const { locale, t, api, time, game, level, errorText } = useL();
-  const h = adminHistory[locale];
-  const [data, setData] = useState<BotsResponse | null>(null);
-  const [draft, setDraft] = useState<BotConfig | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [opened, setOpened] = useState<{ scaleId: string; version: string } | null>(null);
-  const openBot = (r: BotRow) => setOpened({ scaleId: r.scaleId, version: r.version });
-  const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'skill' });
-  const ids = { game: useId(), tag: useId(), sort: useId() };
-  const uploaded = data?.ratings ?? null;
-  const rows = useMemo(() => botRows(REGISTRY, uploaded?.data), [uploaded]);
-
-  useEffect(() => {
-    api<BotsResponse>('/api/admin/bots')
-      .then((d) => {
-        setData(d);
-        setDraft(structuredClone(d.config));
-      })
-      .catch((e: unknown) => setError(errorText(e)));
-  }, []);
-
-  function update(gameId: string, fn: (g: BotConfig['games'][string]) => void) {
-    setDraft((d) => {
-      if (!d) return d;
-      const next = structuredClone(d);
-      fn(next.games[gameId]!);
-      return next;
-    });
-    setNotice(null);
-  }
-
-  async function save(e: { preventDefault(): void }) {
-    e.preventDefault();
-    if (!draft) return;
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const r = await api<{ config: BotConfig; updatedAt: number }>('/api/admin/bots', { method: 'PUT', body: draft });
-      setData((d) => (d ? { ...d, config: r.config, updatedAt: r.updatedAt } : d));
-      setNotice(t.botsSaved);
-    } catch (err) {
-      setError(errorText(err));
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (error && !data) return <p className="error" role="alert">{error}</p>;
-  if (!data || !draft) return <p role="status">{t.loading}</p>;
-  if (opened) {
-    return (
-      <AdminBotDetail
-        locale={locale}
-        versions={rows.filter((r) => r.scaleId === opened.scaleId)}
-        version={opened.version}
-        onSelect={(version) => setOpened({ ...opened, version })}
-        onBack={() => setOpened(null)}
-      />
-    );
-  }
-  const tables = scaleTables(rows, filter.sort, uploaded?.data);
-  const tagged = (x: ScaleTable, config?: GameBotConfig) =>
-    filter.tag ? { ...x, rows: x.rows.filter((r) => rowTags(r, config).includes(filter.tag as BotTag)) } : x;
-  const evalOnly = tables.filter((x) => !isWebGame(x.gameId));
-
-  return (
-    <>
-      <h2 className="section-title">{t.botsHeading}</h2>
-      <p className="muted">{t.boardIntro}</p>
-      <p className="muted">{uploaded ? fmt(t.ratingsUploaded, { time: time(uploaded.uploadedAt) }) : t.ratingsNone}</p>
-      <dl className="admin-facts">
-        {(['random', 'mcts', 'guided'] as const).map((a) => (
-          <Fragment key={a}>
-            <dt>{`${ALGORITHM_MAJOR[a]}.x · ${t.algorithms[a]}`}</dt>
-            <dd>{t.algorithmNotes[a]}</dd>
-          </Fragment>
-        ))}
-      </dl>
-      <p className="muted">
-        {fmt(t.botsIntro, { time: time(data.updatedAt) })}
-        {data.updatedAt === null ? t.botsDefaults : ''}.
-      </p>
-      <form onSubmit={save}>
-        <div className="admin-filters">
-          <div className="field">
-            <label htmlFor={ids.game}>{t.colGame}</label>
-            <select id={ids.game} value={filter.game} onChange={(e) => setFilter({ ...filter, game: e.target.value })}>
-              <option value="">{t.allGames}</option>
-              {Object.keys(draft.games).map((id) => (
-                <option key={id} value={id}>{game(id)}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={ids.tag}>{t.tagLabel}</label>
-            <select id={ids.tag} value={filter.tag} onChange={(e) => setFilter({ ...filter, tag: e.target.value as BotTag | '' })}>
-              <option value="">{t.all}</option>
-              {Object.entries(PILL_LABEL).map(([tag, label]) => (
-                <option key={tag} value={tag}>{label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="field">
-            <label htmlFor={ids.sort}>{t.sortLabel}</label>
-            <select id={ids.sort} value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value as BotSort })}>
-              <option value="skill">{t.sortSkill}</option>
-              <option value="name">{t.sortName}</option>
-            </select>
-          </div>
-        </div>
-        {Object.entries(draft.games)
-          .filter(([gameId]) => !filter.game || gameId === filter.game)
-          .map(([gameId, g]) => (
-          <fieldset key={gameId} className="admin-fieldset">
-            <legend>{game(gameId)}</legend>
-            <EffectiveConfig config={data.config.games[gameId]} />
-            {JSON.stringify(g) !== JSON.stringify(data.config.games[gameId]) && <p className="admin-note" role="status">{h.unsaved}</p>}
-            {tables
-              .filter((x) => x.gameId === gameId)
-              .map((x) => <BotBoard key={x.id} table={tagged(x, g)} config={g} onOpen={openBot} />)}
-            <h4 className="admin-scale">{t.configHeading}</h4>
-            <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: game(gameId) })}>
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th scope="col">{t.colLevel}</th>
-                    <th scope="col">{t.colEnabled}</th>
-                    <th scope="col">{t.colVersion}</th>
-                    <th scope="col">{t.colDefault}</th>
-                    <th scope="col">{t.colHumanGames}</th>
-                    <th scope="col">{t.colOutcomes}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {PLAYER.map((l) => {
-                    const s = data.stats[gameId]?.[l];
-                    const lv = g.levels[l];
-                    const own = rows.filter((r) => r.gameId === gameId);
-                    const versions = own.filter((r) => r.scaleId === own[0]?.scaleId);
-                    const slow = own.some((r) => r.version === lv.version && (r.msPerMove ?? 0) > THINK_BUDGET_MS);
-                    return (
-                      <tr key={l}>
-                        <th scope="row">{level(l)}</th>
-                        <td>
-                          <input
-                            type="checkbox"
-                            checked={lv.enabled}
-                            aria-label={fmt(t.enableLevel, { level: level(l), game: game(gameId) })}
-                            onChange={(e) => update(gameId, (x) => void (x.levels[l].enabled = e.target.checked))}
-                          />
-                        </td>
-                        <td>
-                          <select
-                            value={lv.version}
-                            aria-label={fmt(t.versionLevel, { level: level(l), game: game(gameId) })}
-                            onChange={(e) => update(gameId, (x) => void (x.levels[l].version = e.target.value))}
-                          >
-                            {[...versions]
-                              .sort((a, b) => a.version.localeCompare(b.version, 'en', { numeric: true }))
-                              .map((r) => (
-                                <option key={r.version} value={r.version}>
-                                  {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(t.nIterations, { n: r.iterations })}` : ''}`}
-                                </option>
-                              ))}
-                          </select>
-                          {slow && <span className="admin-note">{t.tooSlow}</span>}
-                        </td>
-                        <td>
-                          <input
-                            type="radio"
-                            name={`default-${gameId}`}
-                            checked={g.defaultLevel === l}
-                            disabled={!lv.enabled}
-                            aria-label={fmt(t.defaultLevel, { game: game(gameId), level: level(l) })}
-                            onChange={() => update(gameId, (x) => void (x.defaultLevel = l))}
-                          />
-                        </td>
-                        <td>{s?.games ?? 0}</td>
-                        <td>
-                          {s && s.games > 0
-                            ? `${pct(s.humanWins, s.games)} / ${pct(s.botWins, s.games)} / ${pct(s.draws, s.games)}`
-                            : '—'}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
-          </fieldset>
-        ))}
-        {!filter.game && evalOnly.length > 0 && (
-          <fieldset className="admin-fieldset">
-            <legend>{t.evalScales}</legend>
-            {evalOnly.map((x) => <BotBoard key={x.id} table={tagged(x)} onOpen={openBot} />)}
-          </fieldset>
-        )}
-        <p className="muted">{fmt(t.sampled, { n: data.sampledGames })}</p>
-        {error && <p className="error" role="alert">{error}</p>}
-        <p role="status" className="admin-notice">{notice}</p>
-        <div className="admin-actions">
-          <button type="submit" className="btn btn-primary" disabled={busy}>{t.saveConfig}</button>
-          <button
-            type="button"
-            className="btn"
-            disabled={busy}
-            onClick={() => {
-              setDraft(structuredClone(data.defaults));
-              setNotice(t.filledDefaults);
-            }}
-          >
-            {t.fillDefaults}
-          </button>
-        </div>
-      </form>
-    </>
-  );
-}
-
-/** Cấu hình server đang trả cho `/api/config/bots` (bản đã lưu, hoặc mặc định), khác bản nháp đang sửa trên form. */
-function EffectiveConfig({ config }: { config?: GameBotConfig }) {
-  const { locale, level } = useL();
-  const h = adminHistory[locale];
-  if (!config) return null;
-  const list = PLAYER.map((l) => {
-    const lv = config.levels[l];
-    return fmt(lv.enabled ? h.levelOn : h.levelOff, { level: level(l), version: lv.version });
-  }).join(', ');
-  return <p className="muted">{fmt(h.inEffect, { list, level: level(config.defaultLevel) })}</p>;
 }
 
 const NO_AUDIT_FILTER = { actor: '', action: '', from: '', to: '' };
