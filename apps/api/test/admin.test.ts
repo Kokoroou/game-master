@@ -4,6 +4,7 @@ import { parseAdminEmails } from "../src/admin/access";
 import { defaultBotConfig } from "../src/admin/botConfig";
 import { aggregateBotStats } from "../src/admin/botStats";
 import { createApp } from "../src";
+import { recordResultStmts } from "../src/results";
 import { clearDb, cookieJar, FakeProvider, insertSession, insertUser, ORIGIN } from "./helpers";
 
 const ADMIN_EMAILS = "  Boss@Example.com , second@example.com,,";
@@ -421,7 +422,7 @@ describe("cấu hình bot", () => {
     const insert = (id: string, gameId: string, seats: unknown, returns: number[]) =>
       env.DB.prepare(
         `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at, seats)
-         VALUES (?, ?, ?, '1', ?, '[]', ?, 'a1', ?, ?)`,
+         VALUES (?, ?, ?, '1', ?, '[{}]', ?, 'a1', ?, ?)`,
       )
         .bind(id, gameId, "0".repeat(64), returns.length, JSON.stringify({ returns }), Date.now(), JSON.stringify(seats))
         .run();
@@ -430,6 +431,8 @@ describe("cấu hình bot", () => {
     await insert("g2", "mnk", [{ userId: null, botLevel: 2 }, human], [1, -1]);
     await insert("g3", "mnk", [human, { userId: null, botLevel: 3 }], [0, 0]);
     await insert("g4", "mnk", [human, { userId: "x", botLevel: null }], [1, -1]); // không có bot: bỏ qua
+    // Thống kê đọc sổ kết quả: ghi bù cho các dòng chèn thẳng vào `games`.
+    await env.DB.batch(recordResultStmts(env.DB, Date.now()));
     const res = await json<{ stats: Record<string, Record<string, { games: number; humanWins: number; botWins: number; draws: number }>>; sampledGames: number }>(
       await fetchApp("/api/admin/bots", { token: tok }),
     );

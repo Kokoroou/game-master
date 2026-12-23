@@ -28,7 +28,7 @@ import {
 } from "../results";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
-import { GameRecordSchema } from "./games";
+import { GameRecordSchema, plausibleMoveCounts, SEAT_STATS } from "./games";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Thời hạn lưu của mọi ván ở đây (kể cả yêu thích và ván nhập lại). */
@@ -43,13 +43,13 @@ export const ARCHIVE_MAX_ITEMS = 200;
 const MAX_BODY_BYTES = 256 * 1024;
 export const MAX_IMPORT_BYTES = 64 * 1024;
 
-/** Ghế của ván lưu: thêm phiên bản bot và tổng thời gian nghĩ (ms) do web tự khai, chỉ để hiển thị. */
+/** Ghế của ván lưu: thêm phiên bản bot, số nước và tổng thời gian nghĩ (ms) do web tự khai. */
 const ArchiveSeatSchema = z
   .object({
     userId: z.string().min(1).max(64).nullable(),
     botLevel: z.number().int().min(0).max(100).nullable(),
     botVersion: z.string().regex(/^\d{1,3}\.\d{1,3}$/, "botVersion không hợp lệ").optional(),
-    thinkMs: z.number().int().min(0).max(ARCHIVE_TTL_MS).optional(),
+    ...SEAT_STATS,
   })
   .refine((s) => s.userId === null || s.botLevel === null, "ghế không thể vừa là người dùng vừa là bot");
 type ArchiveSeat = z.infer<typeof ArchiveSeatSchema>;
@@ -62,7 +62,7 @@ const ArchiveRecordSchema = GameRecordSchema.safeExtend({
   ...record,
   // Ghế bot luôn có phiên bản; ghế người không mang theo.
   ...(seats && {
-    seats: seats.map(({ botVersion: version, ...s }): ArchiveSeat => {
+    seats: plausibleMoveCounts(seats, record.moves.length).map(({ botVersion: version, ...s }): ArchiveSeat => {
       const known = s.botLevel === null ? undefined : (version ?? botVersion(record.gameId, s.botLevel));
       return known === undefined ? s : { ...s, botVersion: known };
     }),
@@ -297,6 +297,7 @@ archiveRoutes.post("/", async (c) => {
               botVersion: s?.botVersion ?? null,
               place: 1 + returns.filter((o) => o > value).length,
               thinkMs: s?.thinkMs ?? null,
+              moveCount: s?.moveCount ?? null,
             };
           }),
         }

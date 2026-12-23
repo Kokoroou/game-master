@@ -85,6 +85,17 @@ async function seed(u: string) {
   await match("live", "active", 2, "friend", ["friend", u]);
   await match("lobby", "waiting", 3, u, [u, "friend"]);
   await match("alone", "waiting", 2, u, [u]);
+  // Cột của migration 0013: thời điểm từng nước theo ghế (không chứa id), số nước trong sổ.
+  await run("UPDATE game_master_matches SET move_times = '[[1,0,5],[2,1,7]]' WHERE id IN ('done', 'alone')");
+  await run(
+    `INSERT INTO game_master_match_results (id, source, source_id, game_id, variant, spec_hash, seed, players, end_reason, move_count, verified, ended_at, recorded_at)
+     VALUES (1, 'match', 'done', 'mnk', '{}', 'h', '1', 2, 'rules', 2, 1, 0, 0)`,
+  );
+  await run(
+    `INSERT INTO game_master_match_result_seats (result_id, seat, kind, user_id, place, think_ms, move_count)
+     VALUES (1, 0, 'user', ?, 1, 5, 1), (1, 1, 'user', 'friend', 2, 7, 1)`,
+    u,
+  );
   await run("INSERT INTO game_master_ratings (user_id, game_id, mu, sigma, updated_at) VALUES (?, 'mnk', 1, 0, 0), ('friend', 'mnk', 2, 0, 0)", u);
   for (const who of [u, "friend"]) {
     await run(
@@ -201,6 +212,12 @@ describe("deleteAccount", () => {
       { id: "done", status: "finished", created_by: "friend", game_pk: "shared" },
       { id: "live", status: "finished", created_by: "friend", game_pk: null },
       { id: "lobby", status: "waiting", created_by: "friend", game_pk: null },
+    ]);
+    // Thời điểm từng nước đi cùng lịch sử ván: trận riêng mất, trận chung giữ; số trong sổ còn lại, ghế ẩn danh.
+    expect(await all("SELECT id FROM game_master_matches WHERE move_times IS NOT NULL")).toEqual([{ id: "done" }]);
+    expect(await all("SELECT user_id, think_ms, move_count FROM game_master_match_result_seats ORDER BY seat")).toEqual([
+      { user_id: null, think_ms: 5, move_count: 1 },
+      { user_id: "friend", think_ms: 7, move_count: 1 },
     ]);
     expect(await all("SELECT user_id FROM game_master_rating_events")).toEqual([{ user_id: "friend" }]);
     expect(await all("SELECT user_id FROM game_master_ratings")).toEqual([{ user_id: "friend" }]);

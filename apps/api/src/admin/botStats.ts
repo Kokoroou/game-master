@@ -1,4 +1,3 @@
-import { savedResult } from "../notation";
 import { BOT_LEVELS, type BotLevelName } from "./botConfig";
 
 export interface BotLevelStats {
@@ -61,35 +60,20 @@ export function aggregateBotStats(rows: readonly Row[]): BotStats {
 }
 
 /**
- * Điều kiện SQL trên cột `seats`: khai đủ mọi ghế, đúng một ghế người và mọi ghế còn lại là bot. `CASE` để `json_each`
- * không chạy trên `seats` NULL.
+ * Đọc từ sổ kết quả (ván đã xong, giữ lâu dài): đúng một ghế người dùng, mọi ghế còn lại là bot. Ván có bot chạy trong
+ * trình duyệt nên đều chưa xác thực; `unverified` để trang quản trị ghi rõ. `returns` chỉ cần giữ thứ tự: âm của hạng.
  */
-const ONE_HUMAN_VS_BOTS = `seats IS NOT NULL AND players > 1 AND json_array_length(seats) = players
-  AND (SELECT COUNT(*) FROM json_each(seats) WHERE json_extract(value, '$.botLevel') IS NULL) = 1`;
-
-/**
- * Lấy từ hai nguồn không trùng nhau: ván web tự lưu (`/api/archive`, chỉ còn 7 ngày; không tính tệp nhập) và ván cũ ghi
- * qua `POST /api/games`. Ở ván lưu, ghế người phải là chính người lưu.
- */
-export async function loadBotStats(db: D1Database, now: number = Date.now()): Promise<{ stats: BotStats; sampled: number }> {
+export async function loadBotStats(db: D1Database): Promise<{ stats: BotStats; sampled: number; unverified: number }> {
   const { results } = await db
     .prepare(
-      `SELECT * FROM (
-         SELECT game_id, players, seats, result, NULL AS notation, created_at FROM game_master_games
-         WHERE ${ONE_HUMAN_VS_BOTS}
-         UNION ALL
-         SELECT game_id, players, seats, NULL, notation, created_at FROM game_master_archived_games a
-         WHERE source = 'play' AND expires_at > ?1 AND ${ONE_HUMAN_VS_BOTS}
-           AND instr(substr(notation, 1, instr(notation, char(10))), ' W') > 0
-           AND EXISTS (SELECT 1 FROM json_each(a.seats) WHERE json_extract(value, '$.userId') = a.user_id)
-       ) ORDER BY created_at DESC LIMIT ?2`,
+      `SELECT r.game_id, r.verified, json_group_array(json_object('botLevel', s.bot_level)) AS seats,
+         json_object('returns', json_group_array(-s.place)) AS result
+       FROM game_master_match_results r JOIN game_master_match_result_seats s ON s.result_id = r.id
+       GROUP BY r.id
+       HAVING SUM(s.kind = 'bot') > 0 AND SUM(s.kind = 'user') = 1 AND SUM(s.kind <> 'bot') = 1
+       ORDER BY r.ended_at DESC, r.id DESC LIMIT ?`,
     )
-    .bind(now, STATS_WINDOW)
-    .all<Omit<Row, "result"> & { players: number; result: string | null; notation: string | null }>();
-  const rows = results.map((r) => ({
-    game_id: r.game_id,
-    seats: r.seats,
-    result: r.result ?? JSON.stringify(savedResult(r.notation!, r.players)),
-  }));
-  return { stats: aggregateBotStats(rows), sampled: rows.length };
+    .bind(STATS_WINDOW)
+    .all<Row & { verified: number }>();
+  return { stats: aggregateBotStats(results), sampled: results.length, unverified: results.filter((r) => !r.verified).length };
 }

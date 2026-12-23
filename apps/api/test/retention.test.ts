@@ -199,3 +199,112 @@ describe("ván trình duyệt tự gửi", () => {
     expect(await count("match_results")).toBe(1);
   });
 });
+
+describe("số nước và thời gian nghĩ", () => {
+  const stats = () => all("SELECT seat, move_count, think_ms FROM game_master_match_result_seats ORDER BY result_id, seat");
+  const times = async () => JSON.parse((await all<{ move_times: string }>("SELECT move_times FROM game_master_matches"))[0]!.move_times) as [number, number | null, number][];
+
+  it("trận trực tuyến: máy chủ ghi thời điểm từng nước, sổ cộng theo ghế; thời điểm mất cùng lịch sử ván", async () => {
+    const m = await newMatch();
+    for (const [i, cell] of [0, 3, 1, 4, 2].entries()) {
+      // Lùi mốc sự kiện trước `i + 1` phút để mỗi nước có thời gian nghĩ phân biệt được.
+      await env.DB.prepare("UPDATE game_master_matches SET updated_at = ?").bind(Date.now() - (i + 1) * 60_000).run();
+      const res = await call(i % 2 === 0 ? "u1" : "u2", "POST", `/api/matches/${m.id}/moves`, {
+        move: { action: "place", args: { cell } },
+        expectedMoveCount: i,
+        thinkMs: 1,
+      });
+      expect(res.status).toBe(200);
+    }
+    const log = await times();
+    expect(log.map(([, seat]) => seat)).toEqual([0, 1, 0, 1, 0]);
+    expect(log.every(([at, , ms], i) => at <= Date.now() && ms >= (i + 1) * 60_000 && ms < (i + 1) * 60_000 + 30_000)).toBe(true);
+    const sum = (seat: number) => log.filter((t) => t[1] === seat).reduce((n, t) => n + t[2], 0);
+    const expected = [
+      { seat: 0, move_count: 3, think_ms: sum(0) },
+      { seat: 1, move_count: 2, think_ms: sum(1) },
+    ];
+    expect(await stats()).toEqual(expected);
+
+    // Ghi bù lúc dọn cho cùng số; thời điểm từng nước mất theo dòng trận.
+    await env.DB.prepare("DELETE FROM game_master_match_results").run();
+    expect(await purgeExpired(env.DB, later())).toMatchObject({ matches: 1 });
+    expect(await count("matches")).toBe(0);
+    expect(await stats()).toEqual(expected);
+  });
+
+  it("trận đã đi nước trước khi máy chủ ghi thời điểm thì để trống, không ghi nửa vời", async () => {
+    const m = await newMatch();
+    for (const [i, cell] of [0, 3, 1, 4, 2].entries()) {
+      if (i === 1) await env.DB.prepare("UPDATE game_master_matches SET move_times = NULL").run();
+      const res = await call(i % 2 === 0 ? "u1" : "u2", "POST", `/api/matches/${m.id}/moves`, { move: { action: "place", args: { cell } }, expectedMoveCount: i });
+      expect(res.status).toBe(200);
+    }
+    expect(await stats()).toEqual([0, 1].map((seat) => ({ seat, move_count: null, think_ms: null })));
+  });
+
+  it("ván trình duyệt tự gửi: ghi lời khai của từng ghế, bỏ số nước khi nhiều hơn số nước của ván", async () => {
+    const seats = (a: number, b: number) => [
+      { userId: "u1", botLevel: null, moveCount: a, thinkMs: 900 },
+      { userId: null, botLevel: 2, moveCount: b, thinkMs: 40 },
+    ];
+    const declared = [
+      { seat: 0, move_count: 3, think_ms: 900 },
+      { seat: 1, move_count: 2, think_ms: 40 },
+    ];
+    expect((await call("u1", "POST", "/api/archive", { ...tictactoeRecord(), seats: seats(3, 2) })).status).toBe(201);
+    expect((await call("u1", "POST", "/api/games", { ...tictactoeRecord(), seats: seats(3, 2) })).status).toBe(201);
+    expect(await stats()).toEqual([...declared, ...declared]);
+
+    // Ghi bù lúc dọn đọc cùng số từ dòng nguồn.
+    await env.DB.prepare("DELETE FROM game_master_match_results").run();
+    await purgeExpired(env.DB, later());
+    expect((await stats()).sort((a, b) => Number(a.seat) - Number(b.seat))).toEqual([declared[0], declared[0], declared[1], declared[1]]);
+
+    await env.DB.prepare("DELETE FROM game_master_match_results").run();
+    expect((await call("u1", "POST", "/api/archive", { ...tictactoeRecord(), seats: seats(5, 1) })).status).toBe(201);
+    expect(await stats()).toEqual([{ seat: 0, move_count: null, think_ms: 900 }, { seat: 1, move_count: null, think_ms: 40 }]);
+  });
+});
+
+describe("GET /api/me/stats", () => {
+  const read = async (user = "u1") => (await call(user, "GET", "/api/me/stats")).json();
+  const me = { userId: "u1", botLevel: null };
+  const bot = { userId: null, botLevel: 2 };
+  const save = async (seats: unknown[], extra = {}) => expect((await call("u1", "POST", "/api/archive", { ...tictactoeRecord(), seats, ...extra })).status).toBe(201);
+
+  it("đọc sổ kết quả nên giữ nguyên sau khi dọn; chỉ tính thắng thua khi mọi ghế khác là bot", async () => {
+    await save([me, bot]); // ghế 0 thắng
+    await save([bot, me]); // thua
+    await save([me, { userId: null, botLevel: null }]); // chơi chung máy
+    await save([bot, bot]); // không ngồi ghế nào
+    await save([me, bot], { moves: tictactoeRecord().moves.slice(0, 2), result: null }); // ván dở
+    await finishedMatch(); // trận trực tuyến, đã xác thực
+    const expected = {
+      games: 4,
+      verifiedGames: 1,
+      vsBot: { wins: 1, losses: 1, draws: 0 },
+      byGame: [{ gameId: "mnk", games: 4, wins: 1, losses: 1, draws: 0 }],
+    };
+    expect(await read()).toEqual(expected);
+    await purgeExpired(env.DB, later());
+    expect(await read()).toEqual(expected);
+    expect(await read("u2")).toMatchObject({ games: 1, verifiedGames: 1, vsBot: { wins: 0, losses: 0, draws: 0 } });
+    expect((await ctx.fetchApp("/api/me/stats")).status).toBe(401);
+  });
+
+  it("nhiều người: đứng đầu một mình là thắng, đồng hạng đầu là hoà, có bot xếp trên là thua", async () => {
+    for (const [i, places] of [[1, 2, 2], [1, 1, 3], [2, 1, 3]].entries()) {
+      await env.DB.prepare(
+        `INSERT INTO game_master_match_results (id, source, source_id, game_id, variant, spec_hash, seed, players, end_reason, move_count, verified, ended_at, recorded_at)
+         VALUES (?, 'archive', ?, 'ludo', '{}', 'h', '1', 3, 'rules', 1, 0, 0, 0)`,
+      ).bind(i + 1, `x${i}`).run();
+      for (const [seat, place] of places.entries()) {
+        await env.DB.prepare("INSERT INTO game_master_match_result_seats (result_id, seat, kind, user_id, bot_level, place) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(i + 1, seat, seat === 0 ? "user" : "bot", seat === 0 ? "u1" : null, seat === 0 ? null : 1, place)
+          .run();
+      }
+    }
+    expect(await read()).toMatchObject({ games: 3, vsBot: { wins: 1, draws: 1, losses: 1 } });
+  });
+});

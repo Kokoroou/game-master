@@ -14,11 +14,24 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export const MAX_GAMES_PER_DAY = 200;
 const U64_MAX = 18446744073709551615n;
 
+/** Số nước và tổng thời gian nghĩ (ms) của ghế, do trình duyệt khai; chỉ vào sổ kết quả của ván chưa xác thực. */
+export const SEAT_STATS = {
+  moveCount: z.number().int().min(0).max(MAX_MOVES).optional(),
+  thinkMs: z.number().int().min(0).max(RETENTION_MS).optional(),
+};
+
+/** Khai nhiều nước hơn ván có thì bỏ số nước của mọi ghế (vẫn nhận ván). */
+export function plausibleMoveCounts<S extends { moveCount?: number | undefined }>(seats: S[], moves: number): S[] {
+  if (seats.reduce((sum, s) => sum + (s.moveCount ?? 0), 0) <= moves) return seats;
+  return seats.map(({ moveCount: _, ...s }) => s as S);
+}
+
 /** Ghế i = người chơi i. `userId` là người dùng thật; `botLevel` là bot; cả hai null = ghế khách. */
 export const SeatSchema = z
   .object({
     userId: z.string().min(1).max(64).nullable(),
     botLevel: z.number().int().min(0).max(100).nullable(),
+    ...SEAT_STATS,
   })
   .refine((s) => s.userId === null || s.botLevel === null, "ghế không thể vừa là người dùng vừa là bot");
 export type Seat = z.infer<typeof SeatSchema>;
@@ -96,6 +109,7 @@ routes.post("/", async (c) => {
     throw new ApiError(400, "invalid_record", parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
   }
   const record = parsed.data;
+  if (record.seats) record.seats = plausibleMoveCounts(record.seats, record.moves.length);
   const seatUserIds = (record.seats ?? []).flatMap((s) => (s.userId === null ? [] : [s.userId]));
   // Người gửi ván phải là một trong các người chơi được khai; không ai được ghi ván thay tên người khác.
   if (seatUserIds.length > 0 && !seatUserIds.includes(user.id)) {

@@ -65,6 +65,7 @@ interface MatchRow {
   state: string;
   moves: string;
   move_count: number;
+  move_times: string | null;
   current_seat: number | null;
   result: string | null;
   game_pk: string | null;
@@ -72,6 +73,22 @@ interface MatchRow {
   created_at: number;
   updated_at: number;
   finished_at: number | null;
+}
+
+/** Một phần tử của `matches.move_times`: thời điểm, ghế (null: máy chủ tự đi) và thời gian nghĩ (ms). */
+type MoveTime = [at: number, seat: number | null, thinkMs: number];
+
+const autoTimes = (at: number, n: number): MoveTime[] => Array.from({ length: n }, () => [at, null, 0]);
+
+/**
+ * Thời điểm các nước sau khi `seat` vừa đi (`added` nước mới, nước đầu là của người, còn lại máy chủ tự đi). Thời gian
+ * nghĩ tính từ sự kiện trước đó của trận (`updated_at`: đủ người hoặc nước trước). `null` khi trận đã đi nước trước khi có
+ * cột này: thiếu thì không ghi nửa vời.
+ */
+function timesAfter(row: Pick<MatchRow, "move_times" | "move_count" | "updated_at">, seat: number, now: number, added: number): string | null {
+  const before = row.move_times ? (JSON.parse(row.move_times) as MoveTime[]) : [];
+  if (before.length !== row.move_count) return null;
+  return JSON.stringify([...before, [now, seat, Math.max(0, now - row.updated_at)], ...autoTimes(now, added - 1)]);
 }
 
 interface SeatRow {
@@ -258,8 +275,8 @@ matchRoutes.post("/", async (c) => {
   await c.env.DB.batch([
     c.env.DB.prepare(
       `INSERT INTO game_master_matches (id, game_id, variant, spec_hash, players, seed, invite_code, status, state, moves, move_count,
-         current_seat, created_by, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?)`,
+         current_seat, created_by, created_at, updated_at, move_times)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?)`,
     ).bind(
       id,
       body.gameId,
@@ -275,6 +292,7 @@ matchRoutes.post("/", async (c) => {
       user.id,
       now,
       now,
+      JSON.stringify(autoTimes(now, moves.length)),
     ),
     c.env.DB.prepare("INSERT INTO game_master_match_seats (match_id, seat, user_id, joined_at) VALUES (?, 0, ?, ?)").bind(id, user.id, now),
   ]);
@@ -394,14 +412,15 @@ matchRoutes.post("/:id/moves", async (c) => {
   const v = view(state);
   const now = Date.now();
   const db = c.env.DB;
+  const times = timesAfter(row, mySeat, now, moves.length - row.move_count);
 
   if (!v.terminal) {
     const res = await db
       .prepare(
-        `UPDATE game_master_matches SET state = ?, moves = ?, move_count = ?, current_seat = ?, updated_at = ?
+        `UPDATE game_master_matches SET state = ?, moves = ?, move_count = ?, current_seat = ?, updated_at = ?, move_times = ?
          WHERE id = ? AND move_count = ? AND status = 'active'`,
       )
-      .bind(state, JSON.stringify(moves), moves.length, v.current_player, now, id, row.move_count)
+      .bind(state, JSON.stringify(moves), moves.length, v.current_player, now, times, id, row.move_count)
       .run();
     if (res.meta.changes !== 1) throw new ApiError(409, "version_conflict", "Ván vừa thay đổi; tải lại rồi đi.");
     return respondMatch(c, id);
@@ -440,10 +459,10 @@ matchRoutes.post("/:id/moves", async (c) => {
     db
       .prepare(
         `UPDATE game_master_matches SET state = ?, moves = ?, move_count = ?, current_seat = NULL, status = 'finished', result = ?,
-           game_pk = ?, updated_at = ?, finished_at = ?
+           game_pk = ?, updated_at = ?, finished_at = ?, move_times = ?
          WHERE id = ? AND move_count = ? AND status = 'active'`,
       )
-      .bind(state, JSON.stringify(moves), moves.length, JSON.stringify(result), gamePk, now, now, id, row.move_count),
+      .bind(state, JSON.stringify(moves), moves.length, JSON.stringify(result), gamePk, now, now, times, id, row.move_count),
     // Kết quả vào sổ cùng giao dịch: xoá tài khoản hay dọn lịch sử sau đó không làm mất.
     ...matchResultStmts(db, now, "m.id = ?2 AND m.game_pk = ?3", id, gamePk),
   ]);

@@ -1,5 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
+import { recordResultStmts } from "../src/results";
 import { ARCHIVE_TTL_MS } from "../src/routes/archive";
 import { clearDb, insertSession, insertUser, makeApp, ORIGIN } from "./helpers";
 import { tictactoeRecord, type ApiRecord } from "./records";
@@ -48,7 +49,7 @@ describe("thống kê đọc ván web lưu", () => {
     const open = await save({ ...unfinished, moves: unfinished.moves.slice(0, 2), result: null });
     await save(vsBot([me, guest])); // hai người: không tính thắng thua với bot
     await save(vsBot([guest, bot])); // người lưu không ngồi ghế nào
-    // Tệp nhập và ván lưu đã hết hạn (chưa dọn) không được đếm.
+    // Tệp nhập không được đếm; ván đã hết hạn lịch sử vẫn đếm nhờ sổ kết quả.
     const imported = await app.fetchApp("/api/archive/import", {
       method: "POST",
       headers: { "Content-Type": "text/plain", Origin: ORIGIN, Cookie: "gm_session=tok-u1" },
@@ -62,24 +63,26 @@ describe("thống kê đọc ván web lưu", () => {
     const old = Date.now() - ARCHIVE_TTL_MS / 2;
     await env.DB.prepare(
       `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, verified, created_by, created_at, seats)
-       VALUES ('old', 'mnk', 'h', '1', 2, '[]', '{"winner":null,"returns":[0,0]}', 1, 'u1', ?, ?)`,
+       VALUES ('old', 'mnk', 'h', '1', 2, '[{}]', '{"winner":null,"returns":[0,0]}', 1, 'u1', ?, ?)`,
     )
       .bind(old, JSON.stringify([me, bot]))
       .run();
+    // Dòng chèn thẳng vào `games` (không qua API) cần ghi bù vào sổ như lúc dọn.
+    await env.DB.batch(recordResultStmts(env.DB, Date.now(), "g.id = ?2", "old"));
 
     const bots = await get<{ stats: Stats; sampledGames: number }>("/api/admin/bots");
-    expect(bots.sampledGames).toBe(3);
-    expect(bots.stats["mnk"]!["medium"]).toEqual({ games: 3, humanWins: 1, botWins: 1, draws: 1 });
+    expect(bots.sampledGames).toBe(4);
+    expect(bots.stats["mnk"]!["medium"]).toEqual({ games: 4, humanWins: 2, botWins: 1, draws: 1 });
 
     const list = await get<{ items: { id: string; gamesCount: number; lastActiveAt: number }[] }>("/api/admin/users?sort=active");
-    expect(list.items.find((u) => u.id === "u1")!.gamesCount).toBe(6);
+    expect(list.items.find((u) => u.id === "u1")!.gamesCount).toBe(7);
     expect(list.items.find((u) => u.id === "a1")!.gamesCount).toBe(0);
 
     const detail = await get<{
       user: { gamesCount: number };
       recentGames: { id: string; result: { winner: number | null; returns: number[] } | null; verified: boolean }[];
     }>("/api/admin/users/u1");
-    expect(detail.user.gamesCount).toBe(6);
+    expect(detail.user.gamesCount).toBe(7);
     expect(detail.recentGames).toHaveLength(6);
     expect(detail.recentGames.at(-1)!.id).toBe("old");
     expect(detail.recentGames.map((g) => g.id)).not.toContain(expired);
