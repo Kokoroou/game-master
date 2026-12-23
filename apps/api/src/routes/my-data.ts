@@ -147,8 +147,21 @@ myDataRoutes.post("/export", async (c) => {
          WHERE s.user_id = ?1 ORDER BY r.ended_at DESC, r.id DESC LIMIT ?2`,
       )
       .bind(me, EXPORT_MAX_ITEMS + 1),
+    db
+      .prepare(
+        `SELECT id, title, rules, mode, base_game, status, spec, created_at, updated_at, expires_at
+         FROM game_master_studio_drafts WHERE user_id = ? ORDER BY created_at DESC, id`,
+      )
+      .bind(me),
+    db
+      .prepare(
+        `SELECT id, title, status, spec, report, error, created_at, finished_at, expires_at
+         FROM game_master_studio_jobs WHERE user_id = ? ORDER BY created_at DESC, id LIMIT ?`,
+      )
+      .bind(me, EXPORT_MAX_ITEMS),
+    db.prepare("SELECT day, used FROM game_master_studio_credits WHERE user_id = ? ORDER BY day DESC").bind(me),
   ]);
-  const [account = [], providers = [], sessions = [], ratings = [], saved = [], games = [], matches = [], keys = [], usage = [], history = []] =
+  const [account = [], providers = [], sessions = [], ratings = [], saved = [], games = [], matches = [], keys = [], usage = [], history = [], drafts = [], jobs = [], credits = []] =
     results.map((r) => r.results);
   const truncated = [
     ...(games.length > EXPORT_MAX_ITEMS ? ["recordedGames"] : []),
@@ -236,6 +249,30 @@ myDataRoutes.post("/export", async (c) => {
     })),
     apiKeys: keys.map((k) => ({ id: k["id"], name: k["name"], hint: k["hint"], createdAt: k["created_at"] })),
     apiUsage: usage.map((u) => ({ date: new Date(Number(u["day"]) * DAY_MS).toISOString().slice(0, 10), calls: u["calls"], credits: u["credits"] })),
+    studioDrafts: drafts.map((d) => ({
+      id: d["id"],
+      title: d["title"],
+      rules: d["rules"],
+      mode: d["mode"],
+      baseGame: d["base_game"],
+      status: d["status"],
+      spec: d["spec"],
+      createdAt: d["created_at"],
+      updatedAt: d["updated_at"],
+      expiresAt: d["expires_at"],
+    })),
+    studioJobs: jobs.map((j) => ({
+      id: j["id"],
+      title: j["title"],
+      status: j["status"],
+      spec: json(j["spec"]),
+      report: json(j["report"]),
+      error: j["error"],
+      createdAt: j["created_at"],
+      finishedAt: j["finished_at"],
+      expiresAt: j["expires_at"],
+    })),
+    studioCredits: credits.map((r) => ({ date: new Date(Number(r["day"]) * DAY_MS).toISOString().slice(0, 10), used: r["used"] })),
     truncated,
   });
 });

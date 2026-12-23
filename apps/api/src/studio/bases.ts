@@ -1,0 +1,27 @@
+/** Game có sẵn trong repo làm gốc cho "biến thể": spec nhúng lúc build từ `games/<id>/spec.json`. */
+import breakthrough from "../../../../games/breakthrough/spec.json";
+import chess from "../../../../games/chess/spec.json";
+import coGanh from "../../../../games/co-ganh/spec.json";
+import dotsAndBoxes from "../../../../games/dots-and-boxes/spec.json";
+import draughts from "../../../../games/draughts/spec.json";
+import foxAndHounds from "../../../../games/fox-and-hounds/spec.json";
+import harvest from "../../../../games/harvest/spec.json";
+import kalah from "../../../../games/kalah/spec.json";
+import ludo from "../../../../games/ludo/spec.json";
+import mnk from "../../../../games/mnk/spec.json";
+import nineMensMorris from "../../../../games/nine-mens-morris/spec.json";
+import oAnQuan from "../../../../games/o-an-quan/spec.json";
+import oware from "../../../../games/oware/spec.json";
+import reversi from "../../../../games/reversi/spec.json";
+import xiangqi from "../../../../games/xiangqi/spec.json";
+
+const SPECS = [mnk, chess, xiangqi, draughts, reversi, breakthrough, coGanh, nineMensMorris, foxAndHounds, dotsAndBoxes, kalah, oware, oAnQuan, ludo, harvest];
+
+export const BASES: ReadonlyMap<string, { id: string; name: string; spec: Record<string, unknown> }> = new Map(
+  SPECS.map((s) => [s.id, { id: s.id, name: s.name, spec: s as unknown as Record<string, unknown> }]),
+);
+
+/** Spec gọn cho lời nhắc: bỏ phần chữ mô tả để đỡ token. Đường dẫn của diff không đổi. */
+export function compact(spec: unknown): string {
+  return JSON.stringify(spec, (key, value: unknown) => (key === "description" || key === "relation_note" ? undefined : value));
+}

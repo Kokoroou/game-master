@@ -18,6 +18,10 @@ import { botRatingsRoutes } from "./routes/bot-ratings";
 import { botLotsRoutes } from "./routes/bot-lots";
 import { configRoutes } from "./routes/config";
 import { gameRoutes } from "./routes/games";
+import { studioRoutes } from "./routes/studio";
+import { studioRunnerRoutes } from "./routes/studio-runner";
+import type { AiFactory } from "./studio/ai";
+import { purgeStudio } from "./studio/store";
 import { matchRoutes } from "./routes/matches";
 import { MAX_REQUEST_BODY_BYTES } from "./limits";
 import { ratingRoutes } from "./routes/ratings";
@@ -29,6 +33,8 @@ import { handleV1, purgeV1 } from "./v1/adapters/cloudflare";
 export interface AppOptions {
   providers?: ProviderRegistry;
   verify?: typeof verifyRecord;
+  /** Nhà cung cấp AI của Studio (test tiêm bản giả; mặc định Workers AI qua binding `AI`). */
+  ai?: AiFactory;
   /** Ghi đè ngưỡng giới hạn tần suất của từng nhóm route. */
   rateLimits?: Partial<RateLimits>;
   /** Đồng hồ của bộ giới hạn tần suất (test dùng để cố định cửa sổ). */
@@ -48,6 +54,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   app.all("/api/v1/*", (c) => handleV1(c.req.raw, c.env.DB));
   app.route("/api/admin/bot-ratings", botRatingsRoutes);
   app.route("/api/admin/bot-lots", botLotsRoutes);
+  app.route("/api/admin/studio-runner", studioRunnerRoutes);
   app.use("/api/*", requireSameOrigin);
   // Chặn body lớn trước khi route đọc cả body vào bộ nhớ (c.req.text()); từng route vẫn có giới hạn riêng nhỏ hơn.
   app.use(
@@ -66,6 +73,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/games", gameRoutes(options.verify));
   app.route("/api/ratings", ratingRoutes);
   app.route("/api/matches", matchRoutes);
+  app.route("/api/studio", studioRoutes(options.ai));
   app.route("/api/archive", archiveRoutes);
   app.route("/api/me/api-keys", apiKeyRoutes);
   app.route("/api/me/api-usage", apiUsageRoutes);
@@ -125,5 +133,6 @@ export default {
     job("purge", purgeExpired(env.DB));
     job("purge v1", purgeV1(env.DB));
     job("purge errors", purgeErrors(env.DB));
+    job("purge studio", purgeStudio(env.DB));
   },
 } satisfies ExportedHandler<Bindings>;

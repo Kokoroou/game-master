@@ -10,6 +10,8 @@ export default defineConfig(async () => {
           plugins: [
             cloudflareTest({
               wrangler: { configPath: "./wrangler.toml" },
+              // Không nối tới Cloudflare (binding AI): test và CI không cần thông tin đăng nhập.
+              remoteBindings: false,
               miniflare: {
                 bindings: {
                   APP_ORIGIN: "https://game.kokoroou.com",

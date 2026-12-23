@@ -101,7 +101,7 @@ describe("ghi lỗi", () => {
     );
     const done = await Promise.allSettled(waits);
     await waitOnExecutionContext(ctx);
-    expect(done.map((d) => d.status)).toEqual(["fulfilled", "rejected", "fulfilled"]);
+    expect(done.map((d) => d.status)).toEqual(["fulfilled", "rejected", "fulfilled", "fulfilled"]);
     expect((await rows()).map((r) => [r.source, r.route, r.code, r.status])).toEqual([["cron", "purge v1", "d1_error", 0]]);
   });
 

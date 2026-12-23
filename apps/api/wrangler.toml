@@ -5,6 +5,11 @@ name = "game-master"
 main = "src/index.ts"
 compatibility_date = "2026-12-01"
 
+# Workers AI cho Studio (chuyển luật bằng lời thành Rule Spec). Binding này luôn gọi máy chủ Cloudflare, kể cả khi
+# `wrangler dev`; test tắt nó (`remoteBindings: false`) và dùng nhà cung cấp giả.
+[ai]
+binding = "AI"
+
 # Custom domain: wrangler tự tạo bản ghi DNS và chứng chỉ cho game.kokoroou.com trên zone kokoroou.com.
 routes = [{ pattern = "game.kokoroou.com", custom_domain = true }]
 
