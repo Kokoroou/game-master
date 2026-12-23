@@ -11,6 +11,8 @@ export const MAX_SESSIONS = 10;
 
 export const DAILY_CALLS = 5000;
 export const DAILY_CREDITS = 1000;
+/** Lần dùng gần nhất của khoá chỉ ghi lại sau chừng này, để đỡ lượt ghi. */
+export const LAST_USED_STEP_MS = 60 * 1000;
 /** Giữ bộ đếm của vài ngày gần nhất. */
 export const USAGE_KEEP_DAYS = 7;
 

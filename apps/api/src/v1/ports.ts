@@ -146,6 +146,8 @@ export interface SessionStore {
 export interface KeyStore {
   /** Chủ của khoá có mã băm SHA-256 (hex) này. */
   findOwner(keyHash: string): Promise<{ userId: string; locked: boolean } | null>;
+  /** Ghi lần dùng gần nhất của khoá; bỏ qua nếu lần ghi trước còn mới hơn `LAST_USED_STEP_MS`. */
+  markUsed(keyHash: string, now: number): Promise<void>;
 }
 
 export interface Usage {

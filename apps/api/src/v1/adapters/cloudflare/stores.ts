@@ -1,4 +1,5 @@
 /** Kho phiên, khoá và hạn mức trên D1 (migration `0003`). */
+import { LAST_USED_STEP_MS } from "../../core/limits";
 import type { KeyStore, Session, SessionStore, UsageStore } from "../../ports";
 
 interface SessionRow {
@@ -163,6 +164,16 @@ export function d1KeyStore(db: D1Database): KeyStore {
         .bind(keyHash)
         .first<{ user_id: string; locked: number }>();
       return row && { userId: row.user_id, locked: row.locked === 1 };
+    },
+
+    async markUsed(keyHash, now) {
+      await db
+        .prepare(
+          `UPDATE game_master_api_keys SET last_used_at = ?1
+           WHERE key_hash = ?2 AND (last_used_at IS NULL OR last_used_at <= ?3)`,
+        )
+        .bind(now, keyHash, now - LAST_USED_STEP_MS)
+        .run();
     },
   };
 }

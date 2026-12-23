@@ -10,6 +10,7 @@ import type { verifyRecord } from "./verify";
 import { archiveRoutes, purgeExpired } from "./routes/archive";
 import { accountRoutes } from "./routes/account";
 import { apiKeyRoutes } from "./routes/api-keys";
+import { apiSessionRoutes, apiUsageRoutes } from "./routes/api-usage";
 import { adminRoutes } from "./routes/admin";
 import { authRoutes } from "./routes/auth";
 import { botRatingsRoutes } from "./routes/bot-ratings";
@@ -65,6 +66,8 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   app.route("/api/matches", matchRoutes);
   app.route("/api/archive", archiveRoutes);
   app.route("/api/me/api-keys", apiKeyRoutes);
+  app.route("/api/me/api-usage", apiUsageRoutes);
+  app.route("/api/me/api-sessions", apiSessionRoutes);
   app.route("/api/me", accountRoutes);
   app.route("/api/config", configRoutes);
   app.route("/api/admin", adminRoutes);

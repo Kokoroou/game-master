@@ -308,7 +308,7 @@ paths:
                   apiKeys: { type: array, items: { $ref: "#/components/schemas/ApiKey" } }
               examples:
                 motKhoa:
-                  value: { apiKeys: [{ id: key-vi-du, name: Máy chủ thử, hint: x7Qd, createdAt: 1798070400000 }] }
+                  value: { apiKeys: [{ id: key-vi-du, name: Máy chủ thử, hint: x7Qd, createdAt: 1798070400000, lastUsedAt: null }] }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "500": { $ref: "#/components/responses/InternalError" }
     post:
@@ -348,7 +348,7 @@ paths:
               examples:
                 khoaMoi:
                   value:
-                    apiKey: { id: key-vi-du, name: Máy chủ thử, hint: x7Qd, createdAt: 1798070400000 }
+                    apiKey: { id: key-vi-du, name: Máy chủ thử, hint: x7Qd, createdAt: 1798070400000, lastUsedAt: null }
                     key: gmk_<43 ký tự>
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
@@ -365,6 +365,50 @@ paths:
         "500": { $ref: "#/components/responses/InternalError" }
 
   /api/me/api-keys/{id}:
+    patch:
+      operationId: renameApiKey
+      tags: [Khoá API]
+      summary: Đổi tên khoá
+      description: Chỉ đổi tên; khoá vẫn dùng được như trước.
+      security: [{ session: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+          example: key-vi-du
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [name]
+              properties:
+                name: { type: string, minLength: 1, maxLength: 40 }
+      responses:
+        "200":
+          description: Khoá sau khi đổi tên.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [apiKey]
+                properties:
+                  apiKey: { $ref: "#/components/schemas/ApiKey" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/BadOrigin" }
+        "404":
+          description: Bạn không có khoá này.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+              examples:
+                not_found: { value: { error: { code: not_found, message: Không tìm thấy khoá. } } }
+        "429": { $ref: "#/components/responses/SessionRateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
     delete:
       operationId: revokeApiKey
       tags: [Khoá API]
@@ -390,6 +434,93 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
               examples:
                 not_found: { value: { error: { code: not_found, message: Không tìm thấy khoá. } } }
+        "429": { $ref: "#/components/responses/SessionRateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/me/api-usage:
+    get:
+      operationId: getApiUsage
+      tags: [Khoá API]
+      summary: Mức dùng của tôi
+      description: Hạn mức tính theo ngày UTC, chung cho mọi khoá. Máy chủ giữ bộ đếm của vài ngày gần nhất.
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Hạn mức và mức đã dùng.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [limits, resetsAt, days]
+                properties:
+                  limits:
+                    type: object
+                    required: [calls, credits]
+                    properties:
+                      calls: { type: integer }
+                      credits: { type: integer }
+                  resetsAt: { type: integer, description: Mốc 0 giờ UTC kế tiếp (mili giây). }
+                  days:
+                    type: array
+                    description: Hôm nay đứng đầu; ngày không dùng có số 0.
+                    items:
+                      type: object
+                      required: [date, calls, credits]
+                      properties:
+                        date: { type: string, format: date }
+                        calls: { type: integer }
+                        credits: { type: integer, description: Credit đã dùng. }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/me/api-sessions:
+    get:
+      operationId: listMyApiSessions
+      tags: [Khoá API]
+      summary: Phiên ván API còn hạn của tôi
+      security: [{ session: [] }]
+      responses:
+        "200":
+          description: Phiên còn hạn, mới tạo đứng đầu.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [sessions, maxSessions]
+                properties:
+                  maxSessions: { type: integer }
+                  sessions:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, gameId, ply, terminal, createdAt, expiresAt]
+                      properties:
+                        id: { type: string }
+                        gameId: { type: string }
+                        ply: { type: integer }
+                        terminal: { type: boolean }
+                        createdAt: { type: integer }
+                        expiresAt: { type: integer }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
+  /api/me/api-sessions/{id}:
+    delete:
+      operationId: deleteMyApiSession
+      tags: [Khoá API]
+      summary: Xoá phiên ván
+      security: [{ session: [] }]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        "204":
+          description: Đã xoá.
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/BadOrigin" }
+        "404": { $ref: "#/components/responses/SessionNotFound" }
         "429": { $ref: "#/components/responses/SessionRateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
@@ -720,9 +851,12 @@ components:
 
     ApiKey:
       type: object
-      required: [id, name, hint, createdAt]
+      required: [id, name, hint, createdAt, lastUsedAt]
       properties:
         id: { type: string }
         name: { type: string }
         hint: { type: string, description: Bốn ký tự cuối của khoá. }
         createdAt: { type: integer, description: Mốc Unix tính bằng mili giây. }
+        lastUsedAt:
+          type: [integer, "null"]
+          description: Lần gọi `/api/v1` gần nhất (mili giây), ghi không dày hơn mỗi phút; `null` nếu chưa dùng.
