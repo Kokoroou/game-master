@@ -28,10 +28,12 @@ const families = FAMILIES.map((f) => ({
   }),
 }));
 
-const curl = `curl https://game.kokoroou.com/api/v1/sessions \\
-  -H "Authorization: Bearer $GM_API_KEY" \\
-  -H "Content-Type: application/json" \\
-  -d '{"game":"chess"}'`;
+// Ba lối vào chính của nền tảng.
+const paths = [
+  { id: 'path-play', href: playHref(locale), ...t.paths.play },
+  { id: 'path-studio', href: localePath(locale, '/studio'), ...t.paths.studio },
+  { id: 'path-developers', href: localePath(locale, '/developers'), ...t.paths.developers },
+];
 
 // Minh hoạ: ván caro 7×7 vừa kết thúc, X nối 5 quân theo đường chéo. Thứ tự trong mảng là thứ tự đặt quân.
 const N = 7;
@@ -80,6 +82,16 @@ const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
       </div>
     </section>
 
+    <div class="paths">
+      {paths.map((p) => (
+        <section class="path" aria-labelledby={p.id}>
+          <h2 id={p.id}>{p.title}</h2>
+          <p>{p.text}</p>
+          <a class="btn" href={p.href}>{p.link}</a>
+        </section>
+      ))}
+    </div>
+
     <section aria-labelledby="games">
       <h2 id="games" class="catalog-title">{t.games}</h2>
       <ul class="families">
@@ -103,27 +115,6 @@ const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
           </li>
         ))}
       </ul>
-    </section>
-
-    <section class="dev" aria-labelledby="dev">
-      <div>
-        <h2 id="dev">{t.devTitle}</h2>
-        <p>{t.devText}</p>
-        <a class="btn" href={localePath(locale, '/developers')}>{t.devLink}</a>
-      </div>
-      <pre class="code" tabindex="0" translate="no"><code>{curl}</code></pre>
-    </section>
-
-    <section class="about" aria-labelledby="about">
-      <h2 id="about" class="section-title">{t.about}</h2>
-      <dl class="facts">
-        {t.facts.map((f) => (
-          <div>
-            <dt>{f.t}</dt>
-            <dd>{f.d}</dd>
-          </div>
-        ))}
-      </dl>
     </section>
   </div>
 </Base>

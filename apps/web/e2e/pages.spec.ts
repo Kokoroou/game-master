@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures';
 
 const PAGES = [
-  { path: '/', lang: 'vi', heading: /Bot cho nhiều/ },
+  { path: '/', lang: 'vi', heading: /Một engine/ },
   { path: '/guide', lang: 'vi' },
-  { path: '/en', lang: 'en', heading: /Bots for many/ },
+  { path: '/en', lang: 'en', heading: /One engine/ },
   { path: '/en/guide', lang: 'en' },
   { path: '/developers', lang: 'vi' },
   { path: '/en/developers', lang: 'en' },
@@ -20,6 +20,19 @@ for (const { path, lang, heading } of PAGES) {
   });
 }
 
+for (const { path, prefix, links } of [
+  { path: '/', prefix: '', links: ['Mở trang chơi', 'Mở Studio', 'Đọc hướng dẫn API'] },
+  { path: '/en', prefix: '/en', links: ['Open the play page', 'Open the Studio', 'Read the API guide'] },
+]) {
+  test(`trang chủ ${path} có ba lối vào`, async ({ page }) => {
+    await page.goto(path);
+    const main = page.getByRole('main');
+    for (const [i, root] of ['/play', '/studio', '/developers'].entries()) {
+      await expect(main.getByRole('link', { name: links[i] })).toHaveAttribute('href', `${prefix}${root}`);
+    }
+  });
+}
+
 test('tìm game trong Hướng dẫn không cần gõ dấu', async ({ page }) => {
   await page.goto('/guide');
   const box = page.getByRole('searchbox', { name: 'Tìm game' });
@@ -31,7 +44,7 @@ test('tìm game trong Hướng dẫn không cần gõ dấu', async ({ page }) =
 
 test('trang chủ, Hướng dẫn và API không cuộn ngang trên màn hẹp', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 720 });
-  for (const path of ['/', '/developers', '/guide']) {
+  for (const path of ['/', '/en', '/developers', '/guide']) {
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
