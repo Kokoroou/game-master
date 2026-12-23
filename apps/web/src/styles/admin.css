@@ -46,3 +46,8 @@
 .admin-compact th,
 .admin-compact td { padding-inline: var(--s-1); }
 .admin-compact thead th { white-space: normal; vertical-align: bottom; }
+/* Màn 320px: bảng phiên bản của bot chưa có số liệu không tràn khỏi khung. */
+@media (max-width: 22rem) {
+  .admin-compact th,
+  .admin-compact td { padding-inline: 2px; }
+}

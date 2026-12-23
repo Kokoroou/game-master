@@ -144,7 +144,7 @@ export interface BotsResponse {
   defaults: BotConfig;
   stats: Record<string, Record<BotLevel, LevelStats>>;
   sampledGames: number;
-  /** Elo admin tải lên gần nhất; `null` = dùng file trong repo. */
+  /** Elo admin tải lên gần nhất; `null` = chưa có số liệu. */
   ratings?: { data: Ratings; uploadedAt: number } | null;
 }
 

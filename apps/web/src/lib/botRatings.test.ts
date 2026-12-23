@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
-import { botRows, isWebGame, PUBLISHED_RATINGS, quantileMs, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
+import { botRows, isWebGame, quantileMs, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
 
 const registry: BotRegistry = {
   games: [
@@ -91,7 +91,7 @@ describe('bảng xếp hạng bot', () => {
   });
 });
 
-describe('games/bots.json và ratings.json', () => {
+describe('games/bots.json', () => {
   it('mọi game có bot trên web đều có mặt, preset có thật, mỗi mức đúng số vòng tìm kiếm', () => {
     const web = REGISTRY.games.filter((g) => isWebGame(g.game));
     expect(new Set(web.map((g) => g.game))).toEqual(new Set(GAME_IDS));
@@ -109,10 +109,15 @@ describe('games/bots.json và ratings.json', () => {
     }
   });
 
-  it('kết quả công bố dùng đúng phiên bản và cấu hình đã đăng ký', () => {
-    for (const s of PUBLISHED_RATINGS.scales) {
-      const g = REGISTRY.games.find((x) => x.id === s.id);
-      expect(s.bots.map((b) => [b.version, b.bot]), s.id).toEqual(g?.bots.map((b) => [b.version, b.bot]));
-    }
+  it('chưa có số liệu trên máy chủ thì mọi bot là chưa đo', () => {
+    const rows = botRows();
+    expect(rows).toHaveLength(REGISTRY.games.reduce((n, g) => n + g.bots.length, 0));
+    for (const r of rows) expect(r, r.key).toMatchObject({ bound: 'unmeasured', elo: null, openskill: null, games: 0, measured: null });
+    for (const t of scaleTables(rows, 'skill')) expect(t, t.id).toMatchObject({ strongest: null, balance: null });
+  });
+
+  it('số liệu tải lên đúng cấu hình đã đăng ký thì ghép được vào mọi bot', () => {
+    const full: Ratings = { scales: REGISTRY.games.map((g) => ({ id: g.id, bots: g.bots.map((b, i) => bot(b.version, b.bot, 1000 + i)) })) };
+    for (const r of botRows(REGISTRY, full)) expect(r.bound, r.key).toBe('estimate');
   });
 });

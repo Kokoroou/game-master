@@ -28,6 +28,9 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
   await expect(tictactoe.getByRole('row', { name: /TicTacToe GM Bot 1\.1 Easy/ })).toContainText('MCTS/UCT');
   await expect(chess.getByRole('row', { name: /Chess GM Bot 0\.1 Released/ })).toContainText('Ngẫu nhiên');
   await expect(chess.getByRole('rowheader')).toHaveCount(4);
+  // Không có bản tải lên thì không có số nào: web không mang theo file kết quả.
+  await expect(page.getByText('Máy chủ chưa có số liệu.')).toBeVisible();
+  await expect(chess.getByRole('row', { name: /Chess GM Bot 2\.1 Easy/ })).toContainText('chưa đo');
 
   await page.getByLabel('Game', { exact: true }).selectOption('chess');
   await expect(tictactoe).toHaveCount(0);
@@ -41,7 +44,7 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
   expect(saved).toEqual([want]);
 });
 
-test('số liệu admin tải lên thay cho bản trong mã nguồn; phần thiếu là chưa đo', async ({ page }) => {
+test('số liệu lấy từ bản admin tải lên; phần thiếu là chưa đo', async ({ page }) => {
   const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'at_least', elo: 2222, ci95: [2222, null], games: 60 }];
   await fakeAdmin(page, { uploadedAt: Date.UTC(2026, 11, 22), data: { scales: [{ id: 'chess', bots }] } });
   await expect(page.getByText(/bản tải lên lúc/)).toBeVisible();

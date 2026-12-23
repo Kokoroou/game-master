@@ -2,7 +2,7 @@ import { createContext, Fragment, useCallback, useContext, useEffect, useId, use
 import { formatMs, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { botRows, isWebGame, PUBLISHED_RATINGS, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
+import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
@@ -603,7 +603,7 @@ function BotsPanel() {
   const [filter, setFilter] = useState<{ game: string; tag: BotTag | ''; sort: BotSort }>({ game: '', tag: '', sort: 'skill' });
   const ids = { game: useId(), tag: useId(), sort: useId() };
   const uploaded = data?.ratings ?? null;
-  const rows = useMemo(() => botRows(REGISTRY, uploaded?.data ?? PUBLISHED_RATINGS), [uploaded]);
+  const rows = useMemo(() => botRows(REGISTRY, uploaded?.data), [uploaded]);
 
   useEffect(() => {
     api<BotsResponse>('/api/admin/bots')
@@ -654,7 +654,7 @@ function BotsPanel() {
       />
     );
   }
-  const tables = scaleTables(rows, filter.sort, uploaded?.data ?? PUBLISHED_RATINGS);
+  const tables = scaleTables(rows, filter.sort, uploaded?.data);
   const tagged = (x: ScaleTable, config?: GameBotConfig) =>
     filter.tag ? { ...x, rows: x.rows.filter((r) => rowTags(r, config).includes(filter.tag as BotTag)) } : x;
   const evalOnly = tables.filter((x) => !isWebGame(x.gameId));
@@ -663,7 +663,7 @@ function BotsPanel() {
     <>
       <h2 className="section-title">{t.botsHeading}</h2>
       <p className="muted">{t.boardIntro}</p>
-      <p className="muted">{uploaded ? fmt(t.ratingsUploaded, { time: time(uploaded.uploadedAt) }) : t.ratingsPublished}</p>
+      <p className="muted">{uploaded ? fmt(t.ratingsUploaded, { time: time(uploaded.uploadedAt) }) : t.ratingsNone}</p>
       <dl className="admin-facts">
         {(['random', 'mcts', 'guided'] as const).map((a) => (
           <Fragment key={a}>

@@ -16,8 +16,6 @@ const title = reportTitles(locale)[id];
 const H = `h${level}` as 'h2' | 'h3' | 'h4';
 const f = r.first_player_advantage;
 const d = r.game_length.decisions;
-const s = r.skill_vs_luck;
-const two = r.game.players === 2;
 ---
 
 <section class="stats" aria-labelledby={`stats-${id}`}>
@@ -43,6 +41,5 @@ const two = r.game.players === 2;
   <p>
     <strong>{L.skillLabel}</strong>{' '}
     {skillSentence(r, locale)}
-    {two && s.elo && fmt(L.eloText, { elo: num(s.elo.elo_diff, locale), lo: num(s.elo.ci95[0], locale), hi: num(s.elo.ci95[1], locale) })}
   </p>
 </section>

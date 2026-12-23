@@ -1,8 +1,7 @@
 /**
- * Bảng xếp hạng bot: phiên bản và tag lấy từ `games/bots.json`, Elo lấy từ kết quả `gm ratings`
- * (`docs/research/bot-ratings/ratings.json`, hoặc bản admin tải lên cùng định dạng).
+ * Bảng xếp hạng bot: phiên bản và tag lấy từ `games/bots.json`, Elo lấy từ kết quả `gm ratings` mà admin đã tải lên máy
+ * chủ. Điểm chỉ dành cho admin: không import file kết quả nào vào web, vì file JS ai cũng tải được.
  */
-import publishedJson from '../../../../docs/research/bot-ratings/ratings.json';
 import { msPerIteration } from '../engine/bots';
 import { algorithmOf, iterationsOf, REGISTRY, type Algorithm, type BotRegistry, type BotTag } from '../engine/botRegistry';
 import type { BotLevel } from '../engine/EngineClient';
@@ -36,7 +35,8 @@ export interface Ratings {
   }[];
 }
 export { REGISTRY, type Algorithm, type BotRegistry, type BotTag };
-export const PUBLISHED_RATINGS = publishedJson as unknown as Ratings;
+/** Khi máy chủ chưa có bản nào: mọi bot là "chưa đo". */
+export const NO_RATINGS: Ratings = { scales: [] };
 
 export interface BotRow {
   key: string;
@@ -87,7 +87,7 @@ function measuredTime(timing: { bot: string; bins: number[] }[], bot: string): B
 }
 
 /** Mỗi bot đã đăng ký một dòng. Kết quả đo của cấu hình khác với cấu hình đã đăng ký thì bỏ, coi như chưa đo. */
-export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = PUBLISHED_RATINGS): BotRow[] {
+export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = NO_RATINGS): BotRow[] {
   return registry.games.flatMap((g) => {
     const scale = ratings.scales.find((s) => s.id === g.id);
     return g.bots.map((b): BotRow => {
@@ -151,7 +151,7 @@ export interface ScaleTable {
 }
 
 /** Mỗi thang điểm một bảng: Elo của hai thang không so được với nhau. */
-export function scaleTables(rows: readonly BotRow[], sort: BotSort, ratings: Ratings = PUBLISHED_RATINGS): ScaleTable[] {
+export function scaleTables(rows: readonly BotRow[], sort: BotSort, ratings: Ratings = NO_RATINGS): ScaleTable[] {
   return [...new Set(rows.map((r) => r.scaleId))].map((id) => {
     const own = selectRows(rows, { scale: id, tag: '', sort });
     const measured = own.filter((r) => r.elo !== null).sort(byElo);

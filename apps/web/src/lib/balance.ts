@@ -39,7 +39,6 @@ export interface Report {
     wins: Proportion;
     draws: Proportion;
     fair_share: number;
-    elo: { wins: number; draws: number; losses: number; elo_diff: number; ci95: [number, number] } | null;
     decisions: { mean: number };
   };
 }
