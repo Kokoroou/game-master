@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { DELETED_EMAIL, deleteAccount, USER_COLUMNS } from "../src/account-delete";
 import { createApp } from "../src";
+import { purgeGameHistory, RETENTION_MS } from "../src/results";
 import { clearDb, FakeProvider, insertSession, insertUser, ORIGIN } from "./helpers";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -236,6 +237,12 @@ describe("deleteAccount", () => {
     expect(m.result).toEqual({ winner: null, abandoned: true, returns: [0, 0] });
     expect(m.seats.map((s) => s.userId)).toEqual(["friend", null]);
     expect((await call("GET", "/api/matches?mine=1", friendTok)).status).toBe(200);
+
+    // Trận bị dừng không thành ván hoà trong sổ, và vẫn bị xoá khi quá hạn lưu.
+    const count = "SELECT COUNT(*) AS n FROM game_master_match_results WHERE source = 'match' AND source_id = 'live'";
+    await purgeGameHistory(env.DB, Date.now() + RETENTION_MS + 1000);
+    expect(await all(count)).toEqual([{ n: 0 }]);
+    expect(await all("SELECT id FROM game_master_matches WHERE id = 'live'")).toEqual([]);
   });
 
   it("điều kiện đổi giữa chừng thì cả batch bị huỷ", async () => {

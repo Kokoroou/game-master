@@ -25,6 +25,9 @@ const placeSql = (column: string) => `1 + (SELECT COUNT(*) FROM json_each(${colu
 const seatTimesSql = (aggregate: string) => `CASE WHEN m.move_times IS NOT NULL THEN
   (SELECT ${aggregate} FROM json_each(m.move_times) t WHERE t.value ->> '$[1]' = e.key) END`;
 
+/** Trận bị dừng vì một người chơi xoá tài khoản không có kết quả, không vào sổ. */
+const PLAYED = "m.result ->> '$.abandoned' IS NULL";
+
 /**
  * Trận trực tuyến đã xong (máy chủ chứng kiến) → sổ. `filter` là điều kiện trên `m`, tham số đánh số từ `?2`;
  * `?1` là thời điểm ghi.
@@ -36,7 +39,7 @@ export function matchResultStmts(db: D1Database, now: number, filter = "1", ...b
         `INSERT OR IGNORE INTO game_master_match_results (${COLUMNS})
          SELECT 'match', m.id, m.game_id, m.variant, m.spec_hash, m.seed, m.players, 'rules', m.move_count, 1, m.created_at,
            m.finished_at, ?1
-         FROM game_master_matches m WHERE m.status = 'finished' AND (${filter})
+         FROM game_master_matches m WHERE m.status = 'finished' AND ${PLAYED} AND (${filter})
          ORDER BY m.finished_at, m.id`,
       )
       .bind(now, ...binds),
@@ -203,8 +206,8 @@ export async function purgeGameHistory(db: D1Database, now: number): Promise<{ m
     db
       .prepare(
         `DELETE FROM game_master_matches WHERE (status <> 'finished' AND updated_at <= ?1)
-           OR (status = 'finished' AND finished_at <= ?1 AND EXISTS (
-             SELECT 1 FROM game_master_match_results r WHERE r.source = 'match' AND r.source_id = game_master_matches.id))
+           OR (status = 'finished' AND finished_at <= ?1 AND (result ->> '$.abandoned' IS NOT NULL OR EXISTS (
+             SELECT 1 FROM game_master_match_results r WHERE r.source = 'match' AND r.source_id = game_master_matches.id)))
          RETURNING id`,
       )
       .bind(cutoff),
