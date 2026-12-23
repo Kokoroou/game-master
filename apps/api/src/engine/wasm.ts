@@ -67,3 +67,15 @@ export function wasmNotationDecode(specJson: string, text: string): string {
   ensureInit();
   return glue.notationDecode(specJson, text);
 }
+
+/** Mã băm của spec như đã viết (`base_hash` của diff). */
+export function wasmSpecHash(specJson: string): string {
+  ensureInit();
+  return glue.specHash(specJson);
+}
+
+/** Kiểm một spec không tin cậy (crates/gm-wasm/src/check.rs); trả JSON. */
+export function wasmCheckSpec(specJson: string, maxStepCost: number): string {
+  ensureInit();
+  return glue.checkSpec(specJson, maxStepCost);
+}

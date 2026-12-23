@@ -121,6 +121,17 @@ async function seed(u: string) {
     u,
   );
   await run("INSERT INTO game_master_api_usage (user_id, day, calls, credits) VALUES (?, 1, 1, 1)", u);
+  await run(
+    `INSERT INTO game_master_studio_drafts (id, user_id, title, rules, mode, status, credit_day, created_at, updated_at, expires_at)
+     VALUES ('d', ?, 't', 'r', 'new', 'valid', 0, 0, 0, 0)`,
+    u,
+  );
+  await run(
+    `INSERT INTO game_master_studio_jobs (id, user_id, title, spec, spec_hash, cells, players, status, credits, credit_day, created_at, updated_at, expires_at)
+     VALUES ('j', ?, 't', '{}', 'h', 9, 2, 'queued', 5, 0, 0, 0, 0)`,
+    u,
+  );
+  await run("INSERT INTO game_master_studio_credits (user_id, day, used) VALUES (?, 0, 1)", u);
   await run("INSERT INTO game_master_api_quotas (user_id, daily_calls, updated_by, updated_at) VALUES (?, 1, 'boss', 0), ('friend', 1, ?, 0)", u, u);
   await run("INSERT INTO game_master_rate_limits (key, window_start, count, expires_at) VALUES (?, 0, 1, 0)", `default:user:${u}`);
   await run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES ('friend', NULL, ?, 0)", u);

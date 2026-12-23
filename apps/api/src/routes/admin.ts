@@ -168,6 +168,17 @@ adminRoutes.route("/", adminGameRoutes);
 
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
 
+/** Hàng đợi đánh giá của Studio (mới nhất trước). Không kèm luật hay spec của người dùng. */
+adminRoutes.get("/studio/jobs", async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT j.id, j.title, j.status, j.error, j.attempts, j.worker, j.cells, j.created_at AS createdAt, j.finished_at AS finishedAt,
+       j.user_id AS userId, u.display_name AS displayName
+     FROM game_master_studio_jobs j JOIN game_master_users u ON u.id = j.user_id
+     ORDER BY j.created_at DESC, j.id LIMIT 100`,
+  ).all();
+  return c.json({ jobs: results });
+});
+
 adminRoutes.get("/overview", async (c) => c.json(await loadOverview(c.env.DB, Date.now())));
 
 adminRoutes.get("/observability", async (c) => c.json(await loadObservability(c.env.DB, Date.now())));

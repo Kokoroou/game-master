@@ -5,6 +5,12 @@ export interface Bindings {
   GOOGLE_CLIENT_SECRET?: string;
   /** Email admin, phân tách bằng dấu phẩy (secret). Thiếu = không ai vào được /api/admin. */
   ADMIN_EMAILS?: string;
+  /** Binding Workers AI (`[ai]` trong wrangler.toml); thiếu thì Studio không chuyển đổi được. */
+  AI?: { run(model: string, input: object): Promise<unknown> };
+  /** Ghi đè mô hình Workers AI mặc định. */
+  AI_MODEL?: string;
+  /** Trần lượt chuyển đổi bằng AI mỗi ngày của cả hệ thống. */
+  STUDIO_AI_DAILY_LIMIT?: string;
 }
 
 export interface SessionUser {

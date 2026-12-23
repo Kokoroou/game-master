@@ -39,6 +39,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/me/api-keys`, `POST`, `PATCH`/`DELETE /api/me/api-keys/:id` | Cần đăng nhập; khoá API của tôi (tối đa 5). Khoá đầy đủ chỉ trả một lần lúc tạo, D1 chỉ lưu SHA-256. `PATCH` đổi tên; `lastUsedAt` là lần gọi `/api/v1` gần nhất (ghi không dày hơn mỗi phút, migration `0008`) |
 | `GET /api/me/api-usage` | Cần đăng nhập; hạn mức ngày (riêng nếu admin đã đặt), mốc tính lại và lần gọi, credit đã dùng của 7 ngày UTC gần nhất (hôm nay đứng đầu) |
 | `GET /api/me/api-sessions`, `DELETE /api/me/api-sessions/:id` | Cần đăng nhập; phiên ván API còn hạn của tôi và xoá phiên. Không tính vào hạn mức lần gọi |
+| `/api/studio/*` | Cần đăng nhập; luật bằng lời thành Rule Spec và hàng đợi đánh giá cân bằng (xem "Studio") |
 | `/api/v1/*` | API tích hợp cho ứng dụng bên ngoài, xác thực bằng khoá API (xem "API tích hợp") |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF),
@@ -65,6 +66,7 @@ cd apps/api
 npm ci
 cp .dev.vars.example .dev.vars            # điền client id/secret thật của app OAuth dev
 npx wrangler d1 migrations apply entertainment --local
+npx wrangler login                        # binding Workers AI luôn gọi Cloudflare; không dùng Studio thì xoá `[ai]` cục bộ
 (cd ../web && npm ci && npm run build)   # wrangler cần ../web/dist tồn tại
 npm run dev                               # http://localhost:8787
 ```
@@ -276,6 +278,7 @@ header `Retry-After` (số giây tới cửa sổ kế tiếp).
 | `games` | `/api/games` | 20 |
 | `archive` | `/api/archive/*` | 30 |
 | `auth` | `/api/auth/*` | 20 |
+| `studio` | `/api/studio/*` | 10 |
 | `default` | còn lại (`/api/me`, `/api/admin/*`…) | 60 |
 
 **Hạn mức tổng** (chặn đầy D1, trả `409`): mỗi người tạo tối đa 50 ván `/api/matches` chưa kết thúc
@@ -302,6 +305,21 @@ Mã ở `src/v1/`, bảng ở migration `0003`:
 Test hợp đồng (`test/v1/contract.ts`) đối chiếu mọi phản hồi với `openapi.yaml` và chạy hai lần: trong Node với kho trong
 bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU: `npx vitest run test/v1/cpu.test.ts --silent=false`.
 
+## Studio
+
+Người đăng nhập dán hoặc tải luật (tối đa 8.000 ký tự). Nội dung là của riêng họ: mọi truy vấn lọc theo người gửi, hàng
+đợi của quản trị không kèm luật hay spec, máy chạy đấu chỉ nhận spec (không biết người gửi). Mã ở `src/studio/`,
+`src/routes/studio*.ts`, bảng ở migration `0015`. Quyết định: [ADR 0014](../../docs/adr/0014-studio.md).
+
+- **Chuyển đổi** chạy ngay bằng Workers AI (binding `AI`; mô hình mặc định ở `src/studio/ai.ts`, đổi bằng biến `AI_MODEL`).
+  Engine kiểm câu trả lời (`checkSpec` của `gm-wasm`), lỗi gửi lại mô hình tối đa 2 lần.
+- **Đánh giá** vào hàng đợi; bot không chạy trong Worker. Máy chạy: [research/studio-eval](../../research/studio-eval/README.md).
+- **Credit:** 20 mỗi người mỗi ngày UTC; chuyển đổi 1, đánh giá 5. Hoàn khi không gọi được AI, request bị đứt, huỷ việc
+  đang chờ, hoặc lỗi của máy chạy. Spec chạy quá giờ hay làm engine lỗi thì không hoàn. Cả hệ thống tối đa 100 lượt
+  chuyển đổi mỗi ngày (biến `STUDIO_AI_DAILY_LIMIT`).
+- **Trần:** 20 bản nháp và 3 việc đang mở mỗi người; bàn tối đa 400 ô, 2–4 người. Bản nháp và việc bị xoá sau 30 ngày
+  không đổi (cron).
+
 ## Ván đã lưu
 
 `POST /api/archive` nhận body như `POST /api/games` (mọi game trong `src/v1/adapters/wasm/catalog.ts`), thêm:
@@ -321,7 +339,7 @@ bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU
 
 Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá lịch sử ván quá
 7 ngày (bảng dưới), phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua, phiên ván hết hạn và hạn mức
-cũ hơn 7 ngày của API tích hợp, sổ lỗi quá 30 ngày (việc nào hỏng được đếm vào sổ lỗi). Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+cũ hơn 7 ngày của API tích hợp, sổ lỗi quá 30 ngày, bản nháp và việc Studio quá 30 ngày (việc nào hỏng được đếm vào sổ lỗi). Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
 
 ### Lịch sử ván và sổ kết quả
 

@@ -3,7 +3,7 @@ import { sha256Hex } from "./crypto";
 import { ApiError } from "./errors";
 import type { AppEnv } from "./types";
 
-export type RateLimitGroup = "moves" | "matches" | "games" | "archive" | "auth" | "default";
+export type RateLimitGroup = "moves" | "matches" | "games" | "archive" | "auth" | "studio" | "default";
 
 export interface RateLimitRule {
   /** Số request ghi tối đa trong một cửa sổ. */
@@ -20,6 +20,7 @@ export const DEFAULT_RATE_LIMITS: RateLimits = {
   games: { limit: 20, windowSeconds: 60 }, // ghi ván (phát lại bằng engine)
   archive: { limit: 30, windowSeconds: 60 }, // lưu, nhập, sửa, xoá ván đã lưu
   auth: { limit: 20, windowSeconds: 60 }, // tạo tài khoản, đăng xuất
+  studio: { limit: 10, windowSeconds: 60 }, // chuyển luật, kiểm spec, xếp hàng đánh giá
   default: { limit: 60, windowSeconds: 60 }, // còn lại (hồ sơ, quản trị)
 };
 
@@ -28,7 +29,7 @@ const WRITE_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
 export function rateLimitGroup(path: string): RateLimitGroup {
   if (/^\/api\/matches\/[^/]+\/moves$/.test(path)) return "moves";
   const segment = path.split("/")[2];
-  return segment === "matches" || segment === "games" || segment === "archive" || segment === "auth" ? segment : "default";
+  return segment === "matches" || segment === "games" || segment === "archive" || segment === "auth" || segment === "studio" ? segment : "default";
 }
 
 /**
