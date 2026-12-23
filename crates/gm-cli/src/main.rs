@@ -1,5 +1,7 @@
 //! `gm`: command line for the Game Master engine.
 
+mod tool;
+
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -152,6 +154,8 @@ enum Cmd {
         #[arg(long)]
         spec: Option<String>,
     },
+    /// The commands of the MCP server (`gm-mcp`), with the same JSON input and output.
+    Tool(tool::ToolOpts),
     /// Structural variants (diffs on a spec).
     #[command(subcommand)]
     Variant(VariantCmd),
@@ -554,6 +558,7 @@ fn run(cli: Cli) -> Result<(), AnyErr> {
             json,
         } => sim(game, &bots, games, seed, !no_rotate, max_moves, json)?,
         Cmd::Ratings(opts) => ratings(&opts)?,
+        Cmd::Tool(opts) => tool::run(opts)?,
         Cmd::Report {
             game,
             games,

@@ -1,6 +1,6 @@
 [package]
 name = "gm-cli"
-description = "Game Master command line: play, simulate, sim, report, replay, bench, schema"
+description = "Game Master command line: play, simulate, sim, report, replay, bench, schema, tool"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -14,5 +14,6 @@ path = "src/main.rs"
 [dependencies]
 gm-core.workspace = true
 gm-bot.workspace = true
+gm-mcp.workspace = true
 serde_json.workspace = true
 clap.workspace = true

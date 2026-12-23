@@ -453,6 +453,7 @@ dependencies = [
  "clap",
  "gm-bot",
  "gm-core",
+ "gm-mcp",
  "serde_json",
 ]
 

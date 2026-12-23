@@ -10,6 +10,12 @@ rust-version.workspace = true
 [[bin]]
 name = "gm-mcp"
 path = "src/main.rs"
+required-features = ["server"]
+
+[features]
+default = ["server"]
+# The MCP transport; without it the crate is only the tool logic (used by `gm tool`).
+server = ["dep:rmcp", "dep:tokio"]
 
 [dependencies]
 gm-core.workspace = true
@@ -17,6 +23,10 @@ gm-bot.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
-rmcp = { version = "=3.16.0", features = ["server", "macros", "schemars", "transport-io"] }
-tokio = { version = "1", features = ["rt", "macros", "io-std"] }
+rmcp = { version = "=3.16.0", features = ["server", "macros", "schemars", "transport-io"], optional = true }
+tokio = { version = "1", features = ["rt", "macros", "io-std"], optional = true }
 
+
+[[test]]
+name = "stdio"
+required-features = ["server"]

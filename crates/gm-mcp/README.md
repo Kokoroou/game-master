@@ -40,6 +40,7 @@ Mọi đầu vào/đầu ra là JSON có schema (xem `tools/list`). Nước đi 
 | `list_games` | không | id, tên, số người, tham số, preset của từng game |
 | `load_variant` | `game?`, `diff?`, `preset?`, `params?` | `variant_id`, `spec_id`, `name`, `description`, `spec_hash`, `params`, số người, `changes` |
 | `explain_rules` | `game` hoặc `variant_id`; `preset?`, `params?`, `topic?`, `action?`, `query?` | `spec_id`, `spec_hash`, `actions`, `clauses` (`id`, `topic`, `action`, `text`) |
+| `analyze_variant` | `game`, `variant_id` hoặc `diff`; `preset?`, `params?`, `players?`, `seed?`, `games?`, `skill_games?`, `max_decisions?` | `valid`, `errors`, `warnings`, `variant`, `size`, `limits`, `report`, `summary` |
 | `new_game` | `game` hoặc `variant_id`; `preset?`, `params?`, `players?`, `seed?` | `game_id`, `to_move`, `legal_moves`, `description`, `state` |
 | `legal_moves` | `game_id` | `to_move`, `legal_moves` |
 | `play` | `game_id`, `move` | trạng thái mới như `new_game`; kèm `chance` nếu có xúc xắc tự gieo |
@@ -80,6 +81,34 @@ Tham số đã được thay giá trị, điều kiện luôn đúng hoặc luô
 - `query`: từ khoá hoặc câu hỏi ngắn; trả các mệnh đề khớp nhiều từ nhất (khớp nguyên từ, phân biệt dấu).
 - Không lọc gì thì trả toàn bộ luật; không khớp thì `clauses` rỗng.
 
+## Phân tích biến thể
+
+`analyze_variant` trả lời "biến thể này có chạy được không, to cỡ nào, có cân không" bằng ván bot mô phỏng, không gọi
+mô hình ngôn ngữ. Cùng luật và cùng đầu vào cho cùng kết quả trên mọi máy.
+
+- `valid` / `errors`: luật nạp được và các ván mô phỏng không gặp lỗi. Preset, tham số hay diff sai cho `valid: false`;
+  yêu cầu sai (game không có, vượt giới hạn) là lỗi công cụ.
+- `size`: số ô, kích thước lưới (`null` với bàn đồ thị), số loại hành động, số người, số nước hợp lệ đầu tiên.
+- `report` (JSON) và `summary` (Markdown): báo cáo cân bằng v0, cùng định dạng với `gm report`; bot kỹ năng là `easy`.
+
+| Đầu vào | Mặc định | Giới hạn |
+| --- | --- | --- |
+| `games` (bot ngẫu nhiên đấu nhau) | 200 | 1 – 2000 |
+| `skill_games` (`easy` đấu bot ngẫu nhiên) | 40 | 1 – 200 |
+| `max_decisions` (số nước tối đa mỗi ván) | 1000 | 1 – 2000 |
+| `seed` | 0 | |
+
+Thời gian chạy được chặn bằng ngân sách 20 triệu nước engine (ước lượng từ 8 ván ngẫu nhiên, không dùng đồng hồ): game
+đắt thì số ván bị giảm, ghi ở `limits` và `warnings`. Mỗi loạt vẫn giữ một số ván tối thiểu, nên biến thể rất lớn có thể
+vượt ngân sách (cũng có cảnh báo). Trên máy 4 lõi, bản release: tic-tac-toe dưới 0,1 giây, gomoku khoảng 20 giây, cờ vua
+và cờ tướng khoảng 1 phút; khi ít ván kỹ năng, khoảng tin cậy rất rộng. Nếu client MCP có hạn thời gian ngắn, giảm
+`games`, `skill_games` hoặc `max_decisions`.
+
+## Dùng từ dòng lệnh
+
+`gm tool <tên> '<JSON>'` gọi đúng các công cụ trên với cùng đầu vào và đầu ra
+([crates/gm-cli/README.md](../gm-cli/README.md)).
+
 ## Ví dụ hội thoại
 
 > **Người dùng:** Chơi tic-tac-toe với tôi, tôi đi trước ở ô giữa.
@@ -113,5 +142,7 @@ khớp bằng `gm-core`) và test chạy binary thật qua stdio (`initialize`, 
 - `engine.rs`: bảng phiên (`BTreeMap`) và logic từng tool, không phụ thuộc MCP.
 - `server.rs`: bọc `rmcp` (`#[tool_router]`), trả `Json<T>` để có `outputSchema`.
 - `describe.rs`: mô tả trạng thái bằng chữ.
+- `analyze.rs`: `analyze_variant` (giới hạn, ngân sách, dùng lại `gm_bot::balance_report`).
+- Feature `server` (mặc định) chứa phần MCP; `gm-cli` tắt feature này và chỉ dùng logic công cụ.
 - `explain.rs`: sinh mệnh đề luật từ spec và lọc theo khía cạnh, hành động, từ khoá.
 - Danh sách spec nhúng sẵn dùng chung với `gm-cli`: `gm_core::builtin::BUILTIN`.

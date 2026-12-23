@@ -626,3 +626,101 @@ fn data_only_games_play_and_explain_their_rules() {
         }
     }
 }
+
+fn analyze(e: &Engine, args: serde_json::Value) -> Result<gm_mcp::analyze::AnalyzeOutput, String> {
+    let input = serde_json::from_value(args).unwrap();
+    e.analysis(input).map(|job| job.run())
+}
+
+#[test]
+fn analyze_variant_reports_size_and_balance_deterministically() {
+    let e = Engine::new();
+    let args = serde_json::json!(
+        {"game":"mnk","preset":"tictactoe","games":50,"skill_games":6,"seed":3}
+    );
+    let a = analyze(&e, args.clone()).unwrap();
+    assert!(a.valid && a.errors.is_empty(), "{:?}", a.errors);
+    let size = a.size.as_ref().unwrap();
+    assert_eq!((size.cells, size.rows, size.players), (9, Some(3), 2));
+    assert_eq!(size.initial_legal_moves, 9);
+    let limits = a.limits.as_ref().unwrap();
+    assert_eq!((limits.games, limits.skill_games), (50, 6));
+    assert!(limits.estimated_moves <= limits.work_budget);
+
+    // Same numbers as `gm report` with the same configuration.
+    let game = Game::from_json(
+        gm_core::builtin::builtin_spec("mnk").unwrap(),
+        &Variant::preset("tictactoe"),
+    )
+    .unwrap();
+    let mut cfg = gm_bot::ReportConfig::new(2, 50, 3);
+    cfg.skill_games = 6;
+    cfg.max_decisions = 1_000;
+    let report = gm_bot::balance_report(&game, &cfg).unwrap();
+    assert_eq!(
+        a.report.as_ref().unwrap(),
+        &serde_json::to_value(&report).unwrap()
+    );
+    let again = analyze(&e, args).unwrap();
+    assert_eq!(
+        serde_json::to_string(&a).unwrap(),
+        serde_json::to_string(&again).unwrap()
+    );
+}
+
+#[test]
+fn analyze_variant_takes_a_loaded_variant_or_a_diff() {
+    let mut e = Engine::new();
+    let diff: serde_json::Value =
+        serde_json::from_str(include_str!("../../../games/mnk/variants/mnk-misere.json")).unwrap();
+    let v = e
+        .load_variant(
+            serde_json::from_value(serde_json::json!({"diff": diff, "preset": "tictactoe"}))
+                .unwrap(),
+        )
+        .unwrap();
+    let small = serde_json::json!({"games": 20, "skill_games": 2});
+    let with = |mut base: serde_json::Value| {
+        base.as_object_mut()
+            .unwrap()
+            .extend(small.as_object().unwrap().clone());
+        base
+    };
+    let by_id = analyze(
+        &e,
+        with(serde_json::json!({"variant_id": v.variant_id.clone()})),
+    )
+    .unwrap();
+    let by_diff = analyze(
+        &e,
+        with(serde_json::json!({"diff": diff, "preset": "tictactoe"})),
+    )
+    .unwrap();
+    assert_eq!(by_id.variant.as_ref().unwrap().spec_hash, v.spec_hash);
+    assert_eq!(by_id.report, by_diff.report);
+    assert!(!by_id.variant.unwrap().changes.is_empty());
+}
+
+#[test]
+fn analyze_variant_tells_invalid_rules_from_bad_requests() {
+    let e = Engine::new();
+    for args in [
+        serde_json::json!({"game":"mnk","preset":"nope"}),
+        serde_json::json!({"game":"mnk","params":{"k":-1}}),
+    ] {
+        let a = analyze(&e, args).unwrap();
+        assert!(!a.valid && !a.errors.is_empty() && a.report.is_none());
+    }
+    for args in [
+        serde_json::json!({}),
+        serde_json::json!({"game":"go"}),
+        serde_json::json!({"variant_id":"v-missing"}),
+        serde_json::json!({"game":"mnk","players":7}),
+        serde_json::json!({"game":"mnk","games":0}),
+        serde_json::json!({"game":"mnk","games":2001}),
+        serde_json::json!({"game":"mnk","skill_games":201}),
+        serde_json::json!({"game":"mnk","max_decisions":2001}),
+    ] {
+        assert!(analyze(&e, args.clone()).is_err(), "{args}");
+    }
+}

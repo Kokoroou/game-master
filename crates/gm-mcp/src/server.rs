@@ -7,6 +7,7 @@ use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{Implementation, ServerCapabilities, ServerConfig};
 use rmcp::{Json, ServerHandler, tool, tool_handler, tool_router};
 
+use crate::analyze::{AnalyzeInput, AnalyzeOutput};
 use crate::engine::{
     Engine, ExplainInput, ExplainOutput, GameIdInput, GameView, LegalMovesOutput, ListGamesOutput,
     LoadVariantInput, NewGameInput, PlayInput, RecordOutput, SuggestInput, SuggestOutput,
@@ -19,7 +20,8 @@ You control every seat; `to_move` says whose turn it is. Moves are JSON objects 
 {\"action\":\"place\",\"args\":{\"cell\":4}} or {\"action\":\"roll\"}; always copy one from `legal_moves`. \
 Dice are rolled automatically after a move and reported in `chance`. suggest_move asks a bot for advice. \
 For a variant, call load_variant and pass its variant_id to new_game. explain_rules returns the exact rule \
-clauses (in Vietnamese); answer rule questions from them.";
+clauses (in Vietnamese); answer rule questions from them. analyze_variant checks whether a variant \
+works and how balanced it is by simulating seeded bot games.";
 
 /// MCP server holding all games of this process.
 #[derive(Clone)]
@@ -74,6 +76,21 @@ impl GmServer {
         Parameters(input): Parameters<ExplainInput>,
     ) -> Result<Json<ExplainOutput>, String> {
         self.engine().explain_rules(input).map(Json)
+    }
+
+    #[tool(
+        description = "Analyse a game or variant: validity, size and a seeded balance report (first-player advantage, length, skill vs luck, termination). Same input, same output. Takes seconds, up to minutes on expensive games; the number of games is reduced to fit a work budget. Example: {\"game\":\"mnk\",\"preset\":\"tictactoe\",\"seed\":1} or {\"variant_id\":\"v-0123456789abcdef\",\"games\":500}."
+    )]
+    async fn analyze_variant(
+        &self,
+        Parameters(input): Parameters<AnalyzeInput>,
+    ) -> Result<Json<AnalyzeOutput>, String> {
+        let job = self.engine().analysis(input)?;
+        // Off the async thread and without the session lock: the server stays responsive.
+        tokio::task::spawn_blocking(move || job.run())
+            .await
+            .map(Json)
+            .map_err(|e| format!("analysis failed: {e}"))
     }
 
     #[tool(

@@ -124,9 +124,13 @@ fn handshake_and_tools_list() {
     let tools = list["result"]["tools"].as_array().unwrap();
     let mut names: Vec<_> = tools.iter().map(|t| t["name"].as_str().unwrap()).collect();
     names.sort();
+    let mut shared = gm_mcp::engine::TOOL_NAMES;
+    shared.sort();
+    assert_eq!(names, shared, "`gm tool` offers the same commands");
     assert_eq!(
         names,
         [
+            "analyze_variant",
             "explain_rules",
             "get_record",
             "get_state",
@@ -210,4 +214,19 @@ fn load_variant_then_play_and_explain_over_stdio() {
         .unwrap();
     let end = agent_plays(&mut c, game, false);
     assert_eq!(end["terminal"], json!(true));
+}
+
+#[test]
+fn analyze_variant_over_stdio() {
+    let mut c = Client::start();
+    c.initialize();
+    let args = json!({"game":"mnk","preset":"tictactoe","games":30,"skill_games":4,"seed":2});
+    let a = c.call("analyze_variant", args.clone()).unwrap();
+    assert_eq!(a["valid"], json!(true), "{a}");
+    assert_eq!(a["report"]["first_player_advantage"]["games"], 30);
+    assert_eq!(c.call("analyze_variant", args).unwrap(), a);
+    let err = c
+        .call("analyze_variant", json!({"game":"mnk","games":1000000}))
+        .unwrap_err();
+    assert!(err.contains("`games` must be between"), "{err}");
 }
