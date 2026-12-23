@@ -187,9 +187,9 @@ describe("/api/archive", () => {
     await insertSession("u1", "expired", Date.now() - 1);
 
     const n = await purgeExpired(env.DB);
-    expect(n).toEqual({ archived: 1, games: 1, sessions: 1, signups: 0, rateLimits: 0 });
+    expect(n).toEqual({ archived: 1, matches: 0, games: 2, sessions: 1, signups: 0, rateLimits: 0 });
     const { results } = await env.DB.prepare("SELECT id FROM game_master_games ORDER BY id").all<{ id: string }>();
-    expect(results.map((r) => r.id)).toEqual(["g-new-bot", "g-old-human"]);
+    expect(results.map((r) => r.id)).toEqual(["g-new-bot"]);
     expect((await ctx.fetchApp("/api/archive", { headers: cookie })).status).toBe(200);
   });
 

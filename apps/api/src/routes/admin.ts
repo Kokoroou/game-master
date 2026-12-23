@@ -64,6 +64,13 @@ interface RatingRow {
   algorithm: string;
 }
 
+/** Lần cuối của một trận người dùng `u` đã chơi: trận còn giữ, hoặc trận đã dọn (còn trong sổ kết quả). 0 nếu chưa có. */
+const lastMatchSql = `max(
+  COALESCE((SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id), 0),
+  COALESCE((SELECT MAX(r.ended_at) FROM game_master_match_result_seats rs JOIN game_master_match_results r ON r.id = rs.result_id
+            WHERE rs.user_id = u.id AND r.source = 'match'), 0)
+)`;
+
 /**
  * Lần hoạt động gần nhất ước lượng từ dữ liệu có sẵn (không ghi thêm mỗi request): lần đăng nhập, lần gia hạn phiên
  * (`expires_at - TTL`), ván ghi gần nhất, nước đi gần nhất trong ván với người.
@@ -89,7 +96,7 @@ const lastActiveSql = (now: number) => `NULLIF(max(
   COALESCE((SELECT MAX(a.created_at) FROM ${savedByUser(now)}), 0),
   COALESCE((SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id), 0),
   COALESCE((SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) - ?, 0),
-  COALESCE((SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id), 0)
+  ${lastMatchSql}
 ), 0)`;
 
 /**
@@ -106,7 +113,7 @@ const userStatsSql = (now: number) => `
   ), 0) AS last_game_at,
   (SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_login_at,
   (SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_refresh_exp,
-  (SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id) AS last_match_at,
+  NULLIF(${lastMatchSql}, 0) AS last_match_at,
   b.reason AS ban_reason, b.created_at AS banned_at`;
 
 function ratingDto(r: RatingRow) {

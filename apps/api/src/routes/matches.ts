@@ -5,6 +5,7 @@ import { getSpec, loadGame, SpecLoadError, variantJson, type Variant } from "../
 import type { WasmGame } from "../engine/wasm";
 import { ApiError } from "../errors";
 import { applyRatingsForGame } from "../ratings/apply";
+import { matchResultStmts } from "../results";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
 import { ParamsSchema, PresetSchema } from "./games";
@@ -443,6 +444,8 @@ matchRoutes.post("/:id/moves", async (c) => {
          WHERE id = ? AND move_count = ? AND status = 'active'`,
       )
       .bind(state, JSON.stringify(moves), moves.length, JSON.stringify(result), gamePk, now, now, id, row.move_count),
+    // Kết quả vào sổ cùng giao dịch: xoá tài khoản hay dọn lịch sử sau đó không làm mất.
+    ...matchResultStmts(db, now, "m.id = ?2 AND m.game_pk = ?3", id, gamePk),
   ]);
   if ((upd?.meta.changes ?? 0) !== 1) throw new ApiError(409, "version_conflict", "Ván vừa thay đổi; tải lại rồi đi.");
   // Ván đã chốt; lỗi khi tính hạng không được làm hỏng phản hồi. `games.ranked = 0` cho biết cần tính lại

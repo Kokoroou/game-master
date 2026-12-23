@@ -30,7 +30,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/ratings/:gameId` | Bảng xếp hạng, `?limit=` (≤100) `&offset=`; xếp theo `mu - 3·sigma` |
 | `GET /api/ratings/:gameId/me` | Hạng của người đăng nhập (`rating: null` nếu chưa có) |
 | `GET /api/archive` | Cần đăng nhập; ván mình đã lưu còn hạn (lưu dạng ký hiệu GMN1, [ADR 0005](../../docs/adr/0005-game-notation.md)) |
-| `POST /api/archive` | Lưu ván (web tự gọi); engine kiểm rồi ghi GMN1 gọn; hết hạn sau 7 ngày, tối đa 200 ván còn hạn/người (xem "Ván đã lưu") |
+| `POST /api/archive` | Lưu ván (web tự gọi); engine kiểm rồi ghi GMN1 gọn; hết hạn sau 7 ngày, tối đa 200 ván còn hạn/người (xem "Ván đã lưu"); ván đã xong còn vào sổ kết quả |
 | `POST /api/archive/import` | Body là tệp `.gmn` (≤ 64 KB); engine kiểm, lưu bản ghi mới 7 ngày; `?save=0` chỉ kiểm và trả record |
 | `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
@@ -107,7 +107,7 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | --- | --- |
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
 | `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván lưu từ web (hôm nay, 7 ngày) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Không có số lỗi và mức dùng D1/Workers vì không được ghi trong D1 |
-| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (ván web lưu chỉ còn 7 ngày, cộng ván ghi qua `/api/games` và trận trực tuyến), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
+| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (chỉ ván còn giữ trong 7 ngày, cộng ván đã tính hạng), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
@@ -305,7 +305,27 @@ bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU
 
 ## Dọn dữ liệu định kỳ
 
-Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá ván trong
-`archived_games` quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match),
-phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua, phiên ván hết hạn và hạn mức cũ hơn 7 ngày của
-API tích hợp. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá lịch sử ván quá
+7 ngày (bảng dưới), phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua, phiên ván hết hạn và hạn mức
+cũ hơn 7 ngày của API tích hợp. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+
+### Lịch sử ván và sổ kết quả
+
+Lịch sử ván (có nước đi) giữ 7 ngày; kết quả (không có nước đi) giữ lâu dài trong sổ `game_master_match_results` +
+`game_master_match_result_seats` (migration `0012`, `src/results.ts`).
+
+| Dữ liệu | 7 ngày tính từ | Khi quá hạn |
+| --- | --- | --- |
+| Trận trực tuyến đã xong (`matches`, `match_seats`) | lúc kết thúc | xoá |
+| Trận đang chờ hoặc đang chơi | lần hoạt động gần nhất (tạo, có người vào, có nước đi) | xoá, không vào sổ |
+| `games` (trận trực tuyến đã xong, ván gửi qua `POST /api/games`) | lúc ghi | xoá; ván đã tính hạng giữ dòng nhưng bỏ nước đi và seed (để không mất `rating_events`) |
+| Ván lưu (`archived_games`) | lần ghi gần nhất | xoá |
+
+- Ván xong vào sổ ngay trong giao dịch ghi ván: trận trực tuyến `verified = 1`; ván trình duyệt tự gửi (`/api/archive`,
+  `/api/games`) `verified = 0`, không tính hạng, chỉ giữ id của người gửi. Tệp nhập và ván dở không vào sổ. Xoá ván khỏi
+  lịch sử không xoá dòng trong sổ.
+- Lúc dọn, ván cũ chưa có trong sổ được ghi bù trong cùng giao dịch với lệnh xoá; ghi lỗi thì không xoá. Ván lưu ghi bù
+  chỉ có 8 ký tự đầu của `specHash`. Chạy lại không tạo dòng trùng.
+- `GET /api/games/:id` trả `404` cho ván quá 7 ngày, kể cả khi cron chưa chạy.
+- Xoá tài khoản thì `user_id` trong sổ thành `NULL` (`ON DELETE SET NULL`), dòng vẫn còn.
+- Sổ chưa được dùng cho bảng xếp hạng nào. `POST /api/me/export` trả các dòng của người tải ở `results` (tối đa 500).

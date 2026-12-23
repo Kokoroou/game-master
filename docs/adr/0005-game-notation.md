@@ -136,8 +136,8 @@ bcaaabbacddddbacdcccbcbbcddbdbbcddbbdcaaaccbabbcccddabbdbcabbdaddada...
   dùng chỉ được là chính người gửi.
 - Hạn mức: tối đa 200 ván còn hạn mỗi người; đủ trần thì bỏ ván cũ nhất chưa yêu thích. Tệp nhập ≤ 64 KB (dưới trần 1 MiB
   chung của API).
-- Cron cũng xoá ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính hạng, không gắn match), phiên và đăng
-  ký dở dang đã hết hạn.
+- Cron cũng xoá lịch sử ván khác quá 7 ngày (trận trực tuyến, `games`; kết quả giữ trong sổ, xem
+  [apps/api/README.md](../../apps/api/README.md)), phiên và đăng ký dở dang đã hết hạn.
 - Web: `apps/web/src/components/GameArchive.tsx` gắn cuối bảng lịch sử và ở bước "Ván mới": ván xong tự lưu, danh
   sách ván, yêu thích, tải `.gmn`, mở tệp `.gmn` (máy chủ kiểm rồi lưu bản mới) hoặc tệp JSON cũ.
 

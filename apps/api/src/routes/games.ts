@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import { z } from "zod";
 import { ApiError } from "../errors";
+import { recordResultStmts, RETENTION_MS } from "../results";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
 import { verifyRecord } from "../verify";
@@ -9,7 +10,7 @@ import { verifyRecord } from "../verify";
 const MAX_MOVES = 5000;
 const MAX_BODY_BYTES = 256 * 1024;
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Số ván tự khai tối đa mỗi người trong 24 giờ gần nhất (ván ở đây không tự hết hạn nếu không có bot). */
+/** Số ván tự khai tối đa mỗi người trong 24 giờ gần nhất. */
 export const MAX_GAMES_PER_DAY = 200;
 const U64_MAX = 18446744073709551615n;
 
@@ -112,25 +113,26 @@ routes.post("/", async (c) => {
   const variant = record.preset !== undefined || record.params !== undefined
     ? JSON.stringify({ preset: record.preset ?? null, params: record.params ?? {} })
     : null;
-  await c.env.DB.prepare(
+  const now = Date.now();
+  const insert = c.env.DB.prepare(
     `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, ranked, verified, created_by, created_at, seats, variant)
      VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?)`,
-  )
-    .bind(
-      id,
-      record.gameId,
-      record.specHash,
-      record.seed,
-      record.players,
-      JSON.stringify(record.moves),
-      JSON.stringify(record.result),
-      verified ? 1 : 0,
-      user.id,
-      Date.now(),
-      record.seats ? JSON.stringify(record.seats) : null,
-      variant,
-    )
-    .run();
+  ).bind(
+    id,
+    record.gameId,
+    record.specHash,
+    record.seed,
+    record.players,
+    JSON.stringify(record.moves),
+    JSON.stringify(record.result),
+    verified ? 1 : 0,
+    user.id,
+    now,
+    record.seats ? JSON.stringify(record.seats) : null,
+    variant,
+  );
+  // Kết quả vào sổ (chưa xác thực) cùng giao dịch với ván.
+  await c.env.DB.batch([insert, ...recordResultStmts(c.env.DB, now, "g.id = ?2", id)]);
   // Ván tự khai qua POST /api/games KHÔNG tính hạng, kể cả khi mọi ghế là người dùng thật: engine chỉ chứng minh
   // ván đúng luật, không chứng minh người ở các ghế khác đã thực sự chơi (người gửi có thể tự đi thay họ để hạ hạng
   // bất kỳ ai). Ván người-người tính hạng chỉ qua /api/matches, nơi máy chủ chứng kiến từng nước.
@@ -139,7 +141,10 @@ routes.post("/", async (c) => {
 });
 
 routes.get("/:id", async (c) => {
-  const row = await c.env.DB.prepare("SELECT * FROM game_master_games WHERE id = ?").bind(c.req.param("id")).first<GameRow>();
+  // Quá hạn giữ lịch sử thì không còn xem được, kể cả khi cron chưa chạy.
+  const row = await c.env.DB.prepare("SELECT * FROM game_master_games WHERE id = ? AND created_at > ?")
+    .bind(c.req.param("id"), Date.now() - RETENTION_MS)
+    .first<GameRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy ván.");
   return c.json({
     id: row.id,
