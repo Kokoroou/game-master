@@ -12,6 +12,7 @@ import DraughtsBoard from './DraughtsBoard';
 import StepBoard from './StepBoard';
 import ChessLikeBoard from './ChessLikeBoard';
 import GameArchive, { type SavedRef } from './GameArchive';
+import GamePicker from './play/GamePicker';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
 import ModeTabs, { type PlayMode } from './play/ModeTabs';
@@ -38,7 +39,7 @@ import { dropTargets } from '../engine/drop';
 import { deltaOf, deltaText, harvestView, moveLabel } from '../engine/harvest';
 import { boardOf, cellText, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord } from '../engine/record';
-import { effectiveParams, isBoardGame, isGridGame, type GameId } from '../engine/specs';
+import { effectiveParams, isBoardGame, isGameId, isGridGame, type GameId } from '../engine/specs';
 import { kalahTargets, kalahView } from '../engine/kalah';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
 import { dotsTargets, dotsView } from '../engine/dots';
@@ -175,6 +176,15 @@ function resultText(gameId: GameId, params: GameParams, snap: Snapshot, seats: r
   return L.wins(capitalize(whoName(gameId, snap.winner, seats, locale)));
 }
 
+type SetupStep = 'pick' | 'setup';
+/** Khoá trong `history.state` của mục "đã chọn game" (bước thiết lập). */
+const PICKED = 'gmPicked';
+
+function pickedGame(state: unknown): GameId | null {
+  const id = (state as Record<string, unknown> | null)?.[PICKED];
+  return typeof id === 'string' && isGameId(id) ? id : null;
+}
+
 /** /play (vi) và /en/play (en): bắt buộc đăng nhập; đã đăng nhập thì vào trang chơi. */
 export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
   const L = play[locale];
@@ -239,6 +249,12 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   /** Bản nháp thiết lập trong hộp thoại "Ván mới" (chỉ ghi vào settings khi bắt đầu). */
   const [draft, setDraft] = useState<Settings>(DEFAULT_SETTINGS);
+  /** Hai bước của "Ván mới": chọn game (`pick`) rồi thiết lập (`setup`); trang và hộp thoại có bước riêng. */
+  const [step, setStep] = useState<SetupStep>('pick');
+  const [dialogStep, setDialogStep] = useState<SetupStep>('setup');
+  /** Chỉ chuyển focus khi người chơi đổi bước, không phải lúc mở trang hay mở hộp thoại. */
+  const stepMoved = useRef(false);
+  const dialogMoved = useRef(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus | null>(null);
   const [savedKey, setSavedKey] = useState(0);
   const saver = useMemo(
@@ -280,7 +296,18 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     void loadBotConfig().finally(() => {
       if (!live) return;
       // Link sâu (?game=&rule=&vs=&level=..., xem lib/playLink.ts) thắng thiết lập đã lưu.
-      setSettings(applyPlayQuery(loadSettings(), location.search));
+      const saved = loadSettings();
+      let next = applyPlayQuery(saved, location.search);
+      // Link đã chỉ game, hoặc tải lại trang đang ở bước thiết lập: vào thẳng bước 2.
+      // Chỉ khi tải lại hoặc Back/Forward: bấm lại link "Chơi" (cùng địa chỉ) thì trình duyệt giữ `history.state` nhưng
+      // người chơi muốn về danh sách.
+      const nav = performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+      const kept = nav && nav.type !== 'navigate' ? pickedGame(history.state) : null;
+      if (kept) next = { ...next, gameId: kept };
+      // Dấu "đã chọn" còn sót thì xoá, không thì Back từ bước 2 lại nhảy sang game cũ.
+      if (!kept && pickedGame(history.state)) history.replaceState({ ...history.state, [PICKED]: null }, '');
+      if (kept || next !== saved) setStep('setup');
+      setSettings(next);
       settingsLoaded.current = true;
       setConfigReady(true);
     });
@@ -292,6 +319,35 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     if (settingsLoaded.current) saveSettings(settings);
   }, [settings]);
   useEffect(() => () => engine.cancel(), [engine]);
+
+  // Nút Back/Forward của trình duyệt đi giữa hai bước.
+  useEffect(() => {
+    const onPop = (e: PopStateEvent) => {
+      const id = pickedGame(e.state);
+      stepMoved.current = true;
+      if (id) setSettings((s) => ({ ...s, gameId: id }));
+      setStep(id ? 'setup' : 'pick');
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  function pickGame(gameId: GameId) {
+    stepMoved.current = true;
+    history.pushState({ ...history.state, [PICKED]: gameId }, '');
+    setSettings((s) => ({ ...s, gameId }));
+    setStep('setup');
+  }
+
+  function changeGame() {
+    stepMoved.current = true;
+    // Đã tới bước 2 từ danh sách thì lùi lại; vào thẳng bằng link thì bỏ tham số để tải lại không nhảy về bước 2.
+    if (pickedGame(history.state)) history.back();
+    else {
+      history.replaceState(history.state, '', location.pathname);
+      setStep('pick');
+    }
+  }
 
   /** Ghi ván hiện tại vào lịch sử nếu đã xong, hoặc đang dở và người chơi đã đi. Gọi nhiều lần không tạo bản trùng. */
   const saveCurrent = useCallback(
@@ -376,6 +432,8 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   function openNewGame() {
     setDraft(session ? { ...settings, gameId: session.gameId } : settings);
     setDialogOpen(true);
+    setDialogStep('setup');
+    dialogMoved.current = false;
     dialogRef.current?.showModal();
   }
 
@@ -668,7 +726,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const dialog = (
     <dialog
       ref={dialogRef}
-      className="setup-dialog"
+      className={`setup-dialog${dialogStep === 'pick' ? ' is-picking' : ''}`}
       aria-labelledby="newgame-title"
       onClose={() => {
         setDialogOpen(false);
@@ -681,17 +739,34 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           <StepIcon d={ICON.close} />
         </button>
       </div>
-      {dialogOpen && (
-        <GameSetup
-          value={draft}
-          onChange={setDraft}
-          locale={locale}
-          onStart={() => {
-            closeNewGame();
-            startFrom(draft);
-          }}
-        />
-      )}
+      {dialogOpen &&
+        (dialogStep === 'pick' ? (
+          <GamePicker
+            value={draft.gameId}
+            locale={locale}
+            focusOnMount={dialogMoved.current}
+            onPick={(gameId) => {
+              dialogMoved.current = true;
+              setDraft((d) => ({ ...d, gameId }));
+              setDialogStep('setup');
+            }}
+          />
+        ) : (
+          <GameSetup
+            value={draft}
+            onChange={setDraft}
+            locale={locale}
+            focusOnMount={dialogMoved.current}
+            onChangeGame={() => {
+              dialogMoved.current = true;
+              setDialogStep('pick');
+            }}
+            onStart={() => {
+              closeNewGame();
+              startFrom(draft);
+            }}
+          />
+        ))}
       {FEATURES.online && (
         <p className="dialog-alt">
           <button type="button" className="btn btn-sm" onClick={goOnline}>{online[locale].playOnline}</button>
@@ -711,14 +786,24 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   if (FEATURES.online && !session && mode === 'online') return <OnlineMatch user={user} locale={locale} initial={room} modeTabs={modeTabs} />;
   if (!session) {
     return (
-      <div className="play-setup">
+      <div className={`play-setup${configReady && step === 'pick' ? ' is-picking' : ''}`}>
         <h1>{L.newGame}</h1>
         {modeTabs}
         <div className="auth-card setup-card" aria-busy={starting || !configReady || undefined}>
-          {configReady ? (
-            <GameSetup value={settings} onChange={setSettings} onStart={() => startFrom(settings)} tools={archive} locale={locale} />
-          ) : (
+          {!configReady ? (
             <p className="muted" role="status">{L.loading}</p>
+          ) : step === 'pick' ? (
+            <GamePicker value={settings.gameId} onPick={pickGame} focusOnMount={stepMoved.current} tools={archive} locale={locale} />
+          ) : (
+            <GameSetup
+              value={settings}
+              onChange={setSettings}
+              onStart={() => startFrom(settings)}
+              onChangeGame={changeGame}
+              focusOnMount={stepMoved.current}
+              tools={archive}
+              locale={locale}
+            />
           )}
           {starting && <p className="hint" role="status">{L.loadingEngine}</p>}
           {error && <p className="error" role="alert">{error}</p>}
