@@ -96,6 +96,7 @@ a.card:hover { border-color: var(--accent); }
 /* Đăng nhập */
 .auth { display: flex; align-items: center; gap: var(--s-2); font-size: var(--fs-sm); min-height: var(--control-h); min-width: 0; }
 .auth-name { max-width: 11rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 56rem) { .auth-name { max-width: 5rem; } }
 .auth-placeholder { width: 5.5rem; height: 2rem; border-radius: var(--radius-sm); background: var(--line); opacity: .6; }
 .avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--line); object-fit: cover; flex: none; }
 .avatar-text { display: inline-flex; align-items: center; justify-content: center; font-weight: var(--w-strong); font-size: .8rem; color: var(--ink); }
