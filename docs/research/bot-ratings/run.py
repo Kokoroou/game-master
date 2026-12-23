@@ -9,6 +9,8 @@ Chạy từ gốc repo:
 Với `--line` hoặc `--only`, báo cáo cân bằng của từng thang được chọn được sinh trước (báo cáo đã có thì bỏ qua), rồi đấu xếp hạng trong thời gian
 còn lại. Engine và bot chạy bằng CPU, nên GPU không làm nhanh hơn. Chạy lại lệnh thì tiếp tục từ kết quả đang có;
 `--previous <thư mục>` lấy thêm kết quả của lần chạy trước (ví dụ Output cũ gắn làm Input trên Kaggle).
+Repo không chứa kết quả đấu (điểm chỉ admin xem, trên máy chủ): muốn đấu tiếp thì phải đưa kết quả cũ vào bằng `--out`,
+`--previous` hoặc `--merge`.
 
 Với `--dispatch`, máy chủ chia việc thành lô: nhiều máy cùng chạy không đấu trùng, lô xong được nộp ngay nên mất phiên chỉ
 mất lô đang dở. `--release` huỷ khoá các lô đang giữ (chỉ của `--worker` nếu có) rồi thoát.
@@ -31,7 +33,6 @@ import urllib.request
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
-PUBLISHED = Path(__file__).resolve().parent / "ratings.json"
 PLAN = Path(__file__).resolve().parent / "plan.json"
 BOTS = REPO / "games/bots.json"
 # Cùng seed với báo cáo đã công bố trong docs/research/balance.
@@ -106,7 +107,7 @@ def dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline):
     base = [gm, "ratings", "--plan", str(args.plan.resolve()), "--out", str(ratings)]
     ids_arg = ",".join(ids)
     quiet = {"cwd": REPO, "env": env, "stdout": subprocess.DEVNULL, "stderr": subprocess.DEVNULL}
-    subprocess.run([*base, "--no-play", "--merge", ",".join(map(str, merge))], cwd=REPO, env=env, check=True)
+    subprocess.run([*base, "--no-play", *merge_args(merge)], cwd=REPO, env=env, check=True)
     file = ratings.with_suffix(".json")
     local = json.loads(file.read_text())
     pairs = [
@@ -250,6 +251,16 @@ def previous_files(folder, seed):
     return found
 
 
+def merge_args(files):
+    return ["--merge", ",".join(map(str, files))] if files else []
+
+
+def has_games(path):
+    """File kết quả có ít nhất một ván đã đấu."""
+    data = json.loads(Path(path).read_text())
+    return any(c != "-" for s in data["scales"] for p in s["pairs"] for c in p["results"])
+
+
 def reports(gm, scales, out, previous, env, deadline):
     """Báo cáo cân bằng vào `out/balance`; chép lại báo cáo đã sinh ở lần trước."""
     folder = out / "balance"
@@ -317,13 +328,18 @@ def main():
     args.worker = args.worker or f"may-{secrets.token_hex(3)}"
     scales = chosen_scales(args.plan, args.line, args.only)
     seed = json.loads(args.plan.read_text())["seed"]
+    out = args.out.resolve()
+    ratings = out / "bot-ratings"
+    merge = [*(m.resolve() for m in args.merge), *previous_files(args.previous, seed)]
+    if not merge and not ratings.with_suffix(".json").exists():
+        print("CẢNH BÁO: không thấy kết quả của lần chạy trước (--out, --previous, --merge), các ván được đấu từ đầu"
+              + (" và bản tải lên sẽ thay bản đang hiện trên trang quản trị." if args.upload else "."), flush=True)
     # Tiến trình con không cần khoá.
     env = {k: v for k, v in os.environ.items() if k != KEY_NAME}
 
     cargo = shutil.which("cargo", path=f"{env.get('PATH', '')}{os.pathsep}{Path.home() / '.cargo' / 'bin'}")
     if not cargo:
         sys.exit("Chưa có Rust: cài theo https://rustup.rs rồi chạy lại.")
-    out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
     env["PATH"] = f"{Path(cargo).parent}{os.pathsep}{env.get('PATH', '')}"
     subprocess.run([cargo, "build", "--release", "--locked", "-p", "gm-cli"], cwd=REPO, env=env, check=True)
@@ -335,8 +351,6 @@ def main():
     if scales and args.shard.split("/")[0] == "1":
         reports(gm, scales, out, args.previous, env, deadline)
 
-    merge = [PUBLISHED, *(m.resolve() for m in args.merge), *previous_files(args.previous, seed)]
-    ratings = out / "bot-ratings"
     only = ",".join(bots["id"] for bots, _ in scales)
     if args.dispatch:
         ids = only.split(",") if only else [s["id"] for s in json.loads(args.plan.read_text())["scales"]]
@@ -346,7 +360,7 @@ def main():
             sys.exit(f"Máy chủ chia việc: {e}")
     else:
         cmd = [gm, "ratings", "--plan", str(args.plan.resolve()), "--out", str(ratings), "--shard", args.shard]
-        cmd += ["--time-limit", str(max(0, int(deadline - time.monotonic()))), "--merge", ",".join(map(str, merge))]
+        cmd += ["--time-limit", str(max(0, int(deadline - time.monotonic()))), *merge_args(merge)]
         if only:
             cmd += ["--only", only]
         subprocess.run(cmd, cwd=REPO, env=env, check=True)
@@ -356,7 +370,9 @@ def main():
         tar.add(out, arcname=out.name)
     print(f"Kết quả ở {out} và {archive}.")
 
-    if args.upload:
+    if args.upload and not has_games(ratings.with_suffix(".json")):
+        print("Chưa có ván nào, không tải lên.")
+    elif args.upload:
         # Không làm hỏng cả đợt chạy vì lỗi tải lên: kết quả đã nằm trong Output, gửi lại được sau.
         error = upload(ratings.with_suffix(".json"), key)
         if error:

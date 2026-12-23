@@ -32,3 +32,6 @@ run ludo-nhanh-2-ngua-2    ludo  nhanh-2-ngua         2      3000  100     easy
 run harvest-chuan-2        harvest chuan              2      3000  200     easy
 run harvest-chuan-3        harvest chuan              3      3000  200     easy
 run harvest-chuan-4        harvest chuan              4      3000  200     easy
+
+# Điểm Elo của bot chỉ dành cho admin, không công bố.
+python3 "$OUT/strip_elo.py"

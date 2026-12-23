@@ -106,17 +106,7 @@
       ]
     },
     "fair_share": 0.5,
-    "elo": {
-      "wins": 57,
-      "draws": 0,
-      "losses": 43,
-      "score": 0.57,
-      "elo_diff": 49.0,
-      "ci95": [
-        -19.4,
-        117.3
-      ]
-    },
+    "elo": null,
     "decisions": {
       "mean": 179.51,
       "median": 175.0,

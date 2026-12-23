@@ -22,6 +22,9 @@ Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md
 Mỗi lệnh đầy đủ có dạng `target/release/gm report --game G --preset P --players N --games A --skill-games B
 --skill-bot BOT --seed 20261219 --format both --out docs/research/balance/<tên>` và ghi ra `<tên>.json` cùng `<tên>.md`.
 
+Điểm Elo của bot chỉ dành cho quản trị viên nên không công bố ở đây: `generate.sh` chạy `strip_elo.py` sau khi sinh. Báo cáo
+chép từ nơi khác (ví dụ Output của Kaggle) thì chạy `python3 docs/research/balance/strip_elo.py` trước khi commit.
+
 ## Cách đọc và giới hạn
 
 - "Lợi thế đi trước" đo khi mọi ghế là bot **ngẫu nhiên**. Với caro nó phản ánh may rủi, không phải lợi thế khi chơi
