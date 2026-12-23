@@ -16,12 +16,24 @@ const PageQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
+/** Mốc thời gian lọc: epoch mili giây, tính cả hai đầu. */
+const Time = z.coerce.number().int().min(0).max(8_640_000_000_000_000).optional();
 const UsersQuery = PageQuery.extend({
   q: z.string().trim().max(100).default(""),
   status: z.enum(["all", "active", "banned"]).default("all"),
+  sort: z.enum(["created", "active"]).default("created"),
+  order: z.enum(["desc", "asc"]).default("desc"),
+  createdFrom: Time,
+  createdTo: Time,
+  activeFrom: Time,
+  activeTo: Time,
 });
 const AuditQuery = PageQuery.extend({
   targetId: z.string().regex(USER_ID_RE).optional(),
+  actor: z.string().trim().max(320).optional(),
+  action: z.string().regex(/^[a-z0-9._-]{1,40}$/).optional(),
+  from: Time,
+  to: Time,
 });
 const BanBody = z.object({ reason: z.string().trim().max(500).optional() });
 
@@ -91,6 +103,17 @@ function lastActiveAt(r: Pick<UserListRow, "last_game_at" | "last_login_at" | "l
   return vals.length ? Math.max(...vals) : null;
 }
 
+/**
+ * Cùng ước lượng như `lastActiveAt`, viết bằng SQL để lọc và sắp xếp trước khi phân trang; một tham số `?` là
+ * SESSION_TTL_MS. `max` của SQLite trả NULL nếu có đối số NULL nên quy về 0 rồi đổi lại thành NULL.
+ */
+const LAST_ACTIVE_SQL = `NULLIF(max(
+  COALESCE((SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id), 0),
+  COALESCE((SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id), 0),
+  COALESCE((SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) - ?, 0),
+  COALESCE((SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id), 0)
+), 0)`;
+
 const USER_STATS_SQL = `
   (SELECT group_concat(o.email, ', ') FROM game_master_oauth_accounts o WHERE o.user_id = u.id AND o.email IS NOT NULL) AS emails,
   (SELECT COUNT(*) FROM game_master_games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0)) AS games_count,
@@ -133,7 +156,7 @@ adminRoutes.use("*", requireAdmin);
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
 
 adminRoutes.get("/users", async (c) => {
-  const { q, status, page, pageSize } = parseQuery(UsersQuery, c.req.query());
+  const { q, status, sort, order, createdFrom, createdTo, activeFrom, activeTo, page, pageSize } = parseQuery(UsersQuery, c.req.query());
   const where: string[] = [];
   const binds: unknown[] = [];
   if (q) {
@@ -145,19 +168,44 @@ adminRoutes.get("/users", async (c) => {
   }
   if (status === "banned") where.push("b.user_id IS NOT NULL");
   if (status === "active") where.push("b.user_id IS NULL");
-  const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
+  if (createdFrom !== undefined) {
+    where.push("u.created_at >= ?");
+    binds.push(createdFrom);
+  }
+  if (createdTo !== undefined) {
+    where.push("u.created_at <= ?");
+    binds.push(createdTo);
+  }
+  // Chỉ tính lần hoạt động cho mọi người dùng khi cần lọc hoặc sắp theo nó (mỗi người vài truy vấn con).
+  const needActive = sort === "active" || activeFrom !== undefined || activeTo !== undefined;
+  const baseSql = `SELECT u.id, u.created_at${needActive ? `, ${LAST_ACTIVE_SQL} AS last_active` : ""}
+    FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id
+    ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
+  const baseBinds: unknown[] = needActive ? [SESSION_TTL_MS, ...binds] : binds;
+  // Người chưa có dấu hiệu hoạt động (NULL) không lọt vào khoảng lọc nào.
+  const activeWhere: string[] = [];
+  if (activeFrom !== undefined) {
+    activeWhere.push("last_active >= ?");
+    baseBinds.push(activeFrom);
+  }
+  if (activeTo !== undefined) {
+    activeWhere.push("last_active <= ?");
+    baseBinds.push(activeTo);
+  }
+  const filteredSql = `SELECT * FROM (${baseSql}) ${activeWhere.length ? `WHERE ${activeWhere.join(" AND ")}` : ""}`;
+  // Tên cột và chiều sắp chỉ lấy từ hằng số ở đây, không ghép chuỗi người gọi gửi lên.
+  const dir = order === "asc" ? "ASC" : "DESC";
+  const orderSql = `${sort === "active" ? "last_active" : "created_at"} ${dir} NULLS LAST, id`;
   const db = c.env.DB;
-  const total = await db
-    .prepare(`SELECT COUNT(*) AS n FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id ${whereSql}`)
-    .bind(...binds)
-    .first<{ n: number }>();
+  const total = await db.prepare(`SELECT COUNT(*) AS n FROM (${filteredSql})`).bind(...baseBinds).first<{ n: number }>();
   const { results } = await db
     .prepare(
       `SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${USER_STATS_SQL}
-       FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id ${whereSql}
-       ORDER BY u.created_at DESC, u.id LIMIT ? OFFSET ?`,
+       FROM (${filteredSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?) p
+       JOIN game_master_users u ON u.id = p.id LEFT JOIN game_master_user_bans b ON b.user_id = u.id
+       ORDER BY ${sort === "active" ? "p.last_active" : "p.created_at"} ${dir} NULLS LAST, p.id`,
     )
-    .bind(...binds, pageSize, (page - 1) * pageSize)
+    .bind(...baseBinds, pageSize, (page - 1) * pageSize)
     .all<UserListRow>();
   let ratings: RatingRow[] = [];
   if (results.length) {
@@ -294,20 +342,51 @@ adminRoutes.post("/users/:id/unban", async (c) => {
   return c.json({ ok: true });
 });
 
-adminRoutes.get("/audit", async (c) => {
-  const { page, pageSize, targetId } = parseQuery(AuditQuery, c.req.query());
+/**
+ * Đăng xuất mọi phiên đăng nhập mà không khoá: người đó đăng nhập lại được ngay. Khoá API không bị ảnh hưởng.
+ * Đăng xuất được admin khác (ví dụ khi nghi lộ phiên), nhưng không tự đăng xuất mình từ đây.
+ */
+adminRoutes.post("/users/:id/sign-out", async (c) => {
+  const id = userIdParam(c.req.param("id"));
+  const admin = c.var.admin;
   const db = c.env.DB;
-  const where = targetId ? "WHERE target_id = ?" : "";
-  const binds = targetId ? [targetId] : [];
-  const total = await db.prepare(`SELECT COUNT(*) AS n FROM game_master_admin_audit ${where}`).bind(...binds).first<{ n: number }>();
+  const user = await db.prepare("SELECT id FROM game_master_users WHERE id = ?").bind(id).first<{ id: string }>();
+  if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
+  if (id === admin.userId) throw new ApiError(409, "cannot_sign_out_self", "Hãy dùng nút Đăng xuất để đăng xuất tài khoản của mình.");
+  const [, del] = await db.batch([
+    auditStmt(db, admin, "user.sign-out", { type: "user", id }, undefined, Date.now()),
+    db.prepare("DELETE FROM game_master_sessions WHERE user_id = ?").bind(id),
+  ]);
+  return c.json({ ok: true, revokedSessions: del!.meta.changes ?? 0 });
+});
+
+adminRoutes.get("/audit", async (c) => {
+  const { page, pageSize, targetId, actor, action, from, to } = parseQuery(AuditQuery, c.req.query());
+  const db = c.env.DB;
+  const conds: [string, string | number | undefined][] = [
+    ["a.target_id = ?", targetId],
+    ["a.admin_email = ?", actor?.toLowerCase() || undefined],
+    ["a.action = ?", action],
+    ["a.created_at >= ?", from],
+    ["a.created_at <= ?", to],
+  ];
+  const used = conds.filter(([, value]) => value !== undefined);
+  const where = used.length ? `WHERE ${used.map(([sql]) => sql).join(" AND ")}` : "";
+  const binds = used.map(([, value]) => value);
+  const total = await db.prepare(`SELECT COUNT(*) AS n FROM game_master_admin_audit a ${where}`).bind(...binds).first<{ n: number }>();
   const { results } = await db
     .prepare(
       `SELECT a.id, a.admin_email, a.action, a.target_type, a.target_id, a.details, a.created_at, u.display_name AS target_name
        FROM game_master_admin_audit a LEFT JOIN game_master_users u ON a.target_type = 'user' AND u.id = a.target_id
-       ${where.replace("target_id", "a.target_id")} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
+       ${where} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
     )
     .bind(...binds, pageSize, (page - 1) * pageSize)
     .all<{ id: number; admin_email: string; action: string; target_type: string | null; target_id: string | null; details: string | null; created_at: number; target_name: string | null }>();
+  // Giá trị có trong nhật ký (không phụ thuộc bộ lọc đang chọn), để trang quản trị dựng danh sách chọn.
+  const [actors, actions] = await db.batch<{ v: string }>([
+    db.prepare("SELECT DISTINCT admin_email AS v FROM game_master_admin_audit ORDER BY v"),
+    db.prepare("SELECT DISTINCT action AS v FROM game_master_admin_audit ORDER BY v"),
+  ]);
   return c.json({
     items: results.map((a) => {
       let details: unknown = null;
@@ -330,6 +409,8 @@ adminRoutes.get("/audit", async (c) => {
     page,
     pageSize,
     total: total?.n ?? 0,
+    actors: actors!.results.map((r) => r.v),
+    actions: actions!.results.map((r) => r.v),
   });
 });
 
