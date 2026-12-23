@@ -106,6 +106,7 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | Route | Việc |
 | --- | --- |
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
+| `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván lưu từ web (hôm nay, 7 ngày) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Không có số lỗi và mức dùng D1/Workers vì không được ghi trong D1 |
 | `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván, xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |

@@ -6,6 +6,7 @@ import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } f
 import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
 import { loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
+import { loadOverview } from "../admin/overview";
 import { likePattern, parseBody, parseQuery, USER_ID_RE, userIdParam } from "../admin/parse";
 import { ApiError } from "../errors";
 import { SESSION_TTL_MS } from "../session";
@@ -122,6 +123,8 @@ adminRoutes.use("*", requireAdmin);
 adminRoutes.route("/", adminApiRoutes);
 
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
+
+adminRoutes.get("/overview", async (c) => c.json(await loadOverview(c.env.DB, Date.now())));
 
 adminRoutes.get("/users", async (c) => {
   const { q, status, sort, order, createdFrom, createdTo, activeFrom, activeTo, page, pageSize } = parseQuery(UsersQuery, c.req.query());
