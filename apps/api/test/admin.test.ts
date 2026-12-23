@@ -87,7 +87,10 @@ describe("quyền admin", () => {
       ["GET", "/api/admin/users/u2", undefined],
       ["POST", "/api/admin/users/u2/ban", "{}"],
       ["POST", "/api/admin/users/u2/unban", "{}"],
+      ["POST", "/api/admin/users/u2/sign-out", "{}"],
+      ["GET", "/api/admin/users?sort=active&order=asc&createdFrom=0&activeTo=1", undefined],
       ["GET", "/api/admin/audit", undefined],
+      ["GET", "/api/admin/audit?actor=boss%40example.com&action=user.ban&from=0&to=1", undefined],
       ["GET", "/api/admin/bots", undefined],
       ["PUT", "/api/admin/bots", JSON.stringify(defaultBotConfig())],
     ] as const) {
@@ -96,6 +99,12 @@ describe("quyền admin", () => {
     }
     const ban = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_user_bans").first<{ n: number }>();
     expect(ban!.n).toBe(0);
+    // Phiên của người kia còn nguyên và không có gì được ghi nhật ký.
+    const left = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_sessions WHERE user_id = 'u2'").first<{ n: number }>();
+    expect(left!.n).toBe(1);
+    const logged = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_admin_audit").first<{ n: number }>();
+    expect(logged!.n).toBe(0);
+    expect((await fetchApp("/api/admin/users/u2/sign-out", { method: "POST", body: "{}" })).status).toBe(401);
   });
 
   it("ghi của admin vẫn cần Origin đúng (CSRF)", async () => {
@@ -229,6 +238,110 @@ describe("quản lý người chơi", () => {
     expect((await json<ErrorBody>(other)).error.code).toBe("cannot_ban_admin");
     expect((await fetchApp("/api/admin/users/ghost/ban", { method: "POST", token: tok })).status).toBe(404);
     expect((await fetchApp("/api/admin/users/a1/ban", { method: "POST", token: tok, body: JSON.stringify({ reason: "x".repeat(501) }) })).status).toBe(400);
+  });
+});
+
+describe("sắp xếp, lọc và đăng xuất", () => {
+  type List = { items: { id: string; lastActiveAt: number | null }[]; total: number };
+
+  it("sắp và lọc theo ngày tạo, lần hoạt động; người chưa hoạt động xếp cuối", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    for (const [id, created] of [["u1", 1000], ["u2", 2000], ["u3", 3000]] as const) {
+      await insertUser(id, id);
+      await env.DB.prepare("UPDATE game_master_users SET created_at = ? WHERE id = ?").bind(created, id).run();
+    }
+    // u1 hoạt động sau u2; u3 không có dấu hiệu hoạt động nào.
+    for (const [user, at] of [["u1", 9000], ["u2", 5000]] as const) {
+      await env.DB.prepare(
+        `INSERT INTO game_master_games (id, game_id, spec_hash, seed, players, moves, result, created_by, created_at)
+         VALUES (?, 'mnk', ?, '1', 2, '[]', '{}', ?, ?)`,
+      )
+        .bind(`g-${user}`, "0".repeat(64), user, at)
+        .run();
+    }
+    const list = async (query: string) => json<List>(await fetchApp(`/api/admin/users?${query}`, { token: tok }));
+    const ids = async (query: string) => (await list(query)).items.map((u) => u.id);
+
+    expect(await ids("")).toEqual(["a1", "u3", "u2", "u1"]);
+    expect(await ids("sort=created&order=asc")).toEqual(["u1", "u2", "u3", "a1"]);
+    expect(await ids("sort=active")).toEqual(["a1", "u1", "u2", "u3"]);
+    expect(await ids("sort=active&order=asc")).toEqual(["u2", "u1", "a1", "u3"]);
+    expect(await ids("createdFrom=2000&createdTo=3000")).toEqual(["u3", "u2"]);
+    expect(await ids("activeFrom=5000&activeTo=9000")).toEqual(["u2", "u1"]);
+    expect(await ids("activeTo=5000&sort=active")).toEqual(["u2"]);
+    expect(await ids("activeFrom=0&createdTo=1500&q=u1&status=active")).toEqual(["u1"]);
+    const page = await list("sort=active&order=asc&activeTo=9000&pageSize=1&page=2");
+    expect(page).toMatchObject({ total: 2, items: [{ id: "u1", lastActiveAt: 9000 }] });
+    // Ước lượng dùng để lọc (SQL) khớp giá trị trả về.
+    const [admin] = (await list("sort=active&pageSize=1")).items;
+    expect(await ids(`activeFrom=${admin!.lastActiveAt}&activeTo=${admin!.lastActiveAt}`)).toEqual(["a1"]);
+
+    for (const bad of ["sort=name", "order=up", "createdFrom=abc", "activeTo=-1"]) {
+      expect((await fetchApp(`/api/admin/users?${bad}`, { token: tok })).status, bad).toBe(400);
+    }
+  });
+
+  it("đăng xuất mọi phiên mà không khoá, có ghi nhật ký; đăng nhập lại được", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    const userTok = await makeUser("u1", "An", "an@example.com");
+    await insertSession("u1", "tok-u1-2", Date.now() + 30 * DAY);
+    const otherTok = await makeUser("u2", "Bình", "binh@example.com");
+
+    const res = await fetchApp("/api/admin/users/u1/sign-out", { method: "POST", token: tok });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, revokedSessions: 2 });
+    for (const t of [userTok, "tok-u1-2"]) {
+      expect(await json<{ user: unknown }>(await fetchApp("/api/me", { token: t }))).toEqual({ user: null });
+    }
+    expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: otherTok }))).user).not.toBeNull();
+    const ban = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_user_bans").first<{ n: number }>();
+    expect(ban!.n).toBe(0);
+    await insertSession("u1", "tok-new", Date.now() + 30 * DAY);
+    expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: "tok-new" }))).user).not.toBeNull();
+
+    const audit = await json<{ items: unknown[] }>(await fetchApp("/api/admin/audit?targetId=u1", { token: tok }));
+    expect(audit.items).toMatchObject([{ action: "user.sign-out", adminEmail: "boss@example.com", targetName: "An" }]);
+  });
+
+  it("không tự đăng xuất, đăng xuất được admin khác, 404 với người không tồn tại", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    await makeUser("a2", "Phó", "second@example.com");
+    const self = await fetchApp("/api/admin/users/a1/sign-out", { method: "POST", token: tok });
+    expect(self.status).toBe(409);
+    expect((await json<ErrorBody>(self)).error.code).toBe("cannot_sign_out_self");
+    expect((await fetchApp("/api/admin/users/a2/sign-out", { method: "POST", token: tok })).status).toBe(200);
+    expect((await fetchApp("/api/admin/users/ghost/sign-out", { method: "POST", token: tok })).status).toBe(404);
+  });
+
+  it("lọc nhật ký theo người thực hiện, loại thao tác, thời gian", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    for (const [email, action, at] of [
+      ["boss@example.com", "user.ban", 1000],
+      ["second@example.com", "user.ban", 2000],
+      ["second@example.com", "bots.update", 3000],
+    ] as const) {
+      await env.DB.prepare("INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, created_at) VALUES ('x', ?, ?, ?)")
+        .bind(email, action, at)
+        .run();
+    }
+    type Audit = { items: { createdAt: number }[]; total: number; actors: string[]; actions: string[] };
+    const audit = async (query: string) => json<Audit>(await fetchApp(`/api/admin/audit?${query}`, { token: tok }));
+    const times = async (query: string) => (await audit(query)).items.map((a) => a.createdAt);
+
+    expect(await times("actor=Second%40example.com")).toEqual([3000, 2000]);
+    expect(await times("action=user.ban")).toEqual([2000, 1000]);
+    expect(await times("from=2000&to=3000")).toEqual([3000, 2000]);
+    expect(await times("actor=second%40example.com&action=user.ban&to=2000")).toEqual([2000]);
+    expect(await times("actor=%27%20OR%201%3D1--")).toEqual([]);
+    const none = await audit("action=user.unban&pageSize=1");
+    expect(none).toMatchObject({ total: 0, actors: ["boss@example.com", "second@example.com"], actions: ["bots.update", "user.ban"] });
+    for (const bad of ["action=x%27y", "from=abc", "to=-1"]) {
+      expect((await fetchApp(`/api/admin/audit?${bad}`, { token: tok })).status, bad).toBe(400);
+    }
   });
 });
 

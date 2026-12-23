@@ -101,11 +101,12 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | Route | Việc |
 | --- | --- |
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
-| `GET /api/admin/users?q=&status=all\|active\|banned&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván, xếp hạng, trạng thái khoá |
+| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván, xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
-| `GET /api/admin/audit?targetId=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm) |
+| `POST /api/admin/users/:id/sign-out` | Đăng xuất mọi phiên mà không khoá (khoá API không đổi); ghi nhật ký `user.sign-out`. Không áp cho chính mình |
+| `GET /api/admin/audit?targetId=&actor=&action=&from=&to=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm); `actor` là email admin, `from`/`to` là epoch mili giây; kèm `actors` và `actions` đang có trong nhật ký |
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván gần nhất có bot); `ratings` là Elo tải lên gần nhất hoặc `null` |
 | `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
 | `POST /api/admin/bot-lots/{plan,claim,renew,submit,release,results}` | Chia việc đấu bot cho nhiều máy (chỉ khoá API của admin): khai cặp của kế hoạch, xin lô (một dải ván của một cặp, khoá 20 phút), gia hạn, nộp (mỗi lô một lần; muộn vẫn nhận nếu chưa huỷ), trả lô, lấy kết quả của mọi máy. Bản build khác bản đang giao → `409` |
