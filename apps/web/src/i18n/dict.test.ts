@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { account } from './account';
+import { adminOverview } from './adminOverview';
 import { apiKeys } from './apiKeys';
 import { home } from './home';
 import { online } from './online';
@@ -19,6 +20,7 @@ describe.each([
   ['site', site],
   ['home', home],
   ['account', account],
+  ['adminOverview', adminOverview],
   ['apiKeys', apiKeys],
   ['online', online],
 ])('từ điển %s', (_name, dict) => {
