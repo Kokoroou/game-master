@@ -13,6 +13,7 @@ const t = apiKeys[locale];
     <p><a class="text-link" href={localePath(locale, '/account')}>{t.back}</a></p>
     <h1>{t.heading}</h1>
     <p class="muted">{t.intro}</p>
+    <p><a class="text-link" href={localePath(locale, '/developers')}>{t.guide}</a></p>
     <noscript><p class="error">{t.noscript}</p></noscript>
     <ApiKeysApp client:load locale={locale} />
   </div>

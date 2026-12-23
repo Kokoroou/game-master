@@ -85,7 +85,7 @@ p { text-wrap: pretty; }
 .menu-list a:hover, .menu-list button:hover { background: var(--accent-soft); }
 
 /* Trang đăng nhập / tài khoản */
-.auth-page { max-width: 30rem; padding-block: var(--s-6) 0; }
+.auth-page { max-width: 30rem; padding-block: var(--s-6) 0; overflow-wrap: break-word; }
 .auth-card { border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-5); background: var(--surface); }
 .auth-card h1 { font-size: var(--fs-lg); }
 .auth-card .field { margin-bottom: var(--s-4); }
@@ -100,6 +100,20 @@ p { text-wrap: pretty; }
 .key-list li { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); padding: var(--s-3) 0; border-bottom: 1px solid var(--line); }
 .key-list li > div { display: flex; flex-direction: column; min-width: 0; overflow-wrap: anywhere; font-size: var(--fs-sm); }
 .key-list li > .btn { flex: none; white-space: nowrap; }
+.key-list li { flex-wrap: wrap; }
+.key-list li > div:first-child { flex: 1 1 10rem; }
+.key-list li > .key-actions, .key-actions { display: flex; flex-direction: row; gap: var(--s-2); flex-wrap: wrap; }
+.key-actions .btn { white-space: nowrap; }
+.key-list li > form { flex: 1 1 100%; min-width: 0; overflow-wrap: anywhere; }
+.usage-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--s-3); margin: 0; }
+.usage-stats div { border: 1px solid var(--line); border-radius: var(--radius-sm); padding: var(--s-3); background: var(--surface); }
+.usage-stats dt { font-size: var(--fs-sm); }
+.usage-stats dd { margin: 0; font-size: var(--fs-base); font-weight: var(--w-strong); font-variant-numeric: tabular-nums; }
+.usage-table { width: 100%; border-collapse: collapse; margin-top: var(--s-4); font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.usage-table caption { text-align: left; color: var(--muted); padding-bottom: var(--s-2); }
+.usage-table th, .usage-table td { padding: var(--s-1) var(--s-2) var(--s-1) 0; border-bottom: 1px solid var(--line); text-align: right; font-weight: var(--w-regular); }
+.usage-table th:first-child { text-align: left; }
+.usage-table thead th { color: var(--muted); }
 .key-new { margin-bottom: var(--s-4); border-color: var(--accent); }
 .key-new h2 { font-size: var(--fs-md); margin-top: 0; overflow-wrap: anywhere; }
 .key-value { display: block; padding: var(--s-2) var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--bg); overflow-wrap: anywhere; user-select: all; }
