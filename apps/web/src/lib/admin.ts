@@ -1,5 +1,5 @@
 /** Client gọi `/api/admin/*`. Quyền được kiểm ở server; trang chỉ hiển thị lỗi 401/403 cho dễ hiểu. */
-import type { BotLevel } from '../engine/EngineClient';
+import type { BotLevel, Move } from '../engine/EngineClient';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import type { Ratings } from './botRatings';
@@ -237,4 +237,25 @@ export interface UserApiDetail {
   days: UsageDay[];
   keys: { id: string; name: string; hint: string; createdAt: number; lastUsedAt: number | null }[];
   sessions: { id: string; gameId: string; ply: number; terminal: boolean; createdAt: number; expiresAt: number }[];
+}
+
+/** Một ván trong lịch sử 7 ngày của một người (`GET /api/admin/users/:id/games`). */
+export interface AdminGame {
+  id: string;
+  gameId: string;
+  variant: { preset: string | null; params: Record<string, number> };
+  players: number;
+  /** `player`: ghế của chính người đang xem. `null` khi ván nhập từ tệp. */
+  seats: { player: boolean; botLevel: number | null; botVersion?: string }[] | null;
+  finished: boolean;
+  winner: number | null;
+  moveCount: number;
+  source: 'play' | 'import';
+  createdAt: number;
+  expiresAt: number;
+}
+
+/** `GET /api/admin/users/:id/games/:recordId`. */
+export interface AdminGameDetail extends AdminGame {
+  record: { specHash: string; moves: Move[]; result: { winner: number | null; returns: number[] } | null };
 }

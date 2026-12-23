@@ -33,9 +33,12 @@ export function symbolOf(gameId: GameId, seat: number, locale: Locale = 'vi'): s
   return isGridGame(gameId) ? (MARK[seat] ?? '?') : colorName(seat, locale);
 }
 
-/** "Bạn (X)", "Bot (O)", "Người chơi đỏ", "Bot xanh lá"… (viết thường chữ đầu nếu là "bot"/"người"). */
-export function whoName(gameId: GameId, seat: number, seats: readonly SeatKind[], locale: Locale = 'vi'): string {
-  const humans = seats.filter((k) => k === 'human').length;
+/**
+ * "Bạn (X)", "Bot (O)", "Người chơi đỏ", "Bot xanh lá"… (viết thường chữ đầu nếu là "bot"/"người").
+ * `neutral`: người xem không ngồi trong ván (trang quản trị), nên không bao giờ gọi là "bạn".
+ */
+export function whoName(gameId: GameId, seat: number, seats: readonly SeatKind[], locale: Locale = 'vi', neutral = false): string {
+  const humans = neutral ? 2 : seats.filter((k) => k === 'human').length;
   const sym = symbolOf(gameId, seat, locale);
   if (locale === 'en') {
     if (seats[seat] === 'human') return humans === 1 ? `you (${sym})` : isGridGame(gameId) ? `player ${sym}` : `${sym} player`;
@@ -99,6 +102,6 @@ export function buildTurns(gameId: GameId, states: readonly GameState[], prev: r
   return out;
 }
 
-export function turnSentence(gameId: GameId, turn: Turn, seats: readonly SeatKind[], locale: Locale = 'vi'): string {
-  return `${capitalize(whoName(gameId, turn.seat, seats, locale))} ${turn.text}.`;
+export function turnSentence(gameId: GameId, turn: Turn, seats: readonly SeatKind[], locale: Locale = 'vi', neutral = false): string {
+  return `${capitalize(whoName(gameId, turn.seat, seats, locale, neutral))} ${turn.text}.`;
 }

@@ -22,6 +22,8 @@ interface Props {
   onContinue?: () => void;
   children?: React.ReactNode;
   locale?: Locale;
+  /** Người xem không phải người chơi trong ván (trang quản trị). */
+  neutral?: boolean;
 }
 
 export type StepDir = -1 | 1 | 'first' | 'last';
@@ -36,7 +38,7 @@ export function stepView(turns: readonly Turn[], view: number, latest: number, d
 }
 
 /** Bảng lịch sử nước đi: điều khiển xem lại, danh sách lượt, rẽ nhánh từ vị trí đang xem. */
-export default function MoveHistory({ id, gameId, seats, states, turns, view, cols, onView, onContinue, children, locale = 'vi' }: Props) {
+export default function MoveHistory({ id, gameId, seats, states, turns, view, cols, onView, onContinue, children, locale = 'vi', neutral = false }: Props) {
   const L = play[locale];
   const latest = states.length - 1;
   const isLatest = view === latest;
@@ -86,8 +88,8 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
               <button type="button" aria-current={viewTurnIndex === i ? 'true' : undefined} onClick={() => onView(t.end)}>
                 {i + 1}.{' '}
                 {isGridGame(gameId)
-                  ? `${capitalize(whoName(gameId, t.seat, seats, locale))}: ${(gameId === 'mnk' ? cellText : columnText)(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
-                  : turnSentence(gameId, t, seats, locale)}
+                  ? `${capitalize(whoName(gameId, t.seat, seats, locale, neutral))}: ${(gameId === 'mnk' ? cellText : columnText)(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
+                  : turnSentence(gameId, t, seats, locale, neutral)}
               </button>
             </li>
           ))}
