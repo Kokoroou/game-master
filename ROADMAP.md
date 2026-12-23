@@ -133,10 +133,10 @@ Bot mạnh hơn mức Khó dành cho API sau này, có đánh số phiên bản 
 thao tác.
 
 Số liệu:
-- ⬜ Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đang đọc ván của `POST /api/games`, trong khi web
-  hiện lưu ván qua `/api/archive`; chuyển sang đọc sổ kết quả đấu (mục dưới)
-- ⬜ Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, lỗi, mức dùng hạn mức
-  D1/Workers
+- 🟡 Nối lại thống kê: số ván, ván gần đây và tỉ lệ thắng thua với bot đã đọc ván web tự lưu (giữ 7 ngày); chưa chuyển
+  sang đọc sổ kết quả đấu (mục dưới)
+- 🟡 Trang tổng quan: người dùng mới và đang hoạt động, số ván theo game, lần gọi API, credit, mức dùng hạn mức API (đã
+  có); lỗi và mức dùng hạn mức D1/Workers (chưa, hiện không nơi nào ghi lại)
 
 Quản lý bot:
 - ✅ Cấu hình cho mọi game có bot trên web
@@ -254,42 +254,42 @@ Quản lý người chơi và ván:
 - ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
 - ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
   quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
-- ⬜ Đăng xuất mọi phiên mà không khoá; xoá tài khoản kèm dữ liệu
-- ⬜ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
-- ⬜ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
+- 🟡 Đăng xuất mọi phiên mà không khoá (đã có); xoá tài khoản kèm dữ liệu (chưa)
+- ✅ Sắp xếp và lọc danh sách theo ngày tạo, lần hoạt động
+- ✅ Lọc nhật ký theo người thực hiện, loại thao tác, thời gian
 
 Quản lý API tích hợp:
-- ⬜ Mức dùng API của toàn hệ thống và từng tài khoản: lần gọi, credit đã dùng và còn lại theo ngày, phiên đang mở;
+- ✅ Mức dùng API của toàn hệ thống và từng tài khoản: lần gọi, credit đã dùng và còn lại theo ngày, phiên đang mở;
   xếp theo mức dùng, gồm cả tài khoản quản trị
-- ⬜ Xem khoá, phiên ván theo người dùng; thu hồi khoá, xoá phiên
-- ⬜ Đặt hạn mức riêng cho từng người dùng (hiện là hằng số chung trong mã)
+- ✅ Xem khoá, phiên ván theo người dùng; thu hồi khoá, xoá phiên
+- ✅ Đặt hạn mức riêng cho từng người dùng
 
 **Trang cho người dùng và nhà phát triển**
 
-Đã có: `/account` (tên hiển thị, handle, đăng xuất), `/account/api-keys` (tạo, liệt kê, thu hồi, tối đa 5 khoá).
+Đã có: `/account` (tên hiển thị, handle, phiên đăng nhập, tải dữ liệu), `/account/api-keys` (tạo, đổi tên, thu hồi khoá,
+tối đa 5 khoá; mức dùng và phiên ván).
 
 Tích hợp API:
-- 🟡 Trang hướng dẫn tích hợp trên web (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript, hành động của
-  từng game, hạn mức, mã lỗi. Đã có trang `/developers` (bắt đầu nhanh, ví dụ, lệnh gọi); hành động từng game và mã lỗi
-  còn ở [docs/api](docs/api/README.md)
-- ⬜ Tra cứu endpoint sinh từ `openapi.yaml`
-- 🟡 Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn (còn trang khoá API)
-- ⬜ Nhật ký thay đổi của API
+- ✅ Trang hướng dẫn tích hợp trên web `/developers` (tiếng Việt và tiếng Anh): bắt đầu nhanh, ví dụ curl và JavaScript,
+  hành động của từng game, hạn mức, mã lỗi
+- ✅ Tra cứu endpoint sinh từ `openapi.yaml`
+- ✅ Liên kết từ trang chủ, thanh điều hướng và trang khoá API tới hướng dẫn
+- ✅ Nhật ký thay đổi của API
 
 Quản lý khoá và mức dùng:
-- ⬜ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
-- ⬜ Credit còn lại hôm nay, lần gọi đã dùng, phiên đang mở và mức dùng vài ngày gần đây
-- ⬜ Liệt kê và xoá phiên ván API trên web
+- ✅ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
+- ✅ Credit còn lại hôm nay, lần gọi đã dùng, phiên đang mở và mức dùng vài ngày gần đây
+- ✅ Liệt kê và xoá phiên ván API trên web
 - ⬜ Gọi thử API ngay trên trang
 
 Tài khoản:
-- ⬜ Xem và đăng xuất các phiên đăng nhập
-- ⬜ Tải dữ liệu của mình, tự xoá tài khoản
+- ✅ Xem và đăng xuất các phiên đăng nhập
+- 🟡 Tải dữ liệu của mình (đã có), tự xoá tài khoản (chưa)
 
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (53 trên 100 game đã có)
+- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (65 trên 100 game đã có)
 - ✅ Ghi rõ trạng thái từng game trên `/guide`: chỉ có luật, có Rule Spec, chơi được trên web
 - 🟡 Luật tự viết, không chép rulebook có bản quyền; các trang "chỉ có luật" cần được rà lại, nhất là chỗ có dị bản
 
