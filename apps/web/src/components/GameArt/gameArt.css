@@ -1,0 +1,62 @@
+/* Hình đại diện và sơ đồ bàn cờ tự vẽ. Quân đen/trắng giữ nguyên màu ở cả hai chế độ sáng và tối. */
+.game-art { display: inline-block; flex: none; line-height: 0; }
+.game-art .th { max-width: 100%; height: auto; }
+
+.gd-cell { fill: var(--surface); stroke: var(--line); stroke-width: .6; }
+.gd-dark { fill: color-mix(in srgb, var(--grid) 34%, var(--surface)); }
+.gd-line { fill: none; stroke: var(--grid); stroke-width: .8; stroke-linecap: round; }
+.gd-mark { fill: var(--accent-soft); stroke: var(--accent); stroke-width: .9; }
+.gd-water { fill: color-mix(in srgb, var(--p2) 30%, var(--surface)); }
+.gd-x { fill: none; stroke: var(--p1); stroke-width: 1.6; stroke-linecap: round; }
+.gd-o { fill: none; stroke: var(--p2); stroke-width: 1.5; }
+.gd-disc { stroke: var(--grid); stroke-width: .7; }
+.gd-black { fill: #20232a; }
+.gd-white { fill: #fdfdfb; stroke: #646b78; }
+.gd-p1 { fill: var(--p1); stroke: var(--surface); }
+.gd-p2 { fill: var(--p2); stroke: var(--surface); }
+.gd-back { fill: var(--accent); stroke: var(--surface); }
+.gd-back-ring { fill: none; stroke: var(--on-accent); stroke-width: .7; }
+.gd-black ~ .gd-crown { fill: #fdfdfb; }
+.gd-crown { fill: #808896; }
+.gd-piece-r { fill: #fdfdfb; stroke: #b42318; stroke-width: .8; }
+.gd-piece-b { fill: #20232a; stroke: #646b78; }
+.gd-char { font: 700 6.4px var(--font); }
+.gd-char-r { fill: #b42318; }
+.gd-char-b { fill: #fdfdfb; }
+.gd .cm-white { fill: #fdfdfb; stroke: #20232a; stroke-width: 2; stroke-linejoin: round; }
+.gd .cm-black { fill: #20232a; stroke: #8d95a3; stroke-width: 1.6; stroke-linejoin: round; }
+.gd .cm-line { fill: none; }
+.gd-dot { fill: var(--accent); }
+.gd-cross { fill: none; stroke: var(--p1); stroke-width: 1.4; stroke-linecap: round; }
+.gd-arrow { fill: none; stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.gd-card, .gd-flower { fill: var(--surface); stroke: var(--grid); stroke-width: 1; }
+.gd-none { fill: none; stroke: var(--grid); stroke-width: 1; }
+.gd-card-back { fill: var(--accent); stroke: var(--surface); stroke-width: 1; }
+.gd-card-weave { stroke: var(--on-accent); stroke-width: 1; opacity: .5; }
+.gd-tile-side { fill: var(--p3); }
+.gd-rank { fill: var(--ink); font-family: var(--font); font-weight: 600; }
+.gd-red { fill: var(--p1); }
+.gd-badge { fill: var(--accent); }
+.gd-suit { fill: var(--ink); }
+.gd-suit.gd-red { fill: var(--p1); }
+.gd-wood { fill: color-mix(in srgb, var(--p4) 24%, var(--surface)); stroke: var(--p4); stroke-width: 1; }
+.gd-pit { fill: var(--surface); stroke: var(--grid); stroke-width: .8; }
+.gd-fill-p1 { fill: var(--p1); }
+.gd-fill-p2 { fill: var(--p2); }
+.gd-fill-p3 { fill: var(--p3); }
+.gd-fill-p4 { fill: var(--p4); }
+.gd-fill-ink { fill: var(--ink); }
+.gd-fill-grid { fill: var(--grid); opacity: .55; }
+.gd-hole { fill: var(--line); }
+.gd-stroke-ink { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linecap: round; }
+.gd-stroke-p1 { fill: none; stroke: var(--p1); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.gd-stroke-p3 { fill: none; stroke: var(--p3); stroke-width: 1.8; stroke-linecap: round; }
+.gd-stroke-p4 { fill: none; stroke: var(--p4); stroke-width: 2; stroke-linecap: round; }
+.gd-track { fill: none; stroke: var(--grid); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
+.gd-coin-ring { fill: none; stroke: var(--surface); stroke-width: 1.4; }
+.gd-goose { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
+.gd-snake { fill: none; stroke: var(--p3); stroke-width: 4; stroke-linecap: round; }
+@media (prefers-color-scheme: dark) {
+  .gd-black, .gd-piece-b, .gd .cm-black { stroke: #b6bcc8; }
+}
