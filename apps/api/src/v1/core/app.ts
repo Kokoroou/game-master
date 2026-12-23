@@ -63,11 +63,13 @@ const secondsToReset = (now: number) => Math.ceil((DAY_MS - (now % DAY_MS)) / 10
 function authenticate(ports: Ports): MiddlewareHandler<Env> {
   return async (c, next) => {
     const key = KEY.exec(c.req.header("Authorization") ?? "")?.[1];
-    const owner = key ? await ports.keys.findOwner(await sha256Hex(key)) : null;
+    const keyHash = key ? await sha256Hex(key) : "";
+    const owner = key ? await ports.keys.findOwner(keyHash) : null;
     if (!owner) throw new V1Error(401, "invalid_api_key", "Thiếu khoá API hoặc khoá không hợp lệ.");
     if (owner.locked) throw new V1Error(403, "account_locked", "Tài khoản đã bị khoá.");
 
     const now = ports.clock.now();
+    await ports.keys.markUsed(keyHash, now);
     const usage = await ports.usage.countCall(owner.userId, Math.floor(now / DAY_MS), DAILY_CALLS);
     c.header("RateLimit-Limit", String(DAILY_CALLS));
     c.header("RateLimit-Remaining", String(usage ? DAILY_CALLS - usage.calls : 0));

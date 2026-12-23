@@ -42,7 +42,7 @@ export function memoryStores() {
       return dead.length;
     },
   };
-  const keys: KeyStore = { findOwner: async (hash) => owners.get(hash) ?? null };
+  const keys: KeyStore = { findOwner: async (hash) => owners.get(hash) ?? null, markUsed: async () => {} };
   const usageStore: UsageStore = {
     async countCall(userId, d, limit) {
       const u = day(userId, d);

@@ -31,7 +31,9 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `POST /api/archive/import` | Body là tệp `.gmn` (≤ 64 KB); engine kiểm, lưu bản ghi mới 7 ngày; `?save=0` chỉ kiểm và trả record |
 | `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
-| `GET /api/me/api-keys`, `POST`, `DELETE /api/me/api-keys/:id` | Cần đăng nhập; khoá API của tôi (tối đa 5). Khoá đầy đủ chỉ trả một lần lúc tạo, D1 chỉ lưu SHA-256 |
+| `GET /api/me/api-keys`, `POST`, `PATCH`/`DELETE /api/me/api-keys/:id` | Cần đăng nhập; khoá API của tôi (tối đa 5). Khoá đầy đủ chỉ trả một lần lúc tạo, D1 chỉ lưu SHA-256. `PATCH` đổi tên; `lastUsedAt` là lần gọi `/api/v1` gần nhất (ghi không dày hơn mỗi phút, migration `0008`) |
+| `GET /api/me/api-usage` | Cần đăng nhập; hạn mức ngày, mốc tính lại và lần gọi, credit đã dùng của 7 ngày UTC gần nhất (hôm nay đứng đầu) |
+| `GET /api/me/api-sessions`, `DELETE /api/me/api-sessions/:id` | Cần đăng nhập; phiên ván API còn hạn của tôi và xoá phiên. Không tính vào hạn mức lần gọi |
 | `/api/v1/*` | API tích hợp cho ứng dụng bên ngoài, xác thực bằng khoá API (xem "API tích hợp") |
 
 Lỗi luôn có dạng `{ "error": { "code", "message" } }`. Mọi `POST` phải có header `Origin` đúng bằng `APP_ORIGIN` (chống CSRF),
