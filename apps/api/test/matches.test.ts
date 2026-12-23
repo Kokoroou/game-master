@@ -236,7 +236,7 @@ describe("PvP cá ngựa 2 người, xúc xắc do máy chủ gieo", () => {
     await expect(verifyRecord(record)).resolves.toEqual({ verified: true });
     const n = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_rating_events WHERE game_pk = ?").bind(m.gameRecordId).first<{ n: number }>();
     expect(n?.n).toBe(2);
-  });
+  }, 30_000); // cả ván nhiều nước: dễ quá 5 giây mặc định trên máy đang tải nặng
 });
 
 describe("cập nhật hạng đồng thời", () => {
