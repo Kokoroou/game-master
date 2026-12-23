@@ -141,6 +141,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
   );
 
   function resultText(m: Match): string {
+    if (m.result?.abandoned) return T.abandoned;
     const w = m.result?.winner ?? null;
     if (w === null) return m.gameId === 'mnk' ? T.draw : T.noWinner;
     if (w === m.yourSeat) return T.youWin;

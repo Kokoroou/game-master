@@ -296,6 +296,9 @@ p { text-wrap: pretty; }
 }
 .hint { color: var(--muted); font-size: var(--fs-sm); margin: var(--s-2) 0 0; }
 .error { color: var(--p1); font-size: var(--fs-sm); margin: var(--s-2) 0 0; }
+.btn-danger { border-color: var(--p1); color: var(--p1); }
+.confirm-delete { max-width: 24rem; margin-bottom: var(--s-4); overflow-wrap: anywhere; }
+.confirm-delete .field { margin-bottom: var(--s-3); }
 .side .btn-primary { width: 100%; }
 
 .movelist {

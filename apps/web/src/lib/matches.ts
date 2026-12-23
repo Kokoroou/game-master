@@ -41,7 +41,8 @@ export interface Match {
   /** Chỉ có khi tới lượt người xem. */
   legalMoves: Move[] | null;
   moves: Move[];
-  result: { winner: number | null; returns: number[] } | null;
+  /** `abandoned`: ván dừng vì một người chơi đã xoá tài khoản. */
+  result: { winner: number | null; returns: number[]; abandoned?: boolean } | null;
   gameRecordId: string | null;
   seed: string | null;
   createdAt: number;

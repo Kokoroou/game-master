@@ -93,3 +93,37 @@ test('lọc nhật ký theo người thực hiện, loại thao tác, thời gia
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
+
+test('xoá tài khoản đã khoá: gõ đúng tên; chưa khoá thì không có ô xoá', async ({ page }) => {
+  let banned = false;
+  const deletes: unknown[] = [];
+  await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [user('u1', 'An')], page: 1, pageSize: 20, total: 1 } }));
+  await page.route('**/api/admin/users/u1', (r) => {
+    if (r.request().method() === 'DELETE') {
+      deletes.push(r.request().postDataJSON());
+      return r.fulfill({ json: { ok: true } });
+    }
+    const u = { ...user('u1', 'An', 0), ban: banned ? { reason: 'spam', at: 1 } : null };
+    return r.fulfill({ json: { user: u, recentGames: [], recentMatches: [], audit: [] } });
+  });
+  await page.route('**/api/admin/users/u1/ban', (r) => {
+    banned = true;
+    return r.fulfill({ json: { ok: true, revokedSessions: 0 } });
+  });
+
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Chi tiết An' }).click();
+  await expect(page.getByRole('button', { name: 'Khoá tài khoản' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Xoá vĩnh viễn' })).toHaveCount(0);
+  page.once('dialog', (d) => void d.accept());
+  await page.getByRole('button', { name: 'Khoá tài khoản' }).click();
+
+  const button = page.getByRole('button', { name: 'Xoá vĩnh viễn' });
+  await expect(button).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByLabel('Gõ An để xác nhận').fill('An');
+  await button.click();
+  await expect(page.getByText('Đã xoá tài khoản.')).toBeVisible();
+  expect(deletes).toEqual([{ confirm: 'An' }]);
+});

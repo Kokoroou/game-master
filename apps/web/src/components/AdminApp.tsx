@@ -21,6 +21,7 @@ import { adminApi } from '../i18n/adminApi';
 import { adminOverview } from '../i18n/adminOverview';
 import { adminHistory } from '../i18n/adminHistory';
 import AdminBotDetail from './AdminBotDetail';
+import ConfirmDelete from './ConfirmDelete';
 import AdminHistory from './AdminHistory';
 import AdminPager from './AdminPager';
 import ApiPanel, { UserApi } from './ApiPanel';
@@ -305,6 +306,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
   const [notice, setNotice] = useState<string | null>(null);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const reasonId = useId();
 
   const load = useCallback(() => {
@@ -356,6 +358,23 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
     }
   }
 
+  async function remove(confirm: string) {
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      await api(`/api/admin/users/${encodeURIComponent(userId)}`, { method: 'DELETE', body: { confirm } });
+      setData(null);
+      setDeleted(true);
+      setNotice(t.userDeleted);
+    } catch (e) {
+      setError(errorText(e));
+      load();
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <p>
@@ -363,7 +382,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
       </p>
       {error && <p className="error" role="alert">{error}</p>}
       <p role="status" className="admin-notice">{notice}</p>
-      {!data && !error && <p role="status">{t.loading}</p>}
+      {!data && !error && !deleted && <p role="status">{t.loading}</p>}
       {data && (
         <>
           <h2 className="section-title">{data.user.displayName}</h2>
@@ -426,6 +445,14 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
                 <button type="submit" className="btn admin-danger" disabled={busy}>{t.ban}</button>
               </form>
             )
+          )}
+
+          {data.user.ban && !data.user.isAdmin && (
+            <section aria-labelledby="delete-user-title">
+              <h3 id="delete-user-title" className="section-title">{t.deleteHeading}</h3>
+              <p>{t.adminDeleteIntro}</p>
+              <ConfirmDelete locale={locale} name={data.user.displayName} busy={busy} onDelete={(typed) => void remove(typed)} />
+            </section>
           )}
 
           <p>

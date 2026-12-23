@@ -16,10 +16,22 @@ export interface LoginSession {
 
 export type DataResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
 
-async function call<T>(fetchImpl: typeof fetch, path: string, method: string, parse: (res: Response) => Promise<T | null>): Promise<DataResult<T>> {
+async function call<T>(
+  fetchImpl: typeof fetch,
+  path: string,
+  method: string,
+  parse: (res: Response) => Promise<T | null>,
+  body?: unknown,
+): Promise<DataResult<T>> {
   let res: Response;
   try {
-    res = await fetchImpl(path, { method, credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'application/json' } });
+    res = await fetchImpl(path, {
+      method,
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json', ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
     if (res.ok) {
       const data = await parse(res);
       if (data !== null) return { ok: true, data };
@@ -27,8 +39,8 @@ async function call<T>(fetchImpl: typeof fetch, path: string, method: string, pa
   } catch {
     return { ok: false, status: 0, code: 'network', message: '' };
   }
-  const body = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
-  return { ok: false, status: res.status, code: body?.error?.code ?? 'http_error', message: body?.error?.message ?? '' };
+  const failed = (await res.json().catch(() => null)) as { error?: { code?: string; message?: string } } | null;
+  return { ok: false, status: res.status, code: failed?.error?.code ?? 'http_error', message: failed?.error?.message ?? '' };
 }
 
 export function listSessions(fetchImpl: typeof fetch = fetch) {
@@ -54,6 +66,11 @@ export function exportMyData(fetchImpl: typeof fetch = fetch) {
     const name = /filename="([\w.-]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1];
     return { blob: await res.blob(), filename: name ?? 'game-master-data.json' };
   });
+}
+
+/** Xoá hẳn tài khoản của mình; `confirm` là tên hiển thị. */
+export function deleteMyAccount(confirm: string, fetchImpl: typeof fetch = fetch) {
+  return call<true>(fetchImpl, '/api/me', 'DELETE', async (res) => (res.ok ? true : null), { confirm });
 }
 
 /** Lời lỗi theo ngôn ngữ cho các mã đã biết (lời của máy chủ chỉ có tiếng Việt), còn lại theo `apiErrorText`. */
