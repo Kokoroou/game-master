@@ -144,7 +144,7 @@ export interface BotsResponse {
   defaults: BotConfig;
   stats: Record<string, Record<BotLevel, LevelStats>>;
   sampledGames: number;
-  /** Elo admin tải lên gần nhất; `null` = dùng file trong repo. */
+  /** Điểm bot admin tải lên gần nhất; `null` = chưa có số liệu. */
   ratings?: { data: Ratings; uploadedAt: number } | null;
 }
 
@@ -266,5 +266,5 @@ export interface BotDetail {
   /** Ván của bộ luật cũ, không gộp vào `opponents`. */
   otherRulesGames: number;
   /** Mới nhất trước; chỉ những bản tải lên làm số liệu đổi. */
-  history: { uploadedAt: number; elo: number | null; bound: string; games: number; ordinal: number | null }[];
+  history: { uploadedAt: number; games: number; ordinal: number | null }[];
 }
