@@ -3,8 +3,9 @@ import { z } from "zod";
 import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
 import { auditStmt } from "../admin/audit";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
+import { loadBotDetail } from "../admin/botDetail";
 import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
-import { loadBotRatings } from "../admin/botRatings";
+import { Bot, Id, loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
 import { loadOverview } from "../admin/overview";
 import { likePattern, parseBody, parseQuery, USER_ID_RE, userIdParam } from "../admin/parse";
@@ -440,6 +441,13 @@ adminRoutes.put("/bots", async (c) => {
   const now = Date.now();
   await db.batch([saveBotConfigStmt(db, config, admin.userId, now), auditStmt(db, admin, "bots.update", { type: "config", id: "bots" }, config, now)]);
   return c.json({ config, updatedAt: now });
+});
+
+const BotDetailQuery = z.object({ scale: Id, bot: Bot });
+
+adminRoutes.get("/bot-detail", async (c) => {
+  const { scale, bot } = parseQuery(BotDetailQuery, c.req.query());
+  return c.json(await loadBotDetail(c.env.DB, scale, bot));
 });
 
 const CancelBody = z.object({ id: z.number().int().min(1).optional() });
