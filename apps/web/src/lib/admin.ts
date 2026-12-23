@@ -99,6 +99,28 @@ export interface AuditEntry {
   createdAt: number;
 }
 
+/** `GET /api/admin/audit`: kèm các admin và loại thao tác đang có trong nhật ký để dựng bộ lọc. */
+export interface AuditPage extends Page<AuditEntry> {
+  actors: string[];
+  actions: string[];
+}
+
+/**
+ * Khoảng ngày chọn trên form (`YYYY-MM-DD`, theo giờ máy người xem) thành mốc epoch mili giây, tính cả hai đầu.
+ * Ô bỏ trống thì không gửi mốc đó.
+ */
+export function dayRange(fromKey: string, from: string, toKey: string, to: string): Record<string, string> {
+  const start = (day: string, offset: number): number => {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y!, m! - 1, d! + offset).getTime();
+  };
+  return {
+    ...(from ? { [fromKey]: String(start(from, 0)) } : {}),
+    // Cuối ngày = đầu ngày kế tiếp trừ 1 ms (ngày đổi giờ không dài đúng 24 giờ).
+    ...(to ? { [toKey]: String(start(to, 1) - 1) } : {}),
+  };
+}
+
 export interface LevelConfig {
   enabled: boolean;
   version: string;
