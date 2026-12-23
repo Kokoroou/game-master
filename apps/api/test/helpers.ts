@@ -56,7 +56,7 @@ export function cookieJar() {
 }
 
 export async function clearDb() {
-  for (const t of ["rate_limits", "archived_games", "pending_signups", "match_seats", "matches", "rating_events", "ratings", "games", "sessions", "oauth_accounts", "users"]) {
+  for (const t of ["rate_limits", "match_result_seats", "match_results", "archived_games", "pending_signups", "match_seats", "matches", "rating_events", "ratings", "games", "sessions", "oauth_accounts", "users"]) {
     await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
   }
 }

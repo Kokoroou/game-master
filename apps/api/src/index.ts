@@ -108,7 +108,7 @@ const app = createApp();
 
 export default {
   fetch: app.fetch,
-  // Cron Trigger (wrangler.toml `[triggers]`): xoá ván lưu quá 7 ngày, phiên hết hạn (ADR 0005), bộ đếm tần suất cũ,
+  // Cron Trigger (wrangler.toml `[triggers]`): xoá lịch sử ván quá 7 ngày (kết quả giữ trong sổ), phiên hết hạn, bộ đếm tần suất cũ,
   // phiên ván và hạn mức cũ của API tích hợp (ADR 0013).
   scheduled(_controller, env, ctx) {
     ctx.waitUntil(purgeExpired(env.DB).then((n) => console.log("purge", JSON.stringify(n))));

@@ -18,13 +18,23 @@ import { z } from "zod";
 import { ApiError } from "../errors";
 import { botName, botVersion } from "../bots";
 import { decodeNotation, encodeRecord, headerResult, type EncodeOptions } from "../notation";
+import {
+  archiveResultStmts,
+  purgeGameHistory,
+  RETENTION_MS,
+  savedResultOfRow,
+  type ExpiredArchiveRow,
+  type SavedResult,
+} from "../results";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
 import { GameRecordSchema } from "./games";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /** Thời hạn lưu của mọi ván ở đây (kể cả yêu thích và ván nhập lại). */
-export const ARCHIVE_TTL_MS = 7 * DAY_MS;
+export const ARCHIVE_TTL_MS = RETENTION_MS;
+/** Số ván lưu quá hạn dọn mỗi lần chạy; còn lại để lần sau. */
+const PURGE_BATCH = 500;
 /**
  * Số ván còn hạn tối đa mỗi người (giữ D1 trong gói miễn phí). Đủ trần thì ván cũ nhất chưa yêu thích nhường chỗ; chỉ báo
  * lỗi khi mọi ván đều là yêu thích.
@@ -93,31 +103,48 @@ function summary(row: ArchiveRow) {
 }
 
 /**
- * Dọn định kỳ (Cron Trigger): ván lưu quá hạn, ván có bot tự khai qua `POST /api/games` cũ hơn 7 ngày (không tính
- * hạng, không gắn match/xếp hạng), phiên đăng nhập và đăng ký dở dang đã hết hạn, bộ đếm giới hạn tần suất của cửa sổ đã qua.
+ * Dọn ván lưu quá hạn: ván đã chơi xong chưa có trong sổ kết quả được ghi bù trong cùng giao dịch với lệnh xoá.
+ */
+async function purgeArchive(db: D1Database, now: number): Promise<number> {
+  const { results } = await db
+    .prepare("SELECT * FROM game_master_archived_games WHERE expires_at <= ? ORDER BY expires_at, id LIMIT ?")
+    .bind(now, PURGE_BATCH)
+    .all<ExpiredArchiveRow>();
+  if (results.length === 0) return 0;
+  const rows = results.flatMap((row) => savedResultOfRow(row) ?? []);
+  const out = await db.batch([
+    ...archiveResultStmts(db, now, rows),
+    db
+      .prepare("DELETE FROM game_master_archived_games WHERE expires_at <= ? AND id IN (SELECT value FROM json_each(?))")
+      .bind(now, JSON.stringify(results.map((r) => r.id))),
+  ]);
+  return out.at(-1)?.meta.changes ?? 0;
+}
+
+/**
+ * Dọn định kỳ (Cron Trigger): lịch sử ván quá 7 ngày (ván lưu, trận trực tuyến, `games`; xem `results.ts`), phiên đăng
+ * nhập và đăng ký dở dang đã hết hạn, bộ đếm giới hạn tần suất của cửa sổ đã qua. Một phần lỗi không chặn phần khác.
  */
 export async function purgeExpired(
   db: D1Database,
   now = Date.now(),
-): Promise<{ archived: number; games: number; sessions: number; signups: number; rateLimits: number }> {
-  const [a, g, s, p, r] = await db.batch([
-    db.prepare("DELETE FROM game_master_archived_games WHERE expires_at <= ?").bind(now),
-    db
-      .prepare(
-        `DELETE FROM game_master_games
-         WHERE created_at <= ? AND ranked = 0 AND seats IS NOT NULL
-           AND EXISTS (SELECT 1 FROM json_each(game_master_games.seats) WHERE json_extract(value, '$.botLevel') IS NOT NULL)
-           AND id NOT IN (SELECT game_pk FROM game_master_matches WHERE game_pk IS NOT NULL)
-           AND id NOT IN (SELECT game_pk FROM game_master_rating_events)`,
-      )
-      .bind(now - ARCHIVE_TTL_MS),
-    db.prepare("DELETE FROM game_master_sessions WHERE expires_at <= ?").bind(now),
-    db.prepare("DELETE FROM game_master_pending_signups WHERE expires_at <= ?").bind(now),
-    db.prepare("DELETE FROM game_master_rate_limits WHERE expires_at <= ?").bind(now),
+): Promise<{ archived: number; matches: number; games: number; sessions: number; signups: number; rateLimits: number }> {
+  const [housekeeping, history, archive] = await Promise.allSettled([
+    db.batch([
+      db.prepare("DELETE FROM game_master_sessions WHERE expires_at <= ?").bind(now),
+      db.prepare("DELETE FROM game_master_pending_signups WHERE expires_at <= ?").bind(now),
+      db.prepare("DELETE FROM game_master_rate_limits WHERE expires_at <= ?").bind(now),
+    ]),
+    purgeGameHistory(db, now),
+    purgeArchive(db, now),
   ]);
+  if (housekeeping.status === "rejected") throw housekeeping.reason;
+  if (history.status === "rejected") throw history.reason;
+  if (archive.status === "rejected") throw archive.reason;
+  const [s, p, r] = housekeeping.value;
   return {
-    archived: a?.meta.changes ?? 0,
-    games: g?.meta.changes ?? 0,
+    archived: archive.value,
+    ...history.value,
     sessions: s?.meta.changes ?? 0,
     signups: p?.meta.changes ?? 0,
     rateLimits: r?.meta.changes ?? 0,
@@ -142,6 +169,7 @@ async function save(
   userId: string,
   id: string,
   fields: Pick<ArchiveRow, "game_id" | "variant" | "players" | "seats" | "winner" | "move_count" | "notation" | "source">,
+  result: Omit<SavedResult, "id" | "userId" | "endedAt"> | null = null,
 ): Promise<{ id: string; createdAt: number; expiresAt: number; notation: string }> {
   const now = Date.now();
   const others = "FROM game_master_archived_games WHERE user_id = ?1 AND expires_at > ?2 AND id <> ?3";
@@ -176,6 +204,8 @@ async function save(
         now + ARCHIVE_TTL_MS,
       ),
     db.prepare("SELECT notation, created_at, expires_at FROM game_master_archived_games WHERE id = ? AND user_id = ?").bind(id, userId),
+    // Ván đã xong vào sổ ngay; xoá khỏi lịch sử sau đó không làm mất kết quả.
+    ...(result ? archiveResultStmts(db, now, [{ ...result, id, userId, endedAt: now, notation: fields.notation }]) : []),
   ]);
   const row = read?.results[0];
   if (!row) {
@@ -233,16 +263,45 @@ archiveRoutes.post("/", async (c) => {
   const notation = encodeRecord(record);
   const { finished, winner } = headerResult(notation);
   if (!finished && record.result !== null) throw new ApiError(422, "not_terminal", "Ván chưa kết thúc.");
-  const saved = await save(c.env.DB, user.id, record.id ?? crypto.randomUUID(), {
-    game_id: record.gameId,
-    variant: JSON.stringify({ preset: record.preset ?? null, params: record.params ?? {} }),
-    players: record.players,
-    seats: record.seats ? JSON.stringify(record.seats) : null,
-    winner,
-    move_count: record.moves.length,
-    notation,
-    source: "play",
-  });
+  const variant = JSON.stringify({ preset: record.preset ?? null, params: record.params ?? {} });
+  // Engine đã đối chiếu `result` khi ghi ký hiệu.
+  const returns = (record.result as { returns?: number[] } | null)?.returns;
+  const saved = await save(
+    c.env.DB,
+    user.id,
+    record.id ?? crypto.randomUUID(),
+    {
+      game_id: record.gameId,
+      variant,
+      players: record.players,
+      seats: record.seats ? JSON.stringify(record.seats) : null,
+      winner,
+      move_count: record.moves.length,
+      notation,
+      source: "play",
+    },
+    finished && returns
+      ? {
+          gameId: record.gameId,
+          variant,
+          specHash: record.specHash,
+          seed: record.seed,
+          players: record.players,
+          moveCount: record.moves.length,
+          seats: returns.map((value, i) => {
+            const s = record.seats?.[i];
+            return {
+              kind: s?.botLevel != null ? "bot" : s?.userId != null ? "user" : "guest",
+              userId: s?.userId ?? null,
+              botLevel: s?.botLevel ?? null,
+              botVersion: s?.botVersion ?? null,
+              place: 1 + returns.filter((o) => o > value).length,
+              thinkMs: s?.thinkMs ?? null,
+            };
+          }),
+        }
+      : null,
+  );
   return c.json(saved, 201);
 });
 

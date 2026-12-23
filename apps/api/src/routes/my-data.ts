@@ -11,6 +11,7 @@
  */
 import { Hono } from "hono";
 import { ApiError } from "../errors";
+import { RETENTION_MS } from "../results";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
 
@@ -91,9 +92,10 @@ myDataRoutes.post("/export", async (c) => {
       .prepare(
         `SELECT id, game_id, spec_hash, seed, players, moves, result, ranked, verified, seats, variant, created_at FROM game_master_games
          WHERE created_by = ?1 AND id NOT IN (SELECT game_pk FROM game_master_matches WHERE game_pk IS NOT NULL)
+           AND created_at > ?3
          ORDER BY created_at DESC, id LIMIT ?2`,
       )
-      .bind(me, EXPORT_MAX_ITEMS + 1),
+      .bind(me, EXPORT_MAX_ITEMS + 1, now - RETENTION_MS),
     db
       .prepare(
         `SELECT m.id, m.game_id, m.variant, m.players, m.status, m.moves, m.move_count, m.result, m.created_by, m.created_at,
@@ -104,12 +106,21 @@ myDataRoutes.post("/export", async (c) => {
       .bind(me, EXPORT_MAX_ITEMS + 1),
     db.prepare("SELECT id, name, hint, created_at FROM game_master_api_keys WHERE user_id = ? ORDER BY created_at DESC, id").bind(me),
     db.prepare("SELECT day, calls, credits FROM game_master_api_usage WHERE user_id = ? ORDER BY day DESC").bind(me),
+    // Sổ kết quả (giữ lâu dài): chỉ ghế của chính người tải.
+    db
+      .prepare(
+        `SELECT r.game_id, r.variant, r.players, r.verified, r.move_count, r.ended_at, s.seat, s.place
+         FROM game_master_match_result_seats s JOIN game_master_match_results r ON r.id = s.result_id
+         WHERE s.user_id = ?1 ORDER BY r.ended_at DESC, r.id DESC LIMIT ?2`,
+      )
+      .bind(me, EXPORT_MAX_ITEMS + 1),
   ]);
-  const [account = [], providers = [], sessions = [], ratings = [], saved = [], games = [], matches = [], keys = [], usage = []] =
+  const [account = [], providers = [], sessions = [], ratings = [], saved = [], games = [], matches = [], keys = [], usage = [], history = []] =
     results.map((r) => r.results);
   const truncated = [
     ...(games.length > EXPORT_MAX_ITEMS ? ["recordedGames"] : []),
     ...(matches.length > EXPORT_MAX_ITEMS ? ["matches"] : []),
+    ...(history.length > EXPORT_MAX_ITEMS ? ["results"] : []),
   ];
   const date = new Date(now).toISOString().slice(0, 10);
   c.header("Content-Disposition", `attachment; filename="game-master-data-${date}.json"`);
@@ -175,6 +186,16 @@ myDataRoutes.post("/export", async (c) => {
       createdAt: m["created_at"],
       updatedAt: m["updated_at"],
       finishedAt: m["finished_at"],
+    })),
+    results: history.slice(0, EXPORT_MAX_ITEMS).map((r) => ({
+      gameId: r["game_id"],
+      variant: json(r["variant"]),
+      players: r["players"],
+      verified: r["verified"] === 1,
+      moveCount: r["move_count"],
+      endedAt: r["ended_at"],
+      yourSeat: r["seat"],
+      yourPlace: r["place"],
     })),
     apiKeys: keys.map((k) => ({ id: k["id"], name: k["name"], hint: k["hint"], createdAt: k["created_at"] })),
     apiUsage: usage.map((u) => ({ date: new Date(Number(u["day"]) * DAY_MS).toISOString().slice(0, 10), calls: u["calls"], credits: u["credits"] })),

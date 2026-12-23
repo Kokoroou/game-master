@@ -55,7 +55,7 @@ async function userCounts(db: D1Database, since: { today: number; week: number; 
   };
 }
 
-/** Ván lưu từ web (không tính tệp nhập) và ván trực tuyến đã bắt đầu, xếp theo số ván lưu 7 ngày. */
+/** Ván lưu từ web (không tính tệp nhập) và trận trực tuyến đã bắt đầu, xếp theo số ván lưu 7 ngày. */
 async function gameCounts(db: D1Database, since: { today: number; week: number; month: number }, now: number): Promise<GameCounts[]> {
   const saved = await db
     .prepare(
@@ -66,8 +66,12 @@ async function gameCounts(db: D1Database, since: { today: number; week: number; 
     .all<{ game_id: string; today: number; week: number }>();
   const online = await db
     .prepare(
-      `SELECT game_id, SUM(created_at >= ?1) AS week, COUNT(*) AS month FROM game_master_matches
-       WHERE status <> 'waiting' AND created_at >= ?2 GROUP BY game_id LIMIT ?3`,
+      // Trận đã dọn (quá 7 ngày) đếm theo sổ kết quả; trận bỏ dở đã dọn không còn được đếm.
+      `SELECT game_id, SUM(at >= ?1) AS week, COUNT(*) AS month FROM (
+         SELECT game_id, created_at AS at FROM game_master_matches WHERE status <> 'waiting' AND created_at >= ?2
+         UNION ALL SELECT game_id, started_at FROM game_master_match_results r WHERE source = 'match' AND started_at >= ?2
+           AND NOT EXISTS (SELECT 1 FROM game_master_matches m WHERE m.id = r.source_id)
+       ) GROUP BY game_id LIMIT ?3`,
     )
     .bind(since.week, since.month, MAX_GAMES)
     .all<{ game_id: string; week: number; month: number }>();
