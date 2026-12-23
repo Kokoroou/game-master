@@ -5,6 +5,7 @@
 import type { Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { apiErrorText } from './auth';
+import { rememberMe } from './auth';
 
 export interface LoginSession {
   /** Mã để chọn phiên cần đăng xuất; không phải token. */
@@ -70,7 +71,17 @@ export function exportMyData(fetchImpl: typeof fetch = fetch) {
 
 /** Xoá hẳn tài khoản của mình; `confirm` là tên hiển thị. */
 export function deleteMyAccount(confirm: string, fetchImpl: typeof fetch = fetch) {
-  return call<true>(fetchImpl, '/api/me', 'DELETE', async (res) => (res.ok ? true : null), { confirm });
+  return call<true>(
+    fetchImpl,
+    '/api/me',
+    'DELETE',
+    async (res) => {
+      if (!res.ok) return null;
+      rememberMe(undefined);
+      return true;
+    },
+    { confirm },
+  );
 }
 
 /** Lời lỗi theo ngôn ngữ cho các mã đã biết (lời của máy chủ chỉ có tiếng Việt), còn lại theo `apiErrorText`. */

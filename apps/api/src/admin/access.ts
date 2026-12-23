@@ -41,6 +41,20 @@ export async function isAdminUser(env: AppEnv["Bindings"], userId: string): Prom
   return (await adminEmailOf(env.DB, userId, parseAdminEmails(env.ADMIN_EMAILS))) !== null;
 }
 
+/** Nhà cung cấp đã liên kết và quyền admin trong một truy vấn (cho `GET /api/me`, gọi ở mọi lần mở trang). */
+export async function accountSummary(env: AppEnv["Bindings"], userId: string): Promise<{ providers: string[]; isAdmin: boolean }> {
+  const { results } = await env.DB.prepare(
+    "SELECT provider, email, email_verified FROM game_master_oauth_accounts WHERE user_id = ? ORDER BY provider",
+  )
+    .bind(userId)
+    .all<{ provider: string; email: string | null; email_verified: number }>();
+  const allow = parseAdminEmails(env.ADMIN_EMAILS);
+  return {
+    providers: results.map((r) => r.provider),
+    isAdmin: results.some((r) => r.email_verified === 1 && r.email !== null && allow.has(r.email.trim().toLowerCase())),
+  };
+}
+
 /** Chặn mọi request không phải admin: chưa đăng nhập → 401, đăng nhập nhưng không phải admin → 403. */
 export const requireAdmin: MiddlewareHandler<AdminEnv> = async (c, next) => {
   const user = c.get("auth");

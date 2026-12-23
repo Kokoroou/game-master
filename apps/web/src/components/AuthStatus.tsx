@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { localePath, stripLocale, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { fetchMe, initials, loginHref, logout, type AuthState, type MeUser } from '../lib/auth';
+import { initials, loginHref, logout, watchMe, type AuthState, type MeUser } from '../lib/auth';
 
 /** Trạng thái đăng nhập trên header: một nút "Đăng nhập", hoặc avatar mở menu nhỏ (Tài khoản, Đăng xuất). */
 export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) {
@@ -10,20 +10,16 @@ export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) 
   const [next, setNext] = useState(localePath(locale, '/play'));
 
   useEffect(() => {
-    let cancelled = false;
     setNext(location.pathname + location.search);
-    fetchMe().then((s) => {
-      if (!cancelled) setState(s);
-    });
-    return () => {
-      cancelled = true;
-    };
+    return watchMe(setState, true);
   }, []);
 
   if (state.status === 'loading') {
     return (
       <div className="auth" aria-busy="true">
-        <span className="auth-note" role="status">{t.checking}</span>
+        {/* Chỗ giữ sẵn cho nút, chỉ trình đọc màn hình đọc chữ. */}
+        <span className="auth-placeholder" aria-hidden="true" />
+        <span className="sr-only" role="status">{t.checking}</span>
       </div>
     );
   }

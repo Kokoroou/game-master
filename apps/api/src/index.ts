@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
-import { isAdminUser } from "./admin/access";
+import { accountSummary } from "./admin/access";
 import { errorCode, purgeErrors, recordError } from "./admin/errorLog";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
@@ -77,19 +77,15 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   app.get("/api/me", async (c) => {
     const auth = c.get("auth");
     if (!auth) return c.json({ user: null });
-    const { results } = await c.env.DB.prepare(
-      "SELECT provider FROM game_master_oauth_accounts WHERE user_id = ? ORDER BY provider",
-    )
-      .bind(auth.id)
-      .all<{ provider: string }>();
+    const { providers, isAdmin } = await accountSummary(c.env, auth.id);
     return c.json({
       user: {
         id: auth.id,
         displayName: auth.displayName,
         handle: auth.handle,
         avatarUrl: auth.avatarUrl,
-        providers: results.map((r) => r.provider),
-        isAdmin: await isAdminUser(c.env, auth.id),
+        providers,
+        isAdmin,
       },
     });
   });
