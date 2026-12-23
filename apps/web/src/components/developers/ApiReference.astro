@@ -1,0 +1,106 @@
+---
+// Tra cứu endpoint, vẽ từ openapi.yaml lúc build (không gửi JavaScript hay YAML xuống trình duyệt).
+import Fields from './Fields.astro';
+import Source from './Source.astro';
+import Types from './Types.astro';
+import { developers } from '../../i18n/developers';
+import { openapiEn } from '../../i18n/openapiEn';
+import type { Locale } from '../../i18n';
+import type { ApiModel } from '../../lib/openapi';
+
+interface Props {
+  api: ApiModel;
+  locale: Locale;
+}
+const { api, locale } = Astro.props;
+const t = developers[locale];
+const tr = (s: string) => (locale === 'en' ? (openapiEn[s] ?? s) : s);
+const auth = new Map(api.securitySchemes.map((s) => [s.name, s.description]));
+---
+
+{api.tags.map((tag, i) => (
+  <section aria-labelledby={`tag-${i}`}>
+    <h2 id={`tag-${i}`} class="section-title">{tr(tag.name)}</h2>
+    {tag.description && <p><Source text={tag.description} locale={locale} /></p>}
+    {[...new Set(tag.operations.flatMap((o) => o.auth))].map((name) => (
+      <p class="muted"><strong>{t.auth}:</strong> <Source text={auth.get(name) ?? name} locale={locale} /></p>
+    ))}
+
+    {tag.operations.map((op) => {
+      const call = `${op.method} ${op.path}`;
+      return (
+        <article class="endpoint" aria-labelledby={`op-${op.id}`}>
+          <h3 id={`op-${op.id}`} translate="no"><code>{call}</code></h3>
+          <p class="summary"><Source text={op.summary} locale={locale} /></p>
+          {op.description && <p><Source text={op.description} locale={locale} /></p>}
+
+          {op.params.length > 0 && (
+            <>
+              <h4>{t.params}</h4>
+              <Fields fields={op.params} locale={locale} label={`${t.params}: ${call}`} />
+            </>
+          )}
+
+          {op.body && (
+            <>
+              <h4>{t.body}</h4>
+              <Fields fields={op.body.fields} locale={locale} label={`${t.body}: ${call}`} />
+              {op.body.exactlyOne.length > 0 && (
+                <p class="muted">
+                  {t.exactlyOne} {op.body.exactlyOne.map((n, j) => <>{j > 0 && ', '}<code translate="no">{n}</code></>)}
+                </p>
+              )}
+              {op.body.closed && <p class="muted">{t.closed}</p>}
+              {op.body.examples.map((e) => (
+                <pre class="code" tabindex="0" translate="no"><code>{e}</code></pre>
+              ))}
+            </>
+          )}
+
+          <h4>{t.responses}</h4>
+          <div class="table-scroll" tabindex="0" role="region" aria-label={`${t.responses}: ${call}`}>
+            <table class="ref-table">
+              <thead>
+                <tr><th scope="col">HTTP</th><th scope="col">{t.colDescription}</th><th scope="col">{t.colContent}</th></tr>
+              </thead>
+              <tbody>
+                {op.responses.map((r) => (
+                  <tr>
+                    <th scope="row">{r.status}</th>
+                    <td><Source text={r.description} locale={locale} /></td>
+                    <td translate="no">
+                      {r.schema && !r.codes.length && <Types types={[{ label: r.schema, ref: r.schema }]} />}
+                      {r.codes.map((c) => <code class="chip-code">{c}</code>)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {op.responses.filter((r) => r.fields.length > 0).map((r) => (
+            <Fields fields={r.fields} locale={locale} label={`${r.status}: ${call}`} />
+          ))}
+        </article>
+      );
+    })}
+  </section>
+))}
+
+<section aria-labelledby="types">
+  <h2 id="types" class="section-title">{t.typesTitle}</h2>
+  {api.schemas.map((s) => (
+    <article class="endpoint" aria-labelledby={`schema-${s.name}`}>
+      <h3 id={`schema-${s.name}`} translate="no"><code>{s.name}</code></h3>
+      {s.description && <p><Source text={s.description} locale={locale} /></p>}
+      {s.types.length > 0 && <p><Types types={s.types} /></p>}
+      {s.fields.length > 0 && <Fields fields={s.fields} locale={locale} label={s.name} />}
+    </article>
+  ))}
+
+  <h3 id="quota-headers">{t.headersTitle}</h3>
+  <Fields
+    fields={api.headers.map((h) => ({ name: h.name, types: h.types, required: false, description: h.description }))}
+    locale={locale}
+    label={t.headersTitle}
+  />
+</section>

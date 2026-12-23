@@ -3,6 +3,26 @@ import Base from '../layouts/Base.astro';
 import { localePath, type Locale } from '../i18n';
 import { developers } from '../i18n/developers';
 import '../styles/catalog.css';
+import '../styles/guide.css';
+import '../styles/developers.css';
+import Toc from '../components/guide/Toc.astro';
+import ApiReference from '../components/developers/ApiReference.astro';
+import Rich from '../components/developers/Rich.astro';
+import openapiSource from '../../../../docs/api/openapi.yaml?raw';
+import {
+  DAILY_CALLS,
+  DAILY_CREDITS,
+  MAX_BOARD_CELLS,
+  MAX_BODY_BYTES,
+  MAX_SESSIONS,
+  SESSION_TTL_MS,
+  HOUR_MS,
+  maxBatchMoves,
+  maxTranscriptMoves,
+} from '../../../api/src/v1/core/limits';
+import { API_ERRORS, GAME_ACTIONS } from '../lib/apiGuide';
+import { parseApi } from '../lib/openapi';
+import { openapiEn } from '../i18n/openapiEn';
 
 interface Props {
   locale: Locale;
@@ -44,20 +64,42 @@ while (!position.terminal) {
 }
 console.log(position.winner);`;
 
-const calls = [
-  'GET /api/v1/games',
-  'POST /api/v1/sessions',
-  'POST /api/v1/sessions/{id}/legal-moves',
-  'POST /api/v1/sessions/{id}/suggest',
-  'GET /api/v1/sessions',
-  'GET /api/v1/sessions/{id}',
-  'POST /api/v1/sessions/{id}/rewind',
-  'DELETE /api/v1/sessions/{id}',
+const api = parseApi(openapiSource);
+const tr = (v: string) => (locale === 'en' ? (openapiEn[v] ?? v) : v);
+
+const num = new Intl.NumberFormat(locale === 'vi' ? 'vi-VN' : 'en-US');
+const limits = t.limits({
+  calls: num.format(DAILY_CALLS),
+  credits: num.format(DAILY_CREDITS),
+  sessions: MAX_SESSIONS,
+  hours: SESSION_TTL_MS / HOUR_MS,
+  bodyKiB: MAX_BODY_BYTES / 1024,
+  cells: MAX_BOARD_CELLS,
+});
+// Caro 15×15, caro 19×19, cờ vua: cùng thứ tự với `t.boards`.
+const boardCells = [225, 361, 64];
+
+// Mục lục: mỗi endpoint là một mục con của nhóm; bảng kiểu dữ liệu chỉ có mục lớn.
+const headings = [
+  { depth: 2, slug: 'scope', text: t.scopeTitle },
+  { depth: 2, slug: 'start', text: t.startTitle },
+  { depth: 2, slug: 'loop', text: t.loopTitle },
+  { depth: 2, slug: 'rules', text: t.rulesTitle },
+  { depth: 2, slug: 'actions', text: t.actionsTitle },
+  { depth: 2, slug: 'errors', text: t.errorsTitle },
+  { depth: 2, slug: 'limits', text: t.limitsTitle },
+  { depth: 2, slug: 'mcp', text: t.mcpTitle },
+  ...api.tags.flatMap((tag, i) => [
+    { depth: 2, slug: `tag-${i}`, text: `${t.endpointsTitle}: ${tr(tag.name)}` },
+    ...tag.operations.map((op) => ({ depth: 3, slug: `op-${op.id}`, text: `${op.method} ${op.path}` })),
+  ]),
+  { depth: 2, slug: 'types', text: t.typesTitle },
 ];
 ---
 
 <Base title={t.title} description={t.description}>
-  <div class="wrap dev-page">
+  <div class="wrap dev-page guide-layout">
+    <div class="dev-main">
     <div class="page-head">
       <h1>{t.heading}</h1>
       <p>{t.intro}</p>
@@ -67,6 +109,8 @@ const calls = [
         <a class="text-link" href={`${repo}/docs/api/openapi.yaml`}>{t.openapi}</a>
       </div>
     </div>
+
+    <Toc headings={headings} locale={locale} variant="inline" />
 
     <section aria-labelledby="scope">
       <h2 id="scope" class="section-title">{t.scopeTitle}</h2>
@@ -84,27 +128,81 @@ const calls = [
       <pre class="code" tabindex="0" translate="no"><code>{loop}</code></pre>
     </section>
 
-    <section aria-labelledby="calls">
-      <h2 id="calls" class="section-title">{t.endpointsTitle}</h2>
-      <div class="table-scroll" tabindex="0" role="region" aria-labelledby="calls">
-        <table class="calls">
-          <thead><tr><th scope="col">{t.colTask}</th><th scope="col">{t.colCall}</th></tr></thead>
+    <section aria-labelledby="rules">
+      <h2 id="rules" class="section-title">{t.rulesTitle}</h2>
+      <ol>{t.rules.map((r) => <li>{r}</li>)}</ol>
+    </section>
+
+    <section aria-labelledby="actions">
+      <h2 id="actions" class="section-title">{t.actionsTitle}</h2>
+      <p><Rich text={t.actionsNote} /></p>
+      <div class="table-scroll" tabindex="0" role="region" aria-label={t.actionsLabel}>
+        <table class="ref-table">
+          <thead>
+            <tr>
+              <th scope="col">{t.colGame}</th><th scope="col">{t.colPlayers}</th>
+              <th scope="col">{t.colActions}</th><th scope="col">{t.colNumbering}</th>
+            </tr>
+          </thead>
           <tbody>
-            {calls.map((c, i) => <tr><th scope="row">{t.endpoints[i]}</th><td translate="no"><code>{c}</code></td></tr>)}
+            {GAME_ACTIONS.map((g) => (
+              <tr>
+                <th scope="row"><code translate="no">{g.id}</code><span class="constraint"><Rich text={g.name[locale]} /></span></th>
+                <td>2</td>
+                <td translate="no">{g.actions.map((a) => <code class="chip-code">{a}</code>)}</td>
+                <td>
+                  <Rich text={g.numbering[locale]} />
+                  {g.adr && <a class="constraint" href={`${repo}/docs/adr/${g.adr}`}>{t.detail}<span class="sr-only"> {g.id}</span></a>}
+                </td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>
-      <h2 class="section-title">{t.rulesTitle}</h2>
-      <ol>{t.rules.map((r) => <li>{r}</li>)}</ol>
+    </section>
+
+    <section aria-labelledby="errors">
+      <h2 id="errors" class="section-title">{t.errorsTitle}</h2>
+      <p><Rich text={t.errorsNote} /></p>
+      <pre class="code" tabindex="0" translate="no"><code>{'{ "error": { "code": "illegal_move", "message": "...", "index": 1 } }'}</code></pre>
+      <div class="table-scroll" tabindex="0" role="region" aria-label={t.errorsLabel}>
+        <table class="ref-table">
+          <thead><tr><th scope="col">HTTP</th><th scope="col">{t.colError}</th><th scope="col">{t.colAction}</th></tr></thead>
+          <tbody>
+            {API_ERRORS.map((e) => (
+              <tr>
+                <th scope="row">{e.status}</th>
+                <td translate="no">{e.codes.map((c) => <code class="chip-code">{c}</code>)}</td>
+                <td><Rich text={e.action[locale]} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="limits">
+      <h2 id="limits" class="section-title">{t.limitsTitle}</h2>
+      <ul>{limits.map((l) => <li>{l}</li>)}</ul>
+      <div class="table-scroll" tabindex="0" role="region" aria-label={t.limitsLabel}>
+        <table class="ref-table">
+          <thead><tr><th scope="col">{t.colBoard}</th>{t.boards.map((b) => <th scope="col">{b}</th>)}</tr></thead>
+          <tbody>
+            <tr><th scope="row"><Rich text={t.transcriptMoves} /></th>{boardCells.map((c) => <td>{maxTranscriptMoves(c)}</td>)}</tr>
+            <tr><th scope="row">{t.batchMoves}</th>{boardCells.map((c) => <td>{maxBatchMoves(c)}</td>)}</tr>
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section aria-labelledby="mcp">
       <h2 id="mcp" class="section-title">{t.mcpTitle}</h2>
       <p>{t.mcp} <a href={`${repo}/crates/gm-mcp/README.md`}>{t.mcpLink}</a></p>
     </section>
+
+    <ApiReference api={api} locale={locale} />
+    </div>
+    <Toc headings={headings} locale={locale} variant="side" />
   </div>
 </Base>
 
-<style>
-  .dev-page { max-width: 52rem; }
-</style>
