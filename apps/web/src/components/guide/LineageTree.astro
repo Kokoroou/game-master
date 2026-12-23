@@ -34,6 +34,7 @@ const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 
     <li><span class="legend-card legend-variant" aria-hidden="true"></span> {T.legendVariant}</li>
     <li><span class="legend-card legend-preset" aria-hidden="true"></span> {T.legendPreset}</li>
     <li><span class="legend-card legend-family" aria-hidden="true"></span> {T.legendFamily}</li>
+    {lineage.nodes.some((n) => n.kind === 'listed') && <li><span class="legend-card legend-listed" aria-hidden="true"></span> {T.legendListed}</li>}
     <li><svg width="32" height="10" aria-hidden="true"><path class="legend-variant-line" d="M0 5H26" /><path class="legend-arrow" d="M25 1L32 5L25 9Z" /></svg> {T.legendVariantOf}</li>
     {hasRelated && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-related" x1="0" y1="5" x2="32" y2="5" /></svg> {T.legendRelated}</li>}
     {hasCombines && <li><svg width="32" height="10" aria-hidden="true"><line class="legend-combines" x1="0" y1="5" x2="32" y2="5" /></svg> {T.legendCombines}</li>}

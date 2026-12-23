@@ -17,6 +17,7 @@ export const lineageUi = defineDict({
       breadcrumb: 'Đường dẫn',
       guide: 'Hướng dẫn',
       heading: 'Phả hệ game',
+      overlapLink: 'Xem game nào chung cơ chế chơi',
       intro:
         'Mỗi biến thể là cùng một bộ luật gốc với vài tham số hoặc luật được đổi; game kết hợp lấy luật từ nhiều game. Engine đọc cả hai dạng từ dữ liệu, không cần viết mã riêng cho từng game.',
       derived:
@@ -28,6 +29,7 @@ export const lineageUi = defineDict({
       legendVariant: 'biến thể luật',
       legendPreset: 'cấu hình dựng sẵn',
       legendFamily: 'họ game, game lịch sử',
+      legendListed: 'chưa có Rule Spec',
       legendCombines: 'kết hợp từ',
       legendVariantOf: 'biến thể của',
       legendRelated: 'liên quan',
@@ -86,7 +88,7 @@ export const lineageUi = defineDict({
       newTabSr: ' (mở tab mới)',
     },
     detail: {
-      kind: { game: 'Luật gốc', variant: 'Biến thể luật', preset: 'Cấu hình dựng sẵn', family: 'Họ game' },
+      kind: { game: 'Luật gốc', variant: 'Biến thể luật', preset: 'Cấu hình dựng sẵn', family: 'Họ game', listed: 'Chưa có Rule Spec' },
       players: 'Số người',
       board: 'Bàn',
       grid: 'Lưới {rows} × {cols} ô',
@@ -197,6 +199,7 @@ export const lineageUi = defineDict({
       breadcrumb: 'Breadcrumb',
       guide: 'Guide',
       heading: 'Game family tree',
+      overlapLink: 'See which games share mechanics',
       intro:
         'Each variant is the same base rule set with a few parameters or rules changed; a combined game takes rules from several games. The engine reads both kinds from data, with no game-specific code.',
       derived:
@@ -208,6 +211,7 @@ export const lineageUi = defineDict({
       legendVariant: 'rule variant',
       legendPreset: 'preset',
       legendFamily: 'game family, historical game',
+      legendListed: 'no Rule Spec yet',
       legendCombines: 'combines',
       legendVariantOf: 'variant of',
       legendRelated: 'related',
@@ -266,7 +270,7 @@ export const lineageUi = defineDict({
       newTabSr: ' (opens in a new tab)',
     },
     detail: {
-      kind: { game: 'Base rules', variant: 'Rule variant', preset: 'Preset', family: 'Game family' },
+      kind: { game: 'Base rules', variant: 'Rule variant', preset: 'Preset', family: 'Game family', listed: 'No Rule Spec yet' },
       players: 'Players',
       board: 'Board',
       grid: '{rows} × {cols} grid',

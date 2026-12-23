@@ -80,8 +80,8 @@ test('link sâu mở đúng họ; chi tiết có link luật; Esc đóng chi ti�
 
 test('họ chỉ có một mục mở luôn chi tiết', async ({ page }) => {
   await page.goto('/guide/tree');
-  await page.getByRole('link', { name: /^Backgammon/ }).click();
-  await expect(page.getByRole('dialog').getByRole('heading', { name: 'Backgammon' })).toBeVisible();
+  await page.getByRole('link', { name: /^Nim/ }).click();
+  await expect(page.getByRole('dialog').getByRole('heading', { name: /^Nim/ })).toBeVisible();
 });
 
 test('tìm họ game không cần gõ dấu, kể cả theo tên game trong họ', async ({ page }) => {

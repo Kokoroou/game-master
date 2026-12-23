@@ -190,6 +190,22 @@ describe('tầng và bố cục', () => {
   });
 });
 
+describe('cạnh related giữa hai họ đã hình thành', () => {
+  it('không gộp hai khối và không được vẽ', () => {
+    const l = parseLineage({
+      nodes: ['a', 'a1', 'b', 'b1'].map((id) => ({ id, name: id, kind: 'game' })),
+      edges: [
+        { from: 'a1', to: 'a', kind: 'variant_of' },
+        { from: 'b1', to: 'b', kind: 'variant_of' },
+        { from: 'b', to: 'a', kind: 'related' },
+      ],
+    });
+    const { blocks } = layoutLineage(l);
+    expect(blocks.map((x) => x.nodes.length)).toEqual([2, 2]);
+    expect(blocks.flatMap((x) => x.edges).map((e) => e.kind)).toEqual(['variant_of', 'variant_of']);
+  });
+});
+
 describe('nút đại diện của họ', () => {
   it('là game đầu tiên tính từ gốc', () => {
     const lin = parseLineage({
