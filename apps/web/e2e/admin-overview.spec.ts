@@ -18,13 +18,17 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const [path, tab, lines] of [
-  ['/admin', 'Tổng quan', ['Tổng tài khoản: 1.234.', 'Phiên đang mở: 2.', 'Hạn mức API hôm nay: 4 tài khoản đã dùng, 1 từ 80% trở lên, 2 đã hết.']],
-  ['/en/admin', 'Overview', ['Total accounts: 1,234.', 'Open sessions: 2.', 'API quota today: 4 accounts used it, 1 at 80% or more, 2 used up.']],
+  ['/admin', 'Tổng quan', ['Phiên đang mở: 2.', 'Hạn mức API hôm nay: 4 tài khoản đã dùng, 1 từ 80% trở lên, 2 đã hết.']],
+  ['/en/admin', 'Overview', ['Open sessions: 2.', 'API quota today: 4 accounts used it, 1 at 80% or more, 2 used up.']],
 ] as const) {
   test(`tab tổng quan của ${path} không cuộn ngang ở màn 320px`, async ({ page }) => {
     await page.goto(path);
     await page.getByRole('tab', { name: tab }).click();
     for (const line of lines) await expect(page.getByText(line)).toBeVisible();
+    // Số liệu vẽ thành biểu đồ; bảng đầy đủ gập bên dưới.
+    await expect(page.getByText(path === '/admin' ? '1.234' : '1,234', { exact: true })).toBeVisible();
+    await expect(page.getByRole('img', { name: /(Cờ Mill|Nine Men's Morris): 12/ })).toBeVisible();
+    await page.getByText(path === '/admin' ? 'Bảng số liệu' : 'Data table').first().click();
     await expect(page.getByRole('rowheader', { name: "Cờ Mill" }).or(page.getByRole('rowheader', { name: "Nine Men's Morris" }))).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });

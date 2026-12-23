@@ -88,3 +88,87 @@
   .admin-levels th:last-child { min-width: 9rem; }
   .admin-reference .admin-bot { white-space: normal; max-width: 9rem; }
 }
+
+/* Biểu đồ. Màu chuỗi đã qua kiểm tra mù màu trên nền sáng và tối; xám là điểm giữa trung tính (hoà). */
+.admin { --viz-1: #257de0; --viz-loss: #dc3c3d; --viz-warn: #fbb315; }
+@media (prefers-color-scheme: dark) {
+  .admin { --viz-1: #338ced; --viz-loss: #eb6263; }
+}
+.viz { margin: 0 0 var(--s-4); min-width: 0; max-width: 40rem; }
+.viz figcaption { font-weight: var(--w-strong); font-size: var(--fs-sm); margin-bottom: var(--s-2); }
+.viz-note { margin: var(--s-1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
+.viz-grid-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(19rem, 100%), 1fr)); gap: 0 var(--s-6); }
+.viz-legend { display: flex; flex-wrap: wrap; gap: 0 var(--s-4); list-style: none; margin: 0 0 var(--s-2); padding: 0; font-size: var(--fs-sm); color: var(--muted); }
+.viz-legend li { display: inline-flex; align-items: center; gap: var(--s-1); }
+.viz-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.viz-key-win { background: var(--viz-1); }
+.viz-key-draw { background: var(--grid); }
+.viz-key-loss { background: var(--viz-loss); }
+.viz-key-median { background: var(--viz-1); border-radius: 50%; }
+.viz-key-p90 { border: 2px solid var(--viz-1); border-radius: 50%; }
+.viz-key-threshold { width: 2px; height: 12px; border-left: 2px dashed var(--muted); }
+.viz-rows { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); }
+.viz-rows li,
+.viz-axis { display: grid; grid-template-columns: var(--viz-label, 4.5rem) minmax(0, 1fr) var(--viz-value, 4.5rem); gap: var(--s-2); align-items: center; }
+.viz-rows li { min-height: 28px; position: relative; }
+.viz-rows-wide { --viz-label: 8.5rem; --viz-value: 3rem; }
+.viz-named { --viz-label: 5.5rem; --viz-value: 3rem; }
+.viz-label { overflow-wrap: anywhere; line-height: var(--lh-tight); }
+.viz-value { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.viz-track { position: relative; height: 28px; margin-inline: 5px; }
+.viz-rows-wide .viz-track { margin-inline: 0; border-left: 1px solid var(--grid); }
+.viz-bar { position: absolute; inset: 7px auto 7px 0; background: var(--viz-1); border-radius: 0 4px 4px 0; }
+.viz-grid { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.viz-threshold { position: absolute; top: 0; bottom: 0; border-left: 2px dashed var(--muted); transform: translateX(-1px); }
+.viz-range { position: absolute; top: 13px; height: 2px; background: var(--viz-1); }
+.viz-dot { position: absolute; top: 10px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--viz-1); box-shadow: 0 0 0 2px var(--bg); }
+.viz-dot-open { background: var(--bg); border: 2px solid var(--viz-1); box-shadow: none; }
+.viz-axis { color: var(--muted); font-size: .75rem; font-variant-numeric: tabular-nums; }
+.viz-axis-track { position: relative; height: 1.25rem; margin-inline: 5px; }
+.viz-axis-track span { position: absolute; top: 0; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .viz-rows-wide { --viz-label: 6.5rem; }
+}
+.viz-stack { display: flex; gap: 2px; height: 14px; border-radius: 4px; overflow: hidden; }
+.viz-seg { flex-basis: 2px; border-radius: 0; }
+.viz-seg.viz-key { width: auto; }
+.viz-columns { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 9rem; margin-top: 1.25rem; border-bottom: 1px solid var(--grid); }
+.viz-column { position: relative; flex: 1; display: flex; justify-content: center; align-items: flex-end; height: 100%; }
+.viz-column-bar { position: relative; width: min(100%, 24px); background: var(--viz-1); border-radius: 4px 4px 0 0; }
+.viz-cap { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); font-size: .75rem; white-space: nowrap; }
+.viz-column:last-child .viz-cap { left: auto; right: 0; transform: none; }
+.viz-limit { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--muted); }
+.viz-ends { display: flex; justify-content: space-between; font-size: .75rem; color: var(--muted); }
+.viz-line { display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 3rem; grid-template-rows: 8rem; gap: var(--s-2); font-size: var(--fs-sm); margin-top: var(--s-2); }
+.viz-line-tick { grid-column: 1; grid-row: 1; color: var(--muted); font-size: .75rem; text-align: right; }
+.viz-line-top { align-self: start; }
+.viz-line-bottom { align-self: end; }
+.viz-line-plot { grid-column: 2; grid-row: 1; position: relative; margin-inline: 5px; border-block: 1px solid var(--line); }
+.viz-line-plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.viz-line-plot polyline { fill: none; stroke: var(--viz-1); stroke-width: 2px; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.viz-line .viz-value { grid-column: 3; align-self: center; }
+.viz-point { position: absolute; width: 10px; height: 10px; margin: 0 0 -5px -5px; border-radius: 50%; background: var(--viz-1); box-shadow: 0 0 0 2px var(--bg); }
+.viz-ends-line { margin: var(--s-1) 3.5rem 0 3rem; }
+/* Chú thích: theo dòng (thanh ngang) hoặc theo mốc (cột, điểm). */
+.viz [data-tip]:is(:hover, :focus-visible)::after { content: attr(data-tip); position: absolute; z-index: 2; bottom: 100%; left: 0; width: max-content; max-width: min(18rem, 80vw); padding: var(--s-1) var(--s-2); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font-size: var(--fs-sm); font-weight: var(--w-regular); pointer-events: none; }
+.viz .viz-column[data-tip]::after { left: 50%; transform: translateX(-50%); bottom: auto; top: -1.75rem; }
+.viz .viz-column:nth-last-child(-n+3)[data-tip]::after { left: auto; right: 0; transform: none; }
+.viz .viz-column:first-of-type[data-tip]::after { left: 0; transform: none; }
+.viz .viz-point[data-tip]::after { left: 50%; transform: translateX(-50%); bottom: 14px; }
+.viz .viz-point:first-of-type[data-tip]::after { left: 0; transform: none; }
+.viz .viz-point:last-child[data-tip]::after { left: auto; right: 0; transform: none; }
+.viz-meter { display: block; width: 100%; min-width: 3rem; max-width: 20rem; height: 8px; margin-top: 2px; border-radius: 999px; overflow: hidden; background: color-mix(in srgb, var(--viz-1) 22%, transparent); }
+.viz-meter > span { display: block; height: 100%; background: var(--viz-1); }
+.viz-meter-near { background: color-mix(in srgb, var(--viz-warn) 25%, transparent); }
+.viz-meter-near > span { background: var(--viz-warn); }
+.viz-meter-full { background: color-mix(in srgb, var(--viz-loss) 25%, transparent); }
+.viz-meter-full > span { background: var(--viz-loss); }
+.viz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; }
+.viz-tiles > div { padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+.viz-tiles dt { font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-tight); }
+.viz-tiles dd { margin: 0; font-size: var(--fs-xl); font-weight: var(--w-strong); line-height: var(--lh); }
+.viz-tiles dd small { display: block; font-size: var(--fs-sm); font-weight: var(--w-regular); color: var(--muted); }
+.viz-cell { min-width: 6rem; }
+.viz-cell .viz-stack { height: 8px; margin-top: 2px; }
+.admin-progress { list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); }
+.admin-progress li { padding: var(--s-1) 0; }

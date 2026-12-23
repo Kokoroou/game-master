@@ -3,6 +3,8 @@ import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminApi } from '../i18n/adminApi';
 import { AdminApiError, adminFetch, formatTime, MAX_QUOTA, type ApiUsagePage, type UsageDay, type UserApiDetail } from '../lib/admin';
+import { adminCharts } from '../i18n/adminCharts';
+import { Columns, Meter, TableView } from './AdminCharts';
 import AdminPager from './AdminPager';
 
 const SORTS = ['calls-desc', 'calls-asc', 'credits-desc', 'credits-asc', 'sessions-desc', 'sessions-asc'] as const;
@@ -20,29 +22,46 @@ function useL(locale: Locale) {
   };
 }
 
-function Days({ locale, days, label }: { locale: Locale; days: UsageDay[]; label: string }) {
+function Days({ locale, days, label, limits }: { locale: Locale; days: UsageDay[]; label: string; limits?: { calls: number; credits: number } }) {
   const { t, num } = useL(locale);
+  const c = adminCharts[locale];
+  const oldFirst = [...days].reverse();
   return (
-    <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th scope="col">{t.colDate}</th>
-            <th scope="col">{t.colCalls}</th>
-            <th scope="col">{t.colCredits}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.date}>
-              <th scope="row">{d.date}</th>
-              <td>{num(d.calls)}</td>
-              <td>{num(d.credits)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <>
+      <div className="viz-grid-panels">
+        {(['calls', 'credits'] as const).map((k) => (
+          <Columns
+            key={k}
+            locale={locale}
+            title={fmt(c.perDay, { metric: k === 'calls' ? t.colCalls : t.colCredits })}
+            points={oldFirst.map((d) => ({ date: d.date, value: d[k] }))}
+            limit={limits?.[k]}
+          />
+        ))}
+      </div>
+      <TableView locale={locale}>
+        <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
+          <table className="admin-table">
+            <thead>
+              <tr>
+                <th scope="col">{t.colDate}</th>
+                <th scope="col">{t.colCalls}</th>
+                <th scope="col">{t.colCredits}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {days.map((d) => (
+                <tr key={d.date}>
+                  <th scope="row">{d.date}</th>
+                  <td>{num(d.calls)}</td>
+                  <td>{num(d.credits)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </TableView>
+    </>
   );
 }
 
@@ -156,9 +175,15 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
                       </span>
                       <span className="admin-note">{u.emails.join(', ')}</span>
                     </th>
-                    <td>{num(u.calls)}</td>
+                    <td className="viz-cell">
+                      {num(u.calls)}
+                      <Meter quota value={u.calls} max={u.limits.calls} label={`${t.colCallsUsed}: ${u.displayName}`} />
+                    </td>
                     <td>{num(u.left.calls)}</td>
-                    <td>{num(u.credits)}</td>
+                    <td className="viz-cell">
+                      {num(u.credits)}
+                      <Meter quota value={u.credits} max={u.limits.credits} label={`${t.colCreditsUsed}: ${u.displayName}`} />
+                    </td>
                     <td>{num(u.left.credits)}</td>
                     <td>{num(u.openSessions)}</td>
                     <td>{num(u.keys)}</td>
@@ -255,7 +280,9 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
           creditsLeft: num(Math.max(0, data.limits.credits - (today?.credits ?? 0))),
         })}
       </p>
-      <Days locale={locale} days={data.days} label={t.userDays} />
+      <Meter quota value={today?.calls ?? 0} max={data.limits.calls} label={t.colCalls} />
+      <Meter quota value={today?.credits ?? 0} max={data.limits.credits} label={t.colCredits} />
+      <Days locale={locale} days={data.days} label={t.userDays} limits={data.limits} />
 
       <form
         className="admin-fieldset"

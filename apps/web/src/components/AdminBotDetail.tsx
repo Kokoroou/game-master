@@ -3,8 +3,10 @@ import { fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminBotDetail } from '../i18n/adminBotDetail';
 import { adminBots } from '../i18n/adminBots';
+import { adminCharts } from '../i18n/adminCharts';
 import { AdminApiError, adminFetch, formatTime, type BotDetail } from '../lib/admin';
 import { REGISTRY, type BotRow } from '../lib/botRatings';
+import { LineChart, RatingChart, TableView, WdlChart } from './AdminCharts';
 
 interface Props {
   locale: Locale;
@@ -19,6 +21,7 @@ interface Props {
 export default function AdminBotDetail({ locale, versions, version, onSelect, onBack }: Props) {
   const t = account[locale];
   const d = adminBotDetail[locale];
+  const c = adminCharts[locale];
   const row = versions.find((r) => r.version === version)!;
   const bots = REGISTRY.games.find((g) => g.id === row.scaleId)!.bots;
   const config = bots.find((b) => b.version === version)!.bot;
@@ -44,6 +47,37 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
     };
   }, [row.scaleId, config]);
 
+  const rated = [...versions]
+    .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))
+    .flatMap((r) => (r.openskill ? [{ key: r.key, label: r.version, ...r.openskill }] : []));
+  // Máy chủ trả mới nhất trước; đường vẽ từ cũ đến mới, bỏ lần tải chưa có điểm.
+  const trend = [...(current?.data?.history ?? [])]
+    .reverse()
+    .flatMap((h) => (h.ordinal === null || h.games === 0 ? [] : [{ key: String(h.uploadedAt), label: formatTime(h.uploadedAt, locale), value: h.ordinal }]));
+
+  const historyTable = current?.data && (
+    <div className="table-scroll" tabIndex={0} role="region" aria-label={d.history}>
+      <table className="admin-table admin-compact">
+        <thead>
+          <tr>
+            <th scope="col">{d.colUploaded}</th>
+            <th scope="col">OpenSkill</th>
+            <th scope="col">{t.colRatedGames}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {current.data.history.map((h) => (
+            <tr key={h.uploadedAt}>
+              <th scope="row">{formatTime(h.uploadedAt, locale)}</th>
+              <td>{h.ordinal === null || h.games === 0 ? '—' : h.ordinal.toFixed(1)}</td>
+              <td>{h.games}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+
   return (
     <>
       <p>
@@ -52,6 +86,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
       <h2 className="section-title" ref={heading} tabIndex={-1}>{row.name}</h2>
 
       <h3 className="section-title">{d.versions}</h3>
+      {rated.length > 0 && <RatingChart locale={locale} rows={rated} />}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={d.versions}>
         <table className="admin-table admin-compact">
           <thead>
@@ -93,52 +128,45 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
           {current.data.opponents.length === 0 ? (
             <p>{d.noVs}</p>
           ) : (
-            <div className="table-scroll" tabIndex={0} role="region" aria-label={d.vs}>
-              <table className="admin-table admin-compact">
-                <thead>
-                  <tr>
-                    <th scope="col">{d.colOpponent}</th>
-                    <th scope="col">{d.colWdl}</th>
-                    <th scope="col">{d.colScore}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {current.data.opponents.map((o) => (
-                    <tr key={o.bot}>
-                      <th scope="row">{nameOf(o.bot)}</th>
-                      <td>{`${o.wins} / ${o.draws} / ${o.losses}`}</td>
-                      <td>{`${Math.round(((o.wins + o.draws / 2) / (o.wins + o.draws + o.losses)) * 100)}%`}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <WdlChart locale={locale} title={c.record} rows={current.data.opponents.map((o) => ({ ...o, key: o.bot, label: nameOf(o.bot) }))} />
+              <TableView locale={locale}>
+                <div className="table-scroll" tabIndex={0} role="region" aria-label={d.vs}>
+                  <table className="admin-table admin-compact">
+                    <thead>
+                      <tr>
+                        <th scope="col">{d.colOpponent}</th>
+                        <th scope="col">{d.colWdl}</th>
+                        <th scope="col">{d.colScore}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {current.data.opponents.map((o) => (
+                        <tr key={o.bot}>
+                          <th scope="row">{nameOf(o.bot)}</th>
+                          <td>{`${o.wins} / ${o.draws} / ${o.losses}`}</td>
+                          <td>{`${Math.round(((o.wins + o.draws / 2) / (o.wins + o.draws + o.losses)) * 100)}%`}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </TableView>
+            </>
           )}
 
           <h3 className="section-title">{d.history}</h3>
           {current.data.history.length === 0 ? (
             <p>{d.noHistory}</p>
+          ) : trend.length < 2 ? (
+            historyTable
           ) : (
-            <div className="table-scroll" tabIndex={0} role="region" aria-label={d.history}>
-              <table className="admin-table admin-compact">
-                <thead>
-                  <tr>
-                    <th scope="col">{d.colUploaded}</th>
-                    <th scope="col">OpenSkill</th>
-                    <th scope="col">{t.colRatedGames}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {current.data.history.map((h) => (
-                    <tr key={h.uploadedAt}>
-                      <th scope="row">{formatTime(h.uploadedAt, locale)}</th>
-                      <td>{h.ordinal === null || h.games === 0 ? '—' : h.ordinal.toFixed(1)}</td>
-                      <td>{h.games}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <>
+              <LineChart title={c.ordinalUploads} points={trend} />
+              <TableView locale={locale}>
+                {historyTable}
+              </TableView>
+            </>
           )}
         </>
       )}
