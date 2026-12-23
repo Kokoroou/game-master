@@ -112,7 +112,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: npx wrangler d1 migrations apply "$D1_NAME" --remote
 
-      # Bucket R2 cho dữ liệu đấu bot (docs/adr/0014). R2 chưa bật hoặc token thiếu quyền "Workers R2 Storage: Edit" thì
+      # Bucket R2 cho dữ liệu đấu bot (docs/adr/0015). R2 chưa bật hoặc token thiếu quyền "Workers R2 Storage: Edit" thì
       # deploy vẫn chạy không binding (Worker ghi vào D1 như cũ). Một khi D1 đã trỏ tới object R2 thì bước này phải thành
       # công, nếu không thì dừng và bản đang chạy được giữ nguyên.
       - name: Ensure R2 bucket (required once bot data lives there)
