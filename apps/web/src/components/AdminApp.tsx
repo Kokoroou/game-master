@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useId, useMemo, useS
 import { LEVELS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { loginHref } from '../lib/auth';
 import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
@@ -27,7 +28,12 @@ import OverviewPanel from './OverviewPanel';
 
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
 type Tab = 'overview' | 'users' | 'bots' | 'lots' | 'studio' | 'api' | 'audit';
-const TAB_IDS: Tab[] = ['overview', 'users', 'bots', 'lots', 'studio', 'api', 'audit'];
+const GROUPS: { id: 'people' | 'bots' | 'system'; tabs: Tab[] }[] = [
+  { id: 'people', tabs: ['users'] },
+  { id: 'bots', tabs: ['bots', 'lots', 'studio'] },
+  { id: 'system', tabs: ['overview', 'api', 'audit'] },
+];
+const TAB_IDS: Tab[] = GROUPS.flatMap((g) => g.tabs);
 
 /** Tab và mục con nằm ở `#tab/...` để tải lại và nút Back giữ đúng chỗ; hash lạ (neo trong trang) thì bỏ qua. */
 function useRoute(): string {
@@ -47,10 +53,6 @@ function useRoute(): string {
   }, []);
   return route;
 }
-
-const goToTab = (id: Tab) => {
-  window.location.hash = id;
-};
 
 /** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
 function useL() {
@@ -81,7 +83,7 @@ export default function AdminApp({ locale = 'vi' }: { locale?: Locale }) {
 
 function AdminInner() {
   const { locale, t, api, errorText } = useL();
-  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { overview: adminOverview[locale].tab, users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, studio: 'Studio', api: adminApi[locale].tab, audit: t.tabAudit }[id] }));
+  const labels: Record<Tab, string> = { overview: adminOverview[locale].tab, users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, studio: 'Studio', api: adminApi[locale].tab, audit: t.tabAudit };
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
   const route = useRoute();
   const tab = route.split('/')[0] as Tab;
@@ -96,6 +98,23 @@ function AdminInner() {
       });
   }, []);
 
+  /** Phím trên thanh mục: mũi tên, Home, End chuyển mục; Space mở như Enter (liên kết không tự làm việc này). */
+  function onTabKey(e: React.KeyboardEvent<HTMLAnchorElement>) {
+    if (e.key === ' ') {
+      e.preventDefault();
+      e.currentTarget.click();
+      return;
+    }
+    const i = TAB_IDS.indexOf(tab);
+    const n = TAB_IDS.length;
+    const to = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
+    if (to === undefined || e.altKey || e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    const next = TAB_IDS[to]!;
+    window.location.hash = next;
+    document.getElementById(`tab-${next}`)?.focus();
+  }
+
   if (gate.status === 'loading') return <p role="status">{t.checkingAccess}</p>;
   if (gate.status === 'denied') {
     return (
@@ -104,7 +123,7 @@ function AdminInner() {
         <p>{gate.message}</p>
         {gate.reason === 'login' && (
           <p>
-            <a className="btn btn-primary" href={`${localePath(locale, '/login')}?next=${encodeURIComponent(localePath(locale, '/admin'))}`}>{t.signIn}</a>
+            <a className="btn btn-primary" href={loginHref(localePath(locale, '/admin') + window.location.hash, locale)}>{t.signIn}</a>
           </p>
         )}
         <p>
@@ -117,27 +136,27 @@ function AdminInner() {
   return (
     <>
       <p className="muted">{fmt(t.adminAs, { email: gate.email })}</p>
-      <div className="subnav admin-tabs" role="tablist" aria-label={t.sections}>
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            role="tab"
-            id={`tab-${t.id}`}
-            aria-selected={tab === t.id}
-            aria-controls={`panel-${t.id}`}
-            tabIndex={tab === t.id ? 0 : -1}
-            onClick={() => goToTab(t.id)}
-            onKeyDown={(e) => {
-              if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
-              const i = TABS.findIndex((x) => x.id === tab);
-              const next = TABS[(i + (e.key === 'ArrowRight' ? 1 : TABS.length - 1)) % TABS.length]!;
-              goToTab(next.id);
-              document.getElementById(`tab-${next.id}`)?.focus();
-            }}
-          >
-            {t.label}
-          </button>
+      <div className="admin-tabs" role="tablist" aria-label={t.sections}>
+        {GROUPS.map((g) => (
+          <div key={g.id} className="subnav" role="presentation">
+            {/* Tên nhóm không phải phần tử của tablist: chỉ để nhìn, và đọc kèm từng tab qua aria-describedby. */}
+            <span className="admin-navgroup" id={`group-${g.id}`} aria-hidden="true">{t.sectionGroups[g.id]}</span>
+            {g.tabs.map((id) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                role="tab"
+                id={`tab-${id}`}
+                aria-selected={tab === id}
+                aria-controls={tab === id ? `panel-${id}` : undefined}
+                aria-describedby={`group-${g.id}`}
+                tabIndex={tab === id ? 0 : -1}
+                onKeyDown={onTabKey}
+              >
+                {labels[id]}
+              </a>
+            ))}
+          </div>
         ))}
       </div>
       <section role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="admin-panel">

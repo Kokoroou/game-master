@@ -1,6 +1,11 @@
 /* Trang /admin. Dùng token chung trong tokens.css; chỉ thêm phần riêng của trang quản trị. */
 .admin { padding-bottom: var(--s-7); }
-.admin-tabs { margin-top: var(--s-4); }
+.admin-tabs { display: flex; flex-wrap: wrap; gap: var(--s-3) var(--s-6); margin: var(--s-4) 0 var(--s-5); border-bottom: 1px solid var(--line); }
+/* Mỗi nhóm một .subnav: tên nhóm một dòng, các mục ở dòng dưới. Đường kẻ chung nằm ở khung ngoài. */
+.admin-tabs .subnav { align-content: flex-start; margin: 0; max-width: 100%; border: 0; }
+.admin-navgroup { flex-basis: 100%; font-size: var(--fs-sm); color: var(--muted); }
+/* Màn hẹp: mỗi nhóm một hàng riêng. */
+@media (max-width: 40rem) { .admin-tabs .subnav { flex: 1 1 100%; } }
 .admin-panel { min-height: 12rem; }
 .admin-table :is(th, td) { vertical-align: middle; }
 .admin-table thead th { font-weight: var(--w-strong); white-space: nowrap; }
