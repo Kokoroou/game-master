@@ -7,7 +7,9 @@
 .admin-filters { display: flex; gap: var(--s-3); align-items: flex-end; flex-wrap: wrap; margin-bottom: var(--s-4); }
 .admin-filters .field { margin: 0; min-width: 14rem; }
 .admin-filters select,
-.admin-filters input { min-height: var(--control-h); }
+.admin-filters input { min-height: var(--control-h); max-width: 100%; }
+/* Nhãn sr-only (position: absolute) trong bảng phải nằm trong khung cuộn, nếu không trang cuộn ngang trên màn hẹp. */
+.admin .table-scroll { position: relative; }
 .admin-table { border-collapse: collapse; width: 100%; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .admin-table th,
 .admin-table td { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); vertical-align: middle; }

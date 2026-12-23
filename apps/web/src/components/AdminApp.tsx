@@ -7,9 +7,10 @@ import { FEATURES } from '../lib/features';
 import {
   AdminApiError,
   adminFetch,
+  dayRange,
   formatTime,
   type AdminUser,
-  type AuditEntry,
+  type AuditPage,
   type BotConfig,
   type GameBotConfig,
   type BotsResponse,
@@ -131,22 +132,50 @@ function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: numb
   );
 }
 
+function DateField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+  const id = useId();
+  return (
+    <div className="field">
+      <label htmlFor={id}>{label}</label>
+      <input id={id} type="date" value={value} onChange={(e) => onChange(e.target.value)} />
+    </div>
+  );
+}
+
+const USER_SORTS = ['created-desc', 'created-asc', 'active-desc', 'active-asc'] as const;
+type UserSort = (typeof USER_SORTS)[number];
+const NO_DATES = { createdFrom: '', createdTo: '', activeFrom: '', activeTo: '' };
+
 function UsersPanel() {
   const { t, api, time, game, errorText } = useL();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'banned'>('all');
-  const [query, setQuery] = useState({ q: '', status: 'all', page: 1 });
+  const [sort, setSort] = useState<UserSort>('created-desc');
+  const [dates, setDates] = useState(NO_DATES);
+  const [query, setQuery] = useState({ q: '', status: 'all', sort: 'created-desc' as UserSort, dates: NO_DATES, page: 1 });
   const [data, setData] = useState<Page<AdminUser> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const qId = useId();
   const statusId = useId();
+  const sortId = useId();
+  const setDate = (key: keyof typeof NO_DATES) => (value: string) => setDates((d) => ({ ...d, [key]: value }));
 
   useEffect(() => {
     let cancelled = false;
     setError(null);
-    const params = new URLSearchParams({ q: query.q, status: query.status, page: String(query.page), pageSize: '20' });
+    const [sortBy, order] = query.sort.split('-') as [string, string];
+    const params = new URLSearchParams({
+      q: query.q,
+      status: query.status,
+      sort: sortBy,
+      order,
+      ...dayRange('createdFrom', query.dates.createdFrom, 'createdTo', query.dates.createdTo),
+      ...dayRange('activeFrom', query.dates.activeFrom, 'activeTo', query.dates.activeTo),
+      page: String(query.page),
+      pageSize: '20',
+    });
     api<Page<AdminUser>>(`/api/admin/users?${params}`)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => !cancelled && setError(errorText(e)));
@@ -157,7 +186,7 @@ function UsersPanel() {
 
   function onSearch(e: { preventDefault(): void }) {
     e.preventDefault();
-    setQuery({ q: q.trim(), status, page: 1 });
+    setQuery({ q: q.trim(), status, sort, dates, page: 1 });
   }
 
   if (selected) {
@@ -188,6 +217,18 @@ function UsersPanel() {
             <option value="banned">{t.bannedUsers}</option>
           </select>
         </div>
+        <DateField label={t.createdFrom} value={dates.createdFrom} onChange={setDate('createdFrom')} />
+        <DateField label={t.createdTo} value={dates.createdTo} onChange={setDate('createdTo')} />
+        <DateField label={t.activeFrom} value={dates.activeFrom} onChange={setDate('activeFrom')} />
+        <DateField label={t.activeTo} value={dates.activeTo} onChange={setDate('activeTo')} />
+        <div className="field">
+          <label htmlFor={sortId}>{t.sortLabel}</label>
+          <select id={sortId} value={sort} onChange={(e) => setSort(e.target.value as UserSort)}>
+            {USER_SORTS.map((s) => (
+              <option key={s} value={s}>{t.userSorts[s]}</option>
+            ))}
+          </select>
+        </div>
         <button type="submit" className="btn">{t.search}</button>
       </form>
       {error && <p className="error" role="alert">{error}</p>}
@@ -203,6 +244,7 @@ function UsersPanel() {
                   <tr>
                     <th scope="col">{t.colPlayer}</th>
                     <th scope="col">{t.colEmail}</th>
+                    <th scope="col">{t.createdAt}</th>
                     <th scope="col">{t.colLastActive}</th>
                     <th scope="col">{t.colGames}</th>
                     {FEATURES.ranking && <th scope="col">{t.colRating}</th>}
@@ -215,6 +257,7 @@ function UsersPanel() {
                     <tr key={u.id}>
                       <th scope="row">{u.displayName}</th>
                       <td>{u.emails.join(', ') || '—'}</td>
+                      <td>{time(u.createdAt)}</td>
                       <td>{time(u.lastActiveAt)}</td>
                       <td>{u.gamesCount}</td>
                       {FEATURES.ranking && <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>}
@@ -268,6 +311,22 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
       .catch((e: unknown) => setError(errorText(e)));
   }, [userId]);
   useEffect(load, [load]);
+
+  async function signOutEverywhere() {
+    if (!data || !window.confirm(fmt(t.confirmSignOut, { name: data.user.displayName }))) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await api<{ revokedSessions: number }>(`/api/admin/users/${encodeURIComponent(userId)}/sign-out`, { method: 'POST', body: {} });
+      setNotice(fmt(t.signedOutAll, { n: r.revokedSessions }));
+      load();
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  }
 
   async function act(kind: 'ban' | 'unban') {
     if (!data) return;
@@ -340,6 +399,12 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
                   : t.statusActive}
             </dd>
           </dl>
+
+          {data.user.activeSessions > 0 && (
+            <p>
+              <button type="button" className="btn" disabled={busy} onClick={() => void signOutEverywhere()}>{t.signOutAll}</button>
+            </p>
+          )}
 
           {data.user.ban ? (
             <button type="button" className="btn" disabled={busy} onClick={() => act('unban')}>{t.unban}</button>
@@ -721,59 +786,105 @@ function BotsPanel() {
   );
 }
 
+const NO_AUDIT_FILTER = { actor: '', action: '', from: '', to: '' };
+
 function AuditPanel() {
   const { t, api, time, errorText } = useL();
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Page<AuditEntry> | null>(null);
+  const [draft, setDraft] = useState(NO_AUDIT_FILTER);
+  const [query, setQuery] = useState({ ...NO_AUDIT_FILTER, page: 1 });
+  const [data, setData] = useState<AuditPage | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const actorId = useId();
+  const actionId = useId();
 
   useEffect(() => {
     let cancelled = false;
-    api<Page<AuditEntry>>(`/api/admin/audit?page=${page}&pageSize=30`)
+    setError(null);
+    const params = new URLSearchParams({
+      ...(query.actor ? { actor: query.actor } : {}),
+      ...(query.action ? { action: query.action } : {}),
+      ...dayRange('from', query.from, 'to', query.to),
+      page: String(query.page),
+      pageSize: '30',
+    });
+    api<AuditPage>(`/api/admin/audit?${params}`)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => !cancelled && setError(errorText(e)));
     return () => {
       cancelled = true;
     };
-  }, [page]);
+  }, [query]);
 
-  if (error) return <p className="error" role="alert">{error}</p>;
-  if (!data) return <p role="status">{t.loading}</p>;
   return (
     <>
       <h2 className="section-title">{t.auditHeading}</h2>
-      {data.items.length === 0 ? (
-        <p>{t.noActions}</p>
-      ) : (
-        <div className="table-scroll" tabIndex={0} role="region" aria-label={t.auditLabel}>
-          <table className="admin-table">
-            <thead>
-              <tr>
-                <th scope="col">{t.colTime}</th>
-                <th scope="col">{t.colAdmin}</th>
-                <th scope="col">{t.colAction}</th>
-                <th scope="col">{t.colTarget}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.items.map((a) => (
-                <tr key={a.id}>
-                  <td>{time(a.createdAt)}</td>
-                  <td>{a.adminEmail}</td>
-                  <td>
-                    {t.actions[a.action] ?? a.action}
-                    {a.action === 'user.ban' && (a.details as { reason?: string | null } | null)?.reason
-                      ? fmt(t.reasonInline, { reason: (a.details as { reason: string }).reason })
-                      : ''}
-                  </td>
-                  <td>{a.targetType === 'user' ? (a.targetName ?? a.targetId) : a.targetId ?? '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <form
+        className="admin-filters"
+        onSubmit={(e) => {
+          e.preventDefault();
+          setQuery({ ...draft, page: 1 });
+        }}
+      >
+        <div className="field">
+          <label htmlFor={actorId}>{t.colAdmin}</label>
+          <select id={actorId} value={draft.actor} onChange={(e) => setDraft({ ...draft, actor: e.target.value })}>
+            <option value="">{t.all}</option>
+            {data?.actors.map((a) => (
+              <option key={a} value={a}>{a}</option>
+            ))}
+          </select>
         </div>
+        <div className="field">
+          <label htmlFor={actionId}>{t.colAction}</label>
+          <select id={actionId} value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })}>
+            <option value="">{t.all}</option>
+            {data?.actions.map((a) => (
+              <option key={a} value={a}>{t.actions[a] ?? a}</option>
+            ))}
+          </select>
+        </div>
+        <DateField label={t.timeFrom} value={draft.from} onChange={(from) => setDraft((d) => ({ ...d, from }))} />
+        <DateField label={t.timeTo} value={draft.to} onChange={(to) => setDraft((d) => ({ ...d, to }))} />
+        <button type="submit" className="btn">{t.applyFilter}</button>
+      </form>
+      {error && <p className="error" role="alert">{error}</p>}
+      {!data && !error && <p role="status">{t.loading}</p>}
+      {data && (
+        <>
+          {data.items.length === 0 ? (
+            <p>{query.actor || query.action || query.from || query.to ? t.noMatchingActions : t.noActions}</p>
+          ) : (
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={t.auditLabel}>
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.colTime}</th>
+                    <th scope="col">{t.colAdmin}</th>
+                    <th scope="col">{t.colAction}</th>
+                    <th scope="col">{t.colTarget}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.items.map((a) => (
+                    <tr key={a.id}>
+                      <td>{time(a.createdAt)}</td>
+                      <td>{a.adminEmail}</td>
+                      <td>
+                        {t.actions[a.action] ?? a.action}
+                        {a.action === 'user.ban' && (a.details as { reason?: string | null } | null)?.reason
+                          ? fmt(t.reasonInline, { reason: (a.details as { reason: string }).reason })
+                          : ''}
+                      </td>
+                      <td>{a.targetType === 'user' ? (a.targetName ?? a.targetId) : a.targetId ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
+        </>
       )}
-      <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={setPage} />
     </>
   );
 }
