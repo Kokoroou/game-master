@@ -3,9 +3,12 @@ import { normalizeDisplayName, normalizeHandle } from "../account";
 import { ApiError } from "../errors";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
+import { myDataRoutes } from "./my-data";
 
 /** Tài khoản của người đang đăng nhập; gắn dưới `/api/me` (GET `/api/me` nằm ở index.ts). */
 export const accountRoutes = new Hono<AppEnv>();
+// Phiên đăng nhập và tải dữ liệu.
+accountRoutes.route("/", myDataRoutes);
 
 /** Sửa hồ sơ: `{ displayName?, handle? }`; `handle: null` hoặc `""` để bỏ handle. */
 accountRoutes.patch("/", async (c) => {
