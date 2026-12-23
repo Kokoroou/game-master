@@ -1,13 +1,14 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { fmt, INTL_TAG, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { apiKeys } from '../i18n/apiKeys';
-import { createApiKey, keyErrorText, listApiKeys, MAX_API_KEYS, MAX_KEY_NAME, revokeApiKey, type ApiKey } from '../lib/apiKeys';
+import { createApiKey, keyErrorText, listApiKeys, MAX_API_KEYS, MAX_KEY_NAME, renameApiKey, revokeApiKey, type ApiKey } from '../lib/apiKeys';
 import { fetchMe, loginHref } from '../lib/auth';
+import ApiUsagePanel from './ApiUsagePanel';
 
 type View = 'loading' | 'anonymous' | 'unavailable' | 'ready' | { error: string };
 
-/** Trang /account/api-keys: liệt kê, tạo, thu hồi khoá API của người đang đăng nhập. */
+/** Trang /account/api-keys: khoá API, mức dùng và phiên ván của người đang đăng nhập. */
 export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
   const t = apiKeys[locale];
   const a = account[locale];
@@ -20,6 +21,10 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [creating, setCreating] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);
+  const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
+  const [saving, setSaving] = useState(false);
+  // Đóng ô đổi tên thì trả tiêu điểm về nút "Đổi tên" của khoá đó.
+  const focusBack = useRef<string | null>(null);
   const nameId = useId();
 
   async function reload() {
@@ -85,6 +90,35 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
     if (r.status === 409) await reload();
   }
 
+  function closeRename(id: string) {
+    focusBack.current = id;
+    setEditing(null);
+  }
+
+  async function onRename(e: React.SyntheticEvent<HTMLFormElement>, k: ApiKey) {
+    e.preventDefault();
+    const next = editing?.name.trim();
+    if (!next || saving) return;
+    if (next === k.name) return closeRename(k.id);
+    setSaving(true);
+    setMsg(null);
+    const r = await renameApiKey(k.id, next);
+    setSaving(false);
+    if (r.ok) {
+      setKeys((list) => list.map((x) => (x.id === k.id ? r.data : x)));
+      setFresh((f) => (f?.id === k.id ? { ...f, name: r.data.name } : f));
+      setMsg({ ok: true, text: fmt(t.renamed, { name: r.data.name }) });
+      return closeRename(k.id);
+    }
+    if (r.status === 401) return setView('anonymous');
+    setMsg({ ok: false, text: keyErrorText(r, locale) });
+    // Khoá đã bị thu hồi ở nơi khác.
+    if (r.status === 404) {
+      setEditing(null);
+      await reload();
+    }
+  }
+
   async function onRevoke(k: ApiKey) {
     if (!window.confirm(fmt(t.confirmRevoke, { name: k.name, hint: k.hint }))) return;
     setRevoking(k.id);
@@ -130,23 +164,69 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
           <ul className="key-list">
             {keys.map((k) => (
               <li key={k.id}>
-                <div>
-                  <strong>{k.name}</strong>
-                  <span className="muted">{fmt(t.keyMeta, { hint: k.hint, date: new Date(k.createdAt).toLocaleDateString(INTL_TAG[locale]) })}</span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={fmt(t.revokeNamed, { name: k.name })}
-                  disabled={revoking !== null}
-                  onClick={() => void onRevoke(k)}
-                >
-                  {revoking === k.id ? t.revoking : t.revoke}
-                </button>
+                {editing?.id === k.id ? (
+                  <form className="field" onSubmit={(e) => void onRename(e, k)} noValidate>
+                    <label htmlFor={`${nameId}-rename`}>{fmt(t.renameLabel, { name: k.name })}</label>
+                    <input
+                      id={`${nameId}-rename`}
+                      autoFocus
+                      autoComplete="off"
+                      maxLength={MAX_KEY_NAME}
+                      value={editing.name}
+                      onChange={(e) => setEditing({ id: k.id, name: e.target.value })}
+                      onKeyDown={(e) => { if (e.key === 'Escape') closeRename(k.id); }}
+                    />
+                    <div className="key-actions">
+                      <button type="submit" className="btn btn-sm btn-primary" disabled={saving || !editing.name.trim()}>
+                        {saving ? t.saving : t.save}
+                      </button>
+                      <button type="button" className="btn btn-sm" disabled={saving} onClick={() => closeRename(k.id)}>{t.cancel}</button>
+                    </div>
+                  </form>
+                ) : (
+                  <>
+                    <div>
+                      <strong>{k.name}</strong>
+                      <span className="muted">{fmt(t.keyMeta, { hint: k.hint, date: new Date(k.createdAt).toLocaleDateString(INTL_TAG[locale]) })}</span>
+                      <span className="muted">
+                        {k.lastUsedAt === null
+                          ? t.neverUsed
+                          : fmt(t.lastUsed, { date: new Date(k.lastUsedAt).toLocaleString(INTL_TAG[locale], { dateStyle: 'short', timeStyle: 'short' }) })}
+                      </span>
+                    </div>
+                    <div className="key-actions">
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        aria-label={fmt(t.renameNamed, { name: k.name })}
+                        disabled={saving || revoking !== null}
+                        ref={(el) => {
+                          if (el && focusBack.current === k.id) {
+                            focusBack.current = null;
+                            el.focus();
+                          }
+                        }}
+                        onClick={() => setEditing({ id: k.id, name: k.name })}
+                      >
+                        {t.rename}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        aria-label={fmt(t.revokeNamed, { name: k.name })}
+                        disabled={revoking !== null}
+                        onClick={() => void onRevoke(k)}
+                      >
+                        {revoking === k.id ? t.revoking : t.revoke}
+                      </button>
+                    </div>
+                  </>
+                )}
               </li>
             ))}
           </ul>
         )}
+        {keys.length > 0 && <p className="hint">{t.lastUsedNote}</p>}
       </section>
 
       <p className={msg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{msg?.text ?? ''}</p>
@@ -169,6 +249,8 @@ export default function ApiKeysApp({ locale = 'vi' }: { locale?: Locale }) {
           {creating ? t.creating : t.create}
         </button>
       </form>
+
+      <ApiUsagePanel locale={locale} onSignedOut={() => setView('anonymous')} />
     </>
   );
 }

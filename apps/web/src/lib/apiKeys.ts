@@ -1,5 +1,5 @@
 /**
- * Client của `/api/me/api-keys` (ADR 0013, mục 11), dùng phiên đăng nhập. Khoá đầy đủ chỉ có trong phản hồi tạo khoá:
+ * Client của `/api/me/api-keys`, `/api/me/api-usage` và `/api/me/api-sessions` (ADR 0013), dùng phiên đăng nhập. Khoá đầy đủ chỉ có trong phản hồi tạo khoá:
  * nơi gọi giữ nó trong bộ nhớ của trang, không ghi vào storage, URL hay log. Không phụ thuộc React để test được.
  */
 import type { Locale } from '../i18n';
@@ -16,6 +16,30 @@ export interface ApiKey {
   /** Bốn ký tự cuối của khoá. */
   hint: string;
   createdAt: number;
+  /** Lần gọi API gần nhất (ms), `null` nếu chưa dùng. */
+  lastUsedAt: number | null;
+}
+
+export interface ApiUsage {
+  /** Hạn mức mỗi ngày UTC. */
+  limits: { calls: number; credits: number };
+  resetsAt: number;
+  /** Hôm nay đứng đầu; `date` là ngày UTC `YYYY-MM-DD`, `credits` là số đã dùng. */
+  days: { date: string; calls: number; credits: number }[];
+}
+
+export interface ApiSession {
+  id: string;
+  gameId: string;
+  ply: number;
+  terminal: boolean;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface ApiSessions {
+  sessions: ApiSession[];
+  maxSessions: number;
 }
 
 export type KeyResult<T> = { ok: true; data: T } | { ok: false; status: number; code: string; message: string };
@@ -64,6 +88,32 @@ export function createApiKey(name: string, fetchImpl: typeof fetch = fetch) {
 
 export function revokeApiKey(id: string, fetchImpl: typeof fetch = fetch) {
   return call<true>(fetchImpl, `${BASE}/${encodeURIComponent(id)}`, { method: 'DELETE' }, (status) => (status === 204 ? true : null));
+}
+
+export function renameApiKey(id: string, name: string, fetchImpl: typeof fetch = fetch) {
+  return call<ApiKey>(fetchImpl, `${BASE}/${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify({ name }) }, (_status, body) =>
+    (body as { apiKey?: ApiKey } | null)?.apiKey ?? null,
+  );
+}
+
+export function getApiUsage(fetchImpl: typeof fetch = fetch) {
+  return call<ApiUsage>(fetchImpl, '/api/me/api-usage', {}, (_status, body) => {
+    const b = body as Partial<ApiUsage> | null;
+    return b?.limits && Array.isArray(b.days) && b.days.length > 0 ? (b as ApiUsage) : null;
+  });
+}
+
+export function listApiSessions(fetchImpl: typeof fetch = fetch) {
+  return call<ApiSessions>(fetchImpl, '/api/me/api-sessions', {}, (_status, body) => {
+    const b = body as Partial<ApiSessions> | null;
+    return Array.isArray(b?.sessions) ? (b as ApiSessions) : null;
+  });
+}
+
+export function deleteApiSession(id: string, fetchImpl: typeof fetch = fetch) {
+  return call<true>(fetchImpl, `/api/me/api-sessions/${encodeURIComponent(id)}`, { method: 'DELETE' }, (status) =>
+    status === 204 ? true : null,
+  );
 }
 
 /** Lời lỗi theo ngôn ngữ cho các mã đã biết (lời của máy chủ chỉ có tiếng Việt), còn lại theo `apiErrorText`. */

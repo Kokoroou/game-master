@@ -7,6 +7,12 @@ const API: Record<string, unknown> = {
   'GET /api/me': { user: USER },
   'GET /api/config/bots': { config: { games: {} } },
   'GET /api/archive': { games: [], ttlDays: 7 },
+  'GET /api/me/api-usage': {
+    limits: { calls: 5000, credits: 1000 },
+    resetsAt: Date.UTC(2026, 11, 24),
+    days: [{ date: '2026-12-23', calls: 0, credits: 0 }],
+  },
+  'GET /api/me/api-sessions': { sessions: [], maxSessions: 10 },
   'POST /api/archive': { id: 'e2e-game', notation: '', createdAt: 0, expiresAt: Date.now() + 7 * 86_400_000 },
 };
 
