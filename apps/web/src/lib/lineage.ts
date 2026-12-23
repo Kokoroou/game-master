@@ -247,16 +247,10 @@ export interface LayoutBlock {
   nodes: LayoutNode[];
   edges: LayoutEdge[];
   /**
-   * Nút đại diện khi họ thu gọn: game có luật đầy đủ đầu tiên tính từ gốc (duyệt theo chiều rộng), không có thì
-   * gốc đầu tiên. Id này cũng là khoá của họ trong URL (`#mnk`).
+   * Nút đại diện: game có luật đầy đủ đầu tiên tính từ gốc (duyệt theo chiều rộng), không có thì gốc đầu tiên.
+   * Id này cũng là khoá của họ trong URL (`#mnk`) và tên hiển thị của họ.
    */
   primary: string;
-  /** Khung khi thu gọn: chỉ một thẻ (nút đại diện) ở góc trên trái, cách lề `LAYOUT.margin`. */
-  collapsed: { width: number; height: number };
-  /** Số nút bị ẩn khi thu gọn, theo loại (`family` gồm cả họ game tổ tiên của nút đại diện). */
-  hidden: Record<NodeKind, number>;
-  /** Trong số nút bị ẩn: số nút thuộc nhánh khác, chỉ nối với nút đại diện qua cạnh `related`/kết hợp. */
-  linked: number;
 }
 
 export interface Layout {
@@ -726,23 +720,7 @@ export function layoutLineage(lineage: Lineage, options: LayoutOptions = {}): La
       }
       queue.push(...(treeKids.get(id) ?? []));
     }
-    const hidden: Record<NodeKind, number> = { game: 0, variant: 0, preset: 0, family: 0 };
-    for (const n of nodes) if (n.id !== primaryId) hidden[n.kind ?? (n.root ? 'game' : 'variant')] += 1;
-    // Nhánh khác của khối (không chứa nút đại diện).
-    let top = primaryId;
-    while (primary.has(top)) top = primary.get(top)!;
-    const tree = (id: string): string[] => [id, ...(treeKids.get(id) ?? []).flatMap(tree)];
-    blocks.push({
-      id: roots[0] ?? family[0]!,
-      width,
-      height,
-      nodes,
-      edges,
-      primary: primaryId,
-      collapsed: { width: W + 2 * M, height: H + 2 * M },
-      hidden,
-      linked: family.length - tree(top).length,
-    });
+    blocks.push({ id: roots[0] ?? family[0]!, width, height, nodes, edges, primary: primaryId });
   }
 
   // Họ chơi được trước, rồi họ có luật đầy đủ, rồi cây nhiều nút, cuối cùng là thẻ lẻ; cùng hạng giữ thứ tự dữ liệu.
@@ -751,11 +729,10 @@ export function layoutLineage(lineage: Lineage, options: LayoutOptions = {}): La
   return { blocks: blocks.sort((a, b) => rank(a) - rank(b)) };
 }
 
-// ---------- Họ đang mở (hash của URL) ----------
+// ---------- Họ đang xem (hash của URL) ----------
 
-/** Đọc các khoá trong hash (`#mnk,ludo/dan-gian`). Khoá là id họ (nút đại diện) hoặc id một nút trong họ. */
-export function parseOpenHash(hash: string, familyOf: ReadonlyMap<string, string>): Set<string> {
-  const out = new Set<string>();
+/** Họ ghi trong hash (`#mnk`, `#ludo/dan-gian`): khoá đầu tiên là id họ hoặc id một nút trong họ (bỏ khoá lạ). */
+export function parseFamilyHash(hash: string, familyOf: ReadonlyMap<string, string>): string | null {
   let raw = hash.replace(/^#/, '');
   try {
     raw = decodeURIComponent(raw);
@@ -764,15 +741,9 @@ export function parseOpenHash(hash: string, familyOf: ReadonlyMap<string, string
   }
   for (const token of raw.split(',')) {
     const fam = familyOf.get(token.trim());
-    if (fam) out.add(fam);
+    if (fam) return fam;
   }
-  return out;
-}
-
-/** Hash cho tập họ đang mở, theo thứ tự các khối trên trang (tất định). */
-export function openHash(open: ReadonlySet<string>, order: readonly string[]): string {
-  const keys = order.filter((k) => open.has(k));
-  return keys.length ? `#${keys.join(',')}` : '';
+  return null;
 }
 
 // ---------- Nạp dữ liệu lúc build ----------

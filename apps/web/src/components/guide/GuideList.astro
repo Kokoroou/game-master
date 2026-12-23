@@ -26,6 +26,10 @@ const groups = (['web', 'spec', 'rules'] as const)
       <h1>{L.listHeading}</h1>
       <p>{L.listIntro}</p>
     </div>
+    <a class="guide-tree-link" href={localePath(locale, '/guide/tree')}>
+      <span><strong>{L.treeLinkLead}</strong><span class="guide-tree-note">{L.treeLinkRest}</span></span>
+      <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5L8 6l-3.5 3.5" /></svg>
+    </a>
     <div class="guide-filter" hidden>
       <label for="guide-q">{L.searchLabel}</label>
       <input id="guide-q" name="q" type="search" autocomplete="off" spellcheck="false" />
@@ -51,10 +55,6 @@ const groups = (['web', 'spec', 'rules'] as const)
         </ul>
       </section>
     ))}
-
-    <p class="guide-tree-link">
-      <a href={localePath(locale, '/guide/tree')}>{L.treeLinkLead}</a>{L.treeLinkRest}
-    </p>
 
   </div>
 </Base>
@@ -97,5 +97,9 @@ const groups = (['web', 'spec', 'rules'] as const)
   .guide-grid h3 a { color: var(--ink); }
   /* Tóm tắt đầy đủ ở trang game; ở danh sách chỉ hiện hai dòng (ô tìm vẫn đọc cả đoạn). */
   .guide-grid p { margin: var(--s-1) 0; color: var(--muted); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .guide-tree-link { margin: var(--s-6) 0 0; color: var(--muted); max-width: var(--measure); }
+  .guide-tree-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); max-width: var(--measure); margin-bottom: var(--s-5); padding: var(--s-3) var(--s-4); color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .guide-tree-link:hover { border-color: var(--accent); }
+  .guide-tree-link strong { display: block; color: var(--accent); }
+  .guide-tree-note { display: block; color: var(--muted); font-size: var(--fs-sm); }
+  .guide-tree-link svg { flex: none; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 </style>

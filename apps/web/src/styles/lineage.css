@@ -3,7 +3,7 @@
 
 .lineage { margin: var(--s-4) 0 var(--s-6); }
 .lineage-legend {
-  display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: 0 0 var(--s-4); padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: var(--s-4) 0 0; padding: 0; list-style: none;
   font-size: var(--fs-sm); color: var(--muted);
 }
 .lineage-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
@@ -22,38 +22,68 @@
 /* Chưa chơi được: thẻ xám (xem .lt-node.is-off). */
 .legend-off { background: var(--bg); border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); }
 
-/* Bố cục: khối sơ đồ + panel. Màn rộng: panel là cột bên phải, luôn có chỗ (không đẩy sơ đồ khi mở). */
-.lt { display: grid; gap: var(--s-5); grid-template-columns: minmax(0, 1fr); align-items: start; }
+/* Hai màn: lưới thẻ họ game (.is-overview) và sơ đồ một họ (.is-family) kèm panel chi tiết. */
+.lt { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; scroll-margin-top: var(--s-2); }
+.lt > [hidden], .lt-block[hidden] { display: none; }
 @media (min-width: 64rem) {
-  .lt { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .lt.is-family { grid-template-columns: minmax(0, 1fr) 20rem; column-gap: var(--s-5); }
+}
+.lineage:has(.is-overview) .lineage-legend, .lineage:has(.is-overview) .lineage-caption { display: none; }
+
+.lt-finder { min-width: 0; }
+.lt-search { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
+.lt-search input {
+  flex: 1 1 14rem; max-width: 24rem; min-width: 0; min-height: var(--control-h); box-sizing: border-box; padding: 0 var(--s-3);
+  font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius);
+}
+.lt-search p { margin: 0; }
+.lt-group { font-size: var(--fs-base); margin: var(--s-5) 0 var(--s-3); }
+.lt-cards {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+}
+/* Mọi thẻ cùng một cỡ, chữ dài thì cắt. */
+.lt-card {
+  display: flex; align-items: center; gap: var(--s-3); height: 7.5rem; box-sizing: border-box; padding: var(--s-3);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
+  color: var(--ink); text-decoration: none; overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease);
+}
+.lt-card:hover { border-color: var(--accent); }
+.lt-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.lt-card-thumb { flex: none; width: 64px; height: 64px; line-height: 0; }
+.lt-card-body { display: grid; gap: 2px; min-width: 0; }
+.lt-card-name, .lt-card-members {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
+}
+.lt-card-name { font-weight: var(--w-strong); line-height: 1.3; }
+.lt-card-meta { font-size: var(--fs-sm); line-height: 1.4; }
+.lt-card-members { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; word-break: break-all; font-size: .8125rem; line-height: 1.4; color: var(--muted); }
+.lt-card.is-off { background: var(--bg); }
+.lt-card.is-off .lt-card-thumb { filter: grayscale(1); opacity: .55; }
+
+/* Thanh đầu của màn một họ: dính mép trên nên quay lại/chuyển họ được từ bất kỳ đâu. */
+.lt-bar {
+  grid-column: 1 / -1; position: sticky; top: 0; z-index: 10; display: flex; gap: var(--s-2) var(--s-3); align-items: center;
+  padding: var(--s-2) 0; background: var(--bg); border-bottom: 1px solid var(--line);
+}
+.lt-back { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); font-size: var(--fs-sm); }
+.lt-back svg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.lt-switch { flex: 1; min-width: 0; max-width: 20rem; }
+.lt-switch select {
+  width: 100%; min-height: var(--control-h); padding: 0 var(--s-3); font: inherit; font-weight: var(--w-strong);
+  color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius);
 }
 
-.lt-blocks { display: flex; flex-wrap: wrap; gap: var(--s-3); justify-content: center; align-items: flex-start; }
-/* Mỗi họ game là một khối: khung chứa thẻ (toạ độ tuyệt đối tính lúc build) + nút mở/thu gọn ở đáy.
-   Thu gọn: khung co về một thẻ (nút đại diện), các thẻ và đường nối khác ẩn hẳn (không nhận focus). */
+.lt-blocks { min-width: 0; }
 .lt-block {
-  flex: none; display: flex; flex-direction: column; min-width: 10rem; max-width: 100%;
+  display: flex; flex-direction: column; max-width: 100%;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
+.lt-block + .lt-block { margin-top: var(--s-3); }
 /* Cây rộng hơn màn hình (họ lồng nhiều nhánh) thì cuộn ngang ngay trong khối. */
 .lt-scroll { max-width: 100%; overflow-x: auto; }
 .lt-canvas { position: relative; flex: none; margin: 0 auto; width: var(--w); height: var(--h); }
-.lt-block.is-collapsed .lt-canvas { width: var(--wc); height: var(--hc); }
-.lt-block.is-collapsed .lt-collapsible { display: none; }
-.lt-block.is-collapsed .lt-node.is-primary { left: var(--xc); top: var(--yc); }
-.lt-toggle {
-  display: grid; gap: 2px; justify-items: center; width: 100%; min-height: 44px; box-sizing: border-box;
-  padding: var(--s-2) var(--s-3); margin: 0; border: 0; border-top: 1px solid var(--line);
-  border-radius: 0 0 var(--radius) var(--radius); background: transparent; color: var(--ink);
-  font: inherit; font-size: var(--fs-sm); line-height: 1.3; text-align: center; cursor: pointer;
-}
-.lt-toggle:hover { background: var(--bg); }
-.lt-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-.lt-toggle-count { color: var(--muted); font-size: .8125rem; }
-.lt-toggle-action { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: var(--w-strong); }
-.lt-chevron path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.lt-toggle[aria-expanded='true'] .lt-chevron { transform: rotate(180deg); }
-.lt-block:not(.is-collapsed) .lt-toggle-count { display: none; }
 
 /* Đường nối: mỗi cạnh một lớp SVG phủ khối; chỉ nét bấm và chấm tròn nhận chuột. */
 .lt-edge-layer { position: absolute; inset: 0; overflow: visible; pointer-events: none; z-index: 1; }
@@ -88,7 +118,7 @@
   padding: 8px 6px 6px; margin: 0;
   background: var(--surface); color: var(--ink); font: inherit;
   border: 1.5px solid var(--grid); border-radius: var(--radius);
-  cursor: pointer; text-align: center;
+  cursor: pointer; text-align: center; scroll-margin-top: 4.5rem;
   transition: box-shadow var(--dur-fast) var(--ease), border-color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease);
 }
 .lt-node:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgb(0 0 0 / .10); transform: translateY(-1px); }
@@ -114,7 +144,7 @@
 .lt-node.is-off.is-active { border-color: var(--grid); box-shadow: 0 0 0 3px var(--line), 0 4px 14px rgb(0 0 0 / .10); }
 
 @media (prefers-reduced-motion: reduce) {
-  .lt-node, .lt-edge-handle { transition: none; }
+  .lt-node, .lt-edge-handle, .lt-card { transition: none; }
   .lt-node:hover { transform: none; }
 }
 
@@ -203,7 +233,7 @@
 
 /* Màn rộng: panel dính bên phải, có gợi ý khi chưa chọn gì. */
 @media (min-width: 64rem) {
-  .lt-panel { position: sticky; top: var(--s-4); max-height: calc(100vh - 2 * var(--s-4)); overflow: auto; }
+  .lt-panel { position: sticky; top: 4.5rem; max-height: calc(100vh - 4.5rem - var(--s-4)); overflow: auto; }
   .lt-hint { display: block; }
 }
 /* Màn hẹp: panel là bottom sheet, chỉ hiện khi đã chọn. */
@@ -224,8 +254,7 @@
 
 
 @media (forced-colors: active) {
-  .lt-block { border-color: CanvasText; }
-  .lt-toggle { border-color: CanvasText; color: ButtonText; }
+  .lt-block, .lt-card, .lt-bar { border-color: CanvasText; }
   .lt-node.is-off { border-color: GrayText; color: GrayText; }
   .lt-node { border-color: CanvasText; background: Canvas; color: CanvasText; }
   .lt-node-game, .lt-node.is-active { border-color: Highlight; }

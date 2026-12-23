@@ -1,7 +1,8 @@
 // Sơ đồ phả hệ dọc có tương tác: bấm vào game để xem tóm tắt luật, bấm vào đường nối để xem điểm khác nhau
 // giữa hai game. Bố cục và nội dung tính sẵn lúc build (lib/lineage, lib/lineageDetails); island chỉ giữ trạng
-// thái đang chọn và họ nào đang mở. Mỗi họ game mặc định thu gọn còn một thẻ (game đại diện); họ đang mở ghi
-// trong hash của URL (`#mnk`, `#mnk,ludo`) để chia sẻ link. Không có JavaScript thì mọi họ hiện đầy đủ (CSS trong
+// thái đang chọn và họ nào đang xem. Hai màn: lưới thẻ họ game cùng cỡ (chơi được trước, tên A–Z, lọc theo tên) và
+// sơ đồ của MỘT họ, có thanh dính đầu màn để quay lại hoặc chuyển họ từ bất kỳ đâu. Họ đang xem ghi trong hash của
+// URL (`#mnk`) để chia sẻ link và để nút Back hoạt động. Không có JavaScript thì mọi họ hiện đầy đủ (CSS trong
 // `<noscript>` ở LineageTree.astro). Chữ giao diện nhận qua props (`ui`) để island không phải tải cả từ điển dữ liệu.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react';
 import { fmt } from '../../i18n';
@@ -10,8 +11,7 @@ import {
   edgeKey,
   LAYOUT,
   layoutLineage,
-  openHash,
-  parseOpenHash,
+  parseFamilyHash,
   type LayoutBlock,
   type LayoutEdge,
   type LayoutNode,
@@ -69,6 +69,9 @@ function blockOrder(block: LayoutBlock): (LayoutNode | LayoutEdge)[] {
   return out;
 }
 
+/** Bỏ dấu tiếng Việt để tìm không cần gõ dấu. */
+const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+
 const isEdge = (x: LayoutNode | LayoutEdge): x is LayoutEdge => 'path' in x;
 
 const px = (v: number) => `${v}px`;
@@ -90,7 +93,8 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
-  const [openFams, setOpenFams] = useState<Set<string>>(() => new Set());
+  const [fam, setFam] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
   const ctx = useMemo<Ctx>(() => {
     const vi = new Set(view.fallback);
     return { ui, loseText, lang: (s) => (s && view.locale !== 'vi' && vi.has(s) ? 'vi' : undefined) };
@@ -98,99 +102,116 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
   const { lang } = ctx;
   const trigger = useRef<HTMLElement | SVGElement | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
+  const root = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLButtonElement>(null);
+  // Người dùng vừa mở/đóng một họ trên trang (khác với tải link sâu hay nút Back): khi đó mới dời focus.
+  const moved = useRef<{ to: 'family' } | { to: 'card'; fam: string } | null>(null);
 
-  // Nút/cạnh → họ chứa nó; chỉ họ có nút ẩn được mới thu gọn.
-  const { familyOf, edgeFamily, order } = useMemo(() => {
+  // Nút/cạnh → họ chứa nó; danh sách họ cho lưới thẻ.
+  const { familyOf, edgeFamily, cards } = useMemo(() => {
     const familyOf = new Map<string, string>();
     const edgeFamily = new Map<string, string>();
-    for (const b of layout.blocks) {
-      if (b.nodes.length < 2) continue;
+    const collator = new Intl.Collator(view.locale);
+    const cards = layout.blocks.map((b) => {
       for (const n of b.nodes) familyOf.set(n.id, b.primary);
       for (const e of b.edges) edgeFamily.set(edgeKey(e), b.primary);
-    }
-    return { familyOf, edgeFamily, order: layout.blocks.map((b) => b.primary) };
-  }, [layout]);
+      const d = view.nodes[b.primary];
+      const name = d?.name ?? b.primary;
+      const others = b.nodes.filter((n) => n.id !== b.primary);
+      const named = others.filter((n) => n.kind !== 'preset');
+      return {
+        key: b.primary,
+        name,
+        detail: d,
+        size: b.nodes.length,
+        playable: b.nodes.filter((n) => view.nodes[n.id]?.play?.href).length,
+        members: (named.length ? named : others).map((n) => view.nodes[n.id]?.shortName ?? n.name).join(', '),
+        text: fold(b.nodes.map((n) => view.nodes[n.id]?.name ?? n.name).join(' ')),
+      };
+    });
+    cards.sort((a, b) => collator.compare(a.name, b.name));
+    return { familyOf, edgeFamily, cards };
+  }, [layout, view]);
 
-  const writeHash = useCallback(
-    (next: Set<string>) => {
-      const h = openHash(next, order);
-      if (h === window.location.hash || (!h && !window.location.hash)) return;
-      history.replaceState(history.state, '', h || window.location.pathname + window.location.search);
-    },
-    [order],
+  const familyOfSel = useCallback(
+    (s: NonNullable<Selection>) => (s.type === 'node' ? familyOf.get(s.id) : edgeFamily.get(s.id)),
+    [familyOf, edgeFamily],
   );
 
-  // Mở các họ ghi trong hash lúc tải trang và khi hash đổi (bấm link `#ludo` trên cùng trang).
+  // Họ ghi trong hash lúc tải trang, khi bấm thẻ (link `#mnk`) và khi bấm Back/Forward.
   useEffect(() => {
-    const sync = () => setOpenFams(parseOpenHash(window.location.hash, familyOf));
+    const sync = () => setFam(parseFamilyHash(window.location.hash, familyOf));
     sync();
     window.addEventListener('hashchange', sync);
-    return () => window.removeEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
   }, [familyOf]);
 
-  const setFamilies = useCallback(
-    (update: (prev: Set<string>) => Set<string>) => {
-      setOpenFams((prev) => {
-        const next = update(prev);
-        if (next !== prev) writeHash(next);
-        return next;
-      });
-    },
-    [writeHash],
-  );
-
-  const ensureOpen = useCallback(
-    (fam: string | undefined) => {
-      if (!fam) return;
-      setFamilies((prev) => (prev.has(fam) ? prev : new Set(prev).add(fam)));
-    },
-    [setFamilies],
-  );
-
-  const open = useCallback(
-    (next: Selection, el: HTMLElement | SVGElement | null) => {
-      if (el) trigger.current = el;
-      // Chọn một nút trong họ đang thu gọn thì mở họ đó.
-      if (next) ensureOpen(next.type === 'node' ? familyOf.get(next.id) : edgeFamily.get(next.id));
-      setSel(next);
-    },
-    [ensureOpen, familyOf, edgeFamily],
-  );
-
-  const toggleFamily = (fam: string) => {
-    const closing = openFams.has(fam);
-    setFamilies((prev) => {
-      const next = new Set(prev);
-      if (closing) next.delete(fam);
-      else next.add(fam);
-      return next;
-    });
-    if (closing && sel) {
-      // Thu gọn họ đang chứa mục được chọn (trừ thẻ đại diện vẫn hiện) thì đóng panel.
-      const selFam = sel.type === 'node' ? familyOf.get(sel.id) : edgeFamily.get(sel.id);
-      if (selFam === fam && !(sel.type === 'node' && sel.id === fam)) setSel(null);
+  // Đổi họ: đóng chi tiết của họ cũ; họ chỉ có một mục thì mở luôn chi tiết của mục đó.
+  useEffect(() => {
+    const single = fam !== null && cards.find((c) => c.key === fam)?.size === 1;
+    setSel((s) => (single ? { type: 'node', id: fam } : s && familyOfSel(s) === fam ? s : null));
+    if (single) trigger.current = null;
+    const m = moved.current;
+    moved.current = null;
+    if (m?.to === 'family' && fam) {
+      const el = root.current;
+      if (el) {
+        const top = el.getBoundingClientRect().top;
+        if (top < 0 || top > window.innerHeight / 3) el.scrollIntoView();
+      }
+      document.getElementById(`lt-title-${fam}`)?.focus({ preventScroll: true });
+    } else if (m?.to === 'card' && !fam) {
+      document.getElementById(`lt-card-${m.fam}`)?.focus();
     }
+    // Chỉ chạy khi đổi họ: bố cục tính lại theo bề rộng không được mở lại panel đã đóng.
+  }, [fam]);
+
+  const showAll = useCallback(() => {
+    if (!fam) return;
+    moved.current = { to: 'card', fam };
+    history.pushState(null, '', window.location.pathname + window.location.search);
+    setSel(null);
+    setFam(null);
+  }, [fam]);
+
+  const showFamily = (next: string) => {
+    moved.current = { to: 'family' };
+    history.pushState(null, '', `#${next}`);
+    setFam(next);
   };
+
+  const open = useCallback((next: Selection, el: HTMLElement | SVGElement | null) => {
+    if (el) trigger.current = el;
+    setSel(next);
+  }, []);
 
   const close = useCallback(() => {
     setSel(null);
     const el = trigger.current;
     // Trả focus về phần tử đã bấm sau khi panel đóng.
-    if (el && 'focus' in el) requestAnimationFrame(() => (el as HTMLElement).focus());
+    requestAnimationFrame(() => (el?.isConnected ? (el as HTMLElement) : back.current)?.focus());
   }, []);
 
   useEffect(() => {
-    if (!sel) return;
-    heading.current?.focus();
+    if (sel) heading.current?.focus();
+  }, [sel]);
+
+  // Esc đóng panel chi tiết trước, lần nữa thì về danh sách họ.
+  useEffect(() => {
+    if (!sel && !fam) return;
     const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        close();
-      }
+      if (e.key !== 'Escape' || e.defaultPrevented || e.target instanceof HTMLSelectElement) return;
+      e.preventDefault();
+      if (sel) close();
+      else showAll();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [sel, close]);
+  }, [sel, fam, close, showAll]);
 
   const onEdgeKey = (e: KeyboardEvent<SVGGElement>, id: string) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -226,39 +247,93 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
     onBlur: () => setHover(null),
   });
 
-  const hiddenText = (b: LayoutBlock) => {
-    const parts: string[] = [];
-    const { variant, preset, game, family } = b.hidden;
-    if (b.linked) parts.push(fmt(ui.hiddenLinked, { n: b.linked }));
-    if (variant) parts.push(fmt(variant === 1 ? ui.hiddenVariant : ui.hiddenVariants, { n: variant }));
-    if (preset) parts.push(fmt(preset === 1 ? ui.hiddenPreset : ui.hiddenPresets, { n: preset }));
-    if (!parts.length) parts.push(fmt(ui.hiddenOther, { n: game + family }));
-    return parts.join(' · ');
-  };
+  const shown = cards.filter((c) => c.text.includes(fold(query.trim())));
+  const groups = [
+    { id: 'playable', title: ui.groupPlayable, items: shown.filter((c) => c.playable > 0) },
+    { id: 'other', title: ui.groupOther, items: shown.filter((c) => c.playable === 0) },
+  ].filter((g) => g.items.length > 0);
 
   return (
     <UiContext.Provider value={ctx}>
-    <div className={sel ? 'lt lt-has-sel' : 'lt'}>
+    <div className={`lt ${fam ? 'is-family' : 'is-overview'}${sel ? ' lt-has-sel' : ''}`} ref={root}>
+      <div className="lt-finder" hidden={fam !== null}>
+        <div className="lt-search">
+          <label htmlFor="lineage-q">{ui.searchLabel}</label>
+          <input id="lineage-q" name="q" type="search" autoComplete="off" spellCheck={false} value={query} onChange={(e) => setQuery(e.target.value)} />
+          <p className="muted" role="status">{shown.length === 0 ? ui.searchEmpty : ''}</p>
+        </div>
+        {groups.map((g) => (
+          <section key={g.id} aria-labelledby={`lt-group-${g.id}`}>
+            <h2 id={`lt-group-${g.id}`} className="lt-group">{g.title}</h2>
+            <ul className="lt-cards">
+              {g.items.map((c) => (
+                <li key={c.key}>
+                  <a
+                    id={`lt-card-${c.key}`}
+                    className={c.playable > 0 ? 'lt-card' : 'lt-card is-off'}
+                    href={`#${c.key}`}
+                    onClick={(e) => {
+                      // Ctrl/⌘/Shift + bấm: để trình duyệt mở tab mới.
+                      if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) moved.current = { to: 'family' };
+                    }}
+                  >
+                    <span className="lt-card-thumb">{c.detail && <LineageThumb thumb={c.detail.thumb} size={64} loseText={loseText} />}</span>
+                    <span className="lt-card-body">
+                      <span className="lt-card-name" lang={lang(c.name)}>{c.name}</span>
+                      <span className="lt-card-meta">
+                        {c.size === 1
+                          ? c.detail?.kind
+                          : [fmt(ui.items, { n: c.size }), c.playable > 0 && fmt(ui.playableCount, { n: c.playable })].filter(Boolean).join(', ')}
+                      </span>
+                      <span className="lt-card-members">{c.members}</span>
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+
+      {fam && (
+        <div className="lt-bar">
+          <button type="button" className="btn lt-back" ref={back} onClick={showAll}>
+            <svg width="14" height="14" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+              <path d="M7.5 2.5L4 6l3.5 3.5" />
+            </svg>
+            {ui.allFamilies}
+          </button>
+          <label className="lt-switch">
+            <span className="sr-only">{ui.switchFamily}</span>
+            <select value={fam} onChange={(e) => showFamily(e.target.value)}>
+              {[true, false].map((playable) => (
+                <optgroup key={String(playable)} label={playable ? ui.groupPlayable : ui.groupOther}>
+                  {cards.filter((c) => c.playable > 0 === playable).map((c) => (
+                    <option key={c.key} value={c.key}>{c.name}</option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+        </div>
+      )}
+
       <div className="lt-blocks" ref={blocksRef}>
         {layout.blocks.map((block) => {
-          const collapsible = block.nodes.length > 1;
-          const expanded = !collapsible || openFams.has(block.primary);
-          const canvasId = `lt-family-${block.id.replace(/[^\w-]/g, '-')}`;
           const primaryName = view.nodes[block.primary]?.name ?? block.primary;
-          const vars = {
-            '--w': px(block.width),
-            '--h': px(block.height),
-            '--wc': px(block.collapsed.width),
-            '--hc': px(block.collapsed.height),
-          } as CSSProperties;
+          const vars = { '--w': px(block.width), '--h': px(block.height) } as CSSProperties;
           return (
           <section
             key={block.id}
-            className={expanded ? 'lt-block' : 'lt-block is-collapsed'}
+            className="lt-block"
+            hidden={block.primary !== fam}
             aria-label={fmt(ui.familyLabel, { name: primaryName })}
           >
+          <h2 id={`lt-title-${block.primary}`} className="sr-only" tabIndex={-1}>
+            {fmt(ui.familyLabel, { name: primaryName })}
+          </h2>
           <div className="lt-scroll">
-          <div className={block.edges.some((e) => litEdges.has(edgeKey(e))) ? 'lt-canvas has-focus' : 'lt-canvas'} id={canvasId} style={vars}>
+          <div className={block.edges.some((e) => litEdges.has(edgeKey(e))) ? 'lt-canvas has-focus' : 'lt-canvas'} style={vars}>
             {blockOrder(block).map((item) => {
               if (isEdge(item)) {
                 const key = edgeKey(item);
@@ -268,7 +343,7 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
                   : key;
                 const active = isSel('edge', key);
                 return (
-                  <svg key={key} className={`lt-edge-layer lt-collapsible${litEdges.has(key) ? ' is-linked' : ''}`} width={block.width} height={block.height} aria-hidden={false}>
+                  <svg key={key} className={`lt-edge-layer${litEdges.has(key) ? ' is-linked' : ''}`} width={block.width} height={block.height} aria-hidden={false}>
                     <g
                       className={`lt-edge lt-edge-${item.kind}${active ? ' is-active' : ''}`}
                       role="button"
@@ -294,27 +369,18 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
               const d = view.nodes[item.id];
               const active = isSel('node', item.id);
               const name = d?.name ?? item.name;
-              const isPrimary = item.id === block.primary;
               // Chỉ game đã có giao diện chơi (có nút Chơi) mới hiện màu; họ game, game chưa thi công và biến thể chưa chơi được đều xám.
               const off = !isPlayableNode(d);
               const cls = [
                 'lt-node',
                 `lt-node-${item.kind ?? (item.root ? 'game' : 'variant')}`,
-                isPrimary ? 'is-primary' : 'lt-collapsible',
                 off ? 'is-off' : '',
                 active ? 'is-active' : '',
                 litNodes.has(item.id) ? 'is-linked' : '',
               ]
                 .filter(Boolean)
                 .join(' ');
-              const style = {
-                '--x': px(item.x),
-                '--y': px(item.y),
-                '--xc': px(LAYOUT.margin),
-                '--yc': px(LAYOUT.margin),
-                width: item.width,
-                height: item.height,
-              } as CSSProperties;
+              const style = { '--x': px(item.x), '--y': px(item.y), width: item.width, height: item.height } as CSSProperties;
               return (
                 <button
                   key={item.id}
@@ -347,23 +413,6 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
             })}
           </div>
           </div>
-          {collapsible && (
-            <button
-              type="button"
-              className="lt-toggle"
-              aria-expanded={expanded}
-              aria-controls={canvasId}
-              onClick={() => toggleFamily(block.primary)}
-            >
-              <span className="lt-toggle-count">{hiddenText(block)}</span>
-              <span className="lt-toggle-action">
-                {expanded ? ui.collapse : ui.expand}
-                <svg className="lt-chevron" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-                  <path d="M2.5 4.5L6 8l3.5-3.5" />
-                </svg>
-              </span>
-            </button>
-          )}
           </section>
           );
         })}
@@ -371,6 +420,7 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
 
       <aside
         id={PANEL_ID}
+        hidden={!fam}
         className={sel ? 'lt-panel is-open' : 'lt-panel'}
         role={sel ? 'dialog' : undefined}
         aria-modal={sel ? false : undefined}

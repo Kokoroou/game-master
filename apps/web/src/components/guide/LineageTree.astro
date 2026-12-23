@@ -1,5 +1,5 @@
 ---
-// Sơ đồ phả hệ dọc (island React để bấm vào game/đường nối, mở/thu gọn từng họ game). Sơ đồ là nguồn duy nhất:
+// Sơ đồ phả hệ dọc (island React: lưới thẻ họ game, xem từng họ, bấm vào game/đường nối). Sơ đồ là nguồn duy nhất:
 // mỗi thẻ là một nút bấm có nhãn, đường nối cũng bấm được bằng bàn phím. Bố cục và nội dung chi tiết tính sẵn lúc
 // build, theo ngôn ngữ của trang (`view.locale`).
 import '../../styles/lineage.css';
@@ -27,6 +27,8 @@ const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 
 ---
 
 <figure class="lineage">
+  <LineageExplorer client:load lineage={localized} view={view} ui={lineageUi[locale].panel} loseText={THUMB_TEXT[locale].lose} />
+
   <ul class="lineage-legend" aria-label={T.legend}>
     <li><span class="legend-card legend-game" aria-hidden="true"></span> {T.legendGame}</li>
     <li><span class="legend-card legend-variant" aria-hidden="true"></span> {T.legendVariant}</li>
@@ -39,19 +41,16 @@ const playIcon = '<svg class="lt-play-icon" width="12" height="12" viewBox="0 0 
     {hasOff && <li><span class="legend-card legend-off" aria-hidden="true"></span> {T.legendNotPlayable}</li>}
   </ul>
 
-  <LineageExplorer client:load lineage={localized} view={view} ui={lineageUi[locale].panel} loseText={THUMB_TEXT[locale].lose} />
-
   <figcaption class="lineage-caption">{T.caption}</figcaption>
 </figure>
 
-<!-- Không có JavaScript: không bấm mở được, nên hiện đầy đủ mọi họ và ẩn nút mở/thu gọn. -->
+<!-- Không có JavaScript: không chuyển màn được, nên hiện đầy đủ sơ đồ mọi họ và ẩn lưới thẻ. -->
 <noscript>
   <style is:inline>
-    .lt-block.is-collapsed .lt-canvas { width: var(--w); height: var(--h); }
-    .lt-block.is-collapsed .lt-node.is-primary { left: var(--x); top: var(--y); }
-    .lt-block.is-collapsed .lt-node.lt-collapsible { display: flex; }
-    .lt-block.is-collapsed .lt-edge-layer.lt-collapsible { display: block; }
-    .lt-toggle { display: none; }
+    .lt-finder { display: none; }
+    .lt-block[hidden] { display: flex !important; }
+    .lineage .lineage-legend { display: flex !important; }
+    .lineage .lineage-caption { display: block !important; }
   </style>
   {linked.length > 0 && (
     <section class="lineage-links">
