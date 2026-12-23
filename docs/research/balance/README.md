@@ -6,7 +6,7 @@ Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md
 - Sinh tại commit `9460278`. Kết quả tái tạo được trên mọi commit mà spec và bot không đổi (đối chiếu `spec_hash` trong
   từng JSON).
 - Seed: `20261219` cho mọi báo cáo.
-- Sinh lại tất cả (khoảng 8 phút, máy 4 lõi): `bash docs/research/balance/generate.sh`. Kết quả tất định theo seed,
+- Sinh lại tất cả (khoảng 8 phút, máy 4 lõi): `bash research/balance/generate.sh`. Kết quả tất định theo seed,
   không phụ thuộc số luồng (`RAYON_NUM_THREADS`).
 
 | File | Lệnh (rút gọn từ `generate.sh`) | Ván ngẫu nhiên | Ván kỹ năng |
@@ -22,8 +22,8 @@ Số liệu đo bằng `gm report` (crate `gm-bot`, xem `crates/gm-bot/README.md
 Mỗi lệnh đầy đủ có dạng `target/release/gm report --game G --preset P --players N --games A --skill-games B
 --skill-bot BOT --seed 20261219 --format both --out docs/research/balance/<tên>` và ghi ra `<tên>.json` cùng `<tên>.md`.
 
-Điểm Elo của bot chỉ dành cho quản trị viên nên không công bố ở đây: `generate.sh` chạy `strip_elo.py` sau khi sinh. Báo cáo
-chép từ nơi khác (ví dụ Output của Kaggle) thì chạy `python3 docs/research/balance/strip_elo.py` trước khi commit.
+Điểm Elo của bot chỉ dành cho quản trị viên nên không công bố ở đây: [`research/balance/generate.sh`](../../../research/balance/generate.sh) chạy `strip_elo.py` sau khi sinh. Báo cáo
+chép từ nơi khác (ví dụ Output của Kaggle) thì chạy `python3 research/balance/strip_elo.py` trước khi commit.
 
 ## Cách đọc và giới hạn
 

@@ -4,10 +4,12 @@
 import re
 from pathlib import Path
 
-for path in sorted(Path(__file__).resolve().parent.glob("*.json")):
+REPORTS = Path(__file__).resolve().parents[2] / "docs/research/balance"
+
+for path in sorted(REPORTS.glob("*.json")):
     text = path.read_text(encoding="utf-8")
     path.write_text(re.sub(r'"elo": \{[^{}]*\}', '"elo": null', text), encoding="utf-8")
-for path in sorted(Path(__file__).resolve().parent.glob("*.md")):
+for path in sorted(REPORTS.glob("*.md")):
     if path.name != "README.md":
         text = path.read_text(encoding="utf-8")
         path.write_text(re.sub(r"(?m)^- Elo [^\n]*\n", "", text), encoding="utf-8")

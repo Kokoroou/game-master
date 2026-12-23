@@ -1,5 +1,5 @@
 // Số liệu cân bằng: import JSON lúc build (docs/research/balance), không fetch lúc chạy.
-// Sinh lại bằng `bash docs/research/balance/generate.sh`.
+// Sinh lại bằng `bash research/balance/generate.sh`.
 import tictactoe from '../../../../docs/research/balance/mnk-tictactoe.json';
 import gomoku from '../../../../docs/research/balance/mnk-gomoku-freestyle.json';
 import caro19 from '../../../../docs/research/balance/mnk-caro-19.json';

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Sinh lại toàn bộ báo cáo cân bằng (JSON + Markdown) trong thư mục này.
-# Chạy từ bất kỳ đâu: bash docs/research/balance/generate.sh
+# Sinh lại toàn bộ báo cáo cân bằng (JSON + Markdown) trong docs/research/balance.
+# Chạy từ bất kỳ đâu: bash research/balance/generate.sh
 # Kết quả tất định theo seed (không phụ thuộc số luồng). Mất vài phút trên máy 4 lõi.
 set -euo pipefail
 
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT="$ROOT/docs/research/balance"
 SEED=20261219
 cd "$ROOT"
@@ -34,4 +34,4 @@ run harvest-chuan-3        harvest chuan              3      3000  200     easy
 run harvest-chuan-4        harvest chuan              4      3000  200     easy
 
 # Điểm Elo của bot chỉ dành cho admin, không công bố.
-python3 "$OUT/strip_elo.py"
+python3 "$ROOT/research/balance/strip_elo.py"

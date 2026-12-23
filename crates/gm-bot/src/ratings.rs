@@ -86,7 +86,7 @@ pub enum BotTag {
     Released,
 }
 
-/// What to measure (`docs/research/bot-ratings/plan.json`).
+/// What to measure (`research/bot-ratings/plan.json`).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RatingPlan {
@@ -174,7 +174,7 @@ pub struct PairPlan {
     pub games: u64,
 }
 
-/// Published results (`docs/research/bot-ratings/ratings.json`).
+/// Published results (`research/bot-ratings/ratings.json`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Ratings {
     pub schema: u32,
@@ -1410,8 +1410,7 @@ mod tests {
         let reg: BotRegistry =
             serde_json::from_str(include_str!("../../../games/bots.json")).unwrap();
         let plan: RatingPlan =
-            serde_json::from_str(include_str!("../../../docs/research/bot-ratings/plan.json"))
-                .unwrap();
+            serde_json::from_str(include_str!("../../../research/bot-ratings/plan.json")).unwrap();
         for scale in &plan.scales {
             let bots = reg.games.iter().find(|g| g.id == scale.id).unwrap();
             let pairs = scale.all_pairs(bots).unwrap();
