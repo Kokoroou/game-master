@@ -5,7 +5,7 @@ import { expect, test } from './fixtures';
 
 async function start(page: Page, game: string) {
   await page.goto('/play');
-  await page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: game, exact: true }).check();
+  await page.getByRole('group', { name: 'Trò chơi' }).getByRole('button', { name: game, exact: true }).click();
   await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Người với người' }).check();
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
   await page.getByRole('button', { name: 'Lịch sử' }).click();
@@ -125,7 +125,7 @@ test('hướng dẫn hai ngôn ngữ: nút Chơi mở đúng game', async ({ pag
     await page.goto(`/guide/${slug}`);
     await expect(page.getByRole('heading', { level: 1, name: vi })).toBeVisible();
     await page.getByRole('link', { name: `Chơi ${vi}` }).click();
-    await expect(page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: vi, exact: true })).toBeChecked();
+    await expect(page.getByRole('button', { name: `Đổi trò chơi (đang chọn: ${vi})` })).toBeVisible();
   }
 });
 
@@ -133,7 +133,7 @@ test('điện thoại 390px: bàn không tràn ngang', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const game of ['Cờ vua', 'Cờ tướng']) {
     await page.goto('/play');
-    await page.getByRole('radio', { name: game, exact: true }).check();
+    await page.getByRole('group', { name: 'Trò chơi' }).getByRole('button', { name: game, exact: true }).click();
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
     const wrap = page.locator('.board-wrap');
     await expect(wrap).toBeVisible();

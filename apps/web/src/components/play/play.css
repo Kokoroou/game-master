@@ -1,4 +1,4 @@
-/* Màn hình "Ván mới" của /play: căn giữa, thẻ chọn game có hình đại diện, hàng công cụ phụ ở trên. */
+/* Màn hình "Ván mới" của /play, hai bước: chọn game (thẻ có hình đại diện), rồi thiết lập với game đã chọn ở trên cùng. */
 .play-setup h1 { text-align: center; }
 .setup { text-align: center; }
 .setup legend { margin-inline: auto; text-align: center; }
@@ -11,41 +11,67 @@
 .setup-select { max-width: 22rem; margin-inline: auto; text-align: left; }
 .setup-select > label { text-align: center; }
 
-/* Công cụ phụ: ván đã lưu, mở tệp ván */
+/* Công cụ phụ: ván đã lưu, mở tệp ván (trên danh sách game ở bước 1, cuối thẻ ở bước 2) */
 .setup-tools { margin: 0 0 var(--s-5); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
+.setup-tools.is-after { margin: var(--s-5) 0 0; padding: var(--s-4) 0 0; border-bottom: 0; border-top: 1px solid var(--line); }
 .setup-tools .file-actions { justify-content: center; margin-top: 0; }
 .setup-tools .archive-list { text-align: left; }
 .setup-tools .archive > p { text-align: center; }
 
-/* Thẻ chọn game: radio thật (ẩn hình, vẫn nhận focus), hình đại diện ở trên, tên ở dưới */
-.game-pick { border: 0; padding: 0; margin: 0 0 var(--s-5); }
+/* Bước 1: ô tìm và các thẻ game theo họ; màn rộng xếp các họ nối nhau để thấy hết mà ít phải cuộn. */
+.play-setup.is-picking { max-width: 48rem; }
+.setup-dialog.is-picking { width: min(48rem, calc(100vw - 2 * var(--s-4))); }
+.game-pick { border: 0; padding: 0; margin: 0; min-width: 0; }
 .game-pick legend { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-2); padding: 0; }
-.game-family + .game-family { margin-top: var(--s-4); }
-.game-family-name { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
-.game-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 9.5rem)); justify-content: center; gap: var(--s-3); }
-@media (min-width: 48rem) { .game-cards { grid-template-columns: repeat(4, minmax(0, 9.5rem)); } }
-.game-card { position: relative; display: block; cursor: pointer; }
-.game-card input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: pointer; }
-.game-card-body {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-3) var(--s-2);
-  border: 1px solid var(--grid); border-radius: var(--radius); background: var(--bg); color: var(--muted); height: 100%;
+.game-search {
+  display: block; width: min(100%, 20rem); min-height: var(--control-h); margin: 0 auto var(--s-4); padding: 0 var(--s-3);
+  font: inherit; border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink);
 }
-.game-card-body .th { width: 72px; height: 72px; }
+.game-families { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-4) var(--s-5); }
+.game-family { flex: 1 1 100%; min-width: 0; }
+.game-family-name { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
+.game-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
+.game-card { width: calc((100% - 2 * var(--s-2)) / 3); }
+@media (max-width: 22rem) { .game-card { width: calc((100% - var(--s-2)) / 2); } }
+@media (min-width: 48rem) {
+  .game-family { flex: 0 1 auto; max-width: 100%; }
+  .game-card { width: 6.5rem; }
+}
+.game-card {
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-1); min-width: 0;
+  font: inherit; cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink);
+}
+.game-card .th { width: 56px; height: 56px; }
 .game-card-name { text-wrap: balance; font-size: var(--fs-sm); font-weight: var(--w-strong); line-height: 1.25; }
-.game-card input:not(:checked):hover + .game-card-body { border-color: var(--ink); color: var(--ink); }
-.game-card input:checked + .game-card-body { border: 2px solid var(--accent); padding: calc(var(--s-3) - 1px) calc(var(--s-2) - 1px); background: var(--accent-soft); color: var(--ink); }
-.game-card input:focus-visible + .game-card-body { outline: 2px solid var(--accent); outline-offset: 3px; }
+.game-card:hover { border-color: var(--ink); }
+.game-card[aria-current='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
+
+/* Bước 2: hình game (bấm để đổi) và ngay bên cạnh là tên cùng nút Bắt đầu */
+.setup-hero {
+  display: flex; align-items: center; justify-content: center; gap: var(--s-4);
+  margin-bottom: var(--s-5); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line);
+}
+.chosen-game {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: var(--s-2);
+  font: inherit; font-size: var(--fs-sm); color: var(--accent); cursor: pointer; touch-action: manipulation;
+  border: 1px solid var(--grid); border-radius: var(--radius); background: var(--bg);
+}
+.chosen-game:hover { border-color: var(--accent); }
+.chosen-game .th { width: 80px; height: 80px; }
+.setup-hero-main { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; width: 14rem; text-align: left; }
+.chosen-name { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
+@media (max-width: 22rem) {
+  .setup-hero { gap: var(--s-3); }
+  .chosen-game .th { width: 64px; height: 64px; }
+  .setup-hero-main .btn { padding: 0 var(--s-3); }
+}
 
 /* Lựa chọn bị tắt (vd mức bot quá chậm với cỡ bàn) */
 .seg input:disabled + span { opacity: .55; cursor: not-allowed; border-style: dashed; }
 
-/* Hàng cuối: chỉ nút Bắt đầu, giữa và rộng */
-.setup-actions { justify-content: center; margin-top: var(--s-2); }
-.setup-actions .btn { min-width: 12rem; }
-
 /* Màn hẹp: nhóm lựa chọn xuống dòng thành các ô rời (không dính viền khi tràn sang hàng sau) */
 @media (max-width: 30rem) {
-  .setup-actions .btn { width: 100%; }
   .setup .seg { gap: var(--s-2); }
   .setup .seg span,
   .setup .seg label:first-of-type span,

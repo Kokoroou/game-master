@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { estimateMs, formatSeconds, levelAllowed, levelEnabled, levelLabel, PLAYER_LEVELS, seatKindLabel, type SeatKind } from '../../engine/bots';
 import type { BotLevel } from '../../engine/EngineClient';
 import { capitalize } from '../../engine/ludo';
@@ -7,10 +7,8 @@ import { effectiveParams, hasBots, isBoardGame, isGridGame, SPECS } from '../../
 import { symbolOf } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
-import LineageThumb from '../guide/LineageThumb';
+import GameThumb from './GameThumb';
 import { seatSymbol } from './icons';
-import { FAMILIES } from '../../lib/families';
-import { GAME_THUMB } from '../../lib/gameThumbs';
 import {
   boardPresetDesc,
   boardPresetLabel,
@@ -37,13 +35,17 @@ interface Props {
   value: Settings;
   onChange: (s: Settings) => void;
   onStart: () => void;
+  /** Bấm vào hình game: quay lại bước chọn game. */
+  onChangeGame: () => void;
+  /** Vừa chọn game xong: đưa focus tới nút Bắt đầu. */
+  focusOnMount?: boolean;
   locale?: Locale;
-  /** Hàng công cụ phụ ở trên cùng (ví dụ ván đã lưu, mở tệp ván). */
+  /** Hàng công cụ phụ ở cuối (ví dụ ván đã lưu, mở tệp ván). */
   tools?: React.ReactNode;
 }
 
-/** Bước "trước ván": chọn game, biến thể, số người, đối thủ và ai đi trước. */
-export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', tools }: Props) {
+/** Bước 2 của "Ván mới": game đã chọn kèm nút Bắt đầu, rồi biến thể, số người, đối thủ và ai đi trước. */
+export default function GameSetup({ value: s, onChange, onStart, onChangeGame, focusOnMount, locale = 'vi', tools }: Props) {
   const L = play[locale];
   const uid = useId();
   const g = s.gameId;
@@ -75,6 +77,19 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
   const gravity = g === 'mnk-gravity' ? effectiveParams('mnk-gravity', { preset: GRAVITY_PRESET }) : null;
   // Game chưa bật bot (GAME_FEATURES): ẩn phần chọn đối thủ, mọi ghế là người.
   const bots = hasBots(g);
+  const startRef = useRef<HTMLButtonElement>(null);
+  const changeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!focusOnMount) return;
+    // Luật tự nhập đang sai thì nút Bắt đầu bị khoá: đưa focus về nút đổi game.
+    const target = paramError ? changeRef.current : startRef.current;
+    target?.focus({ preventScroll: true });
+    // Người chơi có thể đã cuộn xa trong danh sách: về đầu để thấy game và nút Bắt đầu.
+    const dialog = target?.closest('dialog');
+    if (dialog) dialog.scrollTop = 0;
+    else window.scrollTo(0, 0);
+  }, []);
 
   function onSubmit(e: React.SyntheticEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -83,31 +98,18 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
 
   return (
     <form className="setup" onSubmit={onSubmit} noValidate>
-      {tools && (
-        <div className="setup-tools" role="group" aria-label={L.setupTools}>
-          {tools}
+      <div className="setup-hero">
+        <button ref={changeRef} type="button" className="chosen-game" aria-label={L.changeGame(gameTitle(g, locale))} onClick={onChangeGame}>
+          <GameThumb gameId={g} />
+          <span>{L.changeGameShort}</span>
+        </button>
+        <div className="setup-hero-main">
+          <h2 id={`${uid}-name`} className="chosen-name">{gameTitle(g, locale)}</h2>
+          <button ref={startRef} type="submit" className="btn btn-primary btn-lg" aria-describedby={`${uid}-name`} disabled={!!paramError}>
+            {L.start}
+          </button>
         </div>
-      )}
-
-      <fieldset className="game-pick">
-        <legend>{L.game}</legend>
-        {FAMILIES.map((f) => (
-          <div key={f.id} className="game-family" role="group" aria-labelledby={`${uid}-f-${f.id}`}>
-            <p id={`${uid}-f-${f.id}`} className="game-family-name">{f.name[locale]}</p>
-            <div className="game-cards">
-              {f.games.map((id) => (
-                <label key={id} className="game-card">
-                  <input type="radio" name={`${uid}-game`} value={id} checked={g === id} onChange={() => update({ gameId: id })} />
-                  <span className="game-card-body">
-                    <LineageThumb thumb={GAME_THUMB[id]} size={72} />
-                    <span className="game-card-name">{gameTitle(id, locale)}</span>
-                  </span>
-                </label>
-              ))}
-            </div>
-          </div>
-        ))}
-      </fieldset>
+      </div>
 
       {g === 'mnk' ? (
         <>
@@ -301,11 +303,11 @@ export default function GameSetup({ value: s, onChange, onStart, locale = 'vi', 
         </p>
       )}
 
-      <div className="form-actions setup-actions">
-        <button type="submit" className="btn btn-primary btn-lg" disabled={!!paramError}>
-          {L.start}
-        </button>
-      </div>
+      {tools && (
+        <div className="setup-tools is-after" role="group" aria-label={L.setupTools}>
+          {tools}
+        </div>
+      )}
     </form>
   );
 }

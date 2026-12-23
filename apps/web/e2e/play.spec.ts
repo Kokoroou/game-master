@@ -6,6 +6,11 @@ async function choose(page: Page, group: string, option: string) {
   await page.getByRole('group', { name: group }).getByRole('radio', { name: option, exact: true }).check();
 }
 
+/** Bước 1: bấm thẻ game là sang bước thiết lập. */
+async function pickGame(page: Page, title: string) {
+  await page.getByRole('group', { name: 'Trò chơi' }).getByRole('button', { name: title, exact: true }).click();
+}
+
 async function chooseEasyBot(page: Page) {
   await choose(page, 'Đối thủ', 'Bot');
   await choose(page, 'Mức bot', 'Dễ');
@@ -13,7 +18,7 @@ async function chooseEasyBot(page: Page) {
 
 test('cờ caro 3×3 với bot Dễ: chơi tới hết ván', async ({ page }) => {
   await page.goto('/play');
-  await choose(page, 'Trò chơi', 'Cờ caro');
+  await pickGame(page, 'Cờ caro');
   await choose(page, 'Cỡ bàn', '3×3');
   await chooseEasyBot(page);
   await choose(page, 'Bạn đi', 'Trước (X)');
@@ -37,7 +42,7 @@ test('cờ caro 3×3 với bot Dễ: chơi tới hết ván', async ({ page }) =
 
 test('cờ cá ngựa với bot Dễ: chơi vài lượt', async ({ page }) => {
   await page.goto('/play');
-  await choose(page, 'Trò chơi', 'Cờ cá ngựa');
+  await pickGame(page, 'Cờ cá ngựa');
   await choose(page, 'Số người', '2 người');
   await chooseEasyBot(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
@@ -69,4 +74,56 @@ test('chơi trực tuyến đang ẩn: không có lối vào, link mời cũ m�
   await page.goto('/play?mode=online');
   await expect(page.getByRole('group', { name: 'Trò chơi' })).toBeVisible();
   await expect(page.getByText(/trực tuyến/i)).toHaveCount(0);
+});
+
+test('hai bước: chọn game, nút Bắt đầu thấy ngay; Back và nút đổi game quay lại danh sách; nhớ lựa chọn', async ({ page }) => {
+  const list = page.getByRole('group', { name: 'Trò chơi' });
+  const start = page.getByRole('button', { name: 'Bắt đầu' });
+  const change = (title: string) => page.getByRole('button', { name: `Đổi trò chơi (đang chọn: ${title})` });
+
+  for (const [width, height] of [[1280, 800], [390, 844], [320, 640]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/play');
+    await expect(start).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    // Game ở cuối danh sách: phải cuộn mới bấm được, sang bước 2 vẫn thấy ngay hình game và nút Bắt đầu.
+    await list.getByRole('button', { name: 'Nối điểm tạo ô', exact: true }).click();
+    await expect(start).toBeFocused();
+    await expect(start).toBeInViewport({ ratio: 1 });
+    await expect(change('Nối điểm tạo ô')).toBeInViewport({ ratio: 1 });
+    await expect(list).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+    await page.evaluate(() => localStorage.clear());
+  }
+
+  await page.goto('/play');
+  await pickGame(page, 'Cờ vua');
+  await page.goBack();
+  const chess = list.getByRole('button', { name: 'Cờ vua', exact: true });
+  await expect(chess).toBeFocused();
+  await expect(chess).toHaveAttribute('aria-current', 'true');
+  await page.goForward();
+  await expect(change('Cờ vua')).toBeVisible();
+  // Tải lại ở bước 2 thì vẫn ở bước 2.
+  await page.reload();
+  await expect(change('Cờ vua')).toBeVisible();
+  // Mở lại /play (vd bấm "Chơi" trên thanh điều hướng) thì về danh sách.
+  await page.getByRole('navigation').first().getByRole('link', { name: 'Chơi' }).click();
+  await list.getByRole('button', { name: 'Cờ vua', exact: true }).click();
+  await change('Cờ vua').press('Enter');
+  await expect(list.getByRole('button', { name: 'Cờ vua', exact: true })).toBeFocused();
+
+  // Tìm không dấu; còn một kết quả thì Enter chọn luôn.
+  const search = page.getByRole('searchbox', { name: 'Tìm trò chơi' });
+  await search.fill('zzz');
+  await expect(page.getByText('Không tìm thấy trò chơi nào.')).toBeVisible();
+  await search.fill('co ganh');
+  await search.press('Enter');
+  await expect(change('Cờ gánh')).toBeVisible();
+
+  // Link sâu vào thẳng bước 2; đổi game thì bỏ tham số khỏi địa chỉ.
+  await page.goto('/play?game=reversi');
+  await change('Cờ lật').click();
+  await expect(page).toHaveURL(/\/play$/);
+  await expect(list).toBeVisible();
 });

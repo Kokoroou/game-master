@@ -34,7 +34,7 @@ async function fixSeed(page: Page, seed: number) {
 for (const [id, title, first, second] of GAMES) {
   test(`${title}: link vs=bot, bot đi trước rồi tới lượt bạn`, async ({ page }) => {
     await page.goto(`/play?game=${id}&vs=bot&level=easy&side=second`);
-    await expect(page.getByRole('group', { name: 'Trò chơi' }).getByRole('radio', { name: title, exact: true })).toBeChecked();
+    await expect(page.getByRole('button', { name: `Đổi trò chơi (đang chọn: ${title})` })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Bot', exact: true })).toBeChecked();
     await expect(page.getByRole('group', { name: 'Mức bot' }).getByRole('radio', { name: 'Dễ' })).toBeChecked();
     await expect(page.getByRole('group', { name: 'Bạn cầm' }).getByRole('radio', { name: new RegExp(`${second}$`, 'i') })).toBeChecked();
