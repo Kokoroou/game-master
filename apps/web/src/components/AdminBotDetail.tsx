@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminBotDetail } from '../i18n/adminBotDetail';
+import { adminBots } from '../i18n/adminBots';
 import { AdminApiError, adminFetch, formatTime, type BotDetail } from '../lib/admin';
 import { REGISTRY, type BotRow } from '../lib/botRatings';
 
@@ -43,11 +44,10 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
     };
   }, [row.scaleId, config]);
 
-
   return (
     <>
       <p>
-        <button type="button" className="btn btn-sm" onClick={onBack}>{d.back}</button>
+        <button type="button" className="btn btn-sm" onClick={onBack}>{adminBots[locale].back}</button>
       </p>
       <h2 className="section-title" ref={heading} tabIndex={-1}>{row.name}</h2>
 

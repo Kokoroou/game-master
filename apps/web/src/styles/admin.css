@@ -35,12 +35,34 @@
 .admin-pill-released { background: var(--ink); border-color: var(--ink); color: var(--bg); }
 .admin-note { display: block; font-weight: normal; color: var(--muted); }
 .admin-pill-top { border-color: var(--ink); color: var(--ink); }
-.admin-scale { margin: var(--s-3) 0 var(--s-2); }
+.admin-scale { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s-1) var(--s-4); margin: var(--s-4) 0 var(--s-2); }
+.admin-scale a { font-size: var(--fs-sm); font-weight: var(--w-regular); }
+/* Mục con của Bot: liên kết gạch chân, nhẹ hơn hàng tab bên trên. */
+.admin-subnav { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); margin-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
+.admin-subnav a { display: inline-flex; align-items: center; min-height: var(--control-h); margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--muted); font-weight: var(--w-strong); text-decoration: none; }
+.admin-subnav a:hover { color: var(--ink); }
+.admin-subnav a[aria-current] { color: var(--ink); border-bottom-color: var(--accent); }
+.admin-family { margin: var(--s-5) 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
+.admin-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: var(--s-2); list-style: none; margin: 0; padding: 0; }
+.admin-cards a { display: block; height: 100%; padding: var(--s-3) var(--s-4); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); color: var(--ink); text-decoration: none; font-size: var(--fs-sm); transition: border-color var(--dur-fast) var(--ease); }
+.admin-cards a:hover { border-color: var(--accent); }
+.admin-card-name { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); font-size: var(--fs-base); font-weight: var(--w-strong); }
+.admin-cards + form, .admin-panel section + form, .admin-panel section ~ .admin-note { margin-top: var(--s-5); }
+.admin-levels select { min-height: var(--control-h); max-width: 100%; }
+.admin-segments { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-bottom: var(--s-3); }
+.admin-segments .btn[aria-pressed='true'],
+.admin-segments .btn[aria-pressed='true']:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); font-weight: var(--w-strong); }
+.admin-reference { margin-top: var(--s-7); border-top: 1px solid var(--line); }
+.admin-howto { margin-block: var(--s-4); }
+.admin-howto summary { cursor: pointer; min-height: var(--control-h); display: flex; align-items: center; gap: var(--s-2); }
+.admin-howto summary::before { content: '▸'; color: var(--muted); }
+.admin-howto[open] summary::before { content: '▾'; }
+.admin-group { padding-top: var(--s-4); color: var(--muted); font-size: var(--fs-sm); }
 .admin-games { list-style: none; margin: 0; padding: 0; }
 .admin-games li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--s-2) var(--s-4); padding: var(--s-2) 0; border-bottom: 1px solid var(--line); }
 .admin-games li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
 /* Tên bot mở trang chi tiết: nút trông như liên kết. */
-.admin-botlink { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; min-height: 24px; min-width: 24px; }
+.admin-botlink { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; display: inline-block; min-height: 24px; min-width: 24px; }
 .admin-botlink[aria-current] { text-decoration: none; }
 .admin-botlink[aria-current]::after { content: ' ●'; }
 .admin-compact th,
@@ -50,4 +72,19 @@
 @media (max-width: 22rem) {
   .admin-compact th,
   .admin-compact td { padding-inline: 2px; }
+}
+
+/* Ô tìm và lọc game nằm cạnh nhau cả trên điện thoại. */
+.admin-search .field { flex: 1 1 9rem; min-width: 0; max-width: 18rem; }
+.admin-search .field input,
+.admin-search .field select { width: 100%; }
+/* Màn hẹp: ba mục con vừa một hàng; bảng cấu hình mức thấy được ô chọn phiên bản mà không phải cuộn. */
+@media (max-width: 40rem) {
+  .admin-subnav { gap: 0 var(--s-4); font-size: var(--fs-sm); }
+  .admin-levels th,
+  .admin-levels td { padding-inline: var(--s-1); }
+  .admin-levels thead th { white-space: normal; vertical-align: bottom; }
+  .admin-levels select { width: 9.5rem; }
+  .admin-levels th:last-child { min-width: 9rem; }
+  .admin-reference .admin-bot { white-space: normal; max-width: 9rem; }
 }

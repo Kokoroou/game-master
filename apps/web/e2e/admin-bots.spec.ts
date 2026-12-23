@@ -5,7 +5,7 @@ const level = (version: string) => ({ enabled: true, version });
 const game = (major: number) => ({ defaultLevel: 'medium', levels: { easy: level(`${major}.1`), medium: level(`${major}.2`), hard: level(`${major}.3`) } });
 const config = () => ({ games: { mnk: game(1), chess: game(2) } });
 
-async function fakeAdmin(page: Page, ratings: unknown = null) {
+async function fakeAdmin(page: Page, ratings: unknown = null, path = '/admin#bots/ratings') {
   const saved: unknown[] = [];
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
@@ -16,14 +16,13 @@ async function fakeAdmin(page: Page, ratings: unknown = null) {
     }
     return r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, ratings } });
   });
-  await page.goto('/admin');
-  await page.getByRole('tab', { name: 'Bot' }).click();
+  await page.goto(path);
   return saved;
 }
 
 test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức rồi lưu', async ({ page }) => {
   const saved = await fakeAdmin(page);
-  const tictactoe = page.getByRole('region', { name: 'Bảng xếp hạng TicTacToe' });
+  const tictactoe = page.getByRole('region', { name: 'Bảng xếp hạng TicTacToe', exact: true });
   const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
   await expect(tictactoe.getByRole('row', { name: /TicTacToe GM Bot 1\.1 Easy/ })).toContainText('MCTS/UCT');
   await expect(chess.getByRole('row', { name: /Chess GM Bot 0\.1 Released/ })).toContainText('Ngẫu nhiên');
@@ -32,9 +31,10 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
   await expect(page.getByText('Máy chủ chưa có số liệu.')).toBeVisible();
   await expect(chess.getByRole('row', { name: /Chess GM Bot 2\.1 Easy/ })).toContainText('—');
 
-  await page.getByLabel('Game', { exact: true }).selectOption('chess');
+  await page.getByLabel('Tìm game').fill('chess');
   await expect(tictactoe).toHaveCount(0);
 
+  await page.getByRole('link', { name: 'Cấu hình web: Chess' }).click();
   await page.getByLabel('Phiên bản bot mức Khó cho Cờ vua').selectOption('2.2');
   await expect(chess.getByRole('row', { name: /GM Bot 2\.2 Medium Hard/ })).toBeVisible();
   await page.getByRole('button', { name: 'Lưu cấu hình' }).click();
@@ -42,6 +42,73 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
   const want = config();
   want.games.chess.levels.hard.version = '2.2';
   expect(saved).toEqual([want]);
+});
+
+test('tìm game theo họ, mở một game chỉ còn một bảng đánh giá; tải lại và Back giữ đúng chỗ', async ({ page }) => {
+  await fakeAdmin(page, null, '/admin');
+  await page.getByRole('tab', { name: 'Bot' }).click();
+  await expect(page).toHaveURL(/#bots$/);
+  await expect(page.getByRole('heading', { level: 3 })).toHaveText(['Nối hàng', 'Cờ chiếu vua']);
+  // Danh sách không mang theo bảng nào.
+  await expect(page.getByRole('table')).toHaveCount(0);
+  // Gõ không dấu vẫn tìm ra; không khớp thì báo.
+  await page.getByLabel('Tìm game').fill('zzz');
+  await expect(page.getByText('Không có game nào khớp.')).toBeVisible();
+  await page.getByLabel('Tìm game').fill('co vua');
+  await expect(page.getByRole('link', { name: /Caro/ })).toHaveCount(0);
+  await page.getByRole('link', { name: /Cờ vua/ }).click();
+  await expect(page).toHaveURL(/#bots\/web\/chess$/);
+  await expect(page.getByRole('heading', { name: 'Cờ vua' })).toBeFocused();
+  await expect(page.getByRole('region', { name: /^Bảng xếp hạng/ })).toHaveCount(1);
+
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Cờ vua' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(/#bots$/);
+  await expect(page.getByRole('link', { name: /Cờ vua/ })).toBeFocused();
+
+  // Game có nhiều thang điểm vẫn chỉ hiện một bảng, chọn thang bằng nút.
+  await page.getByLabel('Họ game').selectOption('line');
+  await page.getByRole('link', { name: /Cờ caro/ }).click();
+  const tables = page.getByRole('region', { name: /^Bảng xếp hạng/ });
+  await expect(tables).toHaveCount(1);
+  await page.getByRole('button', { name: 'Gomoku', exact: true }).click();
+  await expect(tables).toHaveCount(1);
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Gomoku', exact: true })).toBeVisible();
+});
+
+test('lưu ở trang một game vẫn gửi mọi thay đổi và nói rõ; điền gốc chỉ game đang mở', async ({ page }) => {
+  const saved = await fakeAdmin(page, null, '/admin#bots/web/chess');
+  await page.getByLabel('Phiên bản bot mức Khó cho Cờ vua').selectOption('2.2');
+  await page.getByRole('link', { name: '← Tất cả game' }).click();
+  await expect(page.getByRole('link', { name: /Cờ vua/ })).toContainText('chưa lưu');
+  await page.getByRole('link', { name: /Cờ caro/ }).click();
+  await expect(page.getByText('Lưu cấu hình sẽ lưu cả thay đổi chưa lưu của: Cờ vua.')).toBeVisible();
+  await page.getByLabel('Phiên bản bot mức Dễ cho Cờ caro').selectOption('1.2');
+  await page.getByRole('button', { name: 'Điền giá trị gốc cho game này' }).click();
+  await expect(page.getByLabel('Phiên bản bot mức Dễ cho Cờ caro')).toHaveValue('1.1');
+  await page.getByRole('button', { name: 'Lưu cấu hình' }).click();
+  await expect(page.getByText('Đã lưu cấu hình bot.')).toBeVisible();
+  const want = config();
+  want.games.chess.levels.hard.version = '2.2';
+  expect(saved).toEqual([want]);
+});
+
+test('phiên bản API là mục riêng, không lẫn cấu hình web và bảng xếp hạng', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await fakeAdmin(page, null, '/admin#bots/api');
+  const released = page.getByRole('region', { name: 'Phiên bản Released theo game' });
+  await expect(released.getByRole('row', { name: /Chess GM Bot 0\.1/ })).toContainText('Ngẫu nhiên');
+  await expect(page.getByRole('region', { name: /^Bảng xếp hạng/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Lưu cấu hình' })).toHaveCount(0);
+  for (const name of ['Cấu hình web', 'Phiên bản API', 'Bảng xếp hạng']) {
+    await page.getByRole('link', { name, exact: true }).click();
+    await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+  await page.goto('/admin#bots/web/mnk');
+  await expect(page.getByRole('heading', { name: 'Cờ caro' })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('số liệu lấy từ bản admin tải lên; phần thiếu là chưa đo', async ({ page }) => {
@@ -79,10 +146,11 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
   await expect(page.getByText('Ghế đi trước ghi 62.5% điểm, hoà 30.0%, trên 80 ván giữa các bot biết tìm kiếm: đi trước lợi nhẹ.')).toBeVisible();
 });
 
-for (const [path, tab, back, vs] of [
-  ['/admin', 'Bot', 'Về bảng xếp hạng', 'Đối đầu'],
-  ['/en/admin', 'Bots', 'Back to the ratings', 'Head to head'],
+for (const [path, tab, view, vs] of [
+  ['/admin', 'Bot', 'Bảng xếp hạng', 'Đối đầu'],
+  ['/en/admin', 'Bots', 'Leaderboards', 'Head to head'],
 ] as const) {
+  const back = path === '/admin' ? 'Quay lại' : 'Back';
   test(`chi tiết một bot trên ${path}: phiên bản, đối đầu, lịch sử điểm ở màn 320px`, async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 700 });
     const asked: string[] = [];
@@ -101,7 +169,8 @@ for (const [path, tab, back, vs] of [
     });
     await page.goto(path);
     await page.getByRole('tab', { name: tab, exact: true }).click();
-    await page.getByRole('button', { name: 'TicTacToe GM Bot 1.1' }).click();
+    await page.getByRole('link', { name: view, exact: true }).click();
+    await page.getByRole('link', { name: 'TicTacToe GM Bot 1.1' }).click();
 
     await expect(page.getByRole('heading', { name: 'TicTacToe GM Bot 1.1' })).toBeFocused();
     await expect(page.getByRole('region', { name: vs }).getByRole('row', { name: /GM Bot 0\.1/ })).toContainText('30 / 10 / 0');
@@ -118,6 +187,6 @@ for (const [path, tab, back, vs] of [
     expect(new URLSearchParams(asked[0]).get('bot')).not.toBe(new URLSearchParams(asked[1]).get('bot'));
 
     await page.getByRole('button', { name: back }).click();
-    await expect(page.getByRole('button', { name: 'TicTacToe GM Bot 1.1' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'TicTacToe GM Bot 1.1' })).toBeVisible();
   });
 }
