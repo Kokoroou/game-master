@@ -359,7 +359,7 @@ enum ArgFmt {
     Decimal,
 }
 
-struct Alphabet {
+pub(crate) struct Alphabet {
     /// Per action (index in the compiled game): format of each argument.
     args: Vec<Vec<ArgFmt>>,
     /// Per chance event: label of each outcome.
@@ -451,6 +451,24 @@ impl Candidates<'_> {
         None
     }
 
+    /// The shortest form of every move that no other move shares, `None` if it has none.
+    ///
+    /// Two written forms can only be equal if their arguments are (see [`Candidates`]), so sorting
+    /// the arguments finds every clash without building the forms.
+    fn codes(&self) -> Vec<Option<Form>> {
+        let mut order: Vec<usize> = (0..self.list.len()).collect();
+        order.sort_unstable_by(|&a, &b| self.args(a).cmp(self.args(b)));
+        let mut codes = vec![None; self.list.len()];
+        for run in order.chunk_by(|&a, &b| self.args(a) == self.args(b)) {
+            for &k in run {
+                codes[k] = self
+                    .forms(k)
+                    .find(|&form| run.iter().all(|&o| o == k || !self.same_head(k, o, form)));
+            }
+        }
+        codes
+    }
+
     /// The longest form that `text` starts with: its length and its move, `None` if it names several.
     fn read(&self, text: &str) -> Option<(usize, Option<usize>)> {
         let mut best: Option<(usize, Option<usize>)> = None;
@@ -491,6 +509,11 @@ fn const_eval(e: &IExpr) -> Option<i64> {
 }
 
 impl Alphabet {
+    /// The alphabet of `game`, built on first use and shared by its clones.
+    fn of(game: &Game) -> &Alphabet {
+        game.0.alphabet.get_or_init(|| Alphabet::new(game))
+    }
+
     fn new(game: &Game) -> Alphabet {
         let def = &game.0;
         let grid = !matches!(def.spec.components.board, Board::Graph(_));
@@ -651,40 +674,42 @@ pub struct CodedMove {
 /// which a movetext leaves out, have a code too. Codes are distinct and only meaningful at `state`.
 pub fn coded_moves(state: &State) -> Result<Vec<CodedMove>, NotationError> {
     let legal = state.legal_moves();
-    let cands = Alphabet::new(state.game()).candidates(state, &legal);
-    let forms: Vec<Vec<String>> = (0..legal.len())
-        .map(|k| cands.forms(k).map(|form| cands.write(k, form)).collect())
-        .collect();
-    // Counting all forms once beats `Candidates::token` when every move needs its code.
-    let mut count: BTreeMap<&str, usize> = BTreeMap::new();
-    for f in forms.iter().flatten() {
-        *count.entry(f.as_str()).or_default() += 1;
-    }
+    let cands = Alphabet::of(state.game()).candidates(state, &legal);
+    let forms = cands.codes();
     legal
         .iter()
-        .zip(&forms)
-        .map(|(mv, forms)| {
-            let code = forms
-                .iter()
-                .find(|f| count.get(f.as_str()) == Some(&1))
-                .ok_or_else(|| NotationError::Move {
-                    index: state.move_count() as usize,
-                    message: format!("{mv} cannot be told apart"),
-                })?;
+        .zip(forms)
+        .enumerate()
+        .map(|(k, (mv, form))| {
+            let form = form.ok_or_else(|| indistinct(state, mv))?;
             Ok(CodedMove {
-                code: code.clone(),
+                code: cands.write(k, form),
                 mv: *mv,
             })
         })
         .collect()
 }
 
+fn indistinct(state: &State, mv: &Move) -> NotationError {
+    NotationError::Move {
+        index: state.move_count() as usize,
+        message: format!("{mv} cannot be told apart"),
+    }
+}
+
 /// Code of `mv` at `state`; fails with `illegal_move` if `mv` is not legal there.
 pub fn move_code(state: &State, mv: &Move) -> Result<String, NotationError> {
-    coded_moves(state)?
-        .into_iter()
-        .find(|c| c.mv == *mv)
-        .map(|c| c.code)
+    let legal = state.legal_moves();
+    let cands = Alphabet::of(state.game()).candidates(state, &legal);
+    let forms = cands.codes();
+    // As in `coded_moves`, a position with a move that cannot be written has no codes at all.
+    if let Some(k) = forms.iter().position(Option::is_none) {
+        return Err(indistinct(state, &legal[k]));
+    }
+    legal
+        .iter()
+        .position(|m| m == mv)
+        .and_then(|k| forms[k].map(|form| cands.write(k, form)))
         .ok_or_else(|| NotationError::Move {
             index: state.move_count() as usize,
             message: format!("{mv} is not legal"),
@@ -696,7 +721,7 @@ pub fn move_code(state: &State, mv: &Move) -> Result<String, NotationError> {
 /// spaces and comments are not skipped. Fails with `bad_token` otherwise.
 pub fn move_from_code(state: &State, code: &str) -> Result<Move, NotationError> {
     let legal = state.legal_moves();
-    let cands = Alphabet::new(state.game()).candidates(state, &legal);
+    let cands = Alphabet::of(state.game()).candidates(state, &legal);
     let bad = |what: &str| NotationError::Token {
         pos: 0,
         message: format!("`{}` {what}", code.chars().take(64).collect::<String>()),
@@ -851,8 +876,8 @@ fn write_notation(
     line: &Line,
     opts: &EncodeOptions,
 ) -> Result<(String, State), NotationError> {
-    let alphabet = Alphabet::new(game);
-    let text = |from_seed| movetext(game, &alphabet, line, from_seed, opts.pretty);
+    let alphabet = Alphabet::of(game);
+    let text = |from_seed| movetext(game, alphabet, line, from_seed, opts.pretty);
     let ((body, chance_from_seed), end) = match opts.chance {
         ChanceMode::Explicit => text(false)?,
         ChanceMode::Seed => text(true)?,
@@ -1004,7 +1029,7 @@ pub fn decode(spec: &RuleSpec, text: &str) -> Result<Decoded, NotationError> {
             game: game.spec_hash().to_string(),
         });
     }
-    let alphabet = Alphabet::new(&game);
+    let alphabet = Alphabet::of(&game);
     let body_start = text.find('\n').map_or(text.len(), |i| i + 1);
     let body = &text[body_start..];
     let mut state = State::new(&game, header.seed, header.players).map_err(NotationError::Setup)?;
@@ -1107,4 +1132,113 @@ fn skip_blank(s: &str, mut i: usize) -> usize {
         }
     }
     i
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::diff::{SpecDiff, apply_diff};
+    use std::path::Path;
+
+    /// The straightforward way to pick codes, which `coded_moves` must agree with: write every
+    /// form of every move and take each move's shortest form that was written once.
+    fn reference_codes(state: &State) -> Vec<String> {
+        let legal = state.legal_moves();
+        let cands = Alphabet::new(state.game()).candidates(state, &legal);
+        let forms: Vec<Vec<String>> = (0..legal.len())
+            .map(|k| cands.forms(k).map(|form| cands.write(k, form)).collect())
+            .collect();
+        let mut count: BTreeMap<&str, usize> = BTreeMap::new();
+        for f in forms.iter().flatten() {
+            *count.entry(f.as_str()).or_default() += 1;
+        }
+        forms
+            .iter()
+            .map(|forms| {
+                let unique = forms.iter().find(|f| count.get(f.as_str()) == Some(&1));
+                unique.expect("moves can be told apart").clone()
+            })
+            .collect()
+    }
+
+    /// Every game in `games/`: the base spec and its structural variants.
+    fn specs() -> Vec<RuleSpec> {
+        let read = |p: &Path| std::fs::read_to_string(p).expect("readable game file");
+        let sorted = |dir: &Path| {
+            let mut paths: Vec<_> = std::fs::read_dir(dir)
+                .into_iter()
+                .flatten()
+                .map(|e| e.expect("directory entry").path())
+                .collect();
+            paths.sort();
+            paths
+        };
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games");
+        let mut out = Vec::new();
+        for dir in sorted(&root)
+            .into_iter()
+            .filter(|d| d.join("spec.json").is_file())
+        {
+            let base: RuleSpec =
+                serde_json::from_str(&read(&dir.join("spec.json"))).expect("valid spec");
+            let diffs = sorted(&dir.join("variants"))
+                .into_iter()
+                .filter(|p| !p.to_string_lossy().ends_with(".ref.json"));
+            for file in diffs {
+                let diff = SpecDiff::from_json(&read(&file)).expect("valid diff");
+                out.push(apply_diff(&base, &diff).expect("diff applies"));
+            }
+            out.push(base);
+        }
+        out
+    }
+
+    #[test]
+    fn codes_and_restored_states_match_the_reference_in_every_game() {
+        let (mut positions, mut long_codes) = (0, 0);
+        for spec in specs() {
+            let variants = std::iter::once(None).chain(spec.presets.keys().cloned().map(Some));
+            for preset in variants {
+                let variant = Variant {
+                    preset,
+                    params: BTreeMap::new(),
+                };
+                let game = Game::new(&spec, &variant).expect("valid variant");
+                let mut state =
+                    State::new(&game, 7, game.player_range().0).expect("valid player count");
+                for ply in 0..60usize {
+                    let restored = State::from_json(&game, &state.to_json()).expect("own state");
+                    assert!(restored == state, "{}: {}", spec.id, state.to_json());
+                    let legal = state.legal_moves();
+                    assert_eq!(restored.legal_moves(), legal);
+                    if legal.is_empty() {
+                        break;
+                    }
+                    let want = reference_codes(&state);
+                    let got = coded_moves(&state).expect("codes");
+                    assert!(got.iter().map(|c| c.mv).eq(legal.iter().copied()));
+                    assert!(
+                        got.iter().map(|c| &c.code).eq(&want),
+                        "{}: {}",
+                        spec.id,
+                        state.to_json()
+                    );
+                    let k = ply * 7919 % legal.len();
+                    assert_eq!(move_code(&state, &legal[k]).expect("legal"), want[k]);
+                    assert_eq!(
+                        move_from_code(&state, &want[k]).expect("own code"),
+                        legal[k]
+                    );
+                    positions += 1;
+                    long_codes += want
+                        .iter()
+                        .filter(|c| c.starts_with(|c: char| c.is_ascii_uppercase() || c == '['))
+                        .count();
+                    state.apply_in_place(&legal[k]).expect("legal move applies");
+                }
+            }
+        }
+        assert!(positions > 1000, "{positions} positions");
+        assert!(long_codes > 0, "no position needed an action in a code");
+    }
 }
