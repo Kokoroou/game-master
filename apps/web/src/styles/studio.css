@@ -5,6 +5,14 @@
 .studio-draft { margin-top: var(--s-4); }
 .studio-ok { color: var(--p3); font-weight: var(--w-strong); }
 
+/* Chơi thử bản nháp: bàn rộng hơn khung thì cuộn trong khung bàn, không cuộn cả trang. */
+.studio-play { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
+.studio-play-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.studio-play-bar select { max-width: 100%; min-width: 0; min-height: var(--control-h); font: inherit; }
+.studio-table { margin-top: var(--s-4); display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; }
+.studio-table > * { max-width: 100%; }
+.studio-table :is(.board-wrap, .rv) { width: 100%; }
+
 /* Báo cáo: cột ngang 0–100%, một màu; phần hoà màu trung tính. */
 .rate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .rate-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 11rem; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); }
