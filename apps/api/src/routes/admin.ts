@@ -12,6 +12,7 @@ import { ApiError } from "../errors";
 import { savedResult } from "../notation";
 import { SESSION_TTL_MS } from "../session";
 import { adminApiRoutes } from "./admin-api";
+import { adminGameRoutes } from "./admin-games";
 
 const PageQuery = z.object({
   page: z.coerce.number().int().min(1).max(10_000).default(1),
@@ -137,6 +138,7 @@ export const adminRoutes = new Hono<AdminEnv>();
 
 adminRoutes.use("*", requireAdmin);
 adminRoutes.route("/", adminApiRoutes);
+adminRoutes.route("/", adminGameRoutes);
 
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
 
