@@ -18,8 +18,34 @@ export type AuthState =
 
 const JSON_HEADERS = { Accept: 'application/json' };
 
-/** Gọi GET /api/me. Mọi lỗi (mạng, 404, JSON sai) coi là API chưa sẵn sàng. */
-export async function fetchMe(fetchImpl: typeof fetch = fetch): Promise<AuthState> {
+// Trang tĩnh nhiều trang: mỗi lần chuyển trang các island khởi động lại. Để không phải chờ `/api/me` mới vẽ được giao
+// diện, lần trả lời gần nhất được giữ trong localStorage (chỉ thông tin hiển thị; phiên vẫn là cookie HttpOnly và máy chủ
+// kiểm quyền ở mọi request). Trang dùng ngay bản nhớ rồi hỏi lại máy chủ ở nền.
+const CACHE_KEY = 'gm.me';
+
+/** Lần trả lời gần nhất: người dùng, `null` là chưa đăng nhập, `undefined` là chưa biết. */
+export function cachedMe(): MeUser | null | undefined {
+  try {
+    const raw = globalThis.localStorage?.getItem(CACHE_KEY);
+    if (!raw) return undefined;
+    const user = (JSON.parse(raw) as { user?: MeUser | null }).user;
+    if (user === null) return null;
+    return typeof user?.id === 'string' && typeof user.displayName === 'string' && Array.isArray(user.providers) ? user : undefined;
+  } catch {
+    return undefined; // bị chặn lưu trữ hoặc dữ liệu hỏng
+  }
+}
+
+export function rememberMe(user: MeUser | null | undefined): void {
+  try {
+    if (user === undefined) globalThis.localStorage?.removeItem(CACHE_KEY);
+    else globalThis.localStorage?.setItem(CACHE_KEY, JSON.stringify({ user }));
+  } catch {
+    // Không lưu được thì lần sau hỏi lại máy chủ.
+  }
+}
+
+async function requestMe(fetchImpl: typeof fetch): Promise<AuthState> {
   try {
     const res = await fetchImpl('/api/me', { credentials: 'same-origin', headers: JSON_HEADERS });
     if (!res.ok) return { status: 'unavailable' };
@@ -34,9 +60,46 @@ export async function fetchMe(fetchImpl: typeof fetch = fetch): Promise<AuthStat
   }
 }
 
+let pending: Promise<AuthState> | null = null;
+
+/** Gọi GET /api/me. Mọi lỗi (mạng, 404, JSON sai) coi là API chưa sẵn sàng. Các island cùng trang dùng chung một request. */
+export function fetchMe(fetchImpl?: typeof fetch): Promise<AuthState> {
+  if (!fetchImpl && pending) return pending;
+  const request = requestMe(fetchImpl ?? fetch).then((state) => {
+    if (state.status === 'signed-in') rememberMe(state.user);
+    else if (state.status === 'anonymous') rememberMe(null);
+    return state;
+  });
+  if (fetchImpl) return request;
+  pending = request.finally(() => (pending = null));
+  return pending;
+}
+
+/**
+ * Trạng thái vẽ ngay từ bản nhớ, rồi trạng thái thật từ máy chủ. Máy chủ không trả lời được thì giữ bản nhớ.
+ * `trustAnonymous`: tin cả câu trả lời "chưa đăng nhập" đã nhớ (nút ở header); cổng đăng nhập thì không, để người vừa
+ * đăng nhập xong không thấy nhấp nháy lời mời đăng nhập.
+ */
+export function watchMe(set: (state: AuthState) => void, trustAnonymous = false): () => void {
+  let cancelled = false;
+  const cached = cachedMe();
+  if (cached) set({ status: 'signed-in', user: cached });
+  else if (cached === null && trustAnonymous) set({ status: 'anonymous' });
+  void fetchMe().then((state) => {
+    if (cancelled || (state.status === 'unavailable' && cached)) return;
+    // Cùng người, cùng thông tin: không đặt lại để trang không vẽ lại vô ích.
+    if (state.status === 'signed-in' && cached && JSON.stringify(state.user) === JSON.stringify(cached)) return;
+    set(state);
+  });
+  return () => {
+    cancelled = true;
+  };
+}
+
 export async function logout(fetchImpl: typeof fetch = fetch): Promise<boolean> {
   try {
     const res = await fetchImpl('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
+    if (res.ok) rememberMe(null);
     return res.ok;
   } catch {
     return false;
@@ -93,6 +156,13 @@ export interface PendingSignup {
   expiresAt: number;
 }
 
+/** Thông tin tài khoản vừa đổi: bỏ bản nhớ để trang sau hỏi lại máy chủ. */
+async function forgetOnSuccess<T>(request: Promise<ApiResult<T>>): Promise<ApiResult<T>> {
+  const result = await request;
+  if (result.ok) rememberMe(undefined);
+  return result;
+}
+
 export type ApiResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string; status: number };
 
 async function call<T>(fetchImpl: typeof fetch, path: string, init: RequestInit = {}): Promise<ApiResult<T>> {
@@ -131,7 +201,7 @@ export async function fetchSignup(fetchImpl: typeof fetch = fetch): Promise<Pend
 }
 
 export function submitSignup(body: { displayName: string; handle: string }, fetchImpl: typeof fetch = fetch) {
-  return call<{ user: MeUser; next: string }>(fetchImpl, '/api/auth/signup', { method: 'POST', body: JSON.stringify(body) });
+  return forgetOnSuccess(call<{ user: MeUser; next: string }>(fetchImpl, '/api/auth/signup', { method: 'POST', body: JSON.stringify(body) }));
 }
 
 export function cancelSignup(fetchImpl: typeof fetch = fetch) {
@@ -139,7 +209,7 @@ export function cancelSignup(fetchImpl: typeof fetch = fetch) {
 }
 
 export function updateProfile(body: { displayName?: string; handle?: string | null }, fetchImpl: typeof fetch = fetch) {
-  return call<{ user: MeUser }>(fetchImpl, '/api/me', { method: 'PATCH', body: JSON.stringify(body) });
+  return forgetOnSuccess(call<{ user: MeUser }>(fetchImpl, '/api/me', { method: 'PATCH', body: JSON.stringify(body) }));
 }
 
 export async function checkHandle(handle: string, fetchImpl: typeof fetch = fetch): Promise<{ available: boolean; message: string | null } | null> {

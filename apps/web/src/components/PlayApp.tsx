@@ -53,7 +53,7 @@ import { sideOf } from '../engine/sides';
 import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
-import { fetchMe, loginHref, type AuthState, type MeUser } from '../lib/auth';
+import { loginHref, watchMe, type AuthState, type MeUser } from '../lib/auth';
 import { exportUrl, savePayload, saveToArchive } from '../lib/archive';
 import { AutoSaver, type SaveStatus } from '../lib/autosave';
 import { FEATURES } from '../lib/features';
@@ -204,10 +204,10 @@ export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
     }
     const qs = q.toString();
     setNext(location.pathname + (qs ? `?${qs}` : ''));
-    void fetchMe().then(setAuth);
+    return watchMe(setAuth);
   }, []);
 
-  if (auth.status === 'signed-in') return <PlayGame user={auth.user} locale={locale} />;
+  if (auth.status === 'signed-in') return <PlayGame key={auth.user.id} user={auth.user} locale={locale} />;
   if (auth.status === 'loading') {
     return (
       <div className="play-gate" aria-busy="true">
