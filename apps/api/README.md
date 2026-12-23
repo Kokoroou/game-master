@@ -16,6 +16,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `POST /api/auth/logout` | Xoá phiên và cookie `gm_session` |
 | `GET /api/me` | `{ user: { id, displayName, handle, avatarUrl, providers } \| null }` |
 | `PATCH /api/me` | Cần đăng nhập; `{ displayName?, handle? }` (`handle: null` để bỏ) |
+| `DELETE /api/me` `{ "confirm": tên hiển thị }` | Tự xoá hẳn tài khoản (xem "Xoá tài khoản"). Tài khoản bị khoá → không đăng nhập được nên `401`; admin → `409 cannot_delete_admin`; sai tên → `422 confirm_mismatch` |
 | `GET /api/me/handle-available?handle=` | `{ available, reason, message }` |
 | `GET /api/me/sessions` | Cần đăng nhập; phiên còn hạn của tôi `{ sessions: [{ id, createdAt, expiresAt, current }] }`. `id` là mã ngẫu nhiên riêng (migration `0010`), không phải token hay mã băm |
 | `DELETE /api/me/sessions/:id`, `DELETE /api/me/sessions` | Đăng xuất một phiên khác (`204`; phiên đang dùng → `409 current_session`) / mọi phiên khác (`{ signedOut }`) |
@@ -112,6 +113,7 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
 | `POST /api/admin/users/:id/sign-out` | Đăng xuất mọi phiên mà không khoá (khoá API không đổi); ghi nhật ký `user.sign-out`. Không áp cho chính mình |
+| `DELETE /api/admin/users/:id` `{ "confirm": tên hiển thị }` | Xoá hẳn tài khoản **đang bị khoá** (chưa khoá → `409 not_banned`; admin hoặc chính mình → `409`); ghi nhật ký `user.delete` chỉ gồm admin và id |
 | `GET /api/admin/users/:id/games?page=&pageSize=` | Lịch sử ván 7 ngày còn hạn của một người (kể cả tệp nhập, ván đang dở); ghế chỉ cho biết có phải người đó (`player`) hay bot, không trả id |
 | `GET /api/admin/users/:id/games/:recordId` | Một ván kèm `record: { specHash, moves, result }` để xem lại (engine phát lại khi đọc); không trả GMN1 hay seed |
 | `DELETE /api/admin/users/:id/games/:recordId` | Xoá ván khỏi lịch sử; ghi nhật ký `game.delete`. Người chơi đang mở dở đúng ván đó vẫn có thể lưu lại |
@@ -125,6 +127,14 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `GET /api/admin/users/:id/api` | Khoá (chỉ tên, bốn ký tự cuối, mốc tạo và dùng; không bao giờ có khoá hay mã băm), phiên ván còn hạn, mức dùng 7 ngày, hạn mức của một người |
 | `DELETE /api/admin/users/:id/api-keys/:keyId` · `DELETE /api/admin/users/:id/api-sessions/:sessionId` | Thu hồi khoá, xoá phiên; ghi nhật ký `api-key.revoke`, `api-session.delete` |
 | `PUT /api/admin/users/:id/api-quota` `{ "dailyCalls": int\|null, "dailyCredits": int\|null }` | Hạn mức ngày riêng (0 đến 1.000.000; `null` = mặc định chung; cả hai `null` là bỏ), `/api/v1` áp ngay; ghi nhật ký `api-quota.set` (bảng `api_quotas`, migration `0009`) |
+
+### Xoá tài khoản
+
+Xoá hẳn, trong một batch D1 (`src/account-delete.ts`, danh sách cột ở `USER_COLUMNS`): đăng nhập, phiên, khoá API, phiên
+ván API, mức dùng, hạn mức, xếp hạng, ván đã lưu, việc khoá và mọi dòng khác của riêng người đó. Trận trực tuyến có người
+khác thì giữ lại, ghế của người bị xoá để trống; trận đang đấu kết thúc với `result.abandoned = true`, không tính hạng;
+GameRecord của trận chung chuyển cho người còn lại, ghế thành khách. Nhật ký về người đó chỉ còn admin, thao tác, id và
+giờ (`details` bị xoá). Không giữ danh sách chặn, nên tài khoản nhà cung cấp đó đăng ký lại được.
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
 quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho mọi game có bot trên web

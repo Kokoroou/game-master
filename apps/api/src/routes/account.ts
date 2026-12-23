@@ -1,7 +1,11 @@
 import { Hono } from "hono";
+import { deleteCookie } from "hono/cookie";
 import { normalizeDisplayName, normalizeHandle } from "../account";
+import { confirmsName, deleteAccount } from "../account-delete";
+import { isAdminUser } from "../admin/access";
+import { isBanned } from "../admin/bans";
 import { ApiError } from "../errors";
-import { requireUser } from "../session";
+import { requireUser, SESSION_COOKIE } from "../session";
 import type { AppEnv } from "../types";
 import { myDataRoutes } from "./my-data";
 
@@ -34,6 +38,26 @@ accountRoutes.patch("/", async (c) => {
     throw e;
   }
   return c.json({ user: { id: user.id, displayName, handle, avatarUrl: user.avatarUrl } });
+});
+
+/**
+ * Tự xoá tài khoản (xoá hẳn, xem account-delete.ts); `confirm` là tên hiển thị của mình. Tài khoản bị khoá không tự xoá
+ * được (để không xoá mất việc khoá), admin cũng không.
+ */
+accountRoutes.delete("/", async (c) => {
+  const user = requireUser(c);
+  let body: { confirm?: unknown } | null;
+  try {
+    body = (await c.req.json()) as typeof body;
+  } catch {
+    throw new ApiError(400, "invalid_json", "Body không phải JSON hợp lệ.");
+  }
+  if (await isBanned(c.env.DB, user.id)) throw new ApiError(403, "account_locked", "Tài khoản đã bị khoá.");
+  if (await isAdminUser(c.env, user.id)) throw new ApiError(409, "cannot_delete_admin", "Tài khoản admin không tự xoá được.");
+  if (!confirmsName(body?.confirm, user.displayName)) throw new ApiError(422, "confirm_mismatch", "Tên xác nhận không khớp.");
+  await deleteAccount(c.env.DB, user.id);
+  deleteCookie(c, SESSION_COOKIE, { path: "/", secure: !c.env.APP_ORIGIN.startsWith("http://localhost") });
+  return c.json({ ok: true });
 });
 
 /** Kiểm nhanh một handle còn trống không (dùng khi gõ ở bước tạo tài khoản và trang tài khoản). */
