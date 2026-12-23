@@ -146,6 +146,7 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
         [{ game: "mnk", params: { m: 999 } }, "bad_variant"],
         [{ game: "mnk", params: { la: 1 } }, "bad_variant"],
         [{ game: "mnk", params: { m: 64, n: 64 } }, "bad_variant"],
+        [{ game: "mnk", params: { m: 26, n: 25 } }, "bad_variant"],
         [{ game: "mnk", players: 3 }, "bad_players"],
         [{ transcript: "abc" }, "bad_transcript"],
         [{ transcript: "GMN1 mnk @tictactoe P2\na1a1" }, "bad_transcript"],
@@ -158,6 +159,11 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
         [{ transcript: "GMN1 khong-co P2\n" }, "unknown_game"],
       ])("%j → %s", async (body, code) => {
         await fails(422, code, "POST", "sessions", body);
+      });
+
+      it("nhận bàn đúng trần 625 ô", async () => {
+        const pos = await create({ game: "mnk", params: { m: 25, n: 25 } });
+        expect(pos.legal_moves).toHaveLength(625);
       });
 
       it("body sai", async () => {
@@ -190,6 +196,8 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
 
       it("transcript dài quá trần bị từ chối trước khi phát lại", async () => {
         const max = maxTranscriptMoves(225);
+        // Từ 256 ô trần thấp hơn, để khôi phục nằm trong ngân sách CPU.
+        expect([225, 255, 256, 361].map(maxTranscriptMoves)).toEqual([17, 15, 11, 8]);
         await fails(413, "too_large", "POST", "sessions", { transcript: `GMN1 mnk P2 M${max + 1}\n` });
         await fails(422, "bad_transcript", "POST", "sessions", { transcript: `GMN1 mnk P2 M${max}\n` });
         await fails(413, "too_large", "POST", "sessions", { transcript: `GMN1 mnk P2\n${"a1 ".repeat(max + 1)}` });
