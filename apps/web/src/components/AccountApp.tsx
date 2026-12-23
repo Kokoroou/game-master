@@ -32,7 +32,7 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
   if (user === 'unavailable') return <p className="error">{t.serverDown}</p>;
   if (user === null) {
     return (
-      <div className="auth-card">
+      <div className="card auth-card">
         <p>{t.notSignedIn}</p>
         <a className="btn btn-primary" href={loginHref(localePath(locale, '/account'), locale)}>{t.signIn}</a>
       </div>
@@ -66,7 +66,7 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
 
   return (
     <>
-      <form className="auth-card" onSubmit={onSave} noValidate>
+      <form className="card auth-card" onSubmit={onSave} noValidate>
         <div className="signup-who">
           <Avatar user={user} size={48} />
           <p>

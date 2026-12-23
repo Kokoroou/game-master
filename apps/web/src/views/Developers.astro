@@ -5,6 +5,7 @@ import { developers } from '../i18n/developers';
 import '../styles/catalog.css';
 import '../styles/guide.css';
 import '../styles/developers.css';
+import DevNav from '../components/developers/DevNav.astro';
 import Toc from '../components/guide/Toc.astro';
 import ApiReference from '../components/developers/ApiReference.astro';
 import Rich from '../components/developers/Rich.astro';
@@ -107,6 +108,7 @@ const headings = [
   <div class="wrap dev-page guide-layout">
     <div class="dev-main">
     <div class="page-head">
+      <DevNav locale={locale} />
       <h1>{t.heading}</h1>
       <p>{t.intro}</p>
       <div class="actions">
@@ -151,7 +153,7 @@ const headings = [
       <h2 id="actions" class="section-title">{t.actionsTitle}</h2>
       <p><Rich text={t.actionsNote} /></p>
       <div class="table-scroll" tabindex="0" role="region" aria-label={t.actionsLabel}>
-        <table class="ref-table">
+        <table class="data-table ref-table">
           <thead>
             <tr>
               <th scope="col">{t.colGame}</th><th scope="col">{t.colPlayers}</th>
@@ -180,7 +182,7 @@ const headings = [
       <p><Rich text={t.errorsNote} /></p>
       <pre class="code" tabindex="0" translate="no"><code>{'{ "error": { "code": "illegal_move", "message": "...", "index": 1 } }'}</code></pre>
       <div class="table-scroll" tabindex="0" role="region" aria-label={t.errorsLabel}>
-        <table class="ref-table">
+        <table class="data-table ref-table">
           <thead><tr><th scope="col">HTTP</th><th scope="col">{t.colError}</th><th scope="col">{t.colAction}</th></tr></thead>
           <tbody>
             {API_ERRORS.map((e) => (
@@ -199,7 +201,7 @@ const headings = [
       <h2 id="limits" class="section-title">{t.limitsTitle}</h2>
       <ul>{limits.map((l) => <li>{l}</li>)}</ul>
       <div class="table-scroll" tabindex="0" role="region" aria-label={t.limitsLabel}>
-        <table class="ref-table">
+        <table class="data-table ref-table">
           <thead><tr><th scope="col">{t.colBoard}</th>{t.boards.map((b) => <th scope="col">{b}</th>)}</tr></thead>
           <tbody>
             <tr><th scope="row"><Rich text={t.transcriptMoves} /></th>{boardCells.map((c) => <td>{maxTranscriptMoves(c)}</td>)}</tr>

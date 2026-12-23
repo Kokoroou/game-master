@@ -180,7 +180,7 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
           ) : shown.length === 0 ? (
             <p className="hint">{L.noSavedGames}</p>
           ) : (
-            <ul>
+            <ul className="row-list">
               {shown.map((g) => (
                 <li key={g.id}>
                   <span>
@@ -188,7 +188,7 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
                     {botsText(g, locale)} · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
                     {dateFmt(locale).format(g.createdAt)} · {L.daysLeft(daysLeft(g))}
                   </span>
-                  <span className="archive-actions">
+                  <span className="btn-row btn-row-tight">
                     <button
                       type="button"
                       className="btn btn-sm"

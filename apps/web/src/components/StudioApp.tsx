@@ -42,7 +42,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
   if (view === 'loading') return <p className="muted" role="status">{a.loading}</p>;
   if (view === 'anonymous') {
     return (
-      <div className="auth-card">
+      <div className="card auth-card">
         <p>{t.signInNeeded}</p>
         <a className="btn btn-primary" href={loginHref(localePath(locale, '/studio'), locale)}>{a.signIn}</a>
       </div>
@@ -50,7 +50,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
   }
   if (typeof view === 'object' || !data) {
     return (
-      <div className="auth-card">
+      <div className="card auth-card">
         <p className="error" role="alert">{typeof view === 'object' ? view.error : ''}</p>
         <button type="button" className="btn" onClick={() => { setView('loading'); void reload(); }}>{t.refresh}</button>
       </div>
@@ -155,7 +155,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
 
       <h2>{t.drafts}</h2>
       {data.drafts.length === 0 && <p className="muted">{t.noDrafts}</p>}
-      <ul className="studio-list">
+      <ul className="row-list">
         {data.drafts.map((d) => (
           <li key={d.id}>
             <span>{d.title} <small className="muted">{t.draftStatus[d.status]}, {time(d.updatedAt)}</small></span>
@@ -165,7 +165,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
       </ul>
 
       {draft && (
-        <section className="auth-card studio-draft" aria-labelledby={`${id}-draft`}>
+        <section className="card auth-card studio-draft" aria-labelledby={`${id}-draft`}>
           <h3 id={`${id}-draft`} ref={draftHead} tabIndex={-1}>{draft.title}</h3>
           <p className={check?.ok ? 'studio-ok' : 'error'}>{check?.ok ? t.valid : t.invalid}</p>
           {check?.ok && check.info && (
@@ -213,7 +213,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
       <p className="hint">{t.queueNote}</p>
       <button type="button" className="btn btn-sm" disabled={busy !== null} onClick={() => void reload()}>{t.refresh}</button>
       {data.jobs.length === 0 && <p className="muted">{t.noJobs}</p>}
-      <ul className="studio-list">
+      <ul className="row-list">
         {data.jobs.map((j) => (
           <li key={j.id}>
             <span>
@@ -222,7 +222,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
                 {t.status[j.status]}{j.error ? ` (${(t.jobError as Record<string, string>)[j.error] ?? j.error})` : ''}, {time(j.createdAt)}
               </small>
             </span>
-            <span className="studio-actions">
+            <span className="btn-row btn-row-tight">
               {j.status === 'done' && (
                 <button type="button" className="btn btn-sm" aria-label={`${t.report}: ${j.title}`} disabled={busy !== null} onClick={() => void act(() => api.getJob(j.id), (r) => setShown(r.job))}>{t.report}</button>
               )}
@@ -236,7 +236,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
         ))}
       </ul>
       {shown?.report && (
-        <section className="auth-card">
+        <section className="card auth-card">
           <h3>{fmt(t.reportHead, { title: shown.title })}</h3>
           <StudioReport report={shown.report} locale={locale} />
         </section>

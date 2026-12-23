@@ -319,7 +319,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
     return (
       <div className="play-setup">
         <h1>{T.title}</h1>
-        <div className="auth-card setup-card" aria-busy={!loadError || undefined}>
+        <div className="card auth-card setup-card" aria-busy={!loadError || undefined}>
           {loadError ? <p className="error" role="alert">{loadError}</p> : <p className="muted" role="status">{T.loadingMatch}</p>}
           <div className="form-actions setup-actions">
             <button type="button" className="btn" onClick={onLeave}>{T.back}</button>
@@ -346,7 +346,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
     return (
       <div className="play-setup">
         <h1>{T.invitedTitle}</h1>
-        <div className="auth-card setup-card">
+        <div className="card auth-card setup-card">
           <p>{fmt(T.invitedText, { game: gameTitle(g, locale), variant, host })}</p>
           <p className="hint">{fmt(T.seatedOf, { seated, players: match.players })}</p>
           {!invite && <p className="error">{T.needInvite}</p>}

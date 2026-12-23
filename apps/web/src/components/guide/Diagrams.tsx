@@ -81,7 +81,7 @@ export default function Diagrams({ diagrams, locale }: { diagrams: readonly Diag
       {diagrams.map((d, i) => {
         const title = d.title[locale];
         return (
-          <figure key={i} className={`dg dg-is-${d.type}`}>
+          <figure key={i} className={`card dg dg-is-${d.type}`}>
             <figcaption>{title}</figcaption>
             {d.type === 'board' && <Board b={d.board} label={title} />}
             {d.type === 'pits' && <Pits n={d.n} seeds={d.seeds} ends={d.ends} label={title} />}

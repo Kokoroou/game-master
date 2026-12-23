@@ -53,7 +53,7 @@ export default function LoginApp({ locale = 'vi' }: { locale?: Locale }) {
 
   if (view.kind === 'loading') {
     return (
-      <div className="auth-card" aria-busy="true">
+      <div className="card auth-card" aria-busy="true">
         <h1>{t.loginTitle}</h1>
         <p className="muted" role="status">{t.loading}</p>
       </div>
@@ -63,7 +63,7 @@ export default function LoginApp({ locale = 'vi' }: { locale?: Locale }) {
   if (view.kind === 'signup') return <SignupForm signup={view.signup} locale={locale} />;
 
   return (
-    <div className="auth-card">
+    <div className="card auth-card">
       <h1>{view.kind === 'signup-expired' ? t.signupExpiredTitle : t.loginTitle}</h1>
       <p className="muted">
         {view.kind === 'signup-expired'
@@ -157,7 +157,7 @@ function SignupForm({ signup, locale }: { signup: PendingSignup; locale: Locale 
   }
 
   return (
-    <form className="auth-card" onSubmit={onSubmit} noValidate>
+    <form className="card auth-card" onSubmit={onSubmit} noValidate>
       <h1>{t.signupTitle}</h1>
       <div className="signup-who">
         <Avatar user={signup} size={40} />

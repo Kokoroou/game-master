@@ -39,7 +39,7 @@
 
 /* Sơ đồ. */
 .dg-grid { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 var(--s-5); }
-.dg { flex: 1 1 17rem; margin: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.dg { flex: 1 1 17rem; margin: 0; padding: var(--s-3); min-width: 0; }
 .dg figcaption { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-3); line-height: 1.45; }
 .dg-is-moves, .dg-is-cards, .dg-is-pits { flex-basis: 100%; }
 .dg-board { display: block; width: 100%; height: auto; margin-inline: auto; }
@@ -78,7 +78,7 @@ ul.dg-moves { list-style: none; margin: 0; padding: 0; display: grid; grid-templ
 .toc a:hover { color: var(--ink); }
 .toc a[aria-current='location'] { color: var(--ink); border-left-color: var(--accent); font-weight: var(--w-strong); }
 .toc-title { margin: 0 0 var(--s-2); font-weight: var(--w-strong); font-size: var(--fs-sm); }
-.toc-inline { margin: 0 0 var(--s-5); border: 1px solid var(--line); border-radius: var(--radius); padding: var(--s-2) var(--s-3); background: var(--surface); }
+.toc-inline { margin: 0 0 var(--s-5); padding: var(--s-2) var(--s-3); }
 .toc-inline summary { cursor: pointer; font-weight: var(--w-strong); min-height: 2.25rem; display: flex; align-items: center; }
 .toc-inline nav { padding: var(--s-2) 0; }
 .toc-side { display: none; }

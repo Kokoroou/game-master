@@ -80,7 +80,7 @@ export default function AdminHistory({ userId, userName, locale, onDeleted }: Pr
   }
 
   const deleteButton = (g: AdminGame) => (
-    <button type="button" className="btn btn-sm admin-danger" disabled={busy} aria-label={fmt(t.removeNamed, { name: title(g) })} onClick={() => void remove(g)}>
+    <button type="button" className="btn btn-sm btn-danger" disabled={busy} aria-label={fmt(t.removeNamed, { name: title(g) })} onClick={() => void remove(g)}>
       {t.remove}
     </button>
   );
@@ -92,7 +92,7 @@ export default function AdminHistory({ userId, userName, locale, onDeleted }: Pr
       <p role="status" className="admin-notice">{notice}</p>
       {open ? (
         <>
-          <p className="admin-actions">
+          <p className="btn-row">
             <button type="button" className="btn btn-sm" onClick={() => setOpen(null)}>{t.back}</button>
             {deleteButton(open)}
           </p>
@@ -113,7 +113,7 @@ export default function AdminHistory({ userId, userName, locale, onDeleted }: Pr
                 <span>
                   <strong>{title(g)}</strong> · {g.seats ? seatNames(g, userName, locale).join(' · ') : t.imported} · {result(g)} · {L.nMoves(g.moveCount)}
                 </span>
-                <span className="admin-actions">
+                <span className="btn-row">
                   <button type="button" className="btn btn-sm" disabled={busy} aria-label={fmt(t.openNamed, { name: title(g) })} onClick={() => void view(g)}>
                     {t.open}
                   </button>

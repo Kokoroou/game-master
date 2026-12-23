@@ -66,7 +66,7 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
   }
 
   return (
-    <section id={id} className="panel" aria-labelledby={`${id}-title`}>
+    <section id={id} className="card panel" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{L.historyTitle}</h2>
       <div className="toolbar" role="group" aria-label={L.replayControls}>
         <button type="button" className="btn btn-sm" aria-label={L.toStart} onClick={() => step('first')} disabled={view === 0}><StepIcon d="M5 4v12M15 4l-7 6 7 6" /></button>

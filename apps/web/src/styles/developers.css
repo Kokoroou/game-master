@@ -8,10 +8,10 @@
 .dev-main .table-scroll { position: relative; }
 .dev-page .toc a { overflow-wrap: anywhere; }
 
-.ref-table { width: 100%; min-width: 30rem; border-collapse: collapse; font-size: var(--fs-sm); }
-.ref-table :is(th, td) { text-align: left; vertical-align: top; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); }
+.ref-table { min-width: 30rem; }
+.ref-table :is(th, td) { vertical-align: top; }
 .ref-table :is(th, td):first-child { padding-left: 0; }
-.ref-table thead th { font-weight: var(--w-regular); color: var(--muted); }
+.ref-table thead th { font-weight: var(--w-regular); }
 .ref-table th code, .ref-table .chip-code { white-space: nowrap; }
 .chip-code { display: block; width: max-content; }
 .constraint { display: block; font-weight: var(--w-regular); }

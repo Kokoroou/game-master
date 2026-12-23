@@ -59,7 +59,7 @@ const auth = new Map(api.securitySchemes.map((s) => [s.name, s.description]));
 
           <h4>{t.responses}</h4>
           <div class="table-scroll" tabindex="0" role="region" aria-label={`${t.responses}: ${call}`}>
-            <table class="ref-table">
+            <table class="data-table ref-table">
               <thead>
                 <tr><th scope="col">HTTP</th><th scope="col">{t.colDescription}</th><th scope="col">{t.colContent}</th></tr>
               </thead>

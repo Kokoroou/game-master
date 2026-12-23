@@ -16,7 +16,7 @@ const items = buildToc(headings);
 
 {items.length > 0 && (
   variant === 'inline' ? (
-    <details class="toc toc-inline">
+    <details class="card toc toc-inline">
       <summary>{L.tocTitle}</summary>
       <nav aria-label={L.tocNav}>
         <ol>

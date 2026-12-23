@@ -69,14 +69,14 @@ export default function ApiUsagePanel({ locale, onSignedOut }: { locale: Locale;
         <h2 id="usage-title" className="section-title">{t.usageHeading}</h2>
         <dl className="usage-stats">
           {stats.map(([label, n, max]) => (
-            <div key={label}>
+            <div key={label} className="card">
               <dt className="muted">{label}</dt>
               <dd>{fmt(t.ofMax, { n: number.format(n), max: number.format(max) })}</dd>
             </div>
           ))}
         </dl>
         <p className="hint">{fmt(t.resets, { time: time(usage.resetsAt) })}</p>
-        <table className="usage-table">
+        <table className="data-table usage-table">
           <caption>{fmt(t.historyCaption, { n: usage.days.length })}</caption>
           <thead>
             <tr><th scope="col">{t.date}</th><th scope="col">{t.calls}</th><th scope="col">{t.credits}</th></tr>

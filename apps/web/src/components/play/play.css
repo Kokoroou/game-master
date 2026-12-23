@@ -102,11 +102,6 @@
 .hv-effect { font-size: var(--fs-sm); color: var(--muted); font-weight: normal; }
 .hv-end { display: flex; justify-content: flex-end; }
 
-@media (forced-colors: active) {
-  .game-card input:checked + .game-card-body { border-color: Highlight; }
-  .game-card-body .th { forced-color-adjust: none; }
-}
-
 /* Chuyển chế độ: với bot / trên máy này ↔ chơi với người trực tuyến */
 .mode-tabs { justify-content: center; border: 0; padding: 0; margin: 0 0 var(--s-4); }
 

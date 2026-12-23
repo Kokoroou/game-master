@@ -1,15 +1,7 @@
 .studio-page { max-width: 48rem; }
 .studio-page h2 { font-size: var(--fs-lg); margin-top: var(--s-7); }
 .studio-page .field { margin-bottom: var(--s-4); }
-.studio-page .field input, .studio-page .field select, .studio-page .field textarea {
-  font: inherit; padding: var(--s-2); border-radius: var(--radius-sm); border: 1px solid var(--grid);
-  background: var(--surface); color: var(--ink); min-height: 40px; width: 100%; max-width: 100%;
-}
-.studio-page .field textarea { resize: vertical; }
 .studio-page .field textarea.code { font-family: ui-monospace, monospace; font-size: var(--fs-sm); }
-.studio-list { list-style: none; padding: 0; display: grid; gap: var(--s-2); }
-.studio-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
-.studio-actions { display: flex; gap: var(--s-1); flex-wrap: wrap; }
 .studio-draft { margin-top: var(--s-4); }
 .studio-ok { color: var(--p3); font-weight: var(--w-strong); }
 
