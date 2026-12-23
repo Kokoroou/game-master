@@ -30,7 +30,7 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
   await expect(chess.getByRole('rowheader')).toHaveCount(4);
   // Không có bản tải lên thì không có số nào: web không mang theo file kết quả.
   await expect(page.getByText('Máy chủ chưa có số liệu.')).toBeVisible();
-  await expect(chess.getByRole('row', { name: /Chess GM Bot 2\.1 Easy/ })).toContainText('chưa đo');
+  await expect(chess.getByRole('row', { name: /Chess GM Bot 2\.1 Easy/ })).toContainText('—');
 
   await page.getByLabel('Game', { exact: true }).selectOption('chess');
   await expect(tictactoe).toHaveCount(0);
@@ -45,12 +45,16 @@ test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức 
 });
 
 test('số liệu lấy từ bản admin tải lên; phần thiếu là chưa đo', async ({ page }) => {
-  const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'at_least', elo: 2222, ci95: [2222, null], games: 60 }];
+  const openskill = { mu: 31.5, sigma: 1.8, ordinal: 26.1, status: 'ranked', wins: 40, draws: 10, losses: 10, opponents: 10, first_games: 30 };
+  // Bản tải lên vẫn mang trường Elo như máy chủ lưu; trang không hiện chúng.
+  const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'at_least', elo: 2222, ci95: [2222, null], games: 60, openskill }];
   await fakeAdmin(page, { uploadedAt: Date.UTC(2026, 11, 22), data: { scales: [{ id: 'chess', bots }] } });
   await expect(page.getByText(/bản tải lên lúc/)).toBeVisible();
   const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
-  await expect(chess.getByRole('row', { name: /2\.3 Hard/ })).toContainText('≥ 2222');
-  await expect(chess.getByRole('row', { name: /2\.1 Easy/ })).toContainText('chưa đo');
+  await expect(chess.getByRole('row', { name: /2\.3 Hard/ })).toContainText('26.1 (31.5 ± 1.8)');
+  await expect(chess.getByRole('row', { name: /2\.1 Easy/ })).toContainText('—');
+  await expect(page.getByRole('columnheader', { name: 'Elo' })).toHaveCount(0);
+  await expect(page.getByText(/Elo|2222/)).toHaveCount(0);
 });
 
 test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, thời gian đo được và lợi thế đi trước', async ({ page }) => {
@@ -68,6 +72,9 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
   await expect(row).toContainText('26.1 (31.5 ± 1.8)');
   await expect(row).toContainText('đã xếp hạng');
   await expect(row).toContainText('7 / 2 / 1');
+  // Một cột thời gian, lấy từ số đo.
+  await expect(chess.getByRole('columnheader', { name: /Thời gian mỗi nước/ })).toHaveCount(1);
+  await expect(row).toContainText(/ms \/ .*ms/);
   await expect(chess.getByRole('rowheader').first()).toContainText('2.3');
   await expect(page.getByText('Ghế đi trước ghi 62.5% điểm, hoà 30.0%, trên 80 ván giữa các bot biết tìm kiếm: đi trước lợi nhẹ.')).toBeVisible();
 });

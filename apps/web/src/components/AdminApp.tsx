@@ -517,7 +517,6 @@ const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Re
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
 function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameBotConfig; onOpen: (r: BotRow) => void }) {
   const { t, locale } = useL();
-  const num = (n: number | null) => (n === null ? '' : String(Math.round(n)));
   const label = fmt(t.boardLabel, { name: table.name });
   return (
     <>
@@ -529,14 +528,11 @@ function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameB
               <th scope="col">{t.colBot}</th>
               <th scope="col">{t.colAlgorithm}</th>
               <th scope="col">{t.colIterations}</th>
-              <th scope="col">Elo</th>
-              <th scope="col">{t.colInterval}</th>
               <th scope="col">OpenSkill</th>
               <th scope="col">{t.colStatus}</th>
               <th scope="col">{t.colRecord}</th>
               <th scope="col">{t.colRatedGames}</th>
               <th scope="col">{t.colMoveTime}</th>
-              <th scope="col">{t.colMeasured}</th>
             </tr>
           </thead>
           <tbody>
@@ -548,22 +544,15 @@ function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameB
                     {rowTags(r, config).map((tag) => (
                       <span key={tag} className={`admin-pill admin-pill-${tag}`}>{PILL_LABEL[tag]}</span>
                     ))}
-                    {table.strongest === r.key && <span className="admin-pill admin-pill-top">{t.topElo}</span>}
+                    {table.strongest === r.key && <span className="admin-pill admin-pill-top">{t.topSkill}</span>}
                   </span>
                 </th>
                 <td>{t.algorithms[r.algorithm]}</td>
                 <td>{r.iterations || '—'}</td>
-                <td>
-                  {r.bound === 'unmeasured' ? <span className="muted">{t.unmeasured}</span> : `${r.bound === 'at_least' ? '≥ ' : ''}${num(r.elo)}`}
-                </td>
-                <td>
-                  {r.bound === 'anchor' ? t.anchor : r.bound === 'at_least' ? t.noUpper : r.bound === 'estimate' ? `${num(r.ci95[0] ?? null)} – ${num(r.ci95[1] ?? null)}` : '—'}
-                </td>
                 <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
                 <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
                 <td>{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
                 <td>{r.games}</td>
-                <td>{r.iterations === 0 || r.msPerMove === null ? '—' : formatMs(r.msPerMove, locale)}</td>
                 <td>{r.measured ? `${formatMs(r.measured.median, locale)} / ${formatMs(r.measured.p90, locale)}` : '—'}</td>
               </tr>
             ))}
@@ -700,7 +689,6 @@ function BotsPanel() {
             <label htmlFor={ids.sort}>{t.sortLabel}</label>
             <select id={ids.sort} value={filter.sort} onChange={(e) => setFilter({ ...filter, sort: e.target.value as BotSort })}>
               <option value="skill">{t.sortSkill}</option>
-              <option value="elo">{t.sortElo}</option>
               <option value="name">{t.sortName}</option>
             </select>
           </div>

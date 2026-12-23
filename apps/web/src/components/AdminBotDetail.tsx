@@ -43,7 +43,6 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
     };
   }, [row.scaleId, config]);
 
-  const elo = (value: number | null, bound: string) => (value === null ? t.unmeasured : `${bound === 'at_least' ? '≥ ' : ''}${Math.round(value)}`);
 
   return (
     <>
@@ -60,7 +59,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
               <th scope="col">{t.colVersion}</th>
               <th scope="col">{t.colAlgorithm}</th>
               <th scope="col">{t.colIterations}</th>
-              <th scope="col">Elo</th>
+              <th scope="col">OpenSkill</th>
             </tr>
           </thead>
           <tbody>
@@ -75,7 +74,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
                   </th>
                   <td>{t.algorithms[r.algorithm]}</td>
                   <td>{r.iterations || '—'}</td>
-                  <td>{elo(r.elo, r.bound)}</td>
+                  <td>{r.openskill ? r.openskill.ordinal.toFixed(1) : '—'}</td>
                 </tr>
               ))}
           </tbody>
@@ -125,7 +124,6 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
                 <thead>
                   <tr>
                     <th scope="col">{d.colUploaded}</th>
-                    <th scope="col">Elo</th>
                     <th scope="col">OpenSkill</th>
                     <th scope="col">{t.colRatedGames}</th>
                   </tr>
@@ -134,7 +132,6 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
                   {current.data.history.map((h) => (
                     <tr key={h.uploadedAt}>
                       <th scope="row">{formatTime(h.uploadedAt, locale)}</th>
-                      <td>{elo(h.elo, h.bound)}</td>
                       <td>{h.ordinal === null || h.games === 0 ? '—' : h.ordinal.toFixed(1)}</td>
                       <td>{h.games}</td>
                     </tr>
