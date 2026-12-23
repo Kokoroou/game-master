@@ -259,3 +259,12 @@ export interface AdminGame {
 export interface AdminGameDetail extends AdminGame {
   record: { specHash: string; moves: Move[]; result: { winner: number | null; returns: number[] } | null };
 }
+
+/** `GET /api/admin/bot-detail`: chỉ admin, không dùng ở trang công khai. */
+export interface BotDetail {
+  opponents: { bot: string; wins: number; draws: number; losses: number; lastAt: number }[];
+  /** Ván của bộ luật cũ, không gộp vào `opponents`. */
+  otherRulesGames: number;
+  /** Mới nhất trước; chỉ những bản tải lên làm số liệu đổi. */
+  history: { uploadedAt: number; elo: number | null; bound: string; games: number; ordinal: number | null }[];
+}
