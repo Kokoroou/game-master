@@ -11,6 +11,17 @@ export const MAX_SESSIONS = 10;
 
 export const DAILY_CALLS = 5000;
 export const DAILY_CREDITS = 1000;
+
+/** Hạn mức riêng của một tài khoản; `null` hoặc bỏ trống = dùng hằng số chung ở trên. */
+export interface QuotaOverride {
+  calls?: number | null;
+  credits?: number | null;
+}
+
+export const dailyLimits = (override: QuotaOverride = {}) => ({
+  calls: override.calls ?? DAILY_CALLS,
+  credits: override.credits ?? DAILY_CREDITS,
+});
 /** Lần dùng gần nhất của khoá chỉ ghi lại sau chừng này, để đỡ lượt ghi. */
 export const LAST_USED_STEP_MS = 60 * 1000;
 /** Giữ bộ đếm của vài ngày gần nhất. */

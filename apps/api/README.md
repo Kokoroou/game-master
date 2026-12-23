@@ -32,7 +32,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/archive/:id`, `GET /api/archive/:id/export` | Chi tiết + GameRecord; tải tệp `.gmn` dễ đọc (ghi xúc xắc, tên ghế) |
 | `PATCH /api/archive/:id`, `DELETE /api/archive/:id` | `{ favorite }` (không kéo dài hạn) / xoá |
 | `GET /api/me/api-keys`, `POST`, `PATCH`/`DELETE /api/me/api-keys/:id` | Cần đăng nhập; khoá API của tôi (tối đa 5). Khoá đầy đủ chỉ trả một lần lúc tạo, D1 chỉ lưu SHA-256. `PATCH` đổi tên; `lastUsedAt` là lần gọi `/api/v1` gần nhất (ghi không dày hơn mỗi phút, migration `0008`) |
-| `GET /api/me/api-usage` | Cần đăng nhập; hạn mức ngày, mốc tính lại và lần gọi, credit đã dùng của 7 ngày UTC gần nhất (hôm nay đứng đầu) |
+| `GET /api/me/api-usage` | Cần đăng nhập; hạn mức ngày (riêng nếu admin đã đặt), mốc tính lại và lần gọi, credit đã dùng của 7 ngày UTC gần nhất (hôm nay đứng đầu) |
 | `GET /api/me/api-sessions`, `DELETE /api/me/api-sessions/:id` | Cần đăng nhập; phiên ván API còn hạn của tôi và xoá phiên. Không tính vào hạn mức lần gọi |
 | `/api/v1/*` | API tích hợp cho ứng dụng bên ngoài, xác thực bằng khoá API (xem "API tích hợp") |
 
@@ -113,6 +113,10 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
 | `POST /api/admin/bot-lots/{plan,claim,renew,submit,release,results}` | Chia việc đấu bot cho nhiều máy (chỉ khoá API của admin): khai cặp của kế hoạch, xin lô (một dải ván của một cặp, khoá 20 phút), gia hạn, nộp (mỗi lô một lần; muộn vẫn nhận nếu chưa huỷ), trả lô, lấy kết quả của mọi máy. Bản build khác bản đang giao → `409` |
 | `GET /api/admin/lots` · `POST /api/admin/lots/cancel` · `POST /api/admin/lots/reset-build` | Trang quản trị: tiến độ từng thang và các lô; huỷ khoá một lô (`id`) hoặc mọi lô; đổi bản build |
+| `GET /api/admin/api-usage?q=&sort=calls\|credits\|sessions&order=desc\|asc&page=&pageSize=` | Mức dùng API tích hợp: tổng cả hệ thống 7 ngày UTC, số phiên đang mở, và từng tài khoản có khoá, phiên, mức dùng hôm nay hoặc hạn mức riêng (đã dùng, còn lại), kể cả admin |
+| `GET /api/admin/users/:id/api` | Khoá (chỉ tên, bốn ký tự cuối, mốc tạo và dùng; không bao giờ có khoá hay mã băm), phiên ván còn hạn, mức dùng 7 ngày, hạn mức của một người |
+| `DELETE /api/admin/users/:id/api-keys/:keyId` · `DELETE /api/admin/users/:id/api-sessions/:sessionId` | Thu hồi khoá, xoá phiên; ghi nhật ký `api-key.revoke`, `api-session.delete` |
+| `PUT /api/admin/users/:id/api-quota` `{ "dailyCalls": int\|null, "dailyCredits": int\|null }` | Hạn mức ngày riêng (0 đến 1.000.000; `null` = mặc định chung; cả hai `null` là bỏ), `/api/v1` áp ngay; ghi nhật ký `api-quota.set` (bảng `api_quotas`, migration `0009`) |
 
 `GET /api/config/bots` (công khai, chỉ đọc) trả cấu hình bot cho web `/play`; bot vẫn chạy trong trình duyệt, cấu hình chỉ
 quyết định mức nào được chọn và số mô phỏng (`mcts:N`). Có cấu hình cho mọi game có bot trên web

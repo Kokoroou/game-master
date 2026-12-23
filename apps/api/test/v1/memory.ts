@@ -4,7 +4,7 @@ import type { KeyStore, Session, SessionStore, UsageStore } from "../../src/v1/p
 export function memoryStores() {
   const rows = new Map<string, Session>();
   const usage = new Map<string, { calls: number; credits: number }>();
-  const owners = new Map<string, { userId: string; locked: boolean }>();
+  const owners = new Map<string, { userId: string; locked: boolean; quota?: { calls?: number | null; credits?: number | null } }>();
   const live = (id: string, userId: string, now: number) => {
     const s = rows.get(id);
     return s && s.userId === userId && s.expiresAt > now ? s : null;
@@ -52,7 +52,7 @@ export function memoryStores() {
     },
     async chargeCredits(userId, d, amount, limit) {
       const u = day(userId, d);
-      if (u.credits + amount > limit) return null;
+      if (amount > 0 && u.credits + amount > limit) return null;
       return (u.credits = Math.max(0, u.credits + amount));
     },
     async purge(before) {
