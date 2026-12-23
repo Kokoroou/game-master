@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { asPosition, isKeyShaped, tryCall } from './tryApi';
+import { asBoard, asGames, asPosition, describeRequest, isKeyShaped, tryCall } from './tryApi';
 
 const reply = (body: string, status = 200) => vi.fn<typeof fetch>(async () => new Response(body, { status }));
 
@@ -30,5 +30,28 @@ describe('tryCall', () => {
     expect(asPosition({ session_id: 's', legal_moves: [] })).not.toBeNull();
     expect(asPosition({ error: {} })).toBeNull();
     expect(asPosition(null)).toBeNull();
+  });
+});
+
+describe('hiển thị', () => {
+  it('request và curl không bao giờ chứa khoá; curl bọc dấu nháy', () => {
+    const { http, curl } = describeRequest('POST', 'sessions', { game: "a'b" }, 'https://x.test');
+    expect(http).toContain('POST /api/v1/sessions');
+    expect(http).toContain('Authorization: Bearer <API_KEY>');
+    expect(curl).toContain("'https://x.test/api/v1/sessions'");
+    expect(curl).toContain('Authorization: Bearer $GM_API_KEY');
+    expect(curl).toContain(`-d '{"game":"a'\\''b"}'`);
+  });
+
+  it('che khoá nếu phản hồi chép lại', async () => {
+    const r = await tryCall('gmk_abc', 'GET', 'games', undefined, reply('Bearer gmk_abc', 502));
+    expect(r.text).toBe('Bearer <API_KEY>');
+  });
+
+  it('chỉ nhận game tạo phiên được và bàn đúng kích thước', () => {
+    expect(asGames({ games: [{ id: 'a', presets: [] }, { id: 'b', supported: false }] })).toEqual([{ id: 'a', presets: [] }]);
+    expect(asBoard({ board: { rows: 1, cols: 2, cells: [null, null] } })).not.toBeNull();
+    expect(asBoard({ board: { rows: 2, cols: 2, cells: [] } })).toBeNull();
+    expect(asBoard(undefined)).toBeNull();
   });
 });
