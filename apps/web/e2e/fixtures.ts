@@ -6,6 +6,7 @@ const USER = { id: 'e2e-user', displayName: 'Người thử', handle: 'e2e', ava
 const API: Record<string, unknown> = {
   'GET /api/me': { user: USER },
   'GET /api/config/bots': { config: { games: {} } },
+  'GET /api/me/sessions': { sessions: [] },
   'GET /api/archive': { games: [], ttlDays: 7 },
   'GET /api/me/api-usage': {
     limits: { calls: 5000, credits: 1000 },
