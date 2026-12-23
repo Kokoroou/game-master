@@ -1,13 +1,18 @@
 ---
 // Trang một game trong Hướng dẫn, dùng chung cho hai ngôn ngữ (`/guide/<slug>` và `/en/guide/<slug>`).
+// Thứ tự: hình và tên → nhìn nhanh (ba bước, thẻ tóm tắt, sơ đồ) → luật → các phần chi tiết gập sẵn.
 import Base from '../../layouts/Base.astro';
 import GameSummary from './GameSummary.astro';
+import QuickFacts from './QuickFacts.astro';
+import Diagrams from './Diagrams';
 import Toc from './Toc.astro';
+import GameArt from '../GameArt/GameArt';
 import { render, type CollectionEntry } from 'astro:content';
 import { localePath, fmt, type Locale } from '../../i18n';
 import { guide } from '../../i18n/guide';
 import { playHref } from '../../lib/playLink';
 import { guideStatus } from '../../lib/guideStatus';
+import { GUIDE_DIAGRAMS } from '../../lib/guideDiagrams';
 import '../../styles/guide.css';
 
 interface Props {
@@ -20,6 +25,7 @@ const { Content, headings } = await render(entry);
 const other: Locale = locale === 'vi' ? 'en' : 'vi';
 const d = entry.data;
 const status = guideStatus(entry);
+const diagrams = GUIDE_DIAGRAMS[entry.id];
 ---
 
 <Base
@@ -33,19 +39,67 @@ const status = guideStatus(entry);
     </nav>
     <div class="guide-layout">
       <article class="prose guide-article">
-        <h1>{d.title}</h1>
-        <p class="lead">{d.summary}</p>
-        <p class="tag" data-status={status}>{L.statusLabel}: {L.status[status]}</p>
-        {status === 'web' && (
-          <p class="guide-play">
-            <a class="btn btn-primary btn-lg" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}>{L.play}</a>
-          </p>
-        )}
+        <header class="guide-hero">
+          <GameArt id={entry.id} size={144} />
+          <div>
+            <h1>{d.title}</h1>
+            <p class="lead">{d.summary}</p>
+            <p class="tag" data-status={status}>{L.statusLabel}: {L.status[status]}</p>
+            {status === 'web' && (
+              <p class="guide-play">
+                <a class="btn btn-primary btn-lg" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}>{L.play}</a>
+              </p>
+            )}
+          </div>
+        </header>
+        <QuickFacts slug={entry.id} locale={locale} />
         {d.meta && <GameSummary meta={d.meta} locale={locale} />}
+        {diagrams && <Diagrams diagrams={diagrams} locale={locale} />}
         <Toc headings={headings} locale={locale} variant="inline" />
-        <Content />
+        <div class="guide-body" data-rules={L.rulesHeading}>
+          <Content />
+        </div>
       </article>
       <Toc headings={headings} locale={locale} variant="side" />
     </div>
   </div>
 </Base>
+
+<script>
+  // Gập phần dài: mọi mục sau "Luật chơi" và mục "Trên trang chơi" thành <details>. Không có JS thì hiện đủ.
+  // Liên kết tới một tiêu đề đang gập (mục lục, địa chỉ có #) thì mở mục đó.
+  const body = document.querySelector<HTMLElement>('.guide-body');
+  if (body) {
+    const fold = (heading: Element, stops: string) => {
+      const box = document.createElement('details');
+      box.className = `more more-${heading.tagName.toLowerCase()}`;
+      const summary = document.createElement('summary');
+      heading.before(box);
+      let next = heading.nextElementSibling;
+      summary.append(heading);
+      box.append(summary);
+      while (next && !next.matches(stops)) {
+        const after = next.nextElementSibling;
+        box.append(next);
+        next = after;
+      }
+    };
+    for (const h2 of body.querySelectorAll(':scope > h2')) if (h2.textContent?.trim() !== body.dataset.rules) fold(h2, 'h2, details');
+    for (const h3 of body.querySelectorAll(':scope > h3')) if (/^(Trên trang chơi|On the play page)$/.test(h3.textContent?.trim() ?? '')) fold(h3, 'h2, h3, details');
+
+    const reveal = () => {
+      const id = decodeURIComponent(location.hash.slice(1));
+      const target = id ? document.getElementById(id) : null;
+      if (!target) return;
+      for (let box = target.closest('details'); box; box = box.parentElement?.closest('details') ?? null) box.open = true;
+      target.scrollIntoView();
+    };
+    window.addEventListener('hashchange', reveal);
+    reveal();
+    // Bấm lại đúng mục đang ở trên địa chỉ thì không có `hashchange`.
+    document.addEventListener('click', (e) => {
+      if ((e.target as Element).closest?.('.toc a[href^="#"]')) requestAnimationFrame(reveal);
+    });
+    window.addEventListener('beforeprint', () => body.querySelectorAll('details').forEach((x) => (x.open = true)));
+  }
+</script>

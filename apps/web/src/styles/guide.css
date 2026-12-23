@@ -5,21 +5,67 @@
 }
 .guide-play { margin: var(--s-4) 0 var(--s-5); }
 
-.game-summary {
-  list-style: none; margin: 0 0 var(--s-5); padding: 0;
-  display: grid; gap: var(--s-2); grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-}
+.game-summary { list-style: none; margin: 0 0 var(--s-5); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2); }
 .game-summary .chip {
-  display: flex; gap: var(--s-3); align-items: flex-start; margin: 0;
-  padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+  display: flex; gap: var(--s-2); align-items: center; margin: 0;
+  padding: var(--s-1) var(--s-3); border: 1px solid var(--line); border-radius: 999px; background: var(--surface);
 }
-.chip-icon { flex: none; color: var(--accent); margin-top: 2px; }
-.chip-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.chip-label { font-size: var(--fs-sm); color: var(--muted); }
-.chip-value { font-weight: var(--w-strong); line-height: 1.3; }
-.chip-meter { display: inline-flex; gap: 3px; margin-top: 2px; }
-.chip-meter .pip { width: 14px; height: 6px; border-radius: 3px; background: var(--line); }
+.chip-icon { flex: none; color: var(--accent); width: 18px; height: 18px; }
+.chip-text { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--s-2); min-width: 0; }
+.chip-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.chip-value { font-size: var(--fs-sm); line-height: 1.6; }
+.chip-meter { display: inline-flex; gap: 2px; }
+.chip-meter .pip { width: 8px; height: 6px; border-radius: 3px; background: var(--line); }
 .chip-meter .pip.on { background: var(--accent); }
+
+/* Đầu trang: hình đại diện cạnh tên game. */
+.guide-hero { display: flex; gap: var(--s-5); align-items: flex-start; margin-top: var(--s-5); }
+.guide-hero > div { min-width: 0; }
+.guide-hero h1 { margin-top: 0; }
+.guide-hero .tag { white-space: normal; }
+@media (max-width: 36rem) {
+  .guide-hero { flex-direction: column; gap: var(--s-3); }
+  .guide-hero .game-art { width: 112px !important; height: 112px !important; }
+  .guide-hero .game-art svg { width: 112px; height: 112px; }
+}
+
+/* Ba bước nhìn nhanh. */
+.quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; margin: var(--s-4) 0; overflow: hidden; border: 1px solid var(--line); border-top: 3px solid var(--accent); border-radius: var(--radius); background: var(--line); }
+.quick-item { padding: var(--s-3) var(--s-4); background: var(--surface); }
+@media (max-width: 36rem) { .quick { grid-template-columns: minmax(0, 1fr); } }
+.quick dt { display: flex; align-items: center; gap: var(--s-2); color: var(--muted); font-size: var(--fs-sm); }
+.quick dt svg { flex: none; color: var(--accent); }
+.quick dd { margin: var(--s-1) 0 0; font-weight: var(--w-strong); line-height: 1.4; }
+
+/* Sơ đồ. */
+.dg-grid { display: flex; flex-wrap: wrap; gap: var(--s-3); margin: var(--s-4) 0 var(--s-5); }
+.dg { flex: 1 1 17rem; margin: 0; padding: var(--s-3); border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); min-width: 0; }
+.dg figcaption { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-3); line-height: 1.45; }
+.dg-is-moves, .dg-is-cards, .dg-is-pits { flex-basis: 100%; }
+.dg-board { display: block; width: 100%; height: auto; margin-inline: auto; }
+ul.dg-moves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: var(--s-3); }
+.dg-moves li { margin: 0; text-align: center; font-size: var(--fs-sm); line-height: 1.3; }
+.dg-moves .dg-board { margin-bottom: var(--s-1); }
+.dg-list, .dg-pairs { margin: 0; }
+.dg-list > div { padding: var(--s-2) 0; border-top: 1px solid var(--line); }
+.dg-list dt, .dg-pairs dt { font-size: var(--fs-sm); }
+.dg-list dd { margin: var(--s-1) 0 0; }
+.dg-cards { display: flex; flex-wrap: wrap; gap: 4px; }
+.dg-card { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: 2rem; height: 2.75rem; border: 1px solid var(--grid); border-radius: 5px; background: var(--bg); font-weight: var(--w-strong); font-size: var(--fs-sm); line-height: 1.15; }
+.dg-card.dg-red { color: var(--p1); }
+.dg-pairs > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--s-3); padding: var(--s-2) 0; border-top: 1px solid var(--line); align-items: baseline; }
+.dg-pairs dt { font-weight: var(--w-strong); }
+.dg-pairs dd { margin: 0; font-size: var(--fs-sm); }
+
+/* Phần gập. */
+.more { border-top: 1px solid var(--line); }
+.more > summary { display: flex; align-items: center; gap: var(--s-3); cursor: pointer; min-height: var(--control-h); list-style: none; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ''; width: .55rem; height: .55rem; margin-left: auto; margin-right: var(--s-2); flex: none; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.more[open] > summary::after { transform: rotate(225deg); }
+.prose .more > summary h2 { margin: var(--s-3) 0; font-size: var(--fs-md); }
+.prose .more > summary h3 { margin: var(--s-2) 0; font-size: var(--fs-base); }
+.more[open] { padding-bottom: var(--s-3); }
 
 /* Bảng cách đi của quân: tên quân ngắn, không bẻ giữa chữ trên màn hình hẹp */
 .piece-table :is(th, td) { overflow-wrap: break-word; }

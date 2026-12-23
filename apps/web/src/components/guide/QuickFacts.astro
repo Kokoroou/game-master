@@ -1,0 +1,35 @@
+---
+// Ba bước "nhìn nhanh": bàn và dụng cụ → một lượt → cách thắng.
+import { GUIDE_FACTS } from '../../lib/guideFacts';
+import { guide } from '../../i18n/guide';
+import type { Locale } from '../../i18n';
+
+interface Props {
+  slug: string;
+  locale: Locale;
+}
+const { slug, locale } = Astro.props;
+const L = guide[locale];
+const facts = GUIDE_FACTS[slug]?.[locale];
+const steps = facts && [
+  { key: 'gear', label: L.factGear, value: facts[0], icon: 'M4 4h16v16H4zM4 12h16M12 4v16' },
+  { key: 'turn', label: L.factTurn, value: facts[1], icon: 'M19 12a7 7 0 1 1-2.5-5.4M19 4v4h-4' },
+  { key: 'win', label: L.factWin, value: facts[2], icon: 'M6 21V4M6 5h11l-2.5 3.5L17 12H6' },
+];
+---
+
+{steps && (
+  <section aria-label={L.factsLabel}>
+  <dl class="quick">
+    {steps.map((s) => (
+      <div class="quick-item" data-fact={s.key}>
+        <dt>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={s.icon} /></svg>
+          {s.label}
+        </dt>
+        <dd>{s.value}</dd>
+      </div>
+    ))}
+  </dl>
+  </section>
+)}

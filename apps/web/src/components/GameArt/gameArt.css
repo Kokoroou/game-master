@@ -42,6 +42,7 @@
 .gd-suit.gd-red { fill: var(--p1); }
 .gd-wood { fill: color-mix(in srgb, var(--p4) 24%, var(--surface)); stroke: var(--p4); stroke-width: 1; }
 .gd-pit { fill: var(--surface); stroke: var(--grid); stroke-width: .8; }
+.gd-p-quan { fill: var(--accent); }
 .gd-fill-p1 { fill: var(--p1); }
 .gd-fill-p2 { fill: var(--p2); }
 .gd-fill-p3 { fill: var(--p3); }
@@ -58,5 +59,5 @@
 .gd-goose { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
 .gd-snake { fill: none; stroke: var(--p3); stroke-width: 4; stroke-linecap: round; }
 @media (prefers-color-scheme: dark) {
-  .gd-black, .gd-piece-b, .gd .cm-black { stroke: #b6bcc8; }
+  .gd-black, .gd-piece-b, .gd .cm-black { fill: #3b414d; stroke: #b6bcc8; }
 }
