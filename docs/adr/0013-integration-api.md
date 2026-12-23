@@ -215,11 +215,16 @@ Cả hai đều vượt 10 ms, nên có trần, với `size` là số ô hoặc 
 
 | Trần | Giá trị | Caro 15×15 | Caro 19×19 | Cờ vua |
 | --- | --- | --- | --- | --- |
-| Cỡ bàn | 400 ô | | | |
+| Cỡ bàn | 625 ô | | | |
 | Số nước trong `transcript` | `5000 / (size + 60)` | 17 | 11 | 40 |
-| Số nước mới mỗi request | `3300 / (size + 40)` | 12 | 8 | 31 |
+| Số nước mới mỗi request | `4500 / (size + 55)` | 16 | 10 | 37 |
 
-Ở đúng trần, các game đo được từ 2 tới 8 ms, có lần nhiễu tới 16 ms (cờ lật 16×16). Đo lại bằng `apps/api/test/v1/cpu.test.ts`.
+Ở đúng trần, gửi một lô nước đo được từ 1,5 tới 7 ms, khôi phục từ `transcript` từ 2 tới 9 ms, riêng cờ lật 16×16 khoảng
+12 ms. Đo lại bằng `apps/api/test/v1/cpu.test.ts`.
+
+Trần ban đầu là 400 ô và `3300 / (size + 40)` nước mới. Sau khi engine sinh mã nước rẻ hơn (bảng chữ cái dựng một lần cho
+mỗi game, chọn mã không dựng mọi dạng viết), trần cỡ bàn và trần lô được nới. Trần `transcript` giữ nguyên: thời gian khôi
+phục chủ yếu là kiểm luật và phát lại, hầu như không đổi.
 
 - Phần đắt là sinh mã cho **mọi** nước hợp lệ ở từng thế cờ, không phải kiểm luật. Vì vậy `transcript` trong phản hồi được
   ghép từ mã của từng nước (cách nhau bằng dấu cách, luôn có `M<n>`), không mã hoá lại cả ván.

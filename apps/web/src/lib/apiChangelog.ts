@@ -22,6 +22,7 @@ export const API_CHANGELOG: readonly ApiChange[] = [
       'Xem hạn mức và mức đã dùng những ngày gần đây bằng `GET /api/me/api-usage`.',
       'Xem và xoá phiên còn hạn bằng `GET /api/me/api-sessions` và `DELETE /api/me/api-sessions/{id}`.',
       'Các đường dẫn `/api/me/...` dùng phiên đăng nhập trên web, không dùng khoá API.',
+      'Nới hạn mức: bàn tối đa 625 ô (trước là 400); số nước mới mỗi request là `4500 / (size + 55)`.',
     ],
     en: [
       'Rename a key with `PATCH /api/me/api-keys/{id}`.',
@@ -29,6 +30,7 @@ export const API_CHANGELOG: readonly ApiChange[] = [
       'Read your limits and recent usage with `GET /api/me/api-usage`.',
       'List and delete live sessions with `GET /api/me/api-sessions` and `DELETE /api/me/api-sessions/{id}`.',
       'The `/api/me/...` paths use your web sign-in session, not an API key.',
+      'Higher limits: boards of up to 625 cells (was 400); new moves per request are `4500 / (size + 55)`.',
     ],
   },
   {

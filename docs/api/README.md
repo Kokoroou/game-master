@@ -144,12 +144,12 @@ ngày ở mức miễn phí. Chỉ gợi ý chạy bot mới trừ credit. Một
 
 ## Giới hạn kích thước
 
-Bàn tối đa 400 ô. Với `size` là số ô của bàn, hoặc số nước hợp lệ nếu nhiều hơn (làm tròn xuống):
+Bàn tối đa 625 ô (caro 25×25). Với `size` là số ô của bàn, hoặc số nước hợp lệ nếu nhiều hơn (làm tròn xuống):
 
 | | Công thức | Caro 15×15 | Caro 19×19 | Cờ vua |
 | --- | --- | --- | --- | --- |
 | Số nước trong `transcript` khi tạo phiên | `5000 / (size + 60)` | 17 | 11 | 40 |
-| Số nước mới trong một request | `3300 / (size + 40)` | 12 | 8 | 31 |
+| Số nước mới trong một request | `4500 / (size + 55)` | 16 | 10 | 37 |
 
 Quá thì trả `413 too_large`. Để khôi phục ván dài hơn, tạo phiên từ thế đầu ván (cùng `game`, `preset`, `params`) rồi gửi
 lại danh sách nước bạn đã lưu qua `legal-moves`, mỗi lần một lô.

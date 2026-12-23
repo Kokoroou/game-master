@@ -47,6 +47,7 @@ describe("đo CPU API v1", () => {
   it.each([
     { game: "mnk", params: { m: 15, n: 15 } },
     { game: "mnk", params: { m: 19, n: 19 } },
+    { game: "mnk", params: { m: 25, n: 25 } },
     { game: "reversi", params: { half: 8 } },
     { game: "chess" },
     { game: "xiangqi" },

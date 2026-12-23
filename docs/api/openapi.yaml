@@ -9,11 +9,11 @@ info:
     Máy chủ giữ mỗi ván trong một phiên, hết hạn sau 24 giờ không dùng. Ứng dụng gửi các nước mới kèm `ply`, và lưu
     `transcript` để khôi phục ván khi phiên đã hết hạn.
 
-    **Giới hạn kích thước.** Bàn tối đa 400 ô (quá thì `422 bad_variant`, kể cả khi tham số còn trong khoảng `min`–`max`
+    **Giới hạn kích thước.** Bàn tối đa 625 ô (quá thì `422 bad_variant`, kể cả khi tham số còn trong khoảng `min`–`max`
     của danh mục). Với `size` là số ô, hoặc số nước hợp lệ nếu nhiều hơn, làm tròn xuống:
 
     - `transcript` nhận tối đa `5000 / (size + 60)` nước, ví dụ caro 15×15 là 17, cờ vua 40;
-    - mỗi request nhận tối đa `3300 / (size + 40)` nước **mới** trong `moves`, ví dụ caro 15×15 là 12, cờ vua 31.
+    - mỗi request nhận tối đa `4500 / (size + 55)` nước **mới** trong `moves`, ví dụ caro 15×15 là 16, cờ vua 37.
 
     Quá thì `413 too_large`. Ván dài hơn thì khôi phục bằng cách tạo phiên từ thế đầu ván rồi gửi lại các nước theo từng
     lô qua `legal-moves`. Các trần này chỉ có thể được nới trong v1.
