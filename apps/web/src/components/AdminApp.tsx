@@ -200,6 +200,7 @@ function UsersPanel() {
   return (
     <>
       <h2 className="section-title">{t.tabUsers}</h2>
+      <p className="muted">{t.gamesNote}</p>
       <form className="admin-filters" onSubmit={onSearch} role="search">
         <div className="field">
           <label htmlFor={qId}>{t.searchLabel}</label>
@@ -429,6 +430,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
           {showApi && <UserApi locale={locale} userId={userId} />}
 
           <h3 className="section-title">{t.recentGames}</h3>
+          <p className="muted">{t.gamesNote}</p>
           {data.recentGames.length === 0 ? (
             <p>{t.noGames}</p>
           ) : (
