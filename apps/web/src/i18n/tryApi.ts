@@ -1,0 +1,43 @@
+import { defineDict } from './index';
+
+/** Chuỗi của ô "Gọi thử" ở `/developers`; tách riêng để trang không tải cả từ điển của hướng dẫn. */
+export const tryApi = defineDict({
+  vi: {
+    intro: 'Dán khoá API của bạn để gọi thật vào máy chủ này.',
+    quota: 'Mỗi lần bấm một nút gọi là một lần gọi, tính vào hạn mức ngày của tài khoản sở hữu khoá.',
+    safety: 'Khoá chỉ được giữ khi trang đang mở và chỉ gửi tới máy chủ của trang này. Đừng để trình duyệt lưu nó như mật khẩu.',
+    keyLabel: 'Khoá API',
+    badKey: 'Khoá có ký tự không hợp lệ. Hãy dán lại.',
+    games: 'Xem danh mục game',
+    sessions: 'Liệt kê phiên',
+    create: 'Tạo ván tic-tac-toe',
+    created: 'Ván đang giữ một phiên. Chơi xong thì xoá.',
+    moves: 'Nước hợp lệ (bấm để gửi)',
+    over: 'Ván đã xong.',
+    remove: 'Xoá phiên',
+    forget: 'Xoá khoá khỏi trang',
+    sending: 'Đang gọi…',
+    offline: 'Không nhận được phản hồi từ máy chủ.',
+    response: 'Phản hồi',
+    noscript: 'Ô gọi thử cần JavaScript.',
+  },
+  en: {
+    intro: 'Paste your API key to make real calls to this server.',
+    quota: 'Each press of a call button is one call against the daily quota of the account that owns the key.',
+    safety: 'The key is kept only while this page is open and is sent only to this site. Do not let your browser save it as a password.',
+    keyLabel: 'API key',
+    badKey: 'The key has invalid characters. Paste it again.',
+    games: 'List games',
+    sessions: 'List sessions',
+    create: 'Create a tic-tac-toe game',
+    created: 'This game holds a session. Delete it when you are done.',
+    moves: 'Legal moves (press to send)',
+    over: 'The game is over.',
+    remove: 'Delete session',
+    forget: 'Clear the key from this page',
+    sending: 'Calling…',
+    offline: 'No response from the server.',
+    response: 'Response',
+    noscript: 'The try-it panel needs JavaScript.',
+  },
+});
