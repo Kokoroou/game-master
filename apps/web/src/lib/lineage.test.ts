@@ -6,8 +6,7 @@ import {
   deriveFromSpecs,
   layoutLineage,
   loadLineage,
-  openHash,
-  parseOpenHash,
+  parseFamilyHash,
   parseLineage,
   repoPath,
   resolveLineage,
@@ -188,12 +187,11 @@ describe('tầng và bố cục', () => {
     const { blocks } = layoutLineage(l, { playable: new Set(['g']) });
     expect(blocks.map((b) => b.primary)).toEqual(['g', 'h', 'lone']);
     expect(blocks[1]!.edges[0]!.arrow).toBeUndefined();
-    expect(blocks[1]!.linked).toBe(1);
   });
 });
 
-describe('thu gọn họ game', () => {
-  it('nút đại diện là game đầu tiên tính từ gốc; khung thu gọn chỉ một thẻ', () => {
+describe('nút đại diện của họ', () => {
+  it('là game đầu tiên tính từ gốc', () => {
     const lin = parseLineage({
       nodes: [
         { id: 'fam', name: 'Họ', kind: 'family' },
@@ -212,9 +210,6 @@ describe('thu gọn họ game', () => {
     const [b] = layoutLineage(lin).blocks;
     expect(b!.id).toBe('fam');
     expect(b!.primary).toBe('g');
-    expect(b!.collapsed).toEqual({ width: LAYOUT.cardWidth + 2 * LAYOUT.margin, height: LAYOUT.cardHeight + 2 * LAYOUT.margin });
-    expect(b!.hidden).toEqual({ game: 0, variant: 1, preset: 2, family: 1 });
-    expect(b!.linked).toBe(0);
   });
 
   it('không có game nào thì dùng gốc', () => {
@@ -230,7 +225,7 @@ describe('thu gọn họ game', () => {
   });
 });
 
-describe('hash họ đang mở', () => {
+describe('hash họ đang xem', () => {
   const familyOf = new Map([
     ['mnk', 'mnk'],
     ['mnk/tictactoe', 'mnk'],
@@ -240,15 +235,11 @@ describe('hash họ đang mở', () => {
   ]);
 
   it('nhận id họ hoặc id một nút trong họ, bỏ khoá lạ', () => {
-    expect([...parseOpenHash('#mnk', familyOf)]).toEqual(['mnk']);
-    expect([...parseOpenHash('#ludo%2Fra-quan-1-6,x,n-in-a-row', familyOf)].sort()).toEqual(['ludo', 'mnk']);
-    expect(parseOpenHash('', familyOf).size).toBe(0);
-    expect(parseOpenHash('#%E0%A4%A', familyOf).size).toBe(0);
-  });
-
-  it('ghi theo thứ tự khối, rỗng khi không mở họ nào', () => {
-    expect(openHash(new Set(['ludo', 'mnk']), ['mnk', 'ludo', 'harvest'])).toBe('#mnk,ludo');
-    expect(openHash(new Set(), ['mnk'])).toBe('');
+    expect(parseFamilyHash('#mnk', familyOf)).toBe('mnk');
+    expect(parseFamilyHash('#ludo%2Fra-quan-1-6', familyOf)).toBe('ludo');
+    expect(parseFamilyHash('#x,n-in-a-row,ludo', familyOf)).toBe('mnk');
+    expect(parseFamilyHash('', familyOf)).toBeNull();
+    expect(parseFamilyHash('#%E0%A4%A', familyOf)).toBeNull();
   });
 });
 
