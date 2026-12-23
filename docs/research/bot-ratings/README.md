@@ -93,6 +93,10 @@ Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng
 Hết `HOURS` thì script không nhận ván mới, đợi các ván đang dở, rồi vẫn gói Output và tải lên phần đã đấu. Muốn đấu một
 game thì đặt `GAME` trong notebook (hoặc `--only caro-19`), khi đó chỉ sinh báo cáo cân bằng của game ấy.
 
+Máy chủ ghi khoảng 2 dòng D1 cho mỗi ván mới. Gần hết hạn mức ghi trong ngày thì đấu với `UPLOAD = False` (không dùng
+`--dispatch`, vì chế độ này nộp từng lô), rồi khi hạn mức hồi (00:00 UTC) chạy một phiên `HOURS = 0`, `UPLOAD = True`, thêm
+Output của mọi phiên đấu làm Input: phiên này không đấu thêm, chỉ gộp và tải lên.
+
 Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust và Python 3 (đặt khoá trong biến môi trường `GM_API_KEY`).
 Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
 
@@ -115,7 +119,8 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
 - Tải lên lỗi không làm hỏng lần chạy; gửi lại bằng cùng lệnh với `--hours 0`.
 - Mã engine hoặc bot đổi giữa hai lần chạy thì cùng seed có thể ra ván khác. Nối tiếp bằng cùng một commit; nếu khác, ván
   đã có được giữ nguyên, chỉ ván còn thiếu được đấu bằng bản mới.
-- Toàn bộ kế hoạch (bỏ `--line`): thêm khoảng 8 tới 10 giờ cho các game còn lại, Cờ vua và Cờ tướng chiếm hơn một phần ba.
+- Dòng `classic` gồm 14 game còn lại (`LINE = 'classic'`), mỗi bot gặp ít nhất 10 đối thủ. Chưa đo thời gian; Cờ vua và
+  Cờ tướng là phần nặng nhất.
 
 ### Chia việc qua máy chủ
 
