@@ -78,3 +78,23 @@ test('phiên đã hết khi thao tác thì về màn hình chưa đăng nhập',
   await page.getByRole('button', { name: 'Tải dữ liệu của tôi' }).click();
   await expect(page.getByText('Bạn chưa đăng nhập.')).toBeVisible();
 });
+
+test('xoá tài khoản: phải gõ đúng tên mới bấm được; không tràn ngang ở 320px', async ({ page }) => {
+  const bodies: unknown[] = [];
+  await page.route(/\/api\/me$/, (r) => {
+    if (r.request().method() !== 'DELETE') return r.fallback();
+    bodies.push(r.request().postDataJSON());
+    return r.fulfill({ json: { ok: true } });
+  });
+  await page.setViewportSize({ width: 320, height: 720 });
+  await page.goto('/account');
+  const button = page.getByRole('button', { name: 'Xoá vĩnh viễn' });
+  await expect(button).toBeDisabled();
+  await page.getByLabel('Gõ Người thử để xác nhận').fill('Người');
+  await expect(button).toBeDisabled();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.getByLabel('Gõ Người thử để xác nhận').fill('Người thử');
+  await button.click();
+  await expect(page).toHaveURL(/\/$/);
+  expect(bodies).toEqual([{ confirm: 'Người thử' }]);
+});

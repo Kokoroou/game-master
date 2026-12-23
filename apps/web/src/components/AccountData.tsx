@@ -1,18 +1,31 @@
 import { useEffect, useState } from 'react';
-import { fmt, INTL_TAG, type Locale } from '../i18n';
+import { fmt, INTL_TAG, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { exportMyData, listSessions, myDataErrorText, signOutOtherSessions, signOutSession, type LoginSession } from '../lib/myData';
+import ConfirmDelete from './ConfirmDelete';
+import { deleteMyAccount, exportMyData, listSessions, myDataErrorText, signOutOtherSessions, signOutSession, type LoginSession } from '../lib/myData';
 
 type Msg = { ok: boolean; text: string } | null;
 
-/** Phần dưới trang /account: phiên đăng nhập và tải dữ liệu. `onSignedOut` gọi khi máy chủ báo phiên này đã hết. */
-export default function AccountData({ locale, onSignedOut }: { locale: Locale; onSignedOut: () => void }) {
+/** Phần dưới trang /account: phiên đăng nhập, tải dữ liệu và xoá tài khoản. `onSignedOut` gọi khi máy chủ báo phiên này đã hết. */
+export default function AccountData({
+  locale,
+  displayName,
+  isAdmin,
+  onSignedOut,
+}: {
+  locale: Locale;
+  displayName: string;
+  isAdmin: boolean;
+  onSignedOut: () => void;
+}) {
   const t = account[locale];
   const [sessions, setSessions] = useState<LoginSession[] | 'loading' | { error: string }>('loading');
   const [busy, setBusy] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [msg, setMsg] = useState<Msg>(null);
   const [exportMsg, setExportMsg] = useState<Msg>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
   const when = (ms: number) => new Date(ms).toLocaleString(INTL_TAG[locale], { dateStyle: 'medium', timeStyle: 'short' });
 
   async function reload() {
@@ -67,6 +80,16 @@ export default function AccountData({ locale, onSignedOut }: { locale: Locale; o
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
   }
 
+  async function onDelete(typed: string) {
+    setDeleting(true);
+    setDeleteMsg(null);
+    const r = await deleteMyAccount(typed);
+    if (r.ok) return location.assign(localePath(locale, '/'));
+    setDeleting(false);
+    if (r.status === 401) return onSignedOut();
+    setDeleteMsg(myDataErrorText(r, locale));
+  }
+
   return (
     <>
       <section aria-labelledby="sessions-title">
@@ -117,6 +140,19 @@ export default function AccountData({ locale, onSignedOut }: { locale: Locale; o
           {downloading ? t.exporting : t.exportButton}
         </button>
         <p className={exportMsg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{exportMsg?.text ?? ''}</p>
+      </section>
+
+      <section aria-labelledby="delete-title">
+        <h2 id="delete-title" className="section-title">{t.deleteHeading}</h2>
+        {isAdmin ? (
+          <p className="muted">{t.deleteAdminNote}</p>
+        ) : (
+          <>
+            <p>{t.deleteIntro}</p>
+            <ConfirmDelete locale={locale} name={displayName} busy={deleting} onDelete={(typed) => void onDelete(typed)} />
+          </>
+        )}
+        {deleteMsg && <p className="error" role="alert">{deleteMsg}</p>}
       </section>
     </>
   );

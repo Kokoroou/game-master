@@ -108,7 +108,7 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
       </form>
       <p><a className="text-link" href={localePath(locale, '/account/api-keys')}>{apiKeys[locale].link}</a></p>
       <MyStats userId={user.id} locale={locale} onSignedOut={() => setUser(null)} />
-      <AccountData locale={locale} onSignedOut={() => setUser(null)} />
+      <AccountData locale={locale} displayName={user.displayName} isAdmin={user.isAdmin === true} onSignedOut={() => setUser(null)} />
     </>
   );
 }
