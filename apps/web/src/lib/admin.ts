@@ -179,3 +179,50 @@ export interface LotBoard {
   open: Lot[];
   recent: Lot[];
 }
+
+/** Trần của hạn mức riêng; khớp `MAX_QUOTA` ở `apps/api/src/routes/admin-api.ts`, máy chủ mới là bên chặn. */
+export const MAX_QUOTA = 1_000_000;
+
+export interface Limits {
+  calls: number;
+  credits: number;
+}
+
+export interface UsageDay {
+  date: string;
+  calls: number;
+  credits: number;
+}
+
+export interface ApiUsageRow {
+  id: string;
+  displayName: string;
+  emails: string[];
+  isAdmin: boolean;
+  keys: number;
+  openSessions: number;
+  calls: number;
+  credits: number;
+  limits: Limits;
+  left: Limits;
+  custom: boolean;
+}
+
+/** `GET /api/admin/api-usage`. */
+export interface ApiUsagePage extends Page<ApiUsageRow> {
+  resetsAt: number;
+  defaults: Limits;
+  system: { openSessions: number; days: UsageDay[] };
+}
+
+/** `GET /api/admin/users/:id/api`: chỉ thông tin mô tả của khoá, không có khoá hay mã băm. */
+export interface UserApiDetail {
+  user: { id: string; displayName: string; isAdmin: boolean };
+  resetsAt: number;
+  defaults: Limits;
+  override: { calls: number | null; credits: number | null };
+  limits: Limits;
+  days: UsageDay[];
+  keys: { id: string; name: string; hint: string; createdAt: number; lastUsedAt: number | null }[];
+  sessions: { id: string; gameId: string; ply: number; terminal: boolean; createdAt: number; expiresAt: number }[];
+}
