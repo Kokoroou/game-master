@@ -97,6 +97,22 @@ export function parseHeader(text: string): NotationHeader {
   return out.header;
 }
 
+/** Ván xong thì header GMN1 có `W<ghế>` hoặc `W-`. */
+export function headerResult(notation: string): { finished: boolean; winner: number | null } {
+  const w = /\sW(\d+|-)(?=\s|$)/.exec(notation.split("\n", 1)[0]!)?.[1];
+  return { finished: w !== undefined, winner: w === undefined || w === "-" ? null : Number(w) };
+}
+
+/**
+ * Kết quả của một ván đã lưu (bảng ván lưu không có cột `returns`), `null` khi ván chưa xong. Engine chỉ kết thúc bằng một
+ * ghế thắng hoặc hoà cả bàn, nên `returns` ở đây chỉ giữ thứ tự: thắng 1, thua -1, hoà 0.
+ */
+export function savedResult(notation: string, players: number): { winner: number | null; returns: number[] } | null {
+  const { finished, winner } = headerResult(notation);
+  if (!finished) return null;
+  return { winner, returns: Array.from({ length: players }, (_, seat) => (winner === null ? 0 : seat === winner ? 1 : -1)) };
+}
+
 /** Seed u64 lấy thẳng từ dòng header (JSON của engine là số, JS không giữ đủ 64 bit). */
 export function headerSeed(text: string): string {
   const line = text.split("\n", 1)[0] ?? "";

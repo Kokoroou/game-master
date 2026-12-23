@@ -17,7 +17,7 @@ import { Hono } from "hono";
 import { z } from "zod";
 import { ApiError } from "../errors";
 import { botName, botVersion } from "../bots";
-import { decodeNotation, encodeRecord, type EncodeOptions } from "../notation";
+import { decodeNotation, encodeRecord, headerResult, type EncodeOptions } from "../notation";
 import { requireUser } from "../session";
 import type { AppEnv } from "../types";
 import { GameRecordSchema } from "./games";
@@ -58,12 +58,6 @@ const ArchiveRecordSchema = GameRecordSchema.safeExtend({
     }),
   }),
 }));
-
-/** Ván xong thì header GMN1 có `W<ghế>` hoặc `W-`. */
-function headerResult(notation: string): { finished: boolean; winner: number | null } {
-  const w = /\sW(\d+|-)(?=\s|$)/.exec(notation.split("\n", 1)[0]!)?.[1];
-  return { finished: w !== undefined, winner: w === undefined || w === "-" ? null : Number(w) };
-}
 
 interface ArchiveRow {
   id: string;

@@ -9,6 +9,7 @@ import { loadBotStats } from "../admin/botStats";
 import { loadOverview } from "../admin/overview";
 import { likePattern, parseBody, parseQuery, USER_ID_RE, userIdParam } from "../admin/parse";
 import { ApiError } from "../errors";
+import { savedResult } from "../notation";
 import { SESSION_TTL_MS } from "../session";
 import { adminApiRoutes } from "./admin-api";
 
@@ -72,20 +73,35 @@ function lastActiveAt(r: Pick<UserListRow, "last_game_at" | "last_login_at" | "l
 }
 
 /**
+ * Ván web tự lưu của người dùng `u` còn hạn (không tính tệp nhập). `now` là số nguyên do máy chủ lấy, ghép thẳng vào câu
+ * SQL để không lệch thứ tự tham số `?`.
+ */
+const savedByUser = (now: number) => `game_master_archived_games a WHERE a.user_id = u.id AND a.source = 'play' AND a.expires_at > ${now}`;
+
+/**
  * Cùng ước lượng như `lastActiveAt`, viết bằng SQL để lọc và sắp xếp trước khi phân trang; một tham số `?` là
  * SESSION_TTL_MS. `max` của SQLite trả NULL nếu có đối số NULL nên quy về 0 rồi đổi lại thành NULL.
  */
-const LAST_ACTIVE_SQL = `NULLIF(max(
+const lastActiveSql = (now: number) => `NULLIF(max(
   COALESCE((SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id), 0),
+  COALESCE((SELECT MAX(a.created_at) FROM ${savedByUser(now)}), 0),
   COALESCE((SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id), 0),
   COALESCE((SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) - ?, 0),
   COALESCE((SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id), 0)
 ), 0)`;
 
-const USER_STATS_SQL = `
+/**
+ * Số ván = ván ghi qua `POST /api/games` hoặc trận trực tuyến + ván web tự lưu còn hạn 7 ngày (kể cả đang dở). Hai bảng
+ * không trùng ván: web chỉ lưu qua `/api/archive`, còn trận trực tuyến chỉ ghi vào `game_master_games`.
+ */
+const userStatsSql = (now: number) => `
   (SELECT group_concat(o.email, ', ') FROM game_master_oauth_accounts o WHERE o.user_id = u.id AND o.email IS NOT NULL) AS emails,
-  (SELECT COUNT(*) FROM game_master_games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0)) AS games_count,
-  (SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id) AS last_game_at,
+  (SELECT COUNT(*) FROM game_master_games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0))
+    + (SELECT COUNT(*) FROM ${savedByUser(now)}) AS games_count,
+  NULLIF(max(
+    COALESCE((SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id), 0),
+    COALESCE((SELECT MAX(a.created_at) FROM ${savedByUser(now)}), 0)
+  ), 0) AS last_game_at,
   (SELECT MAX(s.created_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_login_at,
   (SELECT MAX(s.expires_at) FROM game_master_sessions s WHERE s.user_id = u.id) AS last_refresh_exp,
   (SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id) AS last_match_at,
@@ -148,8 +164,9 @@ adminRoutes.get("/users", async (c) => {
     binds.push(createdTo);
   }
   // Chỉ tính lần hoạt động cho mọi người dùng khi cần lọc hoặc sắp theo nó (mỗi người vài truy vấn con).
+  const now = Date.now();
   const needActive = sort === "active" || activeFrom !== undefined || activeTo !== undefined;
-  const baseSql = `SELECT u.id, u.created_at${needActive ? `, ${LAST_ACTIVE_SQL} AS last_active` : ""}
+  const baseSql = `SELECT u.id, u.created_at${needActive ? `, ${lastActiveSql(now)} AS last_active` : ""}
     FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id
     ${where.length ? `WHERE ${where.join(" AND ")}` : ""}`;
   const baseBinds: unknown[] = needActive ? [SESSION_TTL_MS, ...binds] : binds;
@@ -171,7 +188,7 @@ adminRoutes.get("/users", async (c) => {
   const total = await db.prepare(`SELECT COUNT(*) AS n FROM (${filteredSql})`).bind(...baseBinds).first<{ n: number }>();
   const { results } = await db
     .prepare(
-      `SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${USER_STATS_SQL}
+      `SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${userStatsSql(now)}
        FROM (${filteredSql} ORDER BY ${orderSql} LIMIT ? OFFSET ?) p
        JOIN game_master_users u ON u.id = p.id LEFT JOIN game_master_user_bans b ON b.user_id = u.id
        ORDER BY ${sort === "active" ? "p.last_active" : "p.created_at"} ${dir} NULLS LAST, p.id`,
@@ -201,13 +218,14 @@ adminRoutes.get("/users", async (c) => {
 adminRoutes.get("/users/:id", async (c) => {
   const id = userIdParam(c.req.param("id"));
   const db = c.env.DB;
+  const now = Date.now();
   const row = await db
-    .prepare(`SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${USER_STATS_SQL}
+    .prepare(`SELECT u.id, u.display_name, u.avatar_url, u.created_at, ${userStatsSql(now)}
               FROM game_master_users u LEFT JOIN game_master_user_bans b ON b.user_id = u.id WHERE u.id = ?`)
     .bind(id)
     .first<UserListRow>();
   if (!row) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
-  const [ratings, accounts, games, matches, sessions, audit] = await db.batch([
+  const [ratings, accounts, games, saved, matches, sessions, audit] = await db.batch([
     db.prepare("SELECT user_id, game_id, mu, sigma, games_played, algorithm FROM game_master_ratings WHERE user_id = ? ORDER BY game_id").bind(id),
     db.prepare("SELECT provider, email, email_verified, created_at FROM game_master_oauth_accounts WHERE user_id = ? ORDER BY provider").bind(id),
     db
@@ -219,11 +237,17 @@ adminRoutes.get("/users/:id", async (c) => {
       .bind(id, id),
     db
       .prepare(
+        `SELECT id, game_id, players, seats, notation, created_at FROM game_master_archived_games
+         WHERE user_id = ? AND source = 'play' AND expires_at > ? ORDER BY created_at DESC LIMIT 20`,
+      )
+      .bind(id, now),
+    db
+      .prepare(
         `SELECT m.id, m.game_id, m.status, m.players, m.updated_at, ms.seat FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id
          WHERE ms.user_id = ? ORDER BY m.updated_at DESC LIMIT 10`,
       )
       .bind(id),
-    db.prepare("SELECT COUNT(*) AS n FROM game_master_sessions WHERE user_id = ? AND expires_at > ?").bind(id, Date.now()),
+    db.prepare("SELECT COUNT(*) AS n FROM game_master_sessions WHERE user_id = ? AND expires_at > ?").bind(id, now),
     db
       .prepare(
         `SELECT id, admin_email, action, details, created_at FROM game_master_admin_audit
@@ -239,6 +263,32 @@ adminRoutes.get("/users/:id", async (c) => {
       return null;
     }
   };
+  // Hai nguồn (không trùng ván): gộp rồi lấy 20 ván mới nhất. Ván lưu đã được engine phát lại khi ghi; đang dở thì
+  // `result` là null.
+  const recentGames = [
+    ...(games!.results as { id: string; game_id: string; players: number; seats: string | null; result: string; verified: number; created_at: number }[]).map(
+      (g) => ({
+        id: g.id,
+        gameId: g.game_id,
+        players: g.players,
+        seats: safeJson(g.seats),
+        result: safeJson(g.result),
+        verified: g.verified === 1,
+        createdAt: g.created_at,
+      }),
+    ),
+    ...(saved!.results as { id: string; game_id: string; players: number; seats: string | null; notation: string; created_at: number }[]).map((g) => ({
+      id: g.id,
+      gameId: g.game_id,
+      players: g.players,
+      seats: safeJson(g.seats),
+      result: savedResult(g.notation, g.players),
+      verified: true,
+      createdAt: g.created_at,
+    })),
+  ]
+    .sort((a, b) => b.createdAt - a.createdAt)
+    .slice(0, 20);
   return c.json({
     user: {
       ...userDto(row, (ratings!.results as RatingRow[])),
@@ -251,17 +301,7 @@ adminRoutes.get("/users/:id", async (c) => {
         createdAt: a.created_at,
       })),
     },
-    recentGames: (games!.results as { id: string; game_id: string; players: number; seats: string | null; result: string; verified: number; created_at: number }[]).map(
-      (g) => ({
-        id: g.id,
-        gameId: g.game_id,
-        players: g.players,
-        seats: safeJson(g.seats),
-        result: safeJson(g.result),
-        verified: g.verified === 1,
-        createdAt: g.created_at,
-      }),
-    ),
+    recentGames,
     recentMatches: (matches!.results as { id: string; game_id: string; status: string; players: number; updated_at: number; seat: number }[]).map((m) => ({
       id: m.id,
       gameId: m.game_id,
