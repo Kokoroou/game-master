@@ -50,6 +50,7 @@ interface UserListRow {
   created_at: number;
   emails: string | null;
   games_count: number;
+  verified_games_count: number;
   last_game_at: number | null;
   last_login_at: number | null;
   last_refresh_exp: number | null;
@@ -67,11 +68,11 @@ interface RatingRow {
   algorithm: string;
 }
 
-/** Lần cuối của một trận người dùng `u` đã chơi: trận còn giữ, hoặc trận đã dọn (còn trong sổ kết quả). 0 nếu chưa có. */
+/** Lần cuối của một ván người dùng `u` đã chơi: trận còn giữ, hoặc ván còn trong sổ kết quả. 0 nếu chưa có. */
 const lastMatchSql = `max(
   COALESCE((SELECT MAX(m.updated_at) FROM game_master_match_seats ms JOIN game_master_matches m ON m.id = ms.match_id WHERE ms.user_id = u.id), 0),
   COALESCE((SELECT MAX(r.ended_at) FROM game_master_match_result_seats rs JOIN game_master_match_results r ON r.id = rs.result_id
-            WHERE rs.user_id = u.id AND r.source = 'match'), 0)
+            WHERE rs.user_id = u.id), 0)
 )`;
 
 /**
@@ -103,13 +104,26 @@ const lastActiveSql = (now: number) => `NULLIF(max(
 ), 0)`;
 
 /**
- * Số ván = ván ghi qua `POST /api/games` hoặc trận trực tuyến + ván web tự lưu còn hạn 7 ngày (kể cả đang dở). Hai bảng
- * không trùng ván: web chỉ lưu qua `/api/archive`, còn trận trực tuyến chỉ ghi vào `game_master_games`.
+ * Số ván của người dùng `u`: ván trong sổ kết quả (giữ lâu dài) cộng ván còn trong lịch sử mà chưa có ở sổ (ván dở, ván
+ * không khai ghế của mình), mỗi ván một lần theo (nguồn, mã). Dòng `games` đã bỏ nước đi của trận đã dọn thì sổ đã đếm.
  */
+const gamesCountSql = (now: number) => `(SELECT COUNT(*) FROM (
+  SELECT r.source, r.source_id FROM game_master_match_result_seats rs JOIN game_master_match_results r ON r.id = rs.result_id
+    WHERE rs.user_id = u.id
+  UNION SELECT CASE WHEN m.id IS NULL THEN 'record' ELSE 'match' END, COALESCE(m.id, g.id)
+    FROM game_master_games g LEFT JOIN game_master_matches m ON m.game_pk = g.id
+    WHERE (g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0))
+      AND NOT (g.moves = '[]' AND m.id IS NULL AND EXISTS (SELECT 1 FROM game_master_rating_events e WHERE e.game_pk = g.id))
+  UNION SELECT 'archive', a.id FROM ${savedByUser(now)}
+))`;
+
+/** Trong đó số ván máy chủ chứng kiến từng nước; còn lại là ván trình duyệt tự gửi. */
+const verifiedCountSql = `(SELECT COUNT(*) FROM game_master_match_result_seats rs JOIN game_master_match_results r
+  ON r.id = rs.result_id WHERE rs.user_id = u.id AND r.verified = 1)`;
 const userStatsSql = (now: number) => `
   (SELECT group_concat(o.email, ', ') FROM game_master_oauth_accounts o WHERE o.user_id = u.id AND o.email IS NOT NULL) AS emails,
-  (SELECT COUNT(*) FROM game_master_games g WHERE g.created_by = u.id OR (g.seats IS NOT NULL AND instr(g.seats, '"' || u.id || '"') > 0))
-    + (SELECT COUNT(*) FROM ${savedByUser(now)}) AS games_count,
+  ${gamesCountSql(now)} AS games_count,
+  ${verifiedCountSql} AS verified_games_count,
   NULLIF(max(
     COALESCE((SELECT MAX(g.created_at) FROM game_master_games g WHERE g.created_by = u.id), 0),
     COALESCE((SELECT MAX(a.created_at) FROM ${savedByUser(now)}), 0)
@@ -140,6 +154,7 @@ function userDto(r: UserListRow, ratings: RatingRow[]) {
     createdAt: r.created_at,
     lastActiveAt: lastActiveAt(r),
     gamesCount: r.games_count,
+    verifiedGamesCount: r.verified_games_count,
     ratings: ratings.map(ratingDto),
     ban: r.banned_at === null ? null : { reason: r.ban_reason, at: r.banned_at },
   };

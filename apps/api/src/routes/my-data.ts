@@ -1,6 +1,7 @@
 /**
  * Phiên đăng nhập và dữ liệu của người đang đăng nhập; gắn dưới `/api/me` qua `accountRoutes`.
  *
+ * - `GET    /api/me/stats`         thống kê của tôi, đọc từ sổ kết quả đấu
  * - `GET    /api/me/sessions`      phiên còn hạn của tôi: `{ id, createdAt, expiresAt, current }`
  * - `DELETE /api/me/sessions/:id`  đăng xuất một phiên khác
  * - `DELETE /api/me/sessions`      đăng xuất mọi phiên khác
@@ -57,6 +58,37 @@ myDataRoutes.delete("/sessions/:id", async (c) => {
   return c.body(null, 204);
 });
 
+/**
+ * Thống kê của tôi, đọc từ sổ kết quả nên không mất khi lịch sử ván hết hạn. Chỉ ván đã xong có ghế của tôi. Với bot: mọi
+ * ghế khác là bot; thắng = đứng hạng cao hơn hẳn mọi bot, hoà = đồng hạng nhất, thua = có bot xếp trên.
+ */
+myDataRoutes.get("/stats", async (c) => {
+  const user = requireUser(c);
+  const other = "SELECT 1 FROM game_master_match_result_seats o WHERE o.result_id = s.result_id AND o.seat <> s.seat";
+  const { results } = await c.env.DB.prepare(
+    `SELECT game_id, COUNT(*) AS games, SUM(verified) AS verified,
+       COALESCE(SUM(bots AND NOT behind AND NOT tied), 0) AS wins, COALESCE(SUM(bots AND behind), 0) AS losses,
+       COALESCE(SUM(bots AND NOT behind AND tied), 0) AS draws
+     FROM (
+       SELECT r.game_id, r.verified,
+         EXISTS (${other}) AND NOT EXISTS (${other} AND o.kind <> 'bot') AS bots,
+         EXISTS (${other} AND o.place < s.place) AS behind,
+         EXISTS (${other} AND o.place = s.place) AS tied
+       FROM game_master_match_result_seats s JOIN game_master_match_results r ON r.id = s.result_id
+       WHERE s.user_id = ?
+     ) GROUP BY game_id ORDER BY games DESC, game_id`,
+  )
+    .bind(user.id)
+    .all<{ game_id: string; games: number; verified: number; wins: number; losses: number; draws: number }>();
+  const total = (key: "games" | "verified" | "wins" | "losses" | "draws") => results.reduce((sum, r) => sum + r[key], 0);
+  return c.json({
+    games: total("games"),
+    verifiedGames: total("verified"),
+    vsBot: { wins: total("wins"), losses: total("losses"), draws: total("draws") },
+    byGame: results.map((r) => ({ gameId: r.game_id, games: r.games, wins: r.wins, losses: r.losses, draws: r.draws })),
+  });
+});
+
 type Row = Record<string, string | number | null>;
 type Seat = { userId: string | null; botLevel: number | null };
 
@@ -99,7 +131,7 @@ myDataRoutes.post("/export", async (c) => {
     db
       .prepare(
         `SELECT m.id, m.game_id, m.variant, m.players, m.status, m.moves, m.move_count, m.result, m.created_by, m.created_at,
-           m.updated_at, m.finished_at, s.seat, s.joined_at
+           m.updated_at, m.finished_at, m.move_times, s.seat, s.joined_at
          FROM game_master_match_seats s JOIN game_master_matches m ON m.id = s.match_id
          WHERE s.user_id = ?1 ORDER BY m.updated_at DESC, m.id LIMIT ?2`,
       )
@@ -109,7 +141,8 @@ myDataRoutes.post("/export", async (c) => {
     // Sổ kết quả (giữ lâu dài): chỉ ghế của chính người tải.
     db
       .prepare(
-        `SELECT r.game_id, r.variant, r.players, r.verified, r.move_count, r.ended_at, s.seat, s.place
+        `SELECT r.game_id, r.variant, r.players, r.verified, r.move_count, r.ended_at, s.seat, s.place,
+           s.move_count AS seat_moves, s.think_ms
          FROM game_master_match_result_seats s JOIN game_master_match_results r ON r.id = s.result_id
          WHERE s.user_id = ?1 ORDER BY r.ended_at DESC, r.id DESC LIMIT ?2`,
       )
@@ -181,6 +214,8 @@ myDataRoutes.post("/export", async (c) => {
       createdByYou: m["created_by"] === me,
       moves: json(m["moves"]),
       moveCount: m["move_count"],
+      // Thời điểm từng nước, song song với `moves`; null với trận đi trước khi máy chủ ghi.
+      moveTimes: (json(m["move_times"]) as [number, ...unknown[]][] | null)?.map(([at]) => at) ?? null,
       result: json(m["result"]),
       joinedAt: m["joined_at"],
       createdAt: m["created_at"],
@@ -196,6 +231,8 @@ myDataRoutes.post("/export", async (c) => {
       endedAt: r["ended_at"],
       yourSeat: r["seat"],
       yourPlace: r["place"],
+      yourMoveCount: r["seat_moves"],
+      yourThinkMs: r["think_ms"],
     })),
     apiKeys: keys.map((k) => ({ id: k["id"], name: k["name"], hint: k["hint"], createdAt: k["created_at"] })),
     apiUsage: usage.map((u) => ({ date: new Date(Number(u["day"]) * DAY_MS).toISOString().slice(0, 10), calls: u["calls"], credits: u["credits"] })),

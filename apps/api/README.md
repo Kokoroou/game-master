@@ -17,6 +17,7 @@ không đồng bộ (mỗi nước một request), bảng xếp hạng Elo / Wen
 | `GET /api/me` | `{ user: { id, displayName, handle, avatarUrl, providers } \| null }` |
 | `PATCH /api/me` | Cần đăng nhập; `{ displayName?, handle? }` (`handle: null` để bỏ) |
 | `DELETE /api/me` `{ "confirm": tên hiển thị }` | Tự xoá hẳn tài khoản (xem "Xoá tài khoản"). Tài khoản bị khoá → không đăng nhập được nên `401`; admin → `409 cannot_delete_admin`; sai tên → `422 confirm_mismatch` |
+| `GET /api/me/stats` | Cần đăng nhập; thống kê của tôi đọc từ sổ kết quả: `{ games, verifiedGames, vsBot, byGame }` (ván đã xong, kể cả ván đã hết hạn lịch sử; thắng/thua/hoà chỉ tính ván mọi ghế khác là bot) |
 | `GET /api/me/handle-available?handle=` | `{ available, reason, message }` |
 | `GET /api/me/sessions` | Cần đăng nhập; phiên còn hạn của tôi `{ sessions: [{ id, createdAt, expiresAt, current }] }`. `id` là mã ngẫu nhiên riêng (migration `0010`), không phải token hay mã băm |
 | `DELETE /api/me/sessions/:id`, `DELETE /api/me/sessions` | Đăng xuất một phiên khác (`204`; phiên đang dùng → `409 current_session`) / mọi phiên khác (`{ signedOut }`) |
@@ -107,9 +108,9 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | Route | Việc |
 | --- | --- |
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
-| `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván lưu từ web (hôm nay, 7 ngày) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Số lỗi nằm ở `/observability` |
+| `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván web đã xong, chưa xác thực (hôm nay, 7, 30 ngày; đọc từ sổ kết quả) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Số lỗi nằm ở `/observability` |
 | `GET /api/admin/observability` | Lỗi máy chủ (5xx, ngoại lệ, cron hỏng) đếm theo ngày UTC, mẫu đường dẫn và mã trong bảng `error_counts` (migration `0014`), giữ 30 ngày: tổng hôm nay, 7, 30 ngày, 50 dòng gần nhất và dung lượng database D1. Không lưu thông báo lỗi, body, khoá, đường dẫn thật hay người dùng. Mỗi ngày tối đa 100 dòng, mỗi dòng đếm tới 100 (tối đa 10.000 lần ghi). Không đo số request, số dòng D1 đọc/ghi hay hạn mức: xem ở bảng điều khiển Cloudflare |
-| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (chỉ ván còn giữ trong 7 ngày, cộng ván đã tính hạng), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
+| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (sổ kết quả cộng ván còn trong lịch sử chưa có ở sổ; `verifiedGamesCount` là số ván máy chủ xác thực), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
@@ -119,7 +120,7 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `GET /api/admin/users/:id/games/:recordId` | Một ván kèm `record: { specHash, moves, result }` để xem lại (engine phát lại khi đọc); không trả GMN1 hay seed |
 | `DELETE /api/admin/users/:id/games/:recordId` | Xoá ván khỏi lịch sử; ghi nhật ký `game.delete`. Người chơi đang mở dở đúng ván đó vẫn có thể lưu lại |
 | `GET /api/admin/audit?targetId=&actor=&action=&from=&to=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm); `actor` là email admin, `from`/`to` là epoch mili giây; kèm `actors` và `actions` đang có trong nhật ký |
-| `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván đã xong gần nhất có đúng một người, còn lại là bot; ván web lưu chỉ còn 7 ngày); `ratings` là Elo tải lên gần nhất hoặc `null` |
+| `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván đã xong gần nhất trong sổ kết quả có đúng một người, còn lại là bot; `unverifiedGames` là số ván trình duyệt tự gửi); `ratings` là Elo tải lên gần nhất hoặc `null` |
 | `GET /api/admin/bot-detail?scale=&bot=` | Chỉ đọc, chi tiết một bot (thang điểm + cấu hình như `mcts:100`): kết quả đối đầu từ sổ ván đã tải lên (theo bộ luật mới nhất; ván bộ luật cũ chỉ đếm) và điểm qua 50 bản tải lên gần nhất |
 | `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
 | `POST /api/admin/bot-lots/{plan,claim,renew,submit,release,results}` | Chia việc đấu bot cho nhiều máy (chỉ khoá API của admin): khai cặp của kế hoạch, xin lô (một dải ván của một cặp, khoá 20 phút), gia hạn, nộp (mỗi lô một lần; muộn vẫn nhận nếu chưa huỷ), trả lô, lấy kết quả của mọi máy. Bản build khác bản đang giao → `409` |
@@ -309,7 +310,9 @@ bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU
   hơn đến muộn bị bỏ qua. Cập nhật giữ dấu yêu thích và tính lại hạn 7 ngày.
 - `result: null`: ván chưa xong, lưu bằng `M<n>` của GMN1. Phản hồi liệt kê có `finished`.
 - `seats[].botVersion` (thiếu thì suy từ `botLevel`: 0 → 1.0, 1 → 1.1, 2 → 1.2, 3 → 1.3) và `seats[].thinkMs` (tổng thời
-  gian nghĩ, ms). Hai trường này do client tự khai, chỉ để hiển thị.
+  gian nghĩ, ms) và `seats[].moveCount` (số nước ghế đó tự đi). Các trường này do client tự khai; thời gian và số nước vào sổ
+  kết quả của ván chưa xác thực. Khai tổng số nước nhiều hơn ván có thì bỏ `moveCount`. `POST /api/games` nhận cùng hai
+  trường `thinkMs`, `moveCount`.
 
 Đủ 200 ván thì ván cũ nhất chưa yêu thích bị bỏ để nhường chỗ; chỉ khi cả 200 ván đều yêu thích mới báo `archive_full`.
 Đo thời gian lưu và mở ván dài: `npx vitest run test/archive-cpu.test.ts --silent=false`.
@@ -338,5 +341,10 @@ Lịch sử ván (có nước đi) giữ 7 ngày; kết quả (không có nướ
 - Lúc dọn, ván cũ chưa có trong sổ được ghi bù trong cùng giao dịch với lệnh xoá; ghi lỗi thì không xoá. Ván lưu ghi bù
   chỉ có 8 ký tự đầu của `specHash`. Chạy lại không tạo dòng trùng.
 - `GET /api/games/:id` trả `404` cho ván quá 7 ngày, kể cả khi cron chưa chạy.
+- Mỗi ghế có `move_count` và `think_ms` (migration `0013`). Trận trực tuyến do máy chủ đo: `matches.move_times` ghi
+  `[thời điểm, ghế, thời gian nghĩ]` cho từng nước, thời gian nghĩ tính từ lúc đủ người hoặc từ nước trước (chơi không đồng
+  bộ nên gồm cả lúc người chơi vắng mặt); nước may rủi và bỏ lượt do máy chủ đi không tính cho ghế nào. `move_times` là lịch sử
+  ván nên mất cùng dòng trận sau 7 ngày. Trận đã đi nước trước migration và ván không khai thì để `NULL`.
+- Thống kê (`/api/me/stats`, `/api/admin/bots`, số ván ở trang quản trị) đọc từ sổ, nên không giảm khi lịch sử hết hạn.
 - Xoá tài khoản thì `user_id` trong sổ thành `NULL` (`ON DELETE SET NULL`), dòng vẫn còn.
 - Sổ chưa được dùng cho bảng xếp hạng nào. `POST /api/me/export` trả các dòng của người tải ở `results` (tối đa 500).

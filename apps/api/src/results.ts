@@ -16,10 +16,17 @@ export const RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
 
 const COLUMNS =
   "source, source_id, game_id, variant, spec_hash, seed, players, end_reason, move_count, verified, started_at, ended_at, recorded_at";
-const SEAT_COLUMNS = "result_id, seat, kind, user_id, bot_level, bot_version, place, think_ms";
+const SEAT_COLUMNS = "result_id, seat, kind, user_id, bot_level, bot_version, place, think_ms, move_count";
 
 /** Hạng của ghế `e.key` trong mảng `returns` ở `column`: 1 + số ghế điểm cao hơn. */
 const placeSql = (column: string) => `1 + (SELECT COUNT(*) FROM json_each(${column}, '$.returns') o WHERE o.value > e.value)`;
+
+/** Gộp `matches.move_times` cho ghế `e.key`; NULL khi trận không có đủ thời điểm (đi trước migration `0013`). */
+const seatTimesSql = (aggregate: string) => `CASE WHEN m.move_times IS NOT NULL THEN
+  (SELECT ${aggregate} FROM json_each(m.move_times) t WHERE t.value ->> '$[1]' = e.key) END`;
+
+/** Trận bị dừng vì một người chơi xoá tài khoản không có kết quả, không vào sổ. */
+const PLAYED = "m.result ->> '$.abandoned' IS NULL";
 
 /**
  * Trận trực tuyến đã xong (máy chủ chứng kiến) → sổ. `filter` là điều kiện trên `m`, tham số đánh số từ `?2`;
@@ -32,14 +39,15 @@ export function matchResultStmts(db: D1Database, now: number, filter = "1", ...b
         `INSERT OR IGNORE INTO game_master_match_results (${COLUMNS})
          SELECT 'match', m.id, m.game_id, m.variant, m.spec_hash, m.seed, m.players, 'rules', m.move_count, 1, m.created_at,
            m.finished_at, ?1
-         FROM game_master_matches m WHERE m.status = 'finished' AND (${filter})
+         FROM game_master_matches m WHERE m.status = 'finished' AND ${PLAYED} AND (${filter})
          ORDER BY m.finished_at, m.id`,
       )
       .bind(now, ...binds),
     db
       .prepare(
         `INSERT OR IGNORE INTO game_master_match_result_seats (${SEAT_COLUMNS})
-         SELECT r.id, e.key, 'user', s.user_id, NULL, NULL, ${placeSql("m.result")}, NULL
+         SELECT r.id, e.key, 'user', s.user_id, NULL, NULL, ${placeSql("m.result")},
+           ${seatTimesSql("COALESCE(SUM(t.value ->> '$[2]'), 0)")}, ${seatTimesSql("COUNT(*)")}
          FROM game_master_matches m
          JOIN game_master_match_results r ON r.source = 'match' AND r.source_id = m.id
          JOIN json_each(m.result, '$.returns') e
@@ -73,7 +81,7 @@ export function recordResultStmts(db: D1Database, now: number, filter = "1", ...
          SELECT r.id, e.key,
            CASE WHEN ${seat("botLevel")} IS NOT NULL THEN 'bot' WHEN ${seat("userId")} IS NOT NULL THEN 'user' ELSE 'guest' END,
            CASE WHEN ${seat("userId")} = g.created_by THEN g.created_by END,
-           ${seat("botLevel")}, NULL, ${placeSql("g.result")}, NULL
+           ${seat("botLevel")}, NULL, ${placeSql("g.result")}, ${seat("thinkMs")}, ${seat("moveCount")}
          FROM game_master_games g
          JOIN game_master_match_results r ON r.source = 'record' AND r.source_id = g.id
          JOIN json_each(g.result, '$.returns') e
@@ -93,7 +101,7 @@ export interface SavedResult {
   players: number;
   moveCount: number;
   endedAt: number;
-  seats: { kind: "user" | "bot" | "guest"; userId: string | null; botLevel: number | null; botVersion: string | null; place: number; thinkMs: number | null }[];
+  seats: { kind: "user" | "bot" | "guest"; userId: string | null; botLevel: number | null; botVersion: string | null; place: number; thinkMs: number | null; moveCount: number | null }[];
 }
 
 /**
@@ -118,7 +126,7 @@ export function archiveResultStmts(db: D1Database, now: number, rows: (SavedResu
       .prepare(
         `INSERT OR IGNORE INTO game_master_match_result_seats (${SEAT_COLUMNS})
          SELECT r.id, s.key, s.value ->> 'kind', s.value ->> 'userId', s.value ->> 'botLevel', s.value ->> 'botVersion',
-           s.value ->> 'place', s.value ->> 'thinkMs'
+           s.value ->> 'place', s.value ->> 'thinkMs', s.value ->> 'moveCount'
          FROM ${from}
          JOIN game_master_match_results r ON r.source = 'archive' AND r.source_id = a.id AND r.recorded_at = ?1
          JOIN json_each(x.value, '$.seats') s`,
@@ -156,7 +164,7 @@ export function savedResultOfRow(row: ExpiredArchiveRow): (SavedResult & { notat
     // Header không đọc được: vẫn giữ kết quả.
   }
   const seats = row.seats
-    ? (JSON.parse(row.seats) as { userId: string | null; botLevel: number | null; botVersion?: string; thinkMs?: number }[])
+    ? (JSON.parse(row.seats) as { userId: string | null; botLevel: number | null; botVersion?: string; thinkMs?: number; moveCount?: number }[])
     : [];
   return {
     id: row.id,
@@ -178,6 +186,7 @@ export function savedResultOfRow(row: ExpiredArchiveRow): (SavedResult & { notat
         botVersion: s?.botVersion ?? null,
         place: row.winner === null || row.winner === i ? 1 : 2,
         thinkMs: s?.thinkMs ?? null,
+        moveCount: s?.moveCount ?? null,
       };
     }),
   };
@@ -197,8 +206,8 @@ export async function purgeGameHistory(db: D1Database, now: number): Promise<{ m
     db
       .prepare(
         `DELETE FROM game_master_matches WHERE (status <> 'finished' AND updated_at <= ?1)
-           OR (status = 'finished' AND finished_at <= ?1 AND EXISTS (
-             SELECT 1 FROM game_master_match_results r WHERE r.source = 'match' AND r.source_id = game_master_matches.id))
+           OR (status = 'finished' AND finished_at <= ?1 AND (result ->> '$.abandoned' IS NOT NULL OR EXISTS (
+             SELECT 1 FROM game_master_match_results r WHERE r.source = 'match' AND r.source_id = game_master_matches.id)))
          RETURNING id`,
       )
       .bind(cutoff),

@@ -24,11 +24,19 @@ async function session(user: string, token: string, createdAt: number, refreshed
   await run("UPDATE game_master_sessions SET created_at = ? WHERE user_id = ?", createdAt, user);
 }
 
-const archived = (id: string, user: string, game: string, createdAt: number, source = "play", expiresAt = createdAt + 7 * DAY_MS) =>
+const archived = (id: string, user: string, game: string, createdAt: number) =>
   run(
     `INSERT INTO game_master_archived_games (id, user_id, game_id, variant, players, move_count, notation, source, created_at, expires_at)
-     VALUES (?, ?, ?, '{}', 2, 1, 'x', ?, ?, ?)`,
-    id, user, game, source, createdAt, expiresAt,
+     VALUES (?, ?, ?, '{}', 2, 1, 'x', 'play', ?, ?)`,
+    id, user, game, createdAt, createdAt + 7 * DAY_MS,
+  );
+
+/** Dòng sổ kết quả của một ván web đã xong. */
+const finished = (id: string, game: string, endedAt: number, source = "archive") =>
+  run(
+    `INSERT INTO game_master_match_results (source, source_id, game_id, variant, spec_hash, seed, players, end_reason, move_count,
+       verified, ended_at, recorded_at) VALUES (?, ?, ?, '{}', 'h', '1', 2, 'rules', 5, 0, ?, ?)`,
+    source, id, game, endedAt, endedAt,
   );
 
 async function match(id: string, game: string, status: string, createdAt: number, seats: [string, number][]) {
@@ -115,23 +123,25 @@ describe("GET /api/admin/overview", () => {
     expect(body.users.active).toEqual({ today: 4, week: 7 });
   });
 
-  it("ván theo game: ván lưu từ web còn hạn (không tính ván nhập) và ván trực tuyến đã bắt đầu", async () => {
+  it("ván theo game: ván web đã xong theo sổ (kể cả đã hết hạn lịch sử) và ván trực tuyến đã bắt đầu", async () => {
     await addUser("u1", dayStart(60));
     await addUser("u2", dayStart(60));
-    await archived("a", "u1", "mnk", dayStart(0));
-    await archived("b", "u1", "mnk", dayStart(6));
-    await archived("imported", "u1", "mnk", dayStart(0), "import");
-    await archived("expired", "u1", "mnk", dayStart(0), "play", Date.now() - 1);
-    await archived("h", "u1", "harvest", dayStart(1));
+    await finished("a", "mnk", dayStart(0));
+    await finished("b", "mnk", dayStart(6), "record");
+    await finished("expired", "mnk", dayStart(20));
+    await finished("old", "mnk", dayStart(29) - 1);
+    await finished("h", "harvest", dayStart(1));
+    // Còn trong lịch sử nhưng chưa xong (không có trong sổ): không đếm.
+    await archived("open", "u1", "mnk", dayStart(0));
     await match("m1", "ludo", "finished", dayStart(2), [["u1", dayStart(2)], ["u2", dayStart(2)]]);
     await match("m2", "ludo", "active", dayStart(20), [["u1", dayStart(20)], ["u2", dayStart(20)]]);
     await match("m3", "ludo", "waiting", dayStart(0), [["u1", dayStart(0)]]);
     await match("m4", "ludo", "finished", dayStart(40), [["u1", dayStart(40)], ["u2", dayStart(40)]]);
     const { body } = await overview();
     expect(body.games).toEqual([
-      { gameId: "mnk", saved: { today: 1, week: 2 }, online: { week: 0, month: 0 } },
-      { gameId: "harvest", saved: { today: 0, week: 1 }, online: { week: 0, month: 0 } },
-      { gameId: "ludo", saved: { today: 0, week: 0 }, online: { week: 1, month: 2 } },
+      { gameId: "mnk", saved: { today: 1, week: 2, month: 3 }, online: { week: 0, month: 0 } },
+      { gameId: "harvest", saved: { today: 0, week: 1, month: 1 }, online: { week: 0, month: 0 } },
+      { gameId: "ludo", saved: { today: 0, week: 0, month: 0 }, online: { week: 1, month: 2 } },
     ]);
   });
 
