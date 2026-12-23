@@ -3,9 +3,10 @@
 
 Chạy từ gốc repo:
     python3 docs/research/bot-ratings/run.py --line tictactoe --hours 10 --upload   # đánh giá cả một dòng game
+    python3 docs/research/bot-ratings/run.py --only caro-19 --hours 10 --upload    # chỉ một game
     python3 docs/research/bot-ratings/run.py --hours 8 --upload                     # mọi thang trong plan.json
 
-Với `--line`, báo cáo cân bằng của từng thang được sinh trước (báo cáo đã có thì bỏ qua), rồi đấu xếp hạng trong thời gian
+Với `--line` hoặc `--only`, báo cáo cân bằng của từng thang được chọn được sinh trước (báo cáo đã có thì bỏ qua), rồi đấu xếp hạng trong thời gian
 còn lại. Engine và bot chạy bằng CPU, nên GPU không làm nhanh hơn. Chạy lại lệnh thì tiếp tục từ kết quả đang có;
 `--previous <thư mục>` lấy thêm kết quả của lần chạy trước (ví dụ Output cũ gắn làm Input trên Kaggle).
 
@@ -221,15 +222,19 @@ def upload(path, key):
     return None
 
 
-def line_scales(plan_path, line):
-    """Các thang của một dòng game, kèm game, preset và báo cáo cân bằng cần sinh."""
+def chosen_scales(plan_path, line, only):
+    """Các thang được chọn (`only` thắng `line`; không chọn gì thì rỗng), kèm game, preset và báo cáo cân bằng cần sinh."""
     plan = json.loads(Path(plan_path).read_text())
     bots = {g["id"]: g for g in json.loads(BOTS.read_text())["games"]}
-    scales = [(bots[s["id"]], s.get("report")) for s in plan["scales"] if s.get("line") == line]
-    if not scales:
+    ids = only.split(",") if only else []
+    unknown = sorted(set(ids) - {s["id"] for s in plan["scales"]})
+    if unknown:
+        sys.exit(f"Không có thang `{', '.join(unknown)}`; các thang: {', '.join(s['id'] for s in plan['scales'])}.")
+    chosen = [s for s in plan["scales"] if (s["id"] in ids if ids else line and s.get("line") == line)]
+    if line and not chosen:
         lines = sorted({s["line"] for s in plan["scales"] if "line" in s})
         sys.exit(f"Không có dòng game `{line}`; các dòng trong kế hoạch: {', '.join(lines)}.")
-    return scales
+    return [(bots[s["id"]], s.get("report")) for s in chosen]
 
 
 def previous_files(folder, seed):
@@ -286,7 +291,7 @@ def main():
     p.add_argument("--line", help="đánh giá cả một dòng game của plan.json, ví dụ tictactoe")
     p.add_argument("--hours", type=float, default=8, help="ngừng nhận việc mới sau chừng này giờ")
     p.add_argument("--shard", default="1/1", help="phần K/N khi chia nhiều máy (báo cáo cân bằng chỉ sinh ở phần 1)")
-    p.add_argument("--only", help="chỉ đấu các thang này, cách nhau bằng dấu phẩy, ví dụ chess,xiangqi")
+    p.add_argument("--only", help="chỉ đấu các thang này (thay cho --line), cách nhau bằng dấu phẩy, ví dụ caro-19")
     p.add_argument("--merge", type=Path, nargs="*", default=[], help="file kết quả của các phần khác")
     p.add_argument("--previous", type=Path, help="thư mục chứa kết quả lần chạy trước")
     p.add_argument("--plan", type=Path, default=PLAN, help="kế hoạch đấu")
@@ -310,7 +315,7 @@ def main():
     if args.dispatch and args.shard != "1/1":
         sys.exit("`--dispatch` đã chia việc, không dùng cùng `--shard`.")
     args.worker = args.worker or f"may-{secrets.token_hex(3)}"
-    scales = line_scales(args.plan, args.line) if args.line else []
+    scales = chosen_scales(args.plan, args.line, args.only)
     seed = json.loads(args.plan.read_text())["seed"]
     # Tiến trình con không cần khoá.
     env = {k: v for k, v in os.environ.items() if k != KEY_NAME}
@@ -327,12 +332,12 @@ def main():
     (out / "run.txt").write_text(f"commit {commit or 'unknown'}\ncpus {os.cpu_count()}\n")
 
     deadline = time.monotonic() + args.hours * 3600
-    if args.line and args.shard.split("/")[0] == "1":
+    if scales and args.shard.split("/")[0] == "1":
         reports(gm, scales, out, args.previous, env, deadline)
 
     merge = [PUBLISHED, *(m.resolve() for m in args.merge), *previous_files(args.previous, seed)]
     ratings = out / "bot-ratings"
-    only = args.only or ",".join(bots["id"] for bots, _ in scales)
+    only = ",".join(bots["id"] for bots, _ in scales)
     if args.dispatch:
         ids = only.split(",") if only else [s["id"] for s in json.loads(args.plan.read_text())["scales"]]
         try:
