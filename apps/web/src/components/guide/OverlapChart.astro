@@ -1,0 +1,127 @@
+---
+// Ma trận tổ hợp cơ chế: mỗi hàng một tổ hợp (chấm), thanh số game và tên game. Là một bảng thật để trình đọc màn hình
+// đọc được; cột số game dính bên trái khi cuộn ngang trong khung.
+import { getCollection } from 'astro:content';
+import catalog from '../../../../../games/catalog.json';
+import { fmt, localePath, type Locale } from '../../i18n';
+import { CATALOG_NAMES_EN } from '../../i18n/catalogEn';
+import { MECHANICS_EN, overlapUi } from '../../i18n/overlap';
+import { pickGuides, type GuideEntry } from '../../lib/lineageDetails';
+import { buildOverlap, guideSlug } from '../../lib/overlap';
+
+interface Props {
+  locale: Locale;
+}
+const { locale } = Astro.props;
+const T = overlapUi[locale];
+
+const vi = locale === 'vi';
+const viGuides = pickGuides((await getCollection('guide')) as unknown as GuideEntry[], 'vi');
+const enTitles = new Map(((await getCollection('guideEn')) as unknown as GuideEntry[]).map((e) => [e.id, e.data.title]));
+const mechanic = new Map(catalog.mechanics.map((m) => [m.id, vi ? { name: m.name, definition: m.definition } : MECHANICS_EN[m.id]!]));
+const name = (id: string) => mechanic.get(id)!.name;
+
+const { columns, rows } = buildOverlap(catalog.games);
+const largest = Math.max(...rows.map((r) => r.games.length));
+const title = (g: (typeof catalog.games)[number]) => (vi ? g.name : (CATALOG_NAMES_EN[g.id] ?? enTitles.get(g.id) ?? g.name));
+---
+
+<div class="ov-scroll" role="region" aria-label={T.tableLabel} tabindex="0">
+  <table class="ov">
+    <caption><span>{fmt(T.caption, { games: catalog.games.length, rows: rows.length })}</span></caption>
+    <thead>
+      <tr>
+        <th scope="col" class="ov-count">{T.colCount}</th>
+        {columns.map((c) => (
+          <th scope="col" class="ov-col" title={`${mechanic.get(c.id)!.definition} (${fmt(T.columnTotal, { n: c.total })})`}>
+            <span class="ov-col-name">{name(c.id)}</span>
+            <span class="ov-col-total">{c.total}</span>
+          </th>
+        ))}
+        <th scope="col" class="ov-games">{T.colGames}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {rows.map((row) => {
+        const at = row.mechanics.map((m) => columns.findIndex((c) => c.id === m));
+        const first = at[0] ?? -1;
+        const last = at.at(-1) ?? -1;
+        return (
+          <tr>
+            <th scope="row" class="ov-count">
+              <span class="sr-only">{row.mechanics.length ? row.mechanics.map(name).join(' + ') : T.none}: </span>
+              <span class="ov-bar" aria-hidden="true" style={`--share:${row.games.length / largest}`}></span>
+              <span class="ov-n">{row.games.length}</span>
+            </th>
+            {columns.map((_, i) => (
+              <td class:list={['ov-cell', { on: at.includes(i), 'link-l': i > first && i <= last, 'link-r': i >= first && i < last }]}>
+                {at.includes(i) && <><span class="ov-dot" aria-hidden="true"></span><span class="sr-only">{T.yes}</span></>}
+              </td>
+            ))}
+            <td class="ov-games">
+              {row.mechanics.length === 0 && <span class="ov-none">{T.none}</span>}
+              <ul>
+                {row.games.map(({ game, rare }) => {
+                  const slug = guideSlug(game, viGuides);
+                  const label = title(game);
+                  return (
+                    <li>
+                      {slug ? <a href={localePath(locale, `/guide/${slug}`)}>{label}</a> : <span>{label}</span>}
+                      {rare.map((m) => <span class="ov-tag">{name(m)}</span>)}
+                    </li>
+                  );
+                })}
+              </ul>
+            </td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
+
+<section class="ov-defs" aria-labelledby="ov-defs">
+  <h2 id="ov-defs" class="section-title">{T.definitions}</h2>
+  <dl>
+    {catalog.mechanics.map((m) => (
+      <div>
+        <dt>{name(m.id)}</dt>
+        <dd>{mechanic.get(m.id)!.definition}</dd>
+      </div>
+    ))}
+  </dl>
+</section>
+
+<style>
+  .ov-scroll { max-width: 100%; overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+  .ov { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-sm); }
+  .ov caption { padding: var(--s-3); text-align: left; color: var(--muted); }
+  /* Chú thích đứng yên và xuống dòng theo màn hình khi bảng cuộn ngang. */
+  .ov caption span { position: sticky; left: var(--s-3); display: inline-block; max-width: calc(100vw - 5rem); }
+  .ov th, .ov td { border-bottom: 1px solid var(--line); }
+  .ov tbody tr:hover > * { background: var(--accent-soft); }
+  .ov thead th { vertical-align: bottom; padding-block: var(--s-2); font-weight: var(--w-strong); }
+  .ov-count { position: sticky; left: 0; z-index: 1; width: 5.5rem; min-width: 5.5rem; padding: var(--s-2) var(--s-3); background: var(--surface); text-align: left; white-space: nowrap; border-right: 1px solid var(--line); }
+  thead .ov-count { white-space: normal; }
+  /* Thanh mọc từ mép trái; số đứng ngay đầu thanh. */
+  .ov-bar { display: inline-block; vertical-align: middle; width: calc(var(--share) * 3rem); height: .75rem; margin-right: var(--s-1); background: var(--accent); border-radius: 0 4px 4px 0; }
+  .ov-n { font-variant-numeric: tabular-nums; font-weight: var(--w-strong); }
+  .ov-col { width: 1.75rem; min-width: 1.75rem; padding-inline: 0; font-weight: var(--w-regular); }
+  .ov-col-name { display: block; margin-inline: auto; writing-mode: vertical-rl; transform: rotate(180deg); white-space: nowrap; }
+  .ov-col-total { display: block; margin-top: var(--s-1); text-align: center; color: var(--muted); font-weight: var(--w-regular); font-variant-numeric: tabular-nums; }
+  .ov-cell { position: relative; padding: 0; text-align: center; }
+  .ov-cell::before { content: ''; position: absolute; left: 50%; top: 50%; width: .375rem; height: .375rem; margin: -.1875rem; border-radius: 50%; background: var(--line); }
+  .ov-cell.on::before { display: none; }
+  /* Đường nối các chấm của một tổ hợp. */
+  .ov-cell.link-l::after, .ov-cell.link-r::after { content: ''; position: absolute; top: calc(50% - 1px); left: 0; right: 0; height: 2px; background: var(--accent); }
+  .ov-cell.link-l:not(.link-r)::after { right: 50%; }
+  .ov-cell.link-r:not(.link-l)::after { left: 50%; }
+  .ov-dot { position: relative; z-index: 1; display: inline-block; width: .75rem; height: .75rem; border-radius: 50%; background: var(--accent); vertical-align: middle; }
+  .ov-games { min-width: 14rem; padding: var(--s-2) var(--s-3); text-align: left; }
+  .ov-games ul { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin: 0; padding: 0; list-style: none; }
+  .ov-none { display: block; color: var(--muted); }
+  .ov-tag { display: inline-block; margin-left: var(--s-1); padding: 0 var(--s-1); color: var(--muted); border: 1px solid var(--line); border-radius: var(--radius-sm); white-space: nowrap; }
+  .ov-defs dl { display: grid; gap: var(--s-3) var(--s-5); grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr)); padding-bottom: var(--s-6); }
+  .ov-defs dt { font-weight: var(--w-strong); }
+  .ov-defs dd { margin: 0; color: var(--muted); font-size: var(--fs-sm); }
+</style>

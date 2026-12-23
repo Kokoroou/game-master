@@ -8,13 +8,16 @@ export type EdgeKind = 'variant_of' | 'combines' | 'related';
 
 /**
  * Loại nút (theo `games/lineage.json`): `game` có spec riêng, `variant` là spec-diff trên một game,
- * `preset` là cấu hình tham số dựng sẵn của spec, `family` là họ game/game lịch sử chưa có spec.
+ * `preset` là cấu hình tham số dựng sẵn của spec, `listed` là game trong danh mục chưa có spec (xem lineageCatalog),
+ * `family` là họ game/game lịch sử chưa có spec.
  */
-export type NodeKind = 'game' | 'variant' | 'preset' | 'family';
+export type NodeKind = 'game' | 'variant' | 'preset' | 'family' | 'listed';
 
 export interface LineageNode {
   id: string;
   name: string;
+  /** Tên tiếng Anh đi kèm dữ liệu (nút lấy từ danh mục). */
+  nameEn?: string;
   /** Loại nút (tuỳ chọn; dữ liệu cũ không có). */
   kind?: NodeKind;
   /** Đường dẫn tới spec trong repo (tuỳ chọn), ví dụ `games/mnk/spec.json`. */
@@ -32,8 +35,9 @@ export interface LineageEdge {
   from: string;
   to: string;
   kind: EdgeKind;
-  /** Ghi chú của cạnh `related` (tiếng Việt). */
+  /** Ghi chú của cạnh (tiếng Việt). */
   note?: string;
+  noteEn?: string;
 }
 
 export interface Lineage {
@@ -44,7 +48,7 @@ export interface Lineage {
 export type LineageSource = 'lineage.json' | 'specs';
 
 const KINDS: readonly EdgeKind[] = ['variant_of', 'combines', 'related'];
-const NODE_KINDS: readonly NodeKind[] = ['game', 'variant', 'preset', 'family'];
+const NODE_KINDS: readonly NodeKind[] = ['game', 'variant', 'preset', 'family', 'listed'];
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -180,7 +184,7 @@ export function computeLevels(lineage: Lineage): Map<string, number> {
 
 // ---------- Bố cục dọc ----------
 //
-// Luật gốc ở trên, biến thể ở dưới. Mỗi họ game (thành phần liên thông, kể cả qua cạnh `related`) là một khối có toạ
+// Luật gốc ở trên, biến thể ở dưới. Mỗi họ game (xem `families`) là một khối có toạ
 // độ riêng; trang xếp các khối cạnh nhau rồi xuống dòng. Trong một khối:
 // - mỗi nút có một "cha chính" (cha đầu tiên theo thứ tự cạnh) để dựng cây khung; con được xếp thành các hàng tối đa
 //   `columns` thẻ, cha căn giữa phía trên;
@@ -257,19 +261,31 @@ export interface Layout {
   blocks: LayoutBlock[];
 }
 
-/** Chia nút thành các họ (thành phần liên thông), theo thứ tự xuất hiện của nút đầu tiên. */
+/**
+ * Chia nút thành các họ (thành phần liên thông), theo thứ tự xuất hiện của nút đầu tiên. Cạnh dòng dõi luôn nối; cạnh
+ * `related` chỉ kéo một mục đang đứng lẻ vào họ kia, không dán hai họ đã hình thành thành một khối (khi đó mất tên và
+ * bố cục của một trong hai họ).
+ */
 export function families(lineage: Lineage): string[][] {
   const parent = new Map(lineage.nodes.map((n) => [n.id, n.id]));
+  const size = new Map(lineage.nodes.map((n) => [n.id, 1]));
   const find = (id: string): string => {
     let r = id;
     while (parent.get(r) !== r) r = parent.get(r)!;
     parent.set(id, r);
     return r;
   };
+  const union = (a: string, b: string) => {
+    if (a === b) return;
+    parent.set(a, b);
+    size.set(b, size.get(a)! + size.get(b)!);
+  };
+  for (const e of lineage.edges) if (e.kind !== 'related') union(find(e.from), find(e.to));
   for (const e of lineage.edges) {
+    if (e.kind !== 'related') continue;
     const a = find(e.from);
     const b = find(e.to);
-    if (a !== b) parent.set(a, b);
+    if (Math.min(size.get(a)!, size.get(b)!) === 1) union(a, b);
   }
   const groups = new Map<string, string[]>();
   for (const n of lineage.nodes) {
@@ -695,7 +711,8 @@ export function layoutLineage(lineage: Lineage, options: LayoutOptions = {}): La
     }));
     const at = new Map(nodes.map((n) => [n.id, n]));
     const members = new Set(family);
-    const own = lineage.edges.filter((e) => members.has(e.from));
+    // Cạnh `related` giữa hai họ khác nhau không vẽ.
+    const own = lineage.edges.filter((e) => members.has(e.from) && members.has(e.to));
     const isTree = (e: LineageEdge) => e.kind !== 'related' && primary.get(e.from) === e.to;
     const used: Segment[] = [...all.routes.values()].flatMap(segmentsOf);
     const edges: LayoutEdge[] = own.map((e) => {

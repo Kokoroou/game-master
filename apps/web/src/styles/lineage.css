@@ -11,6 +11,7 @@
 .legend-game { border: 2px solid var(--accent); background: var(--accent-soft); }
 .legend-preset { border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); background: var(--bg); }
 .legend-family { border-style: dashed; }
+.legend-listed { border-style: dotted; }
 .legend-combines { stroke: var(--accent); stroke-width: 2; stroke-dasharray: 5 3; }
 .legend-variant-line { stroke: var(--grid); stroke-width: 1.5; }
 .legend-arrow { fill: var(--grid); }
@@ -127,6 +128,7 @@
 .lt-node-game { border: 2px solid var(--accent); background: var(--accent-soft); }
 .lt-node-preset { border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); background: var(--bg); }
 .lt-node-family { border-style: dashed; }
+.lt-node-listed { border-style: dotted; }
 .lt-thumb { display: block; flex: none; line-height: 0; }
 .lt-name {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;

@@ -7,13 +7,17 @@ import { getCollection } from 'astro:content';
 import { localeFromPath, localePath } from '../../i18n';
 import { lineageUi } from '../../i18n/lineage';
 import { loadLineage } from '../../lib/lineage';
+import { withCatalog, type CatalogGame } from '../../lib/lineageCatalog';
+import catalog from '../../../../../games/catalog.json';
 import { loadLineageView, pickGuides, type GuideEntry } from '../../lib/lineageDetails';
 import { GAME_IDS } from '../../engine/specs';
 
 const locale = localeFromPath(Astro.url.pathname);
 const T = lineageUi[locale].page;
-const { lineage, source } = loadLineage();
+const { lineage: base, source } = loadLineage();
 const entries = (await getCollection('guide')) as unknown as GuideEntry[];
+const enTitles = new Map(pickGuides(entries, 'en').filter((g) => g.lang === 'en').map((g) => [g.id, g.title]));
+const lineage = withCatalog(base, catalog.games as CatalogGame[], enTitles);
 const view = loadLineageView(lineage, pickGuides(entries, locale), [...GAME_IDS], locale);
 ---
 
@@ -23,6 +27,7 @@ const view = loadLineageView(lineage, pickGuides(entries, locale), [...GAME_IDS]
     <div class="page-head">
       <h1>{T.heading}</h1>
       <p>{T.intro}</p>
+      <p><a class="text-link" href={localePath(locale, '/guide/overlap')}>{T.overlapLink}</a></p>
     </div>
     <LineageTree lineage={lineage} view={view} />
     {source === 'specs' && <p class="muted lineage-source">{T.derived}</p>}

@@ -19,6 +19,8 @@ import {
 } from '../../lib/lineage';
 import { isPlayableNode, type EdgeDetail, type LineageView, type NodeDetail } from '../../lib/lineageDetails';
 import LineageThumb from './LineageThumb';
+import GameArt from '../GameArt/GameArt';
+import { artSlug } from '../GameArt/art';
 
 interface Props {
   /** Phả hệ đã dịch; bố cục tính trong island theo bề rộng màn hình. */
@@ -40,6 +42,12 @@ const UiContext = createContext<Ctx>(null as unknown as Ctx);
 type Selection = { type: 'node'; id: string } | { type: 'edge'; id: string } | null;
 
 const PANEL_ID = 'lineage-panel';
+
+/** Hình của một nút: hình suy từ spec; nút không có thì mượn hình của trang hướng dẫn cùng id. */
+function NodeArt({ node, size, loseText }: { node: NodeDetail; size: number; loseText: string }) {
+  if (node.thumb.kind === 'none' && artSlug(node.id)) return <GameArt id={node.id} size={size} />;
+  return <LineageThumb thumb={node.thumb} size={size} loseText={loseText} />;
+}
 
 /** Số thẻ tối đa trên một hàng con theo bề rộng vùng sơ đồ. */
 const columnsFor = (width: number) =>
@@ -277,7 +285,7 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
                       if (!(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) moved.current = { to: 'family' };
                     }}
                   >
-                    <span className="lt-card-thumb">{c.detail && <LineageThumb thumb={c.detail.thumb} size={64} loseText={loseText} />}</span>
+                    <span className="lt-card-thumb">{c.detail && <NodeArt node={c.detail} size={64} loseText={loseText} />}</span>
                     <span className="lt-card-body">
                       <span className="lt-card-name" lang={lang(c.name)}>{c.name}</span>
                       <span className="lt-card-meta">
@@ -396,7 +404,7 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
                   {...hoverProps({ type: 'node', id: item.id })}
                 >
                   <span className="lt-thumb" style={{ width: LAYOUT.thumb, height: LAYOUT.thumb }}>
-                    {d && <LineageThumb thumb={d.thumb} size={LAYOUT.thumb} loseText={loseText} />}
+                    {d && <NodeArt node={d} size={LAYOUT.thumb} loseText={loseText} />}
                   </span>
                   <span className="lt-name">{d?.shortName ?? item.name}</span>
                   {d?.type === 'game' && <span className="lt-tag">{ui.baseTag}</span>}
@@ -509,7 +517,7 @@ function NodePanel({ d, headingRef }: { d: NodeDetail; headingRef: React.RefObje
     <div className="lt-panel-body">
       <div className="lt-panel-head">
         <span className="lt-panel-thumb">
-          <LineageThumb thumb={d.thumb} size={88} loseText={loseText} />
+          <NodeArt node={d} size={88} loseText={loseText} />
         </span>
         <div>
           <p className="lt-kicker">{d.kind}</p>
@@ -641,7 +649,7 @@ function EdgePanel({
           (n, i) =>
             n && (
               <button key={n.id} type="button" className="lt-pair-item" onClick={() => onPick(n.id)}>
-                <LineageThumb thumb={n.thumb} size={56} loseText={loseText} />
+                <NodeArt node={n} size={56} loseText={loseText} />
                 <span>
                   <span className="lt-pair-role">{related ? ui.roleRelated : i === 0 ? ui.roleRoot : childRole}</span>
                   <span lang={lang(n.name)}>{n.name}</span>

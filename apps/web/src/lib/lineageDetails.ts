@@ -304,7 +304,8 @@ function nodeNote(ctx: TextCtx, id: string, vi: string): string {
 export function localizeLineage(lineage: Lineage, locale: Locale, ctx: TextCtx = textCtx(locale)): Lineage {
   return {
     nodes: lineage.nodes.map((n) => {
-      const out: LineageNode = { ...n, name: nodeName(n.id, n.name, locale, ctx) };
+      const name = locale !== 'vi' && n.nameEn ? n.nameEn : nodeName(n.id, n.name, locale, ctx);
+      const out: LineageNode = { ...n, name };
       if (n.note) out.note = nodeNote(ctx, n.id, n.note);
       if (n.description) {
         const presetEn = n.kind === 'preset' && n.preset ? SPEC_TEXT_EN[n.id.split('/')[0]!]?.presets?.[n.preset] : undefined;
@@ -312,7 +313,7 @@ export function localizeLineage(lineage: Lineage, locale: Locale, ctx: TextCtx =
       }
       return out;
     }),
-    edges: lineage.edges.map((e) => (e.note ? { ...e, note: tr(ctx, e.note, RELATED_NOTES_EN[relatedKey(e.from, e.to)]) } : e)),
+    edges: lineage.edges.map((e) => (e.note ? { ...e, note: tr(ctx, e.note, e.noteEn ?? RELATED_NOTES_EN[relatedKey(e.from, e.to)]) } : e)),
   };
 }
 
@@ -868,7 +869,7 @@ export function playTargetOf(
 ): PlayTarget | null | undefined {
   const r = resolveNode(node, { ...src, diffs: {}, refs: {}, guides: [] } as DetailSources, lineage);
   const kind = node.kind ?? (r.spec ? (node.id === r.spec.id ? 'game' : 'preset') : 'family');
-  if (kind === 'family') return undefined;
+  if (kind === 'family' || kind === 'listed') return undefined;
   // Biến thể spec-diff có giao diện chơi riêng (id biến thể nằm trong `playable`, vd `mnk-gravity`).
   if (kind === 'variant') return src.playable.includes(node.id) ? { game: node.id as PlayTarget['game'] } : null;
   const spec = r.spec;
@@ -987,7 +988,8 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
     if (parentName) detail.facts.unshift({ label: kind === 'game' || kind === 'family' ? T.belongsTo : T.basedOn, value: parentName });
     if (combines.length) detail.facts.unshift({ label: T.combines, value: combines.join(T.and) });
 
-    const game = rootGame(n.id, lineage, src);
+    // Game trong danh mục có trang luật riêng theo id của nó, không mượn trang của game gốc.
+    const game = guides.has(n.id) && kind === 'listed' ? n.id : rootGame(n.id, lineage, src);
     const guide = game ? guides.get(game) : undefined;
     if (guide) {
       const own = game === n.id;
@@ -1039,8 +1041,11 @@ export function buildLineageView(lineage: Lineage, src: DetailSources, locale: L
       const ref = src.refs[r.diff.id];
       if (ref?.rule_text) d.ruleText = tr(ctx, ref.rule_text, VARIANT_TEXT_EN[r.diff.id]?.ruleText);
     } else {
+      // Quan hệ từ danh mục mang ghi chú trên cạnh (đã dịch trong `shown`); quan hệ từ spec lấy ở nút con.
+      const own = shown.edges.find((x) => edgeKey(x) === key)?.note;
       const vi = r.spec?.lineage?.relation_note ?? child.note;
-      if (vi) d.note = nodeNote(ctx, e.from, vi);
+      if (own) d.note = own;
+      else if (vi) d.note = nodeNote(ctx, e.from, vi);
       else d.empty = T.emptyNote;
     }
     edges[key] = d;

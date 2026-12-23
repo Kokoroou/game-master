@@ -1,0 +1,28 @@
+---
+// Biểu đồ cơ chế chung (kiểu UpSet), dựng tĩnh lúc build; `/en/guide/overlap` nhúng lại trang này.
+import Base from '../../layouts/Base.astro';
+import OverlapChart from '../../components/guide/OverlapChart.astro';
+import { fmt, localeFromPath, localePath } from '../../i18n';
+import { overlapUi } from '../../i18n/overlap';
+import { MIN_COLUMN_GAMES } from '../../lib/overlap';
+
+const locale = localeFromPath(Astro.url.pathname);
+const T = overlapUi[locale];
+---
+
+<Base title={T.title} description={T.description}>
+  <div class="wrap wrap-wide">
+    <nav class="breadcrumb" aria-label={T.breadcrumb}><a href={localePath(locale, '/guide')}>{T.guide}</a> <span aria-hidden="true">/</span> <span aria-current="page">{T.heading}</span></nav>
+    <div class="page-head">
+      <h1>{T.heading}</h1>
+      <p>{T.intro}</p>
+    </div>
+    <p class="muted ov-note">{fmt(T.note, { min: MIN_COLUMN_GAMES })} <a href={localePath(locale, '/guide/tree')}>{T.treeLink}</a></p>
+    <OverlapChart locale={locale} />
+  </div>
+</Base>
+
+<style>
+  .wrap-wide { max-width: 80rem; }
+  .ov-note { font-size: var(--fs-sm); max-width: var(--measure); }
+</style>
