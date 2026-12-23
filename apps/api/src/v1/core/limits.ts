@@ -38,10 +38,15 @@ export const CHECKPOINT_EVERY = 50;
  * `WORK / (cỡ bàn + OVERHEAD)`. Số đo: `test/v1/cpu.test.ts`, ADR 0013 mục 14.
  */
 export const MAX_BOARD_CELLS = 625;
-const TRANSCRIPT = { work: 5000, overhead: 60 };
+/**
+ * Khôi phục ván chạy lại cả luật ở từng nước. Trên bàn lớn có luật quét cả bàn (lật quân) mức 5000 vượt ngân sách,
+ * nên từ `largeCells` dùng `largeWork`.
+ */
+const TRANSCRIPT = { work: 5000, largeWork: 3500, largeCells: 256, overhead: 60 };
 const BATCH = { work: 4500, overhead: 55 };
 
-export const maxTranscriptMoves = (size: number) => Math.floor(TRANSCRIPT.work / (size + TRANSCRIPT.overhead));
+export const maxTranscriptMoves = (size: number) =>
+  Math.floor((size < TRANSCRIPT.largeCells ? TRANSCRIPT.work : TRANSCRIPT.largeWork) / (size + TRANSCRIPT.overhead));
 export const maxBatchMoves = (size: number) => Math.floor(BATCH.work / (size + BATCH.overhead));
 
 export function checkBoard(cells: number): void {

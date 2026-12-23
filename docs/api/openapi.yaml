@@ -12,11 +12,13 @@ info:
     **Giới hạn kích thước.** Bàn tối đa 625 ô (quá thì `422 bad_variant`, kể cả khi tham số còn trong khoảng `min`–`max`
     của danh mục). Với `size` là số ô, hoặc số nước hợp lệ nếu nhiều hơn, làm tròn xuống:
 
-    - `transcript` nhận tối đa `5000 / (size + 60)` nước, ví dụ caro 15×15 là 17, cờ vua 40;
+    - `transcript` nhận tối đa `5000 / (size + 60)` nước (từ `size` 256 là
+      `3500 / (size + 60)`), ví dụ caro 15×15 là 17, caro 19×19 là 8, cờ vua 40;
     - mỗi request nhận tối đa `4500 / (size + 55)` nước **mới** trong `moves`, ví dụ caro 15×15 là 16, cờ vua 37.
 
     Quá thì `413 too_large`. Ván dài hơn thì khôi phục bằng cách tạo phiên từ thế đầu ván rồi gửi lại các nước theo từng
-    lô qua `legal-moves`. Các trần này chỉ có thể được nới trong v1.
+    lô qua `legal-moves`. Trần số nước của `transcript` trên bàn từ 256 ô đã được hạ một lần để nằm trong
+    ngân sách CPU; ngoài việc đó, các trần này chỉ được nới trong v1.
 
     Hướng dẫn kèm ví dụ: `docs/api/README.md`. Lý do của các lựa chọn: `docs/adr/0013-integration-api.md`.
 

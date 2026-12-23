@@ -196,6 +196,8 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
 
       it("transcript dài quá trần bị từ chối trước khi phát lại", async () => {
         const max = maxTranscriptMoves(225);
+        // Từ 256 ô trần thấp hơn, để khôi phục nằm trong ngân sách CPU.
+        expect([225, 255, 256, 361].map(maxTranscriptMoves)).toEqual([17, 15, 11, 8]);
         await fails(413, "too_large", "POST", "sessions", { transcript: `GMN1 mnk P2 M${max + 1}\n` });
         await fails(422, "bad_transcript", "POST", "sessions", { transcript: `GMN1 mnk P2 M${max}\n` });
         await fails(413, "too_large", "POST", "sessions", { transcript: `GMN1 mnk P2\n${"a1 ".repeat(max + 1)}` });
