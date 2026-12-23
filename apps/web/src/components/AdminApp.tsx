@@ -280,7 +280,7 @@ function UsersPanel() {
                       <td>{u.emails.join(', ') || '—'}</td>
                       <td>{time(u.createdAt)}</td>
                       <td>{time(u.lastActiveAt)}</td>
-                      <td>{u.gamesCount}</td>
+                      <td>{fmt(t.gamesVerified, { n: u.gamesCount, v: u.verifiedGamesCount })}</td>
                       {FEATURES.ranking && <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>}
                       <td>{u.ban ? <span className="admin-badge admin-badge-ban">{t.bannedUsers}</span> : t.statusActive}</td>
                       <td>
@@ -420,7 +420,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
             <dt>{t.activeSessions}</dt>
             <dd>{data.user.activeSessions}</dd>
             <dt>{t.colGames}</dt>
-            <dd>{data.user.gamesCount}</dd>
+            <dd>{fmt(t.gamesVerified, { n: data.user.gamesCount, v: data.user.verifiedGamesCount })}</dd>
             {FEATURES.ranking && (
               <>
                 <dt>{t.colRating}</dt>

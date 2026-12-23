@@ -58,6 +58,8 @@ export interface AdminUser {
   createdAt: number;
   lastActiveAt: number | null;
   gamesCount: number;
+  /** Số ván máy chủ chứng kiến từng nước; phần còn lại của `gamesCount` chưa xác thực. */
+  verifiedGamesCount: number;
   ratings: Rating[];
   ban: { reason: string | null; at: number } | null;
 }
@@ -144,6 +146,8 @@ export interface BotsResponse {
   defaults: BotConfig;
   stats: Record<string, Record<BotLevel, LevelStats>>;
   sampledGames: number;
+  /** Trong đó số ván do trình duyệt tự gửi. */
+  unverifiedGames: number;
   /** Điểm bot admin tải lên gần nhất; `null` = chưa có số liệu. */
   ratings?: { data: Ratings; uploadedAt: number } | null;
 }
@@ -222,7 +226,7 @@ export interface Overview {
     new: { today: number; week: number; month: number };
     active: { today: number; week: number };
   };
-  games: { gameId: string; saved: { today: number; week: number }; online: { week: number; month: number } }[];
+  games: { gameId: string; saved: { today: number; week: number; month: number }; online: { week: number; month: number } }[];
   api: { days: UsageDay[]; openSessions: number };
   quota: { used: number; near: number; exhausted: number };
 }

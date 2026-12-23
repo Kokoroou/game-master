@@ -14,7 +14,7 @@ async function fakeAdmin(page: Page, ratings: unknown = null, path = '/admin#bot
       saved.push(r.request().postDataJSON());
       return r.fulfill({ json: { config: r.request().postDataJSON(), updatedAt: 1 } });
     }
-    return r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, ratings } });
+    return r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, unverifiedGames: 0, ratings } });
   });
   await page.goto(path);
   return saved;
@@ -156,7 +156,7 @@ for (const [path, tab, view, vs] of [
     const asked: string[] = [];
     await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
     await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
-    await page.route('**/api/admin/bots', (r) => r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, ratings: null } }));
+    await page.route('**/api/admin/bots', (r) => r.fulfill({ json: { config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, unverifiedGames: 0, ratings: null } }));
     await page.route('**/api/admin/bot-detail?*', (r) => {
       asked.push(new URL(r.request().url()).search);
       return r.fulfill({

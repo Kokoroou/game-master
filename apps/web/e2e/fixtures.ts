@@ -8,6 +8,7 @@ const API: Record<string, unknown> = {
   'GET /api/config/bots': { config: { games: {} } },
   'GET /api/me/sessions': { sessions: [] },
   'GET /api/archive': { games: [], ttlDays: 7 },
+  'GET /api/me/stats': { games: 0, verifiedGames: 0, vsBot: { wins: 0, losses: 0, draws: 0 }, byGame: [] },
   'GET /api/me/api-usage': {
     limits: { calls: 5000, credits: 1000 },
     resetsAt: Date.UTC(2026, 11, 24),

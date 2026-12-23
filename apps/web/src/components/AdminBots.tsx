@@ -444,7 +444,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
             </table>
           </div>
           {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
-          <p className="admin-note">{fmt(t.sampled, { n: data!.sampledGames })}</p>
+          <p className="admin-note">{fmt(t.sampled, { n: data!.sampledGames, u: data!.unverifiedGames })}</p>
           {actions(id)}
         </form>
         {table && (

@@ -123,7 +123,11 @@ function saveBody(s: Session, userId: string): string {
     seats: s.seats,
   });
   const think = s.seats.map((_, p) => s.thinkMs.reduce((sum, ms, i) => (s.states[i]!.currentPlayer === p ? sum + ms : sum), s.priorThinkMs[p] ?? 0));
-  return JSON.stringify(savePayload(s.saveId, record, snap.terminal, s.seats, think, userId));
+  // `states[i]` là thế trận trước nước `i`.
+  const counts = s.seats.map((_, p) =>
+    last.moves.filter((m, i) => m.action !== 'chance' && m.action !== 'pass' && s.states[i]!.currentPlayer === p).length,
+  );
+  return JSON.stringify(savePayload(s.saveId, record, snap.terminal, s.seats, think, userId, counts));
 }
 
 function sleep(ms: number): Promise<void> {

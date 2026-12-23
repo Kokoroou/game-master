@@ -52,7 +52,7 @@ test('xem lại từng nước ván của người khác và xoá sau khi xác n
   let deleted = false;
   const calls: string[] = [];
   const user = {
-    id: 'u1', displayName: 'An', avatarUrl: null, emails: [], createdAt: 1, lastActiveAt: 1, gamesCount: 1, ratings: [], ban: null,
+    id: 'u1', displayName: 'An', avatarUrl: null, emails: [], createdAt: 1, lastActiveAt: 1, gamesCount: 1, verifiedGamesCount: 0, ratings: [], ban: null,
   };
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [user], page: 1, pageSize: 20, total: 1 } }));
@@ -110,7 +110,7 @@ test('admin bots cho biết cấu hình đang hiệu lực và thay đổi chưa
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
   await page.route('**/api/admin/bots', (r) =>
-    r.fulfill({ json: { config, updatedAt: null, defaults: config, stats: {}, sampledGames: 0, ratings: null } }),
+    r.fulfill({ json: { config, updatedAt: null, defaults: config, stats: {}, sampledGames: 0, unverifiedGames: 0, ratings: null } }),
   );
   await page.goto('/en/admin');
   await page.getByRole('tab', { name: 'Bots' }).click();

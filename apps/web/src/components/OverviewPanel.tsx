@@ -72,6 +72,7 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
                     <th scope="col">{t.colGame}</th>
                     <th scope="col">{fmt(t.saved, { period: t.today })}</th>
                     <th scope="col">{fmt(t.saved, { period: t.week })}</th>
+                    <th scope="col">{fmt(t.saved, { period: t.month })}</th>
                     {FEATURES.online && (
                       <>
                         <th scope="col">{fmt(t.online, { period: t.week })}</th>
@@ -86,6 +87,7 @@ export default function OverviewPanel({ locale }: { locale: Locale }) {
                       <th scope="row">{common.games[g.gameId] ?? g.gameId}</th>
                       <td>{num(g.saved.today)}</td>
                       <td>{num(g.saved.week)}</td>
+                      <td>{num(g.saved.month)}</td>
                       {FEATURES.online && (
                         <>
                           <td>{num(g.online.week)}</td>
