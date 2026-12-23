@@ -5,8 +5,9 @@ import { apiKeys } from '../i18n/apiKeys';
 import { apiErrorText, fetchMe, loginHref, logout, updateProfile, type MeUser } from '../lib/auth';
 import AccountData from './AccountData';
 import { Avatar } from './AuthStatus';
+import MyStats from './MyStats';
 
-/** Trang /account: xem và sửa tên hiển thị, handle; đăng xuất; phiên đăng nhập và tải dữ liệu. */
+/** Trang /account: xem và sửa tên hiển thị, handle; đăng xuất; thống kê, phiên đăng nhập và tải dữ liệu. */
 export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
   const t = account[locale];
   const [user, setUser] = useState<MeUser | null | 'loading' | 'unavailable'>('loading');
@@ -106,6 +107,7 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
         </div>
       </form>
       <p><a className="text-link" href={localePath(locale, '/account/api-keys')}>{apiKeys[locale].link}</a></p>
+      <MyStats userId={user.id} locale={locale} onSignedOut={() => setUser(null)} />
       <AccountData locale={locale} onSignedOut={() => setUser(null)} />
     </>
   );
