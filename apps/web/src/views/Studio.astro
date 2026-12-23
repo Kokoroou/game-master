@@ -1,0 +1,19 @@
+---
+import Base from '../layouts/Base.astro';
+import StudioApp from '../components/StudioApp';
+import type { Locale } from '../i18n';
+import { studio } from '../i18n/studio';
+import '../styles/studio.css';
+
+const { locale } = Astro.props as { locale: Locale };
+const t = studio[locale];
+---
+
+<Base title={t.title} description={t.description}>
+  <div class="wrap auth-page studio-page">
+    <h1>{t.heading}</h1>
+    <p class="muted">{t.intro}</p>
+    <noscript><p class="error">{t.noscript}</p></noscript>
+    <StudioApp client:load locale={locale} />
+  </div>
+</Base>
