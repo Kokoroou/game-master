@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersion, loadBotConfig, setBotConfig } from './bots';
+import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersion, loadBotConfig, setBotConfig, formatMs } from './bots';
 
 type Level = 'easy' | 'medium' | 'hard';
 function game(overrides: Partial<Record<Level, { enabled?: boolean; version?: string }>> = {}, defaultLevel = 'medium') {
@@ -57,5 +57,12 @@ describe('cấu hình bot từ server', () => {
     }) as unknown as typeof fetch;
     expect(await loadBotConfig(failing)).toBeNull();
     expect(botSpec('hard', 'ludo')).toBe('hard');
+  });
+});
+
+describe('formatMs', () => {
+  it('ghi số mili giây, không gộp mọi nước nhanh thành "dưới 0,1 giây"', () => {
+    expect([0.05, 3.24, 42.6, 1448.2].map((ms) => formatMs(ms))).toEqual(['< 0,1 ms', '3,2 ms', '43 ms', '1.448 ms']);
+    expect(formatMs(3.24, 'en')).toBe('3.2 ms');
   });
 });

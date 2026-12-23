@@ -1,5 +1,5 @@
 import { createContext, Fragment, useCallback, useContext, useEffect, useId, useMemo, useState } from 'react';
-import { formatSeconds, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
+import { formatMs, LEVELS, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { botRows, isWebGame, PUBLISHED_RATINGS, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
@@ -563,8 +563,8 @@ function BotBoard({ table, config, onOpen }: { table: ScaleTable; config?: GameB
                 <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
                 <td>{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
                 <td>{r.games}</td>
-                <td>{r.iterations === 0 || r.msPerMove === null ? '—' : formatSeconds(r.msPerMove, locale)}</td>
-                <td>{r.measured ? `${formatSeconds(r.measured.median, locale)} / ${formatSeconds(r.measured.p90, locale)}` : '—'}</td>
+                <td>{r.iterations === 0 || r.msPerMove === null ? '—' : formatMs(r.msPerMove, locale)}</td>
+                <td>{r.measured ? `${formatMs(r.measured.median, locale)} / ${formatMs(r.measured.p90, locale)}` : '—'}</td>
               </tr>
             ))}
           </tbody>
