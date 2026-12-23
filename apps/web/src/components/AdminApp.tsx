@@ -17,11 +17,14 @@ import {
   type Page,
   type UserDetail,
 } from '../lib/admin';
+import { adminApi } from '../i18n/adminApi';
+import AdminPager from './AdminPager';
+import ApiPanel, { UserApi } from './ApiPanel';
 import LotsPanel from './LotsPanel';
 
 type Gate = { status: 'loading' } | { status: 'ok'; email: string } | { status: 'denied'; reason: 'login' | 'forbidden' | 'error'; message: string };
-type Tab = 'users' | 'bots' | 'lots' | 'audit';
-const TAB_IDS: Tab[] = ['users', 'bots', 'lots', 'audit'];
+type Tab = 'users' | 'bots' | 'lots' | 'api' | 'audit';
+const TAB_IDS: Tab[] = ['users', 'bots', 'lots', 'api', 'audit'];
 
 /** Ngôn ngữ, từ điển và hàm gọi API/định dạng đã gắn ngôn ngữ cho mọi panel. */
 function useL() {
@@ -34,6 +37,7 @@ function useL() {
       api: <T,>(path: string, init: { method?: string; body?: unknown } = {}) => adminFetch<T>(path, { ...init, locale }),
       time: (ms: number | null | undefined) => formatTime(ms, locale),
       game: (id: string) => t.games[id] ?? id,
+      action: (a: string) => t.actions[a] ?? adminApi[locale].actions[a] ?? a,
       level: (l: string) => t.levels[l] ?? l,
       errorText: (e: unknown) => (e instanceof AdminApiError ? e.message : t.adminGenericError),
     };
@@ -51,7 +55,7 @@ export default function AdminApp({ locale = 'vi' }: { locale?: Locale }) {
 
 function AdminInner() {
   const { locale, t, api, errorText } = useL();
-  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, audit: t.tabAudit }[id] }));
+  const TABS: { id: Tab; label: string }[] = TAB_IDS.map((id) => ({ id, label: { users: t.tabUsers, bots: t.tabBots, lots: t.tabLots, api: adminApi[locale].tab, audit: t.tabAudit }[id] }));
   const [gate, setGate] = useState<Gate>({ status: 'loading' });
   const [tab, setTab] = useState<Tab>('users');
 
@@ -114,21 +118,10 @@ function AdminInner() {
         {tab === 'users' && <UsersPanel />}
         {tab === 'bots' && <BotsPanel />}
         {tab === 'lots' && <LotsPanel locale={locale} />}
+        {tab === 'api' && <ApiPanel locale={locale} />}
         {tab === 'audit' && <AuditPanel />}
       </section>
     </>
-  );
-}
-
-function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
-  const { t } = useL();
-  const pages = Math.max(1, Math.ceil(total / pageSize));
-  return (
-    <nav className="admin-pager" aria-label={t.pagination}>
-      <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{t.prevPage}</button>
-      <span aria-live="polite">{fmt(t.pageOf, { page, pages, total })}</span>
-      <button type="button" className="btn btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>{t.nextPage}</button>
-    </nav>
   );
 }
 
@@ -147,7 +140,7 @@ type UserSort = (typeof USER_SORTS)[number];
 const NO_DATES = { createdFrom: '', createdTo: '', activeFrom: '', activeTo: '' };
 
 function UsersPanel() {
-  const { t, api, time, game, errorText } = useL();
+  const { locale, t, api, time, game, errorText } = useL();
   const [q, setQ] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'banned'>('all');
   const [sort, setSort] = useState<UserSort>('created-desc');
@@ -273,7 +266,7 @@ function UsersPanel() {
               </table>
             </div>
           )}
-          <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
+          <AdminPager locale={locale} page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
         </>
       )}
     </>
@@ -297,7 +290,8 @@ function outcome(g: UserDetail['recentGames'][number], userId: string, t: (typeo
 }
 
 function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void }) {
-  const { t, api, time, game, errorText } = useL();
+  const { locale, t, api, time, game, action, errorText } = useL();
+  const [showApi, setShowApi] = useState(false);
   const [data, setData] = useState<UserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -426,6 +420,11 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
             )
           )}
 
+          <p>
+            <button type="button" className="btn" aria-expanded={showApi} onClick={() => setShowApi((v) => !v)}>{adminApi[locale].userApi}</button>
+          </p>
+          {showApi && <UserApi locale={locale} userId={userId} />}
+
           <h3 className="section-title">{t.recentGames}</h3>
           {data.recentGames.length === 0 ? (
             <p>{t.noGames}</p>
@@ -481,7 +480,7 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
               <ul>
                 {data.audit.map((a) => (
                   <li key={a.id}>
-                    {fmt(t.auditLine, { time: time(a.createdAt), action: t.actions[a.action] ?? a.action, admin: a.adminEmail })}
+                    {fmt(t.auditLine, { time: time(a.createdAt), action: action(a.action), admin: a.adminEmail })}
                   </li>
                 ))}
               </ul>
@@ -789,7 +788,7 @@ function BotsPanel() {
 const NO_AUDIT_FILTER = { actor: '', action: '', from: '', to: '' };
 
 function AuditPanel() {
-  const { t, api, time, errorText } = useL();
+  const { locale, t, api, time, action, errorText } = useL();
   const [draft, setDraft] = useState(NO_AUDIT_FILTER);
   const [query, setQuery] = useState({ ...NO_AUDIT_FILTER, page: 1 });
   const [data, setData] = useState<AuditPage | null>(null);
@@ -839,7 +838,7 @@ function AuditPanel() {
           <select id={actionId} value={draft.action} onChange={(e) => setDraft({ ...draft, action: e.target.value })}>
             <option value="">{t.all}</option>
             {data?.actions.map((a) => (
-              <option key={a} value={a}>{t.actions[a] ?? a}</option>
+              <option key={a} value={a}>{action(a)}</option>
             ))}
           </select>
         </div>
@@ -870,7 +869,7 @@ function AuditPanel() {
                       <td>{time(a.createdAt)}</td>
                       <td>{a.adminEmail}</td>
                       <td>
-                        {t.actions[a.action] ?? a.action}
+                        {action(a.action)}
                         {a.action === 'user.ban' && (a.details as { reason?: string | null } | null)?.reason
                           ? fmt(t.reasonInline, { reason: (a.details as { reason: string }).reason })
                           : ''}
@@ -882,7 +881,7 @@ function AuditPanel() {
               </table>
             </div>
           )}
-          <Pager page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
+          <AdminPager locale={locale} page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
         </>
       )}
     </>
