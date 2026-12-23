@@ -12,6 +12,7 @@ rust-version = "1.85"
 [workspace.dependencies]
 gm-core = { path = "crates/gm-core" }
 gm-bot = { path = "crates/gm-bot" }
+gm-mcp = { path = "crates/gm-mcp", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 schemars = "1"
