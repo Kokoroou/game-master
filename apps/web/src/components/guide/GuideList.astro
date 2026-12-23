@@ -6,6 +6,7 @@ import { fmt, localePath, type Locale } from '../../i18n';
 import { guide } from '../../i18n/guide';
 import { playHref } from '../../lib/playLink';
 import { guideStatus } from '../../lib/guideStatus';
+import GameArt from '../GameArt/GameArt';
 
 interface Props {
   locale: Locale;
@@ -37,11 +38,14 @@ const groups = (['web', 'spec', 'rules'] as const)
         <ul class="guide-grid">
           {group.games.map((g) => (
             <li>
-              <h3><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h3>
-              <p>{g.data.summary}</p>
-              {group.status === 'web' && (
-                <a class="text-link" href={playHref(locale, { game: g.data.game! })} aria-label={fmt(L.playAria, { title: g.data.title })}>{L.play}</a>
-              )}
+              <GameArt id={g.id} size={72} />
+              <div>
+                <h3><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h3>
+                <p>{g.data.summary}</p>
+                {group.status === 'web' && (
+                  <a class="text-link" href={playHref(locale, { game: g.data.game! })} aria-label={fmt(L.playAria, { title: g.data.title })}>{L.play}</a>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -85,9 +89,13 @@ const groups = (['web', 'spec', 'rules'] as const)
   .guide-filter input { flex: 1 1 16rem; max-width: 24rem; min-height: 2.75rem; padding: 0 var(--s-3); font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); }
   .guide-filter p { margin: 0; }
   .guide-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--s-6); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-  .guide-grid li { border-top: 1px solid var(--line); padding-block: var(--s-4); }
+  .guide-grid li { display: flex; gap: var(--s-3); align-items: flex-start; border-top: 1px solid var(--line); padding-block: var(--s-4); }
+  /* `hidden` của ô tìm phải thắng `display: flex`. */
+  .guide-grid li[hidden] { display: none; }
+  .guide-grid li > div { min-width: 0; }
   .guide-grid h3 { margin: 0; font-size: var(--fs-base); }
   .guide-grid h3 a { color: var(--ink); }
-  .guide-grid p { margin: var(--s-1) 0; color: var(--muted); font-size: var(--fs-sm); }
+  /* Tóm tắt đầy đủ ở trang game; ở danh sách chỉ hiện hai dòng (ô tìm vẫn đọc cả đoạn). */
+  .guide-grid p { margin: var(--s-1) 0; color: var(--muted); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .guide-tree-link { margin: var(--s-6) 0 0; color: var(--muted); max-width: var(--measure); }
 </style>
