@@ -1410,8 +1410,7 @@ mod tests {
         let reg: BotRegistry =
             serde_json::from_str(include_str!("../../../games/bots.json")).unwrap();
         let plan: RatingPlan =
-            serde_json::from_str(include_str!("../../../research/bot-ratings/plan.json"))
-                .unwrap();
+            serde_json::from_str(include_str!("../../../research/bot-ratings/plan.json")).unwrap();
         for scale in &plan.scales {
             let bots = reg.games.iter().find(|g| g.id == scale.id).unwrap();
             let pairs = scale.all_pairs(bots).unwrap();
