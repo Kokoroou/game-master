@@ -197,6 +197,16 @@ export function seatKindLabel(kind: SeatKind, locale: Locale = 'vi'): string {
   return locale === 'en' ? `${LEVEL_LABEL_EN[kind]} bot` : `Bot ${LEVEL_LABEL[kind]}`;
 }
 
+/**
+ * "< 0,1 ms" / "3,2 ms" / "1.448 ms", cho bảng quản trị. Số đo lấy từ biểu đồ có ô rộng gấp √2 nên chỉ đúng xấp xỉ;
+ * dưới cạnh của ô đầu (0,1 ms) thì không biết rõ hơn.
+ */
+export function formatMs(ms: number, locale: Locale = 'vi'): string {
+  const tag = INTL_TAG[locale];
+  if (ms < 0.1) return `< ${(0.1).toLocaleString(tag)} ms`;
+  return `${ms.toLocaleString(tag, { maximumFractionDigits: ms < 10 ? 1 : 0 })} ms`;
+}
+
 /** "khoảng 0,7 giây" / "dưới 0,1 giây" (en: "about 0.7 seconds" / "under 0.1 seconds"). */
 export function formatSeconds(ms: number, locale: Locale = 'vi'): string {
   const en = locale === 'en';
