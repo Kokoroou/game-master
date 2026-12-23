@@ -7,6 +7,7 @@
 //! Bot (`gm-bot`): `botMove`, `botSearch`, `botSeed`.
 
 pub mod api;
+pub mod check;
 
 use wasm_bindgen::prelude::*;
 
@@ -212,4 +213,11 @@ pub fn notation_header(text: &str) -> String {
 #[wasm_bindgen(js_name = notationDecode)]
 pub fn notation_decode(spec_json: &str, text: &str) -> Result<String, JsError> {
     js(api::notation_decode(spec_json, text))
+}
+
+/// Kiểm một spec không tin cậy, trả JSON `{"ok","errors","warnings","info"}` (xem `check::check_spec`).
+#[wasm_bindgen(js_name = checkSpec)]
+pub fn check_spec(spec_json: &str, max_step_cost: f64) -> String {
+    // `as` từ f64 bão hoà: số âm và NaN thành 0 (trần mặc định).
+    check::check_spec(spec_json, max_step_cost as u64)
 }
