@@ -1,14 +1,23 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { adminCharts } from '../i18n/adminCharts';
 import { REGISTRY } from '../lib/botRatings';
+import { Figure, Meter } from './AdminCharts';
 import { AdminApiError, adminFetch, formatTime, type Lot, type LotBoard } from '../lib/admin';
 
 const REFRESH_MS = 30_000;
 
+function total(scales: LotBoard['scales']) {
+  const done = scales.reduce((n, s) => n + s.done, 0);
+  const all = scales.reduce((n, s) => n + s.total, 0);
+  return { done, total: all, percent: all === 0 ? 0 : Math.floor((done / all) * 100) };
+}
+
 /** Theo dõi việc đấu bot chia cho nhiều máy: tiến độ từng thang, lô đang giữ, huỷ khoá và đổi bản build. */
 export default function LotsPanel({ locale }: { locale: Locale }) {
   const t = account[locale];
+  const c = adminCharts[locale];
   const [data, setData] = useState<LotBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -104,14 +113,16 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
             <p key={c.seed}>{fmt(t.lotBuild, { build: c.build.slice(0, 12), seed: c.seed, time: time(c.createdAt) })}</p>
           ))}
           {data.scales.length > 0 && (
-            <ul>
-              {data.scales.map((s) => (
-                <li key={`${s.seed}-${s.scale}`}>
-                  {fmt(t.lotProgress, { name: scaleName(s.scale), done: s.done, total: s.total })}{' '}
-                  <progress max={s.total} value={s.done} aria-label={scaleName(s.scale)} />
-                </li>
-              ))}
-            </ul>
+            <Figure title={c.progress} note={fmt(c.allScales, total(data.scales))}>
+              <ul className="admin-progress">
+                {data.scales.map((s) => (
+                  <li key={`${s.seed}-${s.scale}`}>
+                    <span>{fmt(t.lotProgress, { name: scaleName(s.scale), done: s.done, total: s.total })}</span>
+                    <Meter value={s.done} max={s.total} label={scaleName(s.scale)} />
+                  </li>
+                ))}
+              </ul>
+            </Figure>
           )}
           <h3 className="section-title">{t.openLots}</h3>
           {data.open.length === 0 ? <p>{t.noOpenLots}</p> : table(data.open, t.openLots, true)}

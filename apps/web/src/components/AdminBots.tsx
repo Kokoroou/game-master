@@ -3,11 +3,13 @@ import { formatMs, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminBots } from '../i18n/adminBots';
+import { adminCharts } from '../i18n/adminCharts';
 import { adminHistory } from '../i18n/adminHistory';
 import { AdminApiError, adminFetch, formatTime, type BotConfig, type BotsResponse, type GameBotConfig } from '../lib/admin';
 import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FAMILIES } from '../lib/families';
 import AdminBotDetail from './AdminBotDetail';
+import { MoveTimeChart, RatingChart, WdlBar, WdlChart } from './AdminCharts';
 
 const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2 } as const;
 const PLAYER = ['easy', 'medium', 'hard'] as const;
@@ -96,12 +98,27 @@ function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
   return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
+/** Biểu đồ của một thang điểm, cùng thứ tự dòng với bảng; bot chưa đo thì không vẽ. */
+function BoardCharts({ locale, rows }: { locale: Locale; rows: BotRow[] }) {
+  const scored = rows.flatMap((r) => (r.openskill ? [{ key: r.key, label: r.version, ...r.openskill }] : []));
+  const timed = rows.flatMap((r) => (r.measured ? [{ key: r.key, label: r.version, ...r.measured }] : []));
+  if (scored.length === 0 && timed.length === 0) return null;
+  return (
+    <div className="viz-grid-panels">
+      {scored.length > 0 && <RatingChart locale={locale} rows={scored} />}
+      {scored.length > 0 && <WdlChart locale={locale} title={adminCharts[locale].record} rows={scored} />}
+      {timed.length > 0 && <MoveTimeChart locale={locale} rows={timed} />}
+    </div>
+  );
+}
+
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
 function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable; config?: GameBotConfig }) {
   const t = account[locale];
   const label = fmt(t.boardLabel, { name: table.name });
   return (
     <>
+      <BoardCharts locale={locale} rows={table.rows} />
       <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
         <table className="admin-table">
           <thead>
@@ -436,7 +453,10 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                         {slow && <span className="admin-note">{t.tooSlow}</span>}
                       </td>
                       <td>{s?.games ?? 0}</td>
-                      <td>{s && s.games > 0 ? `${pct(s.humanWins, s.games)} / ${pct(s.botWins, s.games)} / ${pct(s.draws, s.games)}` : '—'}</td>
+                      <td className="viz-cell">
+                        {s && s.games > 0 ? `${pct(s.humanWins, s.games)} / ${pct(s.botWins, s.games)} / ${pct(s.draws, s.games)}` : '—'}
+                        {s && s.games > 0 && <WdlBar wins={s.humanWins} draws={s.draws} losses={s.botWins} />}
+                      </td>
                     </tr>
                   );
                 })}
@@ -444,6 +464,11 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
             </table>
           </div>
           {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
+          <p className="admin-note viz-legend">
+            {([['win', adminCharts[locale].humanWin], ['draw', adminCharts[locale].draw], ['loss', adminCharts[locale].botWin]] as const).map(([kind, text]) => (
+              <span key={kind}><span className={`viz-key viz-key-${kind}`} aria-hidden="true" /> {text}</span>
+            ))}
+          </p>
           <p className="admin-note">{fmt(t.sampled, { n: data!.sampledGames, u: data!.unverifiedGames })}</p>
           {actions(id)}
         </form>

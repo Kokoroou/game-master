@@ -173,6 +173,8 @@ for (const [path, tab, view, vs] of [
     await page.getByRole('link', { name: 'TicTacToe GM Bot 1.1' }).click();
 
     await expect(page.getByRole('heading', { name: 'TicTacToe GM Bot 1.1' })).toBeFocused();
+    await expect(page.getByRole('img', { name: /GM Bot 0\.1: \S+ 30, \S+ 10, \S+ 0/ })).toBeVisible();
+    await page.getByText(path === '/admin' ? 'Bảng số liệu' : 'Data table').first().click();
     await expect(page.getByRole('region', { name: vs }).getByRole('row', { name: /GM Bot 0\.1/ })).toContainText('30 / 10 / 0');
     await expect(page.getByRole('region', { name: vs })).toContainText('88%');
     await expect(page.getByText('12.3', { exact: true })).toBeVisible();
