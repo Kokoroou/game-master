@@ -14,7 +14,7 @@ export const online = defineDict({
 
     // Sảnh
     title: 'Chơi với người',
-    intro: 'Tạo ván rồi gửi link mời cho bạn bè. Mỗi người đi khi tới lượt, không cần cùng lúc online; máy chủ kiểm từng nước và gieo xúc xắc. Ván trực tuyến được tính xếp hạng.',
+    intro: 'Tạo ván rồi gửi link mời cho bạn bè. Mỗi người đi khi tới lượt, không cần cùng lúc online; máy chủ kiểm từng nước và gieo xúc xắc. Ván trực tuyến được tính xếp hạng. Ván đã xong được giữ 7 ngày; ván không có ai đi trong 7 ngày bị xoá.',
     createTitle: 'Tạo ván mới',
     create: 'Tạo ván',
     creating: 'Đang tạo ván…',
@@ -106,7 +106,7 @@ export const online = defineDict({
     playOnline: 'Play online with someone else…',
 
     title: 'Play with people',
-    intro: 'Create a game and send the invite link to a friend. Each player moves on their turn, no need to be online at the same time; the server checks every move and rolls the dice. Online games are rated.',
+    intro: 'Create a game and send the invite link to a friend. Each player moves on their turn, no need to be online at the same time; the server checks every move and rolls the dice. Online games are rated. Finished games are kept for 7 days; a game with no activity for 7 days is deleted.',
     createTitle: 'New game',
     create: 'Create game',
     creating: 'Creating game…',
