@@ -490,7 +490,7 @@ adminRoutes.get("/audit", async (c) => {
 
 adminRoutes.get("/bots", async (c) => {
   const db = c.env.DB;
-  const [{ config, updatedAt }, { stats, sampled }, ratings] = await Promise.all([loadBotConfig(db), loadBotStats(db), loadBotRatings(db)]);
+  const [{ config, updatedAt }, { stats, sampled }, ratings] = await Promise.all([loadBotConfig(db), loadBotStats(db), loadBotRatings(db, c.env.BOT_DATA)]);
   return c.json({ config, updatedAt, defaults: defaultBotConfig(), stats, sampledGames: sampled, ratings });
 });
 

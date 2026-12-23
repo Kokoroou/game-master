@@ -3,6 +3,8 @@
  * lại điểm, chỉ kiểm hình dạng và số ván khớp với kết quả từng ván. Điểm chỉ trả cho admin.
  */
 import { z } from "zod";
+import { readObject } from "./botStore";
+import { recordError } from "./errorLog";
 
 export const RATINGS_SCHEMA = 1;
 /** File đầy đủ, kể cả kết quả từng ván, khoảng vài trăm KB. */
@@ -121,11 +123,34 @@ export interface StoredRatings {
   uploadedAt: number;
 }
 
-/** Bản tải lên mới nhất; chưa có, hoặc không còn đúng định dạng → null. */
-export async function loadBotRatings(db: D1Database): Promise<StoredRatings | null> {
-  const row = await db
-    .prepare("SELECT data, created_at FROM game_master_bot_ratings ORDER BY id DESC LIMIT 1")
-    .first<{ data: string; created_at: number }>();
+/**
+ * Bản tải lên mới nhất; chưa có, hoặc không còn đúng định dạng → null. JSON đầy đủ nằm ở R2; bản chưa chuyển còn trong
+ * `game_master_bot_ratings` (`data` rỗng = đã chuyển và đã dọn).
+ */
+export async function loadBotRatings(db: D1Database, bucket?: R2Bucket): Promise<StoredRatings | null> {
+  const [legacy, upload] = await db.batch<Record<string, unknown>>([
+    db.prepare(
+      `SELECT r.data, r.created_at FROM game_master_bot_ratings r
+       WHERE r.data <> '' AND NOT EXISTS (SELECT 1 FROM game_master_bot_uploads u WHERE u.ref = 'legacy:' || r.id)
+       ORDER BY r.id DESC LIMIT 1`,
+    ),
+    db.prepare(
+      `SELECT u.r2_key, u.sha256, u.created_at, r.data
+       FROM game_master_bot_uploads u LEFT JOIN game_master_bot_ratings r ON u.ref = 'legacy:' || r.id
+       ORDER BY u.created_at DESC, u.ref DESC LIMIT 1`,
+    ),
+  ]);
+  const old = legacy!.results[0] as { data: string; created_at: number } | undefined;
+  const moved = upload!.results[0] as { r2_key: string; sha256: string; created_at: number; data: string | null } | undefined;
+  let row = old;
+  if (moved && (!old || moved.created_at >= old.created_at)) {
+    const text = (bucket ? await readObject(bucket, moved.r2_key, moved.sha256) : null) ?? (moved.data || null);
+    if (text === null) {
+      await recordError(db, { source: "http", route: "bot-ratings", code: "r2_unavailable", status: 503 });
+      return null;
+    }
+    row = { data: text, created_at: moved.created_at };
+  }
   if (!row) return null;
   const parsed = RatingsSchema.safeParse(JSON.parse(row.data));
   return parsed.success ? { data: parsed.data, uploadedAt: row.created_at } : null;

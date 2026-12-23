@@ -13,6 +13,8 @@ export default defineConfig(async () => {
               // Không nối tới Cloudflare (binding AI): test và CI không cần thông tin đăng nhập.
               remoteBindings: false,
               miniflare: {
+                // Không đặt tên BOT_DATA: mặc định test chạy như khi chưa có R2; test R2 tự gắn (test/bot-r2.test.ts).
+                r2Buckets: ["TEST_BUCKET"],
                 bindings: {
                   APP_ORIGIN: "https://game.kokoroou.com",
                   TEST_MIGRATIONS: migrations,

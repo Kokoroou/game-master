@@ -10,7 +10,7 @@ const db = () => env.DB;
 
 beforeEach(async () => {
   await clearDb();
-  for (const t of ["admin_audit", "app_config", "user_bans", "bot_ratings"]) await db().prepare(`DELETE FROM game_master_${t}`).run();
+  for (const t of ["admin_audit", "app_config", "user_bans", "bot_ratings", "bot_uploads"]) await db().prepare(`DELETE FROM game_master_${t}`).run();
 });
 
 const app = createApp({ providers: () => ({ google: new FakeProvider("google") }) });
@@ -137,6 +137,10 @@ async function seed(u: string) {
   await run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES ('friend', NULL, ?, 0)", u);
   await run("INSERT INTO game_master_app_config (key, value, updated_by, updated_at) VALUES ('bots', '{}', ?, 0)", u);
   await run("INSERT INTO game_master_bot_ratings (uploaded_by, created_at, data) VALUES (?, 0, '{}')", u);
+  await run(
+    "INSERT INTO game_master_bot_uploads (ref, uploaded_by, created_at, seed, r2_key, sha256, bytes, games) VALUES ('up:x', ?, 0, 1, 'k', 'h', 0, 0)",
+    u,
+  );
   const audit = (admin: string, adminEmail: string, target: string, details: string | null) =>
     run(
       `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)

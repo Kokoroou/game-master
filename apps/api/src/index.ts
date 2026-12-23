@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { accountSummary } from "./admin/access";
+import { heartbeat } from "./admin/botStore";
 import { errorCode, purgeErrors, recordError } from "./admin/errorLog";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
@@ -134,5 +135,6 @@ export default {
     job("purge v1", purgeV1(env.DB));
     job("purge errors", purgeErrors(env.DB));
     job("purge studio", purgeStudio(env.DB));
+    if (env.BOT_DATA) job("bot data", heartbeat(env.DB, env.BOT_DATA, Date.now()));
   },
 } satisfies ExportedHandler<Bindings>;
