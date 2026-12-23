@@ -19,6 +19,8 @@ import {
 } from '../lib/admin';
 import { adminApi } from '../i18n/adminApi';
 import { adminOverview } from '../i18n/adminOverview';
+import { adminHistory } from '../i18n/adminHistory';
+import AdminHistory from './AdminHistory';
 import AdminPager from './AdminPager';
 import ApiPanel, { UserApi } from './ApiPanel';
 import LotsPanel from './LotsPanel';
@@ -39,7 +41,7 @@ function useL() {
       api: <T,>(path: string, init: { method?: string; body?: unknown } = {}) => adminFetch<T>(path, { ...init, locale }),
       time: (ms: number | null | undefined) => formatTime(ms, locale),
       game: (id: string) => t.games[id] ?? id,
-      action: (a: string) => t.actions[a] ?? adminApi[locale].actions[a] ?? a,
+      action: (a: string) => t.actions[a] ?? adminApi[locale].actions[a] ?? (a === 'game.delete' ? adminHistory[locale].action : a),
       level: (l: string) => t.levels[l] ?? l,
       errorText: (e: unknown) => (e instanceof AdminApiError ? e.message : t.adminGenericError),
     };
@@ -296,6 +298,7 @@ function outcome(g: UserDetail['recentGames'][number], userId: string, t: (typeo
 function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void }) {
   const { locale, t, api, time, game, action, errorText } = useL();
   const [showApi, setShowApi] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [data, setData] = useState<UserDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -428,6 +431,11 @@ function UserDetailView({ userId, onBack }: { userId: string; onBack: () => void
             <button type="button" className="btn" aria-expanded={showApi} onClick={() => setShowApi((v) => !v)}>{adminApi[locale].userApi}</button>
           </p>
           {showApi && <UserApi locale={locale} userId={userId} />}
+
+          <p>
+            <button type="button" className="btn" aria-expanded={showHistory} onClick={() => setShowHistory((v) => !v)}>{adminHistory[locale].toggle}</button>
+          </p>
+          {showHistory && <AdminHistory locale={locale} userId={userId} userName={data.user.displayName} onDeleted={load} />}
 
           <h3 className="section-title">{t.recentGames}</h3>
           <p className="muted">{t.gamesNote}</p>
@@ -582,7 +590,8 @@ function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
 }
 
 function BotsPanel() {
-  const { t, api, time, game, level, errorText } = useL();
+  const { locale, t, api, time, game, level, errorText } = useL();
+  const h = adminHistory[locale];
   const [data, setData] = useState<BotsResponse | null>(null);
   const [draft, setDraft] = useState<BotConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -687,6 +696,8 @@ function BotsPanel() {
           .map(([gameId, g]) => (
           <fieldset key={gameId} className="admin-fieldset">
             <legend>{game(gameId)}</legend>
+            <EffectiveConfig config={data.config.games[gameId]} />
+            {JSON.stringify(g) !== JSON.stringify(data.config.games[gameId]) && <p className="admin-note" role="status">{h.unsaved}</p>}
             {tables
               .filter((x) => x.gameId === gameId)
               .map((x) => <BotBoard key={x.id} table={tagged(x, g)} config={g} />)}
@@ -788,6 +799,18 @@ function BotsPanel() {
       </form>
     </>
   );
+}
+
+/** Cấu hình server đang trả cho `/api/config/bots` (bản đã lưu, hoặc mặc định), khác bản nháp đang sửa trên form. */
+function EffectiveConfig({ config }: { config?: GameBotConfig }) {
+  const { locale, level } = useL();
+  const h = adminHistory[locale];
+  if (!config) return null;
+  const list = PLAYER.map((l) => {
+    const lv = config.levels[l];
+    return fmt(lv.enabled ? h.levelOn : h.levelOff, { level: level(l), version: lv.version });
+  }).join(', ');
+  return <p className="muted">{fmt(h.inEffect, { list, level: level(config.defaultLevel) })}</p>;
 }
 
 const NO_AUDIT_FILTER = { actor: '', action: '', from: '', to: '' };
