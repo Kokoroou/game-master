@@ -59,6 +59,11 @@ dùng, để thêm nhà cung cấp khác mà không đổi schema.
 6 số gửi qua Resend, `RESEND_API_KEY` là secret) ghi ở `src/email-login.ts`. Khi cài, kết quả xác thực đi chung bước
 tạo tài khoản ở trên (`pending_signups.provider = "email"`).
 
+## Dữ liệu đấu bot (R2)
+
+Binding `BOT_DATA` do workflow deploy thêm; chạy cục bộ không có nó thì dữ liệu đấu bot ghi vào D1 (muốn thử R2 thì thêm
+khối `[[r2_buckets]]` ghi trong `wrangler.toml`). Chuyển dữ liệu cũ, dọn và khôi phục: [scripts/r2](scripts/r2/README.md).
+
 ## Chạy cục bộ
 
 ```sh
@@ -123,8 +128,8 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `DELETE /api/admin/users/:id/games/:recordId` | Xoá ván khỏi lịch sử; ghi nhật ký `game.delete`. Người chơi đang mở dở đúng ván đó vẫn có thể lưu lại |
 | `GET /api/admin/audit?targetId=&actor=&action=&from=&to=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm); `actor` là email admin, `from`/`to` là epoch mili giây; kèm `actors` và `actions` đang có trong nhật ký |
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván đã xong gần nhất trong sổ kết quả có đúng một người, còn lại là bot; `unverifiedGames` là số ván trình duyệt tự gửi); `ratings` là Elo tải lên gần nhất hoặc `null` |
-| `GET /api/admin/bot-detail?scale=&bot=` | Chỉ đọc, chi tiết một bot (thang điểm + cấu hình như `mcts:100`): kết quả đối đầu từ sổ ván đã tải lên (theo bộ luật mới nhất; ván bộ luật cũ chỉ đếm) và điểm qua 50 bản tải lên gần nhất |
-| `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
+| `GET /api/admin/bot-detail?scale=&bot=` | Chỉ đọc, chi tiết một bot (thang điểm + cấu hình như `mcts:100`): tổng đối đầu (theo bộ luật mới nhất; ván bộ luật cũ chỉ đếm) và điểm qua 50 bản tải lên gần nhất |
+| `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Ghi điểm và tổng theo cặp vào D1, JSON gốc và chuỗi từng ván vào R2 ([ADR 0015](../../docs/adr/0015-bot-data-r2.md)); ván đã có thì bỏ qua (`recorded` là số ván mới), ghi nhật ký `bots.ratings` |
 | `POST /api/admin/bot-lots/{plan,claim,renew,submit,release,results}` | Chia việc đấu bot cho nhiều máy (chỉ khoá API của admin): khai cặp của kế hoạch, xin lô (một dải ván của một cặp, khoá 20 phút), gia hạn, nộp (mỗi lô một lần; muộn vẫn nhận nếu chưa huỷ), trả lô, lấy kết quả của mọi máy. Bản build khác bản đang giao → `409` |
 | `GET /api/admin/lots` · `POST /api/admin/lots/cancel` · `POST /api/admin/lots/reset-build` | Trang quản trị: tiến độ từng thang và các lô; huỷ khoá một lô (`id`) hoặc mọi lô; đổi bản build |
 | `GET /api/admin/api-usage?q=&sort=calls\|credits\|sessions&order=desc\|asc&page=&pageSize=` | Mức dùng API tích hợp: tổng cả hệ thống 7 ngày UTC, số phiên đang mở, và từng tài khoản có khoá, phiên, mức dùng hôm nay hoặc hạn mức riêng (đã dùng, còn lại), kể cả admin |

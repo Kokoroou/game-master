@@ -4,8 +4,11 @@ import { z } from "zod";
 import type { AdminEnv } from "../admin/access";
 import { requireAdminKey } from "../admin/apiKeyAdmin";
 import { cancelLotsStmt, claimLot, heldLots, LEASE_MS, loadPairs, MAX_LOT_GAMES, planLots, type PairRow } from "../admin/botLots";
+import { LEGACY_TIMING, type LegacyTimingRow, type Timing, type TimingEntry } from "../admin/botData";
 import { Bot, Id, TimingRun } from "../admin/botRatings";
+import { bucketForWrite, commit, readObject, unavailable } from "../admin/botStore";
 import { ApiError } from "../errors";
+import type { Bindings } from "../types";
 
 const MAX_BYTES = 512 * 1024;
 
@@ -163,29 +166,59 @@ interface Claimed extends PairRow {
 botLotsRoutes.post("/submit", async (c) => {
   const { lot, worker, results, seconds, threads, timing } = await body(c, SubmitBody);
   const db = c.env.DB;
+  const bucket = await bucketForWrite(c.env);
   const now = Date.now();
-  const row = await db
-    .prepare(
-      `SELECT l.seed, l.scale, l.bot_a, l.bot_b, l.from_index, l.count, l.state, p.spec_hash, p.game, p.preset, p.results, p.ms
-       FROM game_master_bot_lots l
-       JOIN game_master_bot_pairs p ON p.seed = l.seed AND p.scale = l.scale AND p.bot_a = l.bot_a AND p.bot_b = l.bot_b AND p.spec_hash = l.spec_hash
-       WHERE l.id = ? AND l.worker = ?`,
-    )
-    .bind(lot, worker)
-    .first<Claimed>();
-  if (!row || row.state !== "claimed") throw new ApiError(409, "lot_gone", "Lô đã bị huỷ hoặc đã nộp.");
-  if (results.length !== row.count) throw new ApiError(400, "invalid_body", `Lô có ${row.count} ván.`);
+  const claimed = async () => {
+    const row = await db
+      .prepare(
+        `SELECT l.seed, l.scale, l.bot_a, l.bot_b, l.from_index, l.count, l.state, p.spec_hash, p.game, p.preset, p.results, p.ms
+         FROM game_master_bot_lots l
+         JOIN game_master_bot_pairs p ON p.seed = l.seed AND p.scale = l.scale AND p.bot_a = l.bot_a AND p.bot_b = l.bot_b AND p.spec_hash = l.spec_hash
+         WHERE l.id = ? AND l.worker = ?`,
+      )
+      .bind(lot, worker)
+      .first<Claimed>();
+    if (!row || row.state !== "claimed") throw new ApiError(409, "lot_gone", "Lô đã bị huỷ hoặc đã nộp.");
+    if (results.length !== row.count) throw new ApiError(400, "invalid_body", `Lô có ${row.count} ván.`);
+    return row;
+  };
 
   // Mọi lệnh ghi cùng một điều kiện và chạy trong một giao dịch, nên nộp hai lần không cộng hai lần.
   const open = "EXISTS (SELECT 1 FROM game_master_bot_lots WHERE id = ?1 AND state = 'claimed')";
-  const ms = (seconds * 1000 * Math.min(threads, row.count)) / row.count;
-  await db.batch([
+  const pairStmt = (row: Claimed) =>
     db
       .prepare(
         `UPDATE game_master_bot_pairs SET results = substr(results, 1, ?6) || ?7 || substr(results, ?6 + length(?7) + 1), ms = ?8
          WHERE seed = ?2 AND scale = ?3 AND bot_a = ?4 AND bot_b = ?5 AND ${open}`,
       )
-      .bind(lot, row.seed, row.scale, row.bot_a, row.bot_b, row.from_index, results, Math.max(ms, 0.001)),
+      .bind(lot, row.seed, row.scale, row.bot_a, row.bot_b, row.from_index, results, Math.max((seconds * 1000 * Math.min(threads, row.count)) / row.count, 0.001));
+  const doneStmt = db.prepare("UPDATE game_master_bot_lots SET state = 'done', done_at = ?2 WHERE id = ?1 AND state = 'claimed'").bind(lot, now);
+
+  if (bucket) {
+    await commit(db, bucket, now, async () => {
+      const row = await claimed();
+      return {
+        ledgers: [
+          {
+            seed: row.seed,
+            scale: row.scale,
+            spec_hash: row.spec_hash,
+            game: row.game,
+            preset: row.preset,
+            pairs: [{ bot_a: row.bot_a, bot_b: row.bot_b, results: "-".repeat(row.from_index) + results }],
+          },
+        ],
+        timings: timing.length ? [{ seed: row.seed, scale: row.scale, runs: timing }] : [],
+        statements: [pairStmt(row), doneStmt],
+        guard: { sql: "EXISTS (SELECT 1 FROM game_master_bot_lots WHERE id = ?1 AND state = 'claimed')", binds: [lot] },
+      };
+    });
+    return c.json({ accepted: results.length });
+  }
+
+  const row = await claimed();
+  await db.batch([
+    pairStmt(row),
     db
       .prepare(
         `WITH RECURSIVE n(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM n WHERE i + 1 < length(?10))
@@ -205,7 +238,7 @@ botLotsRoutes.post("/submit", async (c) => {
         )
         .bind(lot, row.seed, row.scale, t.run, t.bot, t.speed, t.bins.reduce((n, x) => n + x, 0), JSON.stringify(t.bins)),
     ),
-    db.prepare("UPDATE game_master_bot_lots SET state = 'done', done_at = ?2 WHERE id = ?1 AND state = 'claimed'").bind(lot, now),
+    doneStmt,
   ]);
   return c.json({ accepted: results.length });
 });
@@ -217,17 +250,34 @@ botLotsRoutes.post("/release", async (c) => {
   return c.json({ cancelled: res.meta.changes });
 });
 
+/** Lượt đo của một kế hoạch: từ R2 với thang đã có object, còn lại từ bảng cũ. */
+async function loadTiming(env: Bindings, seed: number, scales: string[]) {
+  const { results: pointers } = await env.DB.prepare(
+    "SELECT scale, r2_key, sha256 FROM game_master_bot_objects WHERE kind = 'timing' AND seed = ? AND scale IN (SELECT value FROM json_each(?))",
+  )
+    .bind(seed, JSON.stringify(scales))
+    .all<{ scale: string; r2_key: string; sha256: string }>();
+  const out: (TimingEntry & { scale: string })[] = [];
+  for (const p of pointers) {
+    const text = env.BOT_DATA ? await readObject(env.BOT_DATA, p.r2_key, p.sha256) : null;
+    if (text === null) throw unavailable();
+    out.push(...(JSON.parse(text) as Timing).runs.map((r) => ({ scale: p.scale, ...r })));
+  }
+  const legacy = scales.filter((s) => !pointers.some((p) => p.scale === s)).map((s) => [seed, s]);
+  const { results: rows } = await env.DB.prepare(LEGACY_TIMING).bind(JSON.stringify(legacy)).all<LegacyTimingRow>();
+  out.push(...rows.map((t) => ({ scale: t.scale, run: t.run, bot: t.bot, speed: t.speed, bins: JSON.parse(t.bins) as number[] })));
+  const order = (t: (typeof out)[number]) => `${t.scale}|${t.run}|${t.bot}`;
+  return out.sort((a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0));
+}
+
 /** Ván của mọi máy, để máy đang chạy gộp lại và tính điểm. */
 botLotsRoutes.post("/results", async (c) => {
   const { seed, scales } = await body(c, ResultsBody);
   const db = c.env.DB;
   const pairs = (await loadPairs(db, seed)).filter((p) => scales.includes(p.scale));
-  const { results: times } = await db
-    .prepare("SELECT scale, run, bot, speed, bins FROM game_master_bot_timing WHERE seed = ? ORDER BY scale, run, bot")
-    .bind(seed)
-    .all<{ scale: string; run: string; bot: string; speed: number; bins: string }>();
+  const times = await loadTiming(c.env, seed, scales);
   return c.json({
     pairs: pairs.map(({ scale, bot_a, bot_b, spec_hash, results }) => ({ scale, bot_a, bot_b, spec_hash, results })),
-    timing: times.filter((t) => scales.includes(t.scale)).map((t) => ({ ...t, bins: JSON.parse(t.bins) as number[] })),
+    timing: times,
   });
 });

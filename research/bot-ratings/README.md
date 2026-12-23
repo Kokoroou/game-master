@@ -93,7 +93,7 @@ Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng
 Hết `HOURS` thì script không nhận ván mới, đợi các ván đang dở, rồi vẫn gói Output và tải lên phần đã đấu. Muốn đấu một
 game thì đặt `GAME` trong notebook (hoặc `--only caro-19`), khi đó chỉ sinh báo cáo cân bằng của game ấy.
 
-Máy chủ ghi khoảng 2 dòng D1 cho mỗi ván mới. Gần hết hạn mức ghi trong ngày thì đấu với `UPLOAD = False` (không dùng
+Khi máy chủ chưa có R2, mỗi ván mới ghi khoảng 2 dòng D1 (có R2 thì chỉ ghi vài dòng mỗi cặp). Gần hết hạn mức ghi trong ngày thì đấu với `UPLOAD = False` (không dùng
 `--dispatch`, vì chế độ này nộp từng lô), rồi khi hạn mức hồi (00:00 UTC) chạy một phiên `HOURS = 0`, `UPLOAD = True`, thêm
 Output của mọi phiên đấu làm Input: phiên này không đấu thêm, chỉ gộp và tải lên.
 

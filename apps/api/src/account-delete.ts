@@ -43,6 +43,7 @@ export const USER_COLUMNS: Readonly<Record<string, "delete" | "anonymise" | "kee
   "studio_drafts.user_id": "delete",
   "studio_jobs.user_id": "delete",
   "studio_credits.user_id": "delete",
+  "bot_uploads.uploaded_by": "anonymise",
   "admin_audit.admin_email": "anonymise",
   "admin_audit.details": "anonymise",
   "admin_audit.admin_user_id": "keep",
@@ -121,6 +122,7 @@ export async function deleteAccount(db: D1Database, userId: string, admin?: Admi
     stmt("UPDATE game_master_api_quotas SET updated_by = '' WHERE updated_by = ?1"),
     stmt("UPDATE game_master_app_config SET updated_by = NULL WHERE updated_by = ?1"),
     stmt("UPDATE game_master_bot_ratings SET uploaded_by = '' WHERE uploaded_by = ?1"),
+    stmt("UPDATE game_master_bot_uploads SET uploaded_by = '' WHERE uploaded_by = ?1"),
     stmt("UPDATE game_master_admin_audit SET admin_email = ?2 WHERE admin_user_id = ?1", DELETED_EMAIL),
     // Nhật ký về người này: `details` có thể chứa lý do khoá, tên khoá API… nên bỏ hết; giữ admin, thao tác, id, giờ.
     stmt("UPDATE game_master_admin_audit SET details = NULL WHERE target_type = 'user' AND target_id = ?1"),
