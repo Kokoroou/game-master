@@ -141,10 +141,11 @@ Số liệu:
 Quản lý bot:
 - ✅ Cấu hình cho mọi game có bot trên web
 - ✅ Mỗi game một bảng, hiện thuật toán và số vòng của từng phiên bản; số major của phiên bản là thuật toán
-- ⬜ Trang chi tiết cho một bot: lịch sử phiên bản, kết quả đối đầu với các bot khác
+- 🟡 Trang chi tiết cho một bot: kết quả đối đầu, điểm qua các lần tải (đã có); lịch sử phiên bản (mới có danh sách phiên bản
+  hiện hành, chưa lưu ngày phát hành và thay đổi)
 - ✅ Đánh dấu bot có Elo cao nhất của mỗi bảng
 - ✅ Chọn phiên bản bot cho mỗi mức thay vì sửa số vòng tự do
-- ⬜ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
+- ✅ Cho biết cấu hình đang có hiệu lực (người chơi nhận khi tải lại `/play`)
 - ✅ Bỏ mức Ngẫu nhiên khỏi bảng cấu hình
 - ✅ Bảng xếp hạng hiện số ván thắng, hoà, thua của mỗi bot
 - ⬜ Cấu hình bot cho từng tier của API (`realtime`, `standard`, `deep`) theo từng game; hiện gợi ý chỉ chơi ngẫu nhiên.
@@ -250,7 +251,7 @@ chạy không cần máy chủ). Chỉ nhận khoá API của quản trị.
   sang trình duyệt
 
 Quản lý người chơi và ván:
-- ⬜ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
+- ✅ Xem lại ván trong lịch sử 7 ngày của người dùng khác (đi từng nước trên bàn cờ), và xoá ván
 - ⬜ Máy chủ ghi thời điểm từng nước (hiện chỉ có tổng thời gian nghĩ mỗi ghế, do trình duyệt gửi)
 - ⬜ Hỗ trợ xét gian lận: thời gian từng nước, tỉ lệ trùng nước với bot mạnh, đánh dấu ván cần xem. Chỉ là dấu hiệu, người
   quản trị quyết định; ván do trình duyệt tự gửi không đủ làm bằng chứng
@@ -280,7 +281,7 @@ Quản lý khoá và mức dùng:
 - ✅ Lần dùng gần nhất của mỗi khoá, đổi tên khoá
 - ✅ Credit còn lại hôm nay, lần gọi đã dùng, phiên đang mở và mức dùng vài ngày gần đây
 - ✅ Liệt kê và xoá phiên ván API trên web
-- ⬜ Gọi thử API ngay trên trang
+- ✅ Gọi thử API ngay trên trang
 
 Tài khoản:
 - ✅ Xem và đăng xuất các phiên đăng nhập
@@ -289,7 +290,7 @@ Tài khoản:
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (65 trên 100 game đã có)
+- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (72 trên 100 game đã có)
 - ✅ Ghi rõ trạng thái từng game trên `/guide`: chỉ có luật, có Rule Spec, chơi được trên web
 - 🟡 Luật tự viết, không chép rulebook có bản quyền; các trang "chỉ có luật" cần được rà lại, nhất là chỗ có dị bản
 
