@@ -169,7 +169,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, na
           className="board sow-board oaq-board"
           viewBox={`0 0 ${width} ${height}`}
           width={width}
-          style={{ minWidth: 2 * 40 + 5 * 52 + PAD * 2 }}
+          style={{ minWidth: 2 * 40 + 5 * 44 + PAD * 2 }}
           role="group"
           aria-label={L.oaqBoard}
         >

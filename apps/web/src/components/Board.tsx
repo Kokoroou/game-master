@@ -26,6 +26,8 @@ const MARK = ['X', 'O'] as const;
 /** Cạnh ô tối thiểu (px): lớn hơn đích chạm 24 px của WCAG 2.5.8; bàn rộng hơn khung thì cuộn ngang. */
 export const MIN_CELL = 34;
 const MAX_CELL = 104;
+/** Cạnh ô nhỏ nhất khi phải thu bàn cho vừa chiều cao màn hình (màn rộng, chuột). */
+const DENSE_CELL = 28;
 const PAD = 4;
 
 export function cellLabel(cell: number, cols: number, value: number, extra: { last?: boolean; win?: boolean } = {}, locale: Locale = 'vi'): string {
@@ -116,7 +118,11 @@ export default function Board({ rows, cols, cells, winLine, lastCell, interactiv
         className={`board${dropTargets ? ' is-drop' : ''}`}
         viewBox={`0 0 ${width} ${height}`}
         width={width}
-        style={{ maxWidth: '100%', minWidth: cols * MIN_CELL + PAD * 2 }}
+        // `--board-h` (chỉ có trên /play màn rộng): thu bàn cho vừa chiều cao màn hình, ô không nhỏ hơn DENSE_CELL.
+        style={{
+          maxWidth: `min(100%, var(--board-h, 100000px) * ${width / height})`,
+          minWidth: `min(${cols * MIN_CELL + PAD * 2}px, max(${cols * DENSE_CELL + PAD * 2}px, var(--board-h, 100000px) * ${width / height}))`,
+        }}
         role="group"
         aria-label={locale === 'en' ? `Board, ${rows} rows by ${cols} columns` : `Bàn cờ ${rows} hàng, ${cols} cột`}
       >
