@@ -1,4 +1,4 @@
--- Dữ liệu đấu bot nặng chuyển sang R2 (docs/adr/0014-bot-data-r2.md). CHỈ THÊM bảng: workflow deploy tự áp mọi file trong
+-- Dữ liệu đấu bot nặng chuyển sang R2 (docs/adr/0015-bot-data-r2.md). CHỈ THÊM bảng: workflow deploy tự áp mọi file trong
 -- thư mục này, nên việc xoá dữ liệu cũ không bao giờ nằm ở đây mà ở script chạy tay (scripts/r2/cleanup.mjs).
 
 -- Con trỏ tới object R2 đang dùng: sổ kết quả ('ledger', theo seed + thang + bộ luật), thời gian đi nước ('timing', theo

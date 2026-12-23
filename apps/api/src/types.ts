@@ -11,7 +11,7 @@ export interface Bindings {
   AI_MODEL?: string;
   /** Trần lượt chuyển đổi bằng AI mỗi ngày của cả hệ thống. */
   STUDIO_AI_DAILY_LIMIT?: string;
-  /** Bucket R2 chứa dữ liệu đấu bot (ADR 0014). Thiếu = còn ghi vào D1 như cũ; workflow deploy thêm binding. */
+  /** Bucket R2 chứa dữ liệu đấu bot (ADR 0015). Thiếu = còn ghi vào D1 như cũ; workflow deploy thêm binding. */
   BOT_DATA?: R2Bucket;
 }
 

@@ -1,5 +1,5 @@
 /**
- * Ghi và đọc dữ liệu đấu bot ở R2 (ADR 0014). Hai chế độ:
+ * Ghi và đọc dữ liệu đấu bot ở R2 (ADR 0015). Hai chế độ:
  * - Chưa có binding `BOT_DATA` và D1 chưa trỏ tới object nào: ghi như cũ vào các bảng D1.
  * - Có binding: chuỗi kết quả, thời gian đi nước và JSON tải lên ghi vào R2; D1 giữ bản tổng hợp và khoá + hash.
  * D1 đã trỏ tới R2 mà Worker mất binding thì từ chối ghi, để sổ không tách làm hai.

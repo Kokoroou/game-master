@@ -1,4 +1,4 @@
-/** Dữ liệu đấu bot khi có R2 (ADR 0014): ghi, đọc, chuyển tiếp từ dữ liệu cũ, mất binding, object hỏng. */
+/** Dữ liệu đấu bot khi có R2 (ADR 0015): ghi, đọc, chuyển tiếp từ dữ liệu cũ, mất binding, object hỏng. */
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createApp } from "../src";

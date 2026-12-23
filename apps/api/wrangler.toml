@@ -33,7 +33,7 @@ migrations_table = "game_master_migrations"
 database_id = "00000000-0000-0000-0000-000000000000"
 migrations_dir = "migrations"
 
-# Bucket R2 cho dữ liệu đấu bot (ADR 0014) KHÔNG khai ở đây: khai cứng thì deploy hỏng khi tài khoản chưa bật R2.
+# Bucket R2 cho dữ liệu đấu bot (ADR 0015) KHÔNG khai ở đây: khai cứng thì deploy hỏng khi tài khoản chưa bật R2.
 # Workflow deploy tạo bucket rồi mới nối khối sau vào cuối file; deploy tay thì tự thêm (và giữ, một khi đã chuyển dữ liệu):
 #   [[r2_buckets]]
 #   binding = "BOT_DATA"

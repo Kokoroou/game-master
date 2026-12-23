@@ -1,4 +1,4 @@
-# ADR 0014: Dữ liệu đấu bot ở R2
+# ADR 0015: Dữ liệu đấu bot ở R2
 
 Trạng thái: đã chấp nhận.
 

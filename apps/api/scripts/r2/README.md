@@ -1,6 +1,6 @@
 # Script dữ liệu đấu bot (D1 → R2)
 
-Thiết kế: [ADR 0014](../../../../docs/adr/0014-bot-data-r2.md). Chạy trong `apps/api`, cần Node ≥ 22.18, đã `npm ci` và
+Thiết kế: [ADR 0015](../../../../docs/adr/0015-bot-data-r2.md). Chạy trong `apps/api`, cần Node ≥ 22.18, đã `npm ci` và
 (với `--remote`) đã `npx wrangler login` hoặc đặt `CLOUDFLARE_API_TOKEN` (đăng nhập có nhiều tài khoản thì đặt thêm
 `CLOUDFLARE_ACCOUNT_ID`).
 
@@ -87,7 +87,7 @@ Script không biết Worker nào đang gắn một database. Kiểm trên dashbo
 
 ## Lùi phiên bản Worker
 
-Bản Worker cũ (trước ADR 0014) chỉ đọc các bảng D1. Trước khi dọn, lùi bản không mất gì. Sau khi dọn, bản cũ không thấy dữ
+Bản Worker cũ (trước ADR 0015) chỉ đọc các bảng D1. Trước khi dọn, lùi bản không mất gì. Sau khi dọn, bản cũ không thấy dữ
 liệu đã chuyển (dữ liệu vẫn còn ở R2): chạy `restore.mjs` nếu cần. Ván bản cũ ghi thêm vào D1 được `migrate.mjs` gộp lại sau.
 
 ## Thử
