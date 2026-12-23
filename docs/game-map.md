@@ -9,10 +9,10 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 
 | Trạng thái | Số game |
 | --- | --- |
-| Có trang luật trên `/guide` | 65 |
+| Có trang luật trên `/guide` | 72 |
 | Có Rule Spec (dùng được qua engine và API) | 16 |
 | Chơi được trên web | 16 |
-| Chưa có gì trong ba mục trên | 35 |
+| Chưa có gì trong ba mục trên | 28 |
 
 | Loại | Số game | Nghĩa |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiế
 | Ô ăn quan | rải hạt, ăn quân | 2 | Không | Không | 2 ᵇ | Có | Có | Có | — |
 | Oware | rải hạt, ăn quân | 2 | Không | Không | 20 | Có | Có | Có | — |
 | Bao | rải hạt, ăn quân | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
-| Congkak | rải hạt, ăn quân | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
+| Congkak | rải hạt, ăn quân | 2 | Không | Không | 12 | Có | — | — | đủ (ước lượng) |
 
 ### Đua quân (8)
 
@@ -173,7 +173,7 @@ Trọng tâm là thông tin ẩn và loại trừ.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Bắn tàu ™ | suy luận | 2 | Không | Có | 33 | — | — | — | H |
 | Stratego ™ | đi quân, ăn quân, suy luận, nói dối, đánh lừa | 2 | Không | Có | 25 | — | — | — | H |
-| Cờ lục chiến (Luzhanqi) | đi quân, ăn quân, suy luận, nói dối, đánh lừa | 2 (*) | Không | Có | 10 | — | — | — | H |
+| Cờ lục chiến (Luzhanqi) | đi quân, ăn quân, suy luận, nói dối, đánh lừa | 2 (*) | Không | Có | 10 | Có | — | — | H |
 | Cluedo ™ | suy luận, đi quân | 2–6 (*) | Trong ván | Có | 40 | — | — | — | H |
 | Mastermind ™ | suy luận | 2 | Không | Có | 25 | — | — | — | H |
 | Love Letter ™ | suy luận, nói dối, đánh lừa | 2–4 (*) | Trong ván | Có | 10 | — | — | — | H |
@@ -192,7 +192,7 @@ Mỗi người ra bài, bộ mạnh nhất ăn cả lượt.
 | Spades | ăn lượt, gọi bài, đấu giá, chia phe | 4 | Đầu ván | Có | 18 | Có | — | — | H |
 | Skat | ăn lượt, gọi bài, đấu giá | 3 | Đầu ván | Có | 29 | Có | — | — | H |
 | Belote | ăn lượt, gọi bài, đấu giá, ghép bộ, chia phe | 4 | Đầu ván | Có | 19 | Có | — | — | H |
-| Tam cúc | ăn lượt | 2–4 | Đầu ván | Có | 2 ᵇ | — | — | — | H, nước đi nhiều lá |
+| Tam cúc | ăn lượt | 2–4 | Đầu ván | Có | 2 ᵇ | Có | — | — | H, nước đi nhiều lá |
 
 ### Bài đánh hết (7)
 
@@ -217,11 +217,11 @@ Bốc và đánh để ghép thành bộ giống nhau hoặc dây liên tiếp.
 | Rummy | ghép bộ | chưa ghi | Trong ván | Có | 35 | Có | — | — | H, nước đi nhiều lá |
 | Gin Rummy | ghép bộ | 2 | Trong ván | Có | 13 | Có | — | — | H, nước đi nhiều lá |
 | Canasta | ghép bộ, chia phe | 2–4 | Trong ván | Có | 27 | Có | — | — | H, nước đi nhiều lá |
-| Phỏm (tá lả) | ghép bộ | 2+ | Trong ván | Có | 0 ᵇ | — | — | — | H, nước đi nhiều lá |
+| Phỏm (tá lả) | ghép bộ | 2+ | Trong ván | Có | 0 ᵇ | Có | — | — | H, nước đi nhiều lá |
 | Tổ tôm | ghép bộ | 5 (*) | Trong ván | Có | 2 ᵇ | — | — | — | H, nước đi nhiều lá, chen lượt |
 | Chắn | ghép bộ | 4 | Trong ván | Có | ? ᵇ | — | — | — | H, nước đi nhiều lá, chen lượt |
 | Mạt chược | ghép bộ | 2–4 | Trong ván | Có | 58 | Có | — | — | H, nước đi nhiều lá, chen lượt |
-| Mạt chược Nhật (Riichi) | ghép bộ, đặt cược | chưa ghi | Trong ván | Có | 8 ᵇ | — | — | — | H, nước đi nhiều lá, chen lượt |
+| Mạt chược Nhật (Riichi) | ghép bộ, đặt cược | chưa ghi | Trong ván | Có | 8 ᵇ | Có | — | — | H, nước đi nhiều lá, chen lượt |
 | Rummikub ™ | ghép bộ, đánh hết bài | 2–4 | Trong ván | Có | 27 | — | — | — | H, nước đi nhiều lá |
 
 ### So bài và bắt bài (7)
@@ -235,8 +235,8 @@ So độ mạnh của bộ bài, hoặc dùng bài trên tay bắt bài trên b�
 | Mậu binh | so bộ | 2–4 | Đầu ván | Có | 11 | Có | — | — | H, chọn đồng thời, nước đi nhiều lá |
 | Cribbage | so bộ | 2–4 (*) | Đầu ván | Có | 15 | Có | — | — | H, nước đi nhiều lá |
 | Scopa | bắt bài trên bàn, chia phe | 2–6 (*) | Trong ván | Có | 18 | Có | — | — | H, nước đi nhiều lá |
-| Koi-Koi | bắt bài trên bàn, thử vận | chưa ghi | Trong ván | Có | 11 | — | — | — | H, nước đi nhiều lá |
-| Go-Stop | bắt bài trên bàn, thử vận | 2–4 (*) | Trong ván | Có | 12 | — | — | — | H, nước đi nhiều lá |
+| Koi-Koi | bắt bài trên bàn, thử vận | chưa ghi | Trong ván | Có | 11 | Có | — | — | H, nước đi nhiều lá |
+| Go-Stop | bắt bài trên bàn, thử vận | 2–4 (*) | Trong ván | Có | 12 | Có | — | — | H, nước đi nhiều lá |
 
 ### Xúc xắc và domino (3)
 
@@ -456,8 +456,8 @@ Xếp theo đợt; trong mỗi đợt, game phổ biến hơn (theo số đo ở
 dùng chung cách giải thích.
 
 1. **Đã có Rule Spec, chưa có trang luật** (0): không còn.
-2. **Dân gian Việt Nam** (4): Tam cúc, Tổ tôm, Phỏm (tá lả), Chắn.
-3. **Cổ điển và tên gọi chung** (6): Bao, Congkak, Go-Stop, Koi-Koi, Cờ lục chiến (Luzhanqi), Mạt chược Nhật (Riichi).
+2. **Dân gian Việt Nam** (2): Tổ tôm, Chắn.
+3. **Cổ điển và tên gọi chung** (1): Bao.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
 Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 23 game sau được ước lượng là engine đã đủ
