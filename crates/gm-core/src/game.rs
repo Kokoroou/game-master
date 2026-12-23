@@ -1,10 +1,11 @@
 //! A loaded game: a resolved spec compiled to an index-based IR for fast interpretation.
 
 use std::collections::BTreeMap;
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use crate::error::SpecError;
 use crate::moves::{CHANCE_ACTION, MAX_ARGS, Name, PASS_ACTION};
+use crate::notation::Alphabet;
 use crate::spec::*;
 use crate::variant::{Variant, resolve, spec_hash};
 
@@ -79,6 +80,8 @@ pub(crate) struct GameDef {
     pub chance_action: Name,
     pub chance_arg: Name,
     pub pass_action: Name,
+    /// How moves of this game are written in a movetext; built on first use.
+    pub alphabet: OnceLock<Alphabet>,
 }
 
 #[derive(Clone, Copy)]
@@ -982,6 +985,7 @@ fn compile(
         chance_action: intern(CHANCE_ACTION)?,
         chance_arg: intern(crate::moves::CHANCE_ARG)?,
         pass_action: intern(PASS_ACTION)?,
+        alphabet: OnceLock::new(),
         spec,
         params,
         hash,

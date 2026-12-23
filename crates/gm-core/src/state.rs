@@ -56,6 +56,22 @@ fn eval_err(msg: &str) -> RuleError {
 impl State {
     /// Starts a new game. `seed` drives every chance event of the game.
     pub fn new(game: &Game, seed: u64, players: u8) -> Result<State, RuleError> {
+        let mut s = State::blank(game, seed, players)?;
+        let def = &game.0;
+        for &(c, v) in &def.setup {
+            s.board[c as usize] = v;
+            s.filled += 1;
+        }
+        if def.track_history {
+            s.history.push(s.position_key());
+        }
+        s.check_end(false)?;
+        Ok(s)
+    }
+
+    /// The state before the initial pieces are placed and the end rules are applied: what
+    /// [`Self::restore`] overwrites with a snapshot.
+    fn blank(game: &Game, seed: u64, players: u8) -> Result<State, RuleError> {
         let def = &game.0;
         if players < def.min_players || players > def.max_players {
             return Err(RuleError::BadPlayerCount {
@@ -76,7 +92,7 @@ impl State {
             .iter()
             .map(|t| t.per_player as usize * players as usize)
             .sum();
-        let mut s = State {
+        Ok(State {
             game: game.clone(),
             seed,
             players,
@@ -99,16 +115,7 @@ impl State {
             outcome: None,
             each: None,
             history: Vec::new(),
-        };
-        for &(c, v) in &def.setup {
-            s.board[c as usize] = v;
-            s.filled += 1;
-        }
-        if def.track_history {
-            s.history.push(s.position_key());
-        }
-        s.check_end(false)?;
-        Ok(s)
+        })
     }
 
     pub fn game(&self) -> &Game {
@@ -1579,12 +1586,10 @@ impl State {
         if s.spec_hash != def.hash {
             return Err(bad("spec_hash differs"));
         }
-        let mut st = State::new(game, s.seed, s.players)?;
+        let mut st = State::blank(game, s.seed, s.players)?;
         if s.board.cells.len() != def.cells as usize {
             return Err(bad("wrong number of cells"));
         }
-        st.board.fill(0);
-        st.filled = 0;
         for (i, c) in s.board.cells.iter().enumerate() {
             if let Some(c) = c {
                 let piece = def
