@@ -20,6 +20,7 @@ import {
   maxBatchMoves,
   maxTranscriptMoves,
 } from '../../../api/src/v1/core/limits';
+import { API_CHANGELOG } from '../lib/apiChangelog';
 import { API_ERRORS, GAME_ACTIONS } from '../lib/apiGuide';
 import { parseApi } from '../lib/openapi';
 import { openapiEn } from '../i18n/openapiEn';
@@ -76,6 +77,7 @@ const limits = t.limits({
   bodyKiB: MAX_BODY_BYTES / 1024,
   cells: MAX_BOARD_CELLS,
 });
+const day = new Intl.DateTimeFormat(locale === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'long', timeZone: 'UTC' });
 // Caro 15×15, caro 19×19, cờ vua: cùng thứ tự với `t.boards`.
 const boardCells = [225, 361, 64];
 
@@ -94,6 +96,7 @@ const headings = [
     ...tag.operations.map((op) => ({ depth: 3, slug: `op-${op.id}`, text: `${op.method} ${op.path}` })),
   ]),
   { depth: 2, slug: 'types', text: t.typesTitle },
+  { depth: 2, slug: 'changelog', text: t.changelogTitle },
 ];
 ---
 
@@ -201,6 +204,16 @@ const headings = [
     </section>
 
     <ApiReference api={api} locale={locale} />
+
+    <section aria-labelledby="changelog">
+      <h2 id="changelog" class="section-title">{t.changelogTitle}</h2>
+      {API_CHANGELOG.map((c) => (
+        <>
+          <h3><time datetime={c.date}>{day.format(new Date(c.date))}</time></h3>
+          <ul>{c[locale].map((line) => <li><Rich text={line} /></li>)}</ul>
+        </>
+      ))}
+    </section>
     </div>
     <Toc headings={headings} locale={locale} variant="side" />
   </div>
