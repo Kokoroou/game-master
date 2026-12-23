@@ -9,6 +9,7 @@ for (const { path, toc, errors } of [
     const main = page.getByRole('main');
     await expect(main.getByRole('region', { name: errors }).getByText('too_many_sessions')).toBeVisible();
     await expect(main.getByRole('heading', { name: 'POST /api/v1/sessions/{id}/suggest' })).toBeVisible();
+    await expect(main.locator('time[datetime="2026-12-22"]')).toBeVisible();
 
     const nav = main.getByRole('navigation', { name: toc }).filter({ visible: true });
     await nav.getByRole('link', { name: 'DELETE /api/v1/sessions/{id}' }).click();
