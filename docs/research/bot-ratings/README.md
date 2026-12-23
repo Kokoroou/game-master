@@ -87,6 +87,9 @@ Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng
 2. Tạo khoá API bằng tài khoản admin, lưu vào Add-ons → Secrets với tên `GM_API_KEY` và gắn vào notebook.
 3. Save Version → Save & Run All. Chưa xong thì thêm Output của lần trước làm Input rồi chạy lại.
 
+Hết `HOURS` thì script không nhận ván mới, đợi các ván đang dở, rồi vẫn gói Output và tải lên phần đã đấu. Muốn đấu một
+game thì đặt `GAME` trong notebook (hoặc `--only caro-19`), khi đó chỉ sinh báo cáo cân bằng của game ấy.
+
 Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust và Python 3 (đặt khoá trong biến môi trường `GM_API_KEY`).
 Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
 
