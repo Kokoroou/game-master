@@ -76,3 +76,10 @@ describe('số liệu theo ngôn ngữ', () => {
     expect(skillSentence(reports.tictactoe, 'en')).toContain('MCTS bot');
   });
 });
+
+describe('điểm bot chỉ dành cho admin', () => {
+  it('repo không có file kết quả đấu, báo cáo cân bằng không có Elo', () => {
+    expect(Object.keys(import.meta.glob('../../../../docs/research/bot-ratings/ratings*'))).toEqual([]);
+    for (const [id, r] of Object.entries(reports)) expect((r.skill_vs_luck as { elo?: unknown }).elo ?? null, id).toBeNull();
+  });
+});
