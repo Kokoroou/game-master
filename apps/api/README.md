@@ -112,6 +112,9 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
 | `POST /api/admin/users/:id/sign-out` | Đăng xuất mọi phiên mà không khoá (khoá API không đổi); ghi nhật ký `user.sign-out`. Không áp cho chính mình |
+| `GET /api/admin/users/:id/games?page=&pageSize=` | Lịch sử ván 7 ngày còn hạn của một người (kể cả tệp nhập, ván đang dở); ghế chỉ cho biết có phải người đó (`player`) hay bot, không trả id |
+| `GET /api/admin/users/:id/games/:recordId` | Một ván kèm `record: { specHash, moves, result }` để xem lại (engine phát lại khi đọc); không trả GMN1 hay seed |
+| `DELETE /api/admin/users/:id/games/:recordId` | Xoá ván khỏi lịch sử; ghi nhật ký `game.delete`. Người chơi đang mở dở đúng ván đó vẫn có thể lưu lại |
 | `GET /api/admin/audit?targetId=&actor=&action=&from=&to=&page=` | Nhật ký hành động admin (bảng `admin_audit`, chỉ ghi thêm); `actor` là email admin, `from`/`to` là epoch mili giây; kèm `actors` và `actions` đang có trong nhật ký |
 | `GET /api/admin/bots` · `PUT /api/admin/bots` | Cấu hình bot (bật/tắt mức, số mô phỏng, mức mặc định theo game) và thống kê thắng/thua người–bot theo mức (5.000 ván đã xong gần nhất có đúng một người, còn lại là bot; ván web lưu chỉ còn 7 ngày); `ratings` là Elo tải lên gần nhất hoặc `null` |
 | `POST /api/admin/bot-ratings` | Tải lên file của `gm ratings` (tối đa 1 MiB). **Chỉ** nhận `Authorization: Bearer <khoá API>` của tài khoản admin: thiếu hoặc sai khoá → `401`, khoá của người thường → `403`; cookie không có tác dụng. Lưu bản tải lên ở bảng `bot_ratings`, ghi mỗi ván vào sổ `bot_results` (chỉ thêm; ván đã có thì bỏ qua, `recorded` là số dòng mới), ghi nhật ký `bots.ratings` |
