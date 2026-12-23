@@ -21,3 +21,9 @@
 .endpoint h4 { margin: var(--s-4) 0 var(--s-2); font-size: var(--fs-sm); }
 .endpoint .summary { font-weight: var(--w-strong); }
 .dev-main p code, .dev-main li code { overflow-wrap: anywhere; }
+
+/* Ô "Gọi thử". */
+.try-api .form-actions:last-of-type { margin-bottom: 0; }
+.try-moves { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+.try-status { overflow-wrap: anywhere; }
+.try-api .code { max-height: 20rem; overflow: auto; margin-top: var(--s-2); }

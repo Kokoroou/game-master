@@ -5,6 +5,7 @@ import { apiKeys } from './apiKeys';
 import { home } from './home';
 import { online } from './online';
 import { site } from './site';
+import { tryApi } from './tryApi';
 
 /** Mọi khoá (kể cả lồng) phải có ở cả vi và en, và mẫu `{biến}` phải giống nhau. */
 function flat(v: unknown, prefix = ''): Map<string, string> {
@@ -23,6 +24,7 @@ describe.each([
   ['adminOverview', adminOverview],
   ['apiKeys', apiKeys],
   ['online', online],
+  ['tryApi', tryApi],
 ])('từ điển %s', (_name, dict) => {
   const vi = flat(dict.vi);
   const en = flat(dict.en);

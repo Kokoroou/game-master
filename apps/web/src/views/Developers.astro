@@ -8,6 +8,8 @@ import '../styles/developers.css';
 import Toc from '../components/guide/Toc.astro';
 import ApiReference from '../components/developers/ApiReference.astro';
 import Rich from '../components/developers/Rich.astro';
+import TryApi from '../components/developers/TryApi';
+import { tryApi } from '../i18n/tryApi';
 import openapiSource from '../../../../docs/api/openapi.yaml?raw';
 import {
   DAILY_CALLS,
@@ -85,6 +87,7 @@ const boardCells = [225, 361, 64];
 const headings = [
   { depth: 2, slug: 'scope', text: t.scopeTitle },
   { depth: 2, slug: 'start', text: t.startTitle },
+  { depth: 2, slug: 'try', text: t.tryTitle },
   { depth: 2, slug: 'loop', text: t.loopTitle },
   { depth: 2, slug: 'rules', text: t.rulesTitle },
   { depth: 2, slug: 'actions', text: t.actionsTitle },
@@ -123,6 +126,14 @@ const headings = [
     <section aria-labelledby="start">
       <h2 id="start" class="section-title">{t.startTitle}</h2>
       <pre class="code" tabindex="0" translate="no"><code>{curl}</code></pre>
+    </section>
+
+    <section aria-labelledby="try">
+      <h2 id="try" class="section-title">{t.tryTitle}</h2>
+      <p>{tryApi[locale].intro} {tryApi[locale].quota}</p>
+      <p class="muted">{tryApi[locale].safety}</p>
+      <noscript><p class="error">{tryApi[locale].noscript}</p></noscript>
+      <TryApi client:load locale={locale} />
     </section>
 
     <section aria-labelledby="loop">
