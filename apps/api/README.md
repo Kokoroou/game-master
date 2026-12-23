@@ -107,7 +107,8 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | Route | Việc |
 | --- | --- |
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
-| `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván lưu từ web (hôm nay, 7 ngày) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Không có số lỗi và mức dùng D1/Workers vì không được ghi trong D1 |
+| `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván lưu từ web (hôm nay, 7 ngày) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Số lỗi nằm ở `/observability` |
+| `GET /api/admin/observability` | Lỗi máy chủ (5xx, ngoại lệ, cron hỏng) đếm theo ngày UTC, mẫu đường dẫn và mã trong bảng `error_counts` (migration `0014`), giữ 30 ngày: tổng hôm nay, 7, 30 ngày, 50 dòng gần nhất và dung lượng database D1. Không lưu thông báo lỗi, body, khoá, đường dẫn thật hay người dùng. Mỗi ngày tối đa 100 dòng, mỗi dòng đếm tới 100 (tối đa 10.000 lần ghi). Không đo số request, số dòng D1 đọc/ghi hay hạn mức: xem ở bảng điều khiển Cloudflare |
 | `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (chỉ ván còn giữ trong 7 ngày, cộng ván đã tính hạng), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
@@ -317,7 +318,7 @@ bộ nhớ (`npx vitest run --project node`) và trong workerd với D1. Đo CPU
 
 Cron Trigger (`[triggers]` trong `wrangler.toml`, mỗi giờ) gọi handler `scheduled` ở `src/index.ts`: xoá lịch sử ván quá
 7 ngày (bảng dưới), phiên và đăng ký dở dang đã hết hạn, bộ đếm tần suất của cửa sổ đã qua, phiên ván hết hạn và hạn mức
-cũ hơn 7 ngày của API tích hợp. Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
+cũ hơn 7 ngày của API tích hợp, sổ lỗi quá 30 ngày (việc nào hỏng được đếm vào sổ lỗi). Thử cục bộ: `wrangler dev --test-scheduled` rồi gọi `/__scheduled`.
 
 ### Lịch sử ván và sổ kết quả
 

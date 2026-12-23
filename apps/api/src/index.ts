@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { secureHeaders } from "hono/secure-headers";
 import { isAdminUser } from "./admin/access";
+import { errorCode, purgeErrors, recordError } from "./admin/errorLog";
 import { ApiError } from "./errors";
 import { defaultProviders } from "./oauth/registry";
 import type { ProviderRegistry } from "./oauth/types";
@@ -20,6 +21,7 @@ import { gameRoutes } from "./routes/games";
 import { matchRoutes } from "./routes/matches";
 import { MAX_REQUEST_BODY_BYTES } from "./limits";
 import { ratingRoutes } from "./routes/ratings";
+import { routeTemplate } from "./route-template";
 import { loadSession, requireSameOrigin } from "./session";
 import type { AppEnv, Bindings } from "./types";
 import { handleV1, purgeV1 } from "./v1/adapters/cloudflare";
@@ -93,11 +95,13 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
   });
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Không tìm thấy." } }, 404));
-  app.onError((err, c) => {
+  app.onError(async (err, c) => {
     if (err instanceof ApiError) {
+      if (err.status >= 500) await recordError(c.env.DB, { source: "http", route: routeTemplate(c), code: err.code, status: err.status });
       return c.json({ error: { code: err.code, message: err.message } }, err.status);
     }
     console.error(err);
+    await recordError(c.env.DB, { source: "http", route: routeTemplate(c), code: errorCode(err), status: 500 });
     return c.json({ error: { code: "internal_error", message: "Lỗi máy chủ." } }, 500);
   });
 
@@ -109,9 +113,21 @@ const app = createApp();
 export default {
   fetch: app.fetch,
   // Cron Trigger (wrangler.toml `[triggers]`): xoá lịch sử ván quá 7 ngày (kết quả giữ trong sổ), phiên hết hạn, bộ đếm tần suất cũ,
-  // phiên ván và hạn mức cũ của API tích hợp (ADR 0013).
+  // phiên ván và hạn mức cũ của API tích hợp (ADR 0013), sổ lỗi quá 30 ngày.
   scheduled(_controller, env, ctx) {
-    ctx.waitUntil(purgeExpired(env.DB).then((n) => console.log("purge", JSON.stringify(n))));
-    ctx.waitUntil(purgeV1(env.DB).then((n) => console.log("purge v1", JSON.stringify(n))));
+    // Việc hỏng được đếm vào sổ lỗi rồi ném lại để Cloudflare vẫn thấy lần chạy thất bại.
+    const job = (name: string, work: Promise<unknown>) =>
+      ctx.waitUntil(
+        work.then(
+          (n) => console.log(name, JSON.stringify(n)),
+          async (err: unknown) => {
+            await recordError(env.DB, { source: "cron", route: name, code: errorCode(err), status: 0 });
+            throw err;
+          },
+        ),
+      );
+    job("purge", purgeExpired(env.DB));
+    job("purge v1", purgeV1(env.DB));
+    job("purge errors", purgeErrors(env.DB));
   },
 } satisfies ExportedHandler<Bindings>;

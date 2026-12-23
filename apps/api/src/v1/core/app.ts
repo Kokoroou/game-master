@@ -1,6 +1,7 @@
 import { Hono, type MiddlewareHandler } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { sha256Hex } from "../../crypto";
+import { routeTemplate } from "../../route-template";
 import type { Ports } from "../ports";
 import { V1Error } from "./errors";
 import { dailyLimits, DAY_MS, MAX_BODY_BYTES } from "./limits";
@@ -46,12 +47,13 @@ export function createV1App(ports: Ports): Hono<Env> {
   );
 
   app.notFound((c) => c.json({ error: { code: "not_found", message: "Không tìm thấy." } }, 404));
-  app.onError((err, c) => {
+  app.onError(async (err, c) => {
     if (err instanceof V1Error) {
       if (err.status === 429) c.header("Retry-After", String(secondsToReset(ports.clock.now())));
       return c.json({ error: { code: err.code, message: err.message, ...err.extra } }, err.status);
     }
     console.error(err);
+    await ports.reportError?.(routeTemplate(c), err);
     return c.json({ error: { code: "internal_error", message: "Lỗi máy chủ." } }, 500);
   });
   return app;

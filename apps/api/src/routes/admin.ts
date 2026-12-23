@@ -3,6 +3,7 @@ import { z } from "zod";
 import { confirmsName, deleteAccount } from "../account-delete";
 import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
 import { auditStmt } from "../admin/audit";
+import { loadObservability } from "../admin/errorLog";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
 import { loadBotDetail } from "../admin/botDetail";
 import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
@@ -153,6 +154,8 @@ adminRoutes.route("/", adminGameRoutes);
 adminRoutes.get("/me", (c) => c.json({ admin: { userId: c.var.admin.userId, email: c.var.admin.email } }));
 
 adminRoutes.get("/overview", async (c) => c.json(await loadOverview(c.env.DB, Date.now())));
+
+adminRoutes.get("/observability", async (c) => c.json(await loadObservability(c.env.DB, Date.now())));
 
 adminRoutes.get("/users", async (c) => {
   const { q, status, sort, order, createdFrom, createdTo, activeFrom, activeTo, page, pageSize } = parseQuery(UsersQuery, c.req.query());
