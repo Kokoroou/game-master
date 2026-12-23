@@ -38,15 +38,15 @@ interface Props {
   locale?: Locale;
 }
 
-const dateFmt = (locale: Locale) =>
+export const dateFmt = (locale: Locale) =>
   new Intl.DateTimeFormat(INTL_TAG[locale], { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
-function title(g: ArchivedGame, locale: Locale): string {
+export function title(g: ArchivedGame, locale: Locale): string {
   const name = isGameId(g.gameId) ? gameTitle(g.gameId, locale) : g.gameId;
   return `${name} · ${play[locale].nPlayers(g.players)}`;
 }
 
-function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
+export function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
   if (!g.finished) return L.unfinished;
   if (g.winner === null) return L.draw;
   const seat = g.seats?.[g.winner];
@@ -56,7 +56,7 @@ function resultText(g: ArchivedGame, userId: string, L: PlayDict): string {
 }
 
 /** " · Chess GM Bot 1.1 (Dễ)"; nhiều bot giống nhau gộp thành "×3". */
-function botsText(g: ArchivedGame, locale: Locale): string {
+export function botsText(g: ArchivedGame, locale: Locale): string {
   if (!isGameId(g.gameId)) return '';
   const count = new Map<string, number>();
   for (const s of g.seats ?? []) {
