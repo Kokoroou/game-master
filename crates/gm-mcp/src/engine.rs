@@ -13,6 +13,11 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+use crate::analyze::{
+    AnalysisJob, AnalyzeInput, AnalyzeOutput, AnalyzedVariant, DEFAULT_GAMES,
+    DEFAULT_MAX_DECISIONS, DEFAULT_SKILL_GAMES, Job, MAX_GAMES, MAX_MAX_DECISIONS, MAX_SKILL_GAMES,
+    Run, bounded,
+};
 use crate::describe::{chance_value, describe_state};
 use crate::explain::{Clause, Topic, change_clauses, change_lines, clauses, search};
 
@@ -26,6 +31,20 @@ const MAX_CHANCE_CHAIN: usize = 1000;
 const ERROR_MOVE_LIST: usize = 40;
 /// Number of root moves returned by `suggest_move`.
 const SUGGEST_TOP: usize = 10;
+
+/// Every tool, by the name the MCP server and `gm tool` use.
+pub const TOOL_NAMES: [&str; 10] = [
+    "list_games",
+    "load_variant",
+    "explain_rules",
+    "analyze_variant",
+    "new_game",
+    "legal_moves",
+    "play",
+    "suggest_move",
+    "get_state",
+    "get_record",
+];
 
 // ---------------------------------------------------------------------------------------------
 // Wire types
@@ -371,6 +390,19 @@ fn parse_spec(id: &str) -> Result<RuleSpec, String> {
     serde_json::from_str(text).map_err(|e| format!("bad built-in spec `{id}`: {e}"))
 }
 
+/// The built-in game a variant starts from.
+fn base_of(game: Option<&String>, diff: Option<&SpecDiff>) -> Result<String, String> {
+    match (game, diff) {
+        (Some(g), Some(d)) if *g != d.base => Err(format!(
+            "`game` is `{g}` but the diff is for base `{}`",
+            d.base
+        )),
+        (Some(g), _) => Ok(g.clone()),
+        (None, Some(d)) => Ok(d.base.clone()),
+        (None, None) => Err("give `game` or `diff`".to_string()),
+    }
+}
+
 impl Engine {
     pub fn new() -> Engine {
         Engine::default()
@@ -443,17 +475,7 @@ impl Engine {
 
     /// Loads a parameter or structural variant so that `new_game` and `explain_rules` can use it.
     pub fn load_variant(&mut self, input: LoadVariantInput) -> Result<VariantOutput, String> {
-        let base = match (&input.game, &input.diff) {
-            (Some(g), Some(d)) if *g != d.base => {
-                return Err(format!(
-                    "`game` is `{g}` but the diff is for base `{}`",
-                    d.base
-                ));
-            }
-            (Some(g), _) => g.clone(),
-            (None, Some(d)) => d.base.clone(),
-            (None, None) => return Err("give `game` or `diff`".to_string()),
-        };
+        let base = base_of(input.game.as_ref(), input.diff.as_ref())?;
         let loaded = Loaded::build(&base, input.diff, input.preset, input.params)?;
         let game = &loaded.game;
         let spec = game.spec();
@@ -509,6 +531,90 @@ impl Engine {
             actions,
             clauses: found,
         })
+    }
+
+    /// Calls one tool by name with its JSON arguments, as the MCP server would.
+    pub fn call(&mut self, tool: &str, args: Value) -> Result<Value, String> {
+        fn input<T: serde::de::DeserializeOwned>(args: Value) -> Result<T, String> {
+            serde_json::from_value(args).map_err(|e| format!("invalid arguments: {e}"))
+        }
+        fn output<T: Serialize>(out: T) -> Result<Value, String> {
+            serde_json::to_value(out).map_err(|e| e.to_string())
+        }
+        match tool {
+            "list_games" => output(self.list_games()?),
+            "load_variant" => output(self.load_variant(input(args)?)?),
+            "explain_rules" => output(self.explain_rules(input(args)?)?),
+            "analyze_variant" => output(self.analysis(input(args)?)?.run()),
+            "new_game" => output(self.new_game(input(args)?)?),
+            "legal_moves" => output(self.legal_moves(&input::<GameIdInput>(args)?.game_id)?),
+            "play" => output(self.play(input(args)?)?),
+            "suggest_move" => output(self.suggest_move(input(args)?)?),
+            "get_state" => output(self.get_state(&input::<GameIdInput>(args)?.game_id)?),
+            "get_record" => output(self.get_record(&input::<GameIdInput>(args)?.game_id)?),
+            _ => Err(format!(
+                "unknown tool `{tool}`; available: {}",
+                TOOL_NAMES.join(", ")
+            )),
+        }
+    }
+
+    /// Checks an `analyze_variant` request and returns the simulation to run. Rules that do not
+    /// load are a result (`valid: false`), a malformed request is an error.
+    pub fn analysis(&self, input: AnalyzeInput) -> Result<AnalysisJob, String> {
+        let games = bounded("games", input.games, DEFAULT_GAMES, MAX_GAMES)?;
+        let skill_games = bounded(
+            "skill_games",
+            input.skill_games,
+            DEFAULT_SKILL_GAMES,
+            MAX_SKILL_GAMES,
+        )?;
+        let max_decisions = bounded(
+            "max_decisions",
+            input.max_decisions.map(u64::from),
+            DEFAULT_MAX_DECISIONS.into(),
+            MAX_MAX_DECISIONS.into(),
+        )? as u32;
+        let loaded = if input.variant_id.is_some() {
+            if input.diff.is_some() {
+                return Err("give `variant_id` or `diff`, not both".to_string());
+            }
+            self.rules(input.game, input.variant_id, input.preset, input.params)?
+        } else {
+            let base = base_of(input.game.as_ref(), input.diff.as_ref())?;
+            parse_spec(&base)?;
+            match Loaded::build(&base, input.diff, input.preset, input.params) {
+                Ok(l) => l,
+                Err(e) => {
+                    return Ok(AnalysisJob(Job::Invalid(Box::new(AnalyzeOutput::invalid(
+                        e,
+                    )))));
+                }
+            }
+        };
+        let (min, max) = loaded.game.player_range();
+        let players = input.players.unwrap_or(min);
+        if !(min..=max).contains(&players) {
+            return Err(format!("`players` must be between {min} and {max}"));
+        }
+        let spec = loaded.game.spec();
+        let variant = AnalyzedVariant {
+            game: loaded.base.clone(),
+            spec_id: spec.id.clone(),
+            name: spec.name.clone(),
+            spec_hash: loaded.game.spec_hash().to_string(),
+            params: loaded.game.params().clone(),
+            changes: loaded.diff.as_ref().map(change_lines).unwrap_or_default(),
+        };
+        Ok(AnalysisJob(Job::Run(Box::new(Run {
+            game: loaded.game,
+            variant,
+            players,
+            seed: input.seed.unwrap_or(0),
+            games,
+            skill_games,
+            max_decisions,
+        }))))
     }
 
     /// The rules named by a loaded variant id, or by a built-in game with preset and parameters.
