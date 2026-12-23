@@ -934,6 +934,17 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
         <h1 className="play-title">
           {gameTitle(sg, locale)} <span className="play-variant">{variantLabel(sg, session.params, session.players, locale)}</span>
         </h1>
+        <div className="turn" aria-hidden="true">
+          {shownSeats.map((_, p) => (
+            <span key={p} className={`seat p${p + 1}${sideOf(sg, p) ? ' is-side' : ''}${activeSeat === p ? ' is-active' : ''}`}>
+              {seatSymbol(sg, p)}
+              {seatName(p)}
+              {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
+              {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
+              {isBoardGame(sg) && boardScore(p) !== null && <span className="seat-done">{boardScore(p)}</span>}
+            </span>
+          ))}
+        </div>
         <div className="play-tools" role="group" aria-label={L.gameTools}>
           <button type="button" className="btn btn-sm" aria-expanded={showSettings} aria-controls="play-settings" onClick={() => toggle('showSettings')}>
             <StepIcon d={ICON.gear} />
@@ -951,17 +962,6 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       </div>
       <div className={`play-layout${showSettings || showHistory ? ' has-side' : ''}`}>
         <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
-          <div className="turn" aria-hidden="true">
-            {shownSeats.map((_, p) => (
-              <span key={p} className={`seat p${p + 1}${sideOf(sg, p) ? ' is-side' : ''}${activeSeat === p ? ' is-active' : ''}`}>
-                {seatSymbol(sg, p)}
-                {seatName(p)}
-                {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
-                {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
-                {isBoardGame(sg) && boardScore(p) !== null && <span className="seat-done">{boardScore(p)}</span>}
-              </span>
-            ))}
-          </div>
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
 
           {session.terminal && isLatest && (
