@@ -10,6 +10,9 @@ on:
       - 'games/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      # Trang /developers và test của web đọc openapi.yaml và nguồn của API.
+      - 'docs/api/**'
+      - 'apps/api/**'
       - '.github/workflows/web.yml'
   push:
     branches: [main]
@@ -21,6 +24,9 @@ on:
       - 'games/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
+      # Trang /developers và test của web đọc openapi.yaml và nguồn của API.
+      - 'docs/api/**'
+      - 'apps/api/**'
       - '.github/workflows/web.yml'
 
 permissions:
