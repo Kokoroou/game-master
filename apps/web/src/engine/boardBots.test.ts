@@ -27,7 +27,8 @@ async function playOut(game: BoardGameId, params: GameParams, seed: number, bots
   for (;;) {
     const s = states[states.length - 1]!;
     if (await engine.isTerminal(s)) return states;
-    states.push(await engine.apply(s, await engine.botMove(s, bots[s.currentPlayer] as BotLevel)));
+    const move = (await engine.isChanceNode(s)) ? (await engine.sampleChance(s))! : await engine.botMove(s, bots[s.currentPlayer] as BotLevel);
+    states.push(await engine.apply(s, move));
   }
 }
 
@@ -67,7 +68,9 @@ describe('mức bot theo thời gian đo được', () => {
 });
 
 describe('bot chơi trọn ván', () => {
-  it.each(BOARD_GAME_IDS.filter(hasBots))('%s: bot Dễ thắng bot Ngẫu nhiên ở phần lớn ván', async (g) => {
+  // Rắn và thang, Trò con ngỗng chỉ có may rủi nên không mức nào hơn mức nào.
+  const LUCK = ['snakes-and-ladders', 'game-of-the-goose'];
+  it.each(BOARD_GAME_IDS.filter((g) => hasBots(g) && !LUCK.includes(g)))('%s: bot Dễ thắng bot Ngẫu nhiên ở phần lớn ván', async (g) => {
     const params = setupParams({ ...DEFAULT_SETTINGS, gameId: g, boardPresets: { ...DEFAULT_SETTINGS.boardPresets, reversi: '6x6' } });
     let wins = 0;
     for (let seed = 1; seed <= 4; seed++) {

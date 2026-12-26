@@ -74,7 +74,7 @@ fn edited(g: &Game, edit: impl Fn(&mut Value)) -> State {
 
 #[test]
 fn every_bot_file_loads_for_every_preset_and_parameter_bound() {
-    assert_eq!(BUILTIN_BOTS.len(), 14);
+    assert_eq!(BUILTIN_BOTS.len(), 16);
     for (id, json) in BUILTIN_BOTS {
         let file: BotFile = serde_json::from_str(json).unwrap();
         assert_eq!(file.game, *id);
@@ -168,7 +168,9 @@ fn guided_spec_parses_and_round_trips() {
 fn search_is_deterministic_and_legal() {
     for (id, _) in BUILTIN_BOTS {
         let g = game(id, &Variant::default());
-        for s in positions(&g, 4, |s| s.move_count() >= 7 && s.legal_moves().len() > 1) {
+        for s in positions(&g, 4, |s| {
+            s.move_count() >= 7 && !s.is_chance_node() && s.legal_moves().len() > 1
+        }) {
             let a = GuidedBot::new(80, 9).search(&s);
             assert_eq!(a, GuidedBot::new(80, 9).search(&s), "{id}");
             assert_eq!(a.best, a.moves[0].mv);

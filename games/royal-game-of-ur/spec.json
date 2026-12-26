@@ -1,0 +1,598 @@
+{
+  "spec_version": "0",
+  "id": "royal-game-of-ur",
+  "name": "Trò chơi hoàng gia Ur",
+  "description": "Game đua hai người trên bàn cổ 20 ô (luật diễn đạt lại theo bản phục dựng phổ biến dựa trên nghiên cứu của Irving Finkel). Mỗi người 7 quân, xuất phát ngoài bàn. Mỗi lượt gieo bốn xúc xắc tứ diện, mỗi viên cho 0 hoặc 1, rồi đi một quân đúng tổng số bước (0 đến 4), hoặc đưa một quân mới vào. Đường đi 14 ô: 4 ô riêng, 8 ô chung ở hàng giữa, rồi 2 ô riêng. Có nước thì phải đi; gieo 0 hoặc không đi được thì mất lượt. Không dừng ở ô có quân mình. Dừng ở ô chung có quân đối phương thì đưa quân đó ra ngoài bàn. Dừng ở ô hoa thị (ô 4, 8, 14 trên đường đi) thì gieo thêm; quân đứng ở hoa thị giữa bàn không bị bắt nên không ai dừng vào đó được. Ra khỏi bàn phải gieo đúng số. Ai đưa hết quân ra khỏi bàn trước thì thắng.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "pieces",
+      "description": "Số quân của mỗi người",
+      "type": "int",
+      "default": 7,
+      "min": 1,
+      "max": 7
+    },
+    {
+      "name": "safe_center",
+      "description": "1: quân đứng trên hoa thị giữa bàn không bị bắt",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "7 quân, hoa thị giữa bàn an toàn",
+      "params": {
+        "pieces": 7,
+        "safe_center": 1
+      }
+    },
+    "4-quan": {
+      "description": "4 quân mỗi người (ván ngắn)",
+      "params": {
+        "pieces": 4,
+        "safe_center": 1
+      }
+    },
+    "khong-an-toan": {
+      "description": "7 quân, hoa thị giữa bàn không bảo vệ quân",
+      "params": {
+        "pieces": 7,
+        "safe_center": 0
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 22,
+        "tags": {
+          "rosette": [
+            3,
+            11,
+            13,
+            18,
+            20
+          ],
+          "center": [
+            3
+          ]
+        },
+        "tracks": [
+          {
+            "id": "main",
+            "per_seat": [
+              [
+                {
+                  "from": 8,
+                  "count": 4
+                },
+                {
+                  "from": 0,
+                  "count": 8
+                },
+                {
+                  "from": 12,
+                  "count": 3
+                }
+              ],
+              [
+                {
+                  "from": 15,
+                  "count": 4
+                },
+                {
+                  "from": 0,
+                  "count": 8
+                },
+                {
+                  "from": 19,
+                  "count": 3
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "piece",
+        "description": "Quân đua; vị trí 0–13 là ô 1–14 trên đường đi, 14 là đã ra khỏi bàn",
+        "per_player": {
+          "param": "pieces"
+        },
+        "track": "main"
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "roll",
+        "scope": "global",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "start",
+        "actions": [
+          "roll"
+        ]
+      },
+      {
+        "id": "move",
+        "actions": [
+          "move"
+        ]
+      }
+    ],
+    "no_moves": "pass"
+  },
+  "actions": [
+    {
+      "id": "roll",
+      "description": "Gieo bốn xúc xắc",
+      "effects": [
+        {
+          "chance": "dice"
+        },
+        {
+          "set_phase": "move"
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "description": "Đi quân số `piece` đúng số vừa gieo, hoặc đưa nó vào bàn nếu còn ở ngoài (chỉ quân ngoài bàn có số nhỏ nhất)",
+      "args": [
+        {
+          "name": "piece",
+          "domain": {
+            "range": {
+              "min": 0,
+              "max": {
+                "sub": [
+                  {
+                    "param": "pieces"
+                  },
+                  1
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "roll"
+            },
+            "op": "gt",
+            "right": 0
+          }
+        },
+        {
+          "compare": {
+            "left": {
+              "add": [
+                {
+                  "progress": {
+                    "kind": "piece",
+                    "owner": "current",
+                    "index": {
+                      "arg": "piece"
+                    }
+                  }
+                },
+                {
+                  "var": "roll"
+                }
+              ]
+            },
+            "op": "le",
+            "right": 14
+          }
+        },
+        {
+          "any": [
+            {
+              "compare": {
+                "left": {
+                  "progress": {
+                    "kind": "piece",
+                    "owner": "current",
+                    "index": {
+                      "arg": "piece"
+                    }
+                  }
+                },
+                "op": "ge",
+                "right": 0
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "count": {
+                    "bind": "other",
+                    "from": 0,
+                    "to": {
+                      "sub": [
+                        {
+                          "arg": "piece"
+                        },
+                        1
+                      ]
+                    },
+                    "where": {
+                      "compare": {
+                        "left": {
+                          "progress": {
+                            "kind": "piece",
+                            "owner": "current",
+                            "index": {
+                              "arg": "other"
+                            }
+                          }
+                        },
+                        "op": "eq",
+                        "right": -1
+                      }
+                    }
+                  }
+                },
+                "op": "eq",
+                "right": 0
+              }
+            }
+          ]
+        },
+        {
+          "any": [
+            {
+              "compare": {
+                "left": {
+                  "add": [
+                    {
+                      "progress": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      }
+                    },
+                    {
+                      "var": "roll"
+                    }
+                  ]
+                },
+                "op": "eq",
+                "right": 14
+              }
+            },
+            {
+              "not": {
+                "cell_owner": {
+                  "cell": {
+                    "track_cell": {
+                      "piece": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      },
+                      "progress": {
+                        "add": [
+                          {
+                            "progress": {
+                              "kind": "piece",
+                              "owner": "current",
+                              "index": {
+                                "arg": "piece"
+                              }
+                            }
+                          },
+                          {
+                            "var": "roll"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "player": "current"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "not": {
+            "all": [
+              {
+                "compare": {
+                  "left": {
+                    "param": "safe_center"
+                  },
+                  "op": "eq",
+                  "right": 1
+                }
+              },
+              {
+                "cell_tagged": {
+                  "cell": {
+                    "track_cell": {
+                      "piece": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      },
+                      "progress": {
+                        "add": [
+                          {
+                            "progress": {
+                              "kind": "piece",
+                              "owner": "current",
+                              "index": {
+                                "arg": "piece"
+                              }
+                            }
+                          },
+                          {
+                            "var": "roll"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "tag": "center"
+                }
+              },
+              {
+                "cell_opponent": {
+                  "cell": {
+                    "track_cell": {
+                      "piece": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      },
+                      "progress": {
+                        "add": [
+                          {
+                            "progress": {
+                              "kind": "piece",
+                              "owner": "current",
+                              "index": {
+                                "arg": "piece"
+                              }
+                            }
+                          },
+                          {
+                            "var": "roll"
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "player": "current"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "effects": [
+        {
+          "capture": {
+            "cell": {
+              "track_cell": {
+                "piece": {
+                  "kind": "piece",
+                  "owner": "current",
+                  "index": {
+                    "arg": "piece"
+                  }
+                },
+                "progress": {
+                  "add": [
+                    {
+                      "progress": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      }
+                    },
+                    {
+                      "var": "roll"
+                    }
+                  ]
+                }
+              }
+            },
+            "player": "current"
+          }
+        },
+        {
+          "move_piece": {
+            "piece": {
+              "kind": "piece",
+              "owner": "current",
+              "index": {
+                "arg": "piece"
+              }
+            },
+            "to": {
+              "add": [
+                {
+                  "progress": {
+                    "kind": "piece",
+                    "owner": "current",
+                    "index": {
+                      "arg": "piece"
+                    }
+                  }
+                },
+                {
+                  "var": "roll"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "track_cell": {
+                    "piece": {
+                      "kind": "piece",
+                      "owner": "current",
+                      "index": {
+                        "arg": "piece"
+                      }
+                    },
+                    "progress": {
+                      "progress": {
+                        "kind": "piece",
+                        "owner": "current",
+                        "index": {
+                          "arg": "piece"
+                        }
+                      }
+                    }
+                  }
+                },
+                "tag": "rosette"
+              }
+            },
+            "then": [
+              {
+                "set_phase": "start"
+              }
+            ],
+            "else": [
+              "end_turn"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "chance": [
+    {
+      "id": "dice",
+      "source": {
+        "weighted": [
+          {
+            "weight": 1,
+            "effects": [
+              {
+                "set_var": {
+                  "var": "roll",
+                  "value": 0
+                }
+              }
+            ]
+          },
+          {
+            "weight": 4,
+            "effects": [
+              {
+                "set_var": {
+                  "var": "roll",
+                  "value": 1
+                }
+              }
+            ]
+          },
+          {
+            "weight": 6,
+            "effects": [
+              {
+                "set_var": {
+                  "var": "roll",
+                  "value": 2
+                }
+              }
+            ]
+          },
+          {
+            "weight": 4,
+            "effects": [
+              {
+                "set_var": {
+                  "var": "roll",
+                  "value": 3
+                }
+              }
+            ]
+          },
+          {
+            "weight": 1,
+            "effects": [
+              {
+                "set_var": {
+                  "var": "roll",
+                  "value": 4
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "count_pieces": {
+                "kind": "piece",
+                "owner": "last_mover",
+                "min_progress": 14
+              }
+            },
+            "op": "eq",
+            "right": {
+              "param": "pieces"
+            }
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Bàn cờ khai quật ở Ur, đầu thiên niên kỷ 3 trước Công nguyên; luật ngày nay là bản phục dựng"
+  }
+}

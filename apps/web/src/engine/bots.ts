@@ -164,6 +164,12 @@ export const BOARD_MS_PER_ITERATION: Record<BoardGameId, Record<string, number>>
   xiangqi: { '': 1.3 },
   shatranj: { '': 0.8 },
   makruk: { '': 1.0 },
+  nim: { '': 0.03 },
+  congkak: { '': 0.1 },
+  // Mỗi lượt chỉ có một nước nên bot không tìm kiếm.
+  'snakes-and-ladders': { '': 0.001 },
+  'royal-game-of-ur': { '': 0.05 },
+  'game-of-the-goose': { '': 0.001 },
 };
 
 function boardMsPerIteration(gameId: BoardGameId, params: GameParams): number {

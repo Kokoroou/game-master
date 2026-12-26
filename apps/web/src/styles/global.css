@@ -148,8 +148,8 @@ p { text-wrap: pretty; }
   .play { --board-h: calc(100vh - 7.5rem); --board-h: calc(100dvh - 7.5rem); }
   .play .stage :is(.pc-board, .dots-board, .board.ludo) { width: 100%; max-width: min(var(--board-h), 44rem); max-height: var(--board-h); }
   /* Cá ngựa còn hàng xúc xắc phía trên bàn. */
-  .play .stage .board.ludo { max-width: min(var(--board-h) - 3.25rem, 44rem); max-height: calc(var(--board-h) - 3.25rem); }
-  .play .stage :is(.board.kalah, .board.oaq-board) { max-width: 52rem; }
+  .play .stage :is(.board.ludo, .race-board, .ur-board) { max-width: min(var(--board-h) - 3.25rem, 44rem); max-height: calc(var(--board-h) - 3.25rem); }
+  .play .stage :is(.board.kalah, .board.oaq-board, .race-board.is-goose, .ur-board) { max-width: 52rem; }
   .play .stage .oaq-player { width: min(100%, 52rem); }
 }
 /* Điện thoại: bàn cờ dùng hết bề ngang, phần phía trên gọn lại. */

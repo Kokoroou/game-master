@@ -83,7 +83,7 @@ test('Hướng dẫn: lọc theo dòng game, bấm lại thì bỏ lọc', async
   const chip = main.getByRole('button', { name: 'Rải hạt' });
   await chip.click();
   await expect(chip).toHaveAttribute('aria-pressed', 'true');
-  await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Kalah', 'Ô ăn quan', 'Oware']);
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Kalah', 'Ô ăn quan', 'Oware', 'Congkak']);
   await chip.click();
   await expect(main.getByRole('heading', { level: 3, name: 'Cờ caro' })).toBeVisible();
 });

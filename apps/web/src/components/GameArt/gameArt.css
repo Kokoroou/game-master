@@ -54,10 +54,7 @@
 .gd-stroke-p1 { fill: none; stroke: var(--p1); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .gd-stroke-p3 { fill: none; stroke: var(--p3); stroke-width: 1.8; stroke-linecap: round; }
 .gd-stroke-p4 { fill: none; stroke: var(--p4); stroke-width: 2; stroke-linecap: round; }
-.gd-track { fill: none; stroke: var(--grid); stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; }
 .gd-coin-ring { fill: none; stroke: var(--surface); stroke-width: 1.4; }
-.gd-goose { fill: var(--surface); stroke: var(--ink); stroke-width: 1.2; stroke-linejoin: round; }
-.gd-snake { fill: none; stroke: var(--p3); stroke-width: 4; stroke-linecap: round; }
 @media (prefers-color-scheme: dark) {
   .gd-black, .gd-piece-b, .gd .cm-black { fill: #3b414d; stroke: #b6bcc8; }
 }

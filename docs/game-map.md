@@ -10,8 +10,8 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 | Trạng thái | Số game |
 | --- | --- |
 | Có trang luật trên `/guide` | 72 |
-| Có Rule Spec (dùng được qua engine và API) | 18 |
-| Chơi được trên web | 18 |
+| Có Rule Spec (dùng được qua engine và API) | 23 |
+| Chơi được trên web | 23 |
 | Chưa có gì trong ba mục trên | 28 |
 
 | Loại | Số game | Nghĩa |
@@ -83,7 +83,7 @@ Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiế
 | Ô ăn quan | rải hạt, ăn quân | 2 | Không | Không | 2 ᵇ | Có | Có | Có | — |
 | Oware | rải hạt, ăn quân | 2 | Không | Không | 20 | Có | Có | Có | — |
 | Bao | rải hạt, ăn quân | 2 | Không | Không | 12 | — | — | — | đủ (ước lượng) |
-| Congkak | rải hạt, ăn quân | 2 | Không | Không | 12 | Có | — | — | đủ (ước lượng) |
+| Congkak | rải hạt, ăn quân | 2 | Không | Không | 12 | Có | Có | Có | — |
 
 ### Đua quân (8)
 
@@ -95,9 +95,9 @@ Bốc hạt trong một hố rồi rải lần lượt vào các hố kế tiế
 | Ludo | đua đích, ăn quân | 2–4 | Trong ván | Không | 30 | Có | — | — | E |
 | Cờ cá ngựa | đua đích, ăn quân | 2–4 | Trong ván | Không | 5 ᵇ | Có | Có | Có | — |
 | Backgammon | đua đích, ăn quân | 2 | Trong ván | Không | 98 | Có | — | — | E |
-| Trò chơi hoàng gia Ur | đua đích, ăn quân | 2 | Trong ván | Không | 34 | Có | — | — | đủ (ước lượng) |
-| Rắn và thang | đua đích | 2+ | Trong ván | Không | 39 | Có | — | — | đủ (ước lượng) |
-| Trò con ngỗng | đua đích | chưa ghi | Trong ván | Không | 24 | Có | — | — | đủ (ước lượng) |
+| Trò chơi hoàng gia Ur | đua đích, ăn quân | 2 | Trong ván | Không | 34 | Có | Có | Có | — |
+| Rắn và thang | đua đích | 2–4 | Trong ván | Không | 39 | Có | Có | Có | — |
+| Trò con ngỗng | đua đích | 2–4 | Trong ván | Không | 24 | Có | Có | Có | — |
 | Yunnori | đua đích, ăn quân, chia phe | chưa ghi | Trong ván | Không | 16 | Có | — | — | E |
 
 ### Cờ quân có cấp bậc (9)
@@ -161,7 +161,7 @@ Thông tin đầy đủ, không may rủi, không thuộc các họ trên.
 
 | Game | Cơ chế | Người | May rủi | Ẩn | Phổ biến | Trang luật | Rule Spec | Web | Engine thiếu |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Nim (bốc sỏi) | bốc bớt | 2 | Không | Không | 30 | Có | — | — | đủ (ước lượng) |
+| Nim (bốc sỏi) | bốc bớt | 2 | Không | Không | 30 | Có | Có | Có | — |
 | Abalone ™ | đi quân, ăn quân | 2 | Không | Không | 17 | — | — | — | đủ (ước lượng) |
 | Quoridor ™ | đi quân, đặt quân, đua đích | 2–4 (*) | Không | Không | 17 | — | — | — | G |
 
@@ -366,6 +366,7 @@ flowchart LR
   n_mancala["Mancala"]
   n_mnk["Cờ caro m,n,k"]
   n_chaturanga --> n_chess
+  n_mancala --> n_congkak
   n_mancala --> n_kalah
   n_ludo_classic --> n_ludo
   n_pachisi --> n_ludo_classic
@@ -378,7 +379,6 @@ flowchart LR
   n_chaturanga --> n_xiangqi
   n_gomoku --> n_renju
   n_mancala --> n_bao
-  n_mancala --> n_congkak
   n_chess --> n_chess960
   n_xiangqi --> n_co_up
   n_xiangqi --> n_janggi
@@ -399,6 +399,7 @@ flowchart LR
 | Quan hệ | Ghi chú | Căn cứ |
 | --- | --- | --- |
 | Cờ vua biến thể hoặc hậu duệ của Chaturanga | — | phả hệ |
+| Congkak biến thể hoặc hậu duệ của Mancala | — | phả hệ |
 | Kalah biến thể hoặc hậu duệ của Mancala | — | phả hệ |
 | Cờ cá ngựa biến thể hoặc hậu duệ của Ludo | — | phả hệ |
 | Ludo biến thể hoặc hậu duệ của Pachisi | — | phả hệ |
@@ -412,7 +413,6 @@ flowchart LR
 | Renju (Liên Châu) biến thể hoặc hậu duệ của Cờ caro (Gomoku) | Thêm các nước cấm cho bên đi trước để giảm lợi thế; chơi trên bàn 15×15 | [nguồn](https://en.wikipedia.org/wiki/Renju) |
 | Quarto liên quan tới Tic-tac-toe | Cùng mục tiêu xếp hàng, nhưng hai bên dùng chung một bộ quân, và đối thủ chọn quân cho mình đặt | so sánh của dự án |
 | Bao biến thể hoặc hậu duệ của Mancala | Mancala của Đông Phi | [nguồn](https://en.wikipedia.org/wiki/Bao_(game)) |
-| Congkak biến thể hoặc hậu duệ của Mancala | Mancala của Đông Nam Á | [nguồn](https://en.wikipedia.org/wiki/Southeast_Asian_mancala) |
 | Trò chơi hoàng gia Ur liên quan tới Backgammon | Đều là game đua hai người tung vật may rủi; không khẳng định game này sinh ra game kia | [nguồn](https://en.wikipedia.org/wiki/Royal_Game_of_Ur) |
 | Rắn và thang liên quan tới Trò con ngỗng | Đều chỉ gieo xúc xắc rồi đi, có ô thưởng và ô phạt | so sánh của dự án |
 | Yunnori liên quan tới Pachisi | Cùng kiểu đua nhiều quân về đích và đá quân đối phương; không khẳng định cùng nguồn gốc | so sánh của dự án |
@@ -460,8 +460,8 @@ dùng chung cách giải thích.
 3. **Cổ điển và tên gọi chung** (1): Bao.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
-Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 21 game sau được ước lượng là engine đã đủ
-primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Congkak, Trò chơi hoàng gia Ur, Rắn và thang, Trò con ngỗng, Cờ vua 960, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Nim (bốc sỏi), Abalone, Yahtzee.
+Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 16 game sau được ước lượng là engine đã đủ
+primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Cờ vua 960, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Abalone, Yahtzee.
 
 ## Chọn theo biên tập
 

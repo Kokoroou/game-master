@@ -396,23 +396,12 @@
       "aliases": ["Congklak", "Dakon", "Sungka", "Mak khum"],
       "family": "mancala",
       "mechanics": ["sowing", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Southeast_Asian_mancala", "langlinks": 12 },
-      "note": "Nhóm mancala Đông Nam Á: khi rải có thả hạt vào kho của chính người chơi",
-      "relations": [
-        {
-          "kind": "variant_of",
-          "to": "mancala",
-          "note": "Mancala của Đông Nam Á",
-          "source": "https://en.wikipedia.org/wiki/Southeast_Asian_mancala"
-        }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Southeast_Asian_mancala"],
-      "needs": []
+      "note": "Nhóm mancala Đông Nam Á: khi rải có thả hạt vào kho của chính người chơi"
     },
     {
       "id": "pachisi",
@@ -473,7 +462,6 @@
       "aliases": ["Royal Game of Ur"],
       "family": "race",
       "mechanics": ["race", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "ongoing",
       "hidden": false,
       "kind": "traditional",
@@ -488,9 +476,7 @@
           "note": "Đều là game đua hai người tung vật may rủi; không khẳng định game này sinh ra game kia",
           "source": "https://en.wikipedia.org/wiki/Royal_Game_of_Ur"
         }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Royal_Game_of_Ur"],
-      "needs": []
+      ]
     },
     {
       "id": "snakes-and-ladders",
@@ -498,7 +484,6 @@
       "aliases": ["Moksha Patam", "Chutes and Ladders"],
       "family": "race",
       "mechanics": ["race"],
-      "players": { "min": 2, "max": null },
       "chance": "ongoing",
       "hidden": false,
       "kind": "traditional",
@@ -511,9 +496,7 @@
           "to": "game-of-the-goose",
           "note": "Đều chỉ gieo xúc xắc rồi đi, có ô thưởng và ô phạt"
         }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Snakes_and_ladders"],
-      "needs": []
+      ]
     },
     {
       "id": "game-of-the-goose",
@@ -521,16 +504,12 @@
       "aliases": ["Game of the Goose"],
       "family": "race",
       "mechanics": ["race"],
-      "players": null,
       "chance": "ongoing",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Game_of_the_Goose", "langlinks": 24 },
-      "note": "Một trong những board game đầu tiên được sản xuất thương mại",
-      "sources": ["https://en.wikipedia.org/wiki/Game_of_the_Goose"],
-      "needs": [],
-      "players_note": "Nguồn đã xem không ghi giới hạn số người"
+      "note": "Một trong những board game đầu tiên được sản xuất thương mại"
     },
     {
       "id": "yunnori",
@@ -1030,14 +1009,11 @@
       "name": "Nim (bốc sỏi)",
       "family": "abstract",
       "mechanics": ["taking"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
-      "popularity": { "article": "https://en.wikipedia.org/wiki/Nim", "langlinks": 30 },
-      "sources": ["https://en.wikipedia.org/wiki/Nim"],
-      "needs": []
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Nim", "langlinks": 30 }
     },
     {
       "id": "abalone",

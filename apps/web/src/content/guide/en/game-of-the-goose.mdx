@@ -1,10 +1,11 @@
 ---
 title: "Game of the Goose"
+game: game-of-the-goose
 summary: "A two-dice race along a 63-square spiral with goose squares that double your move and traps that stop you."
 order: 123
 status: available
 meta:
-  players: { min: 2, max: 6 }
+  players: { min: 2, max: 4 }
   duration: { min: 15, max: 45 }
   balance: fair
   balanceBasis: estimate
@@ -13,7 +14,7 @@ meta:
   age: 4
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. Goose boards differ; this page picks one common layout and states how each special square works.
+> The rules are written in our own words and describe exactly what Game Master's engine runs. Goose boards differ; this page picks one common layout and states how each special square works. This version takes 2 to 4 players.
 
 ## Rules
 
@@ -33,16 +34,27 @@ A spiral track numbered 1 to 63, two dice, one token per player starting off squ
 | 52 | Prison | wait, as in the well |
 | 58 | Death | return to the start |
 
-In the well or prison the newcomer takes the place; the freed token goes to the square the newcomer just left.
+In the well or prison the newcomer takes the place; the freed token goes to the square the newcomer just left. If nobody arrives, a stuck token is free again after **missing 3 turns**, so the game can never stall.
 
 **First roll of 9:** with 6 and 3 go to 26, with 5 and 4 go to 53 (otherwise the chain of geese would win at once).
 
 ### Other rules
 
-- Ending on an ordinary square that is occupied swaps the two tokens.
+- If you stop on an occupied square, that token goes to the square you just left.
 - You must reach 63 **exactly**. Bounce back by any excess; if you bounce onto a goose, keep going backwards by the roll.
 
 The first to reach 63 wins.
+
+### Setups
+
+| Setup | Stuck in the well or prison |
+| --- | --- |
+| Standard | Until another token arrives, 3 turns at most |
+| Light traps | 1 turn only |
+
+### On the play page
+
+Choose the number of players (2 to 4) and press **Roll** on your turn; the token moves and handles special squares by itself, and the move text says what happened. Missed turns are skipped automatically. Bots here only roll the dice, just like you, so the bot level does not change anyone's chance of winning.
 
 ## Playing well
 

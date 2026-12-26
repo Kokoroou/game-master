@@ -91,7 +91,8 @@ export function draftFits(family: DraftFamily, snap: Snapshot): boolean {
   const { game, params } = family;
   if (DARK_ONLY.includes(game)) return snap.board.cells.every((c, i) => !c || isDarkSquare(i));
   if (game === 'reversi') return snap.board.rows === snap.board.cols && snap.board.cols <= 16;
-  if (game === 'kalah' || game === 'oware') {
+  if (game === 'nim') return (snap.vars.arrays?.['heaps'] ?? []).every((n, i) => n <= 20 && n === params[`heap${i + 1}`]);
+  if (game === 'kalah' || game === 'oware' || game === 'congkak') {
     const n = snap.vars.arrays?.['board']?.length ?? 0;
     return n >= 4 && n <= 26 && n % 2 === 0;
   }

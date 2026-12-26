@@ -118,6 +118,22 @@ export const GAME_ACTIONS: readonly GameActions[] = [
     adr: '0012-data-only-games.md',
   },
   {
+    id: 'nim',
+    name: title('nim'),
+    actions: ['take {heap, count}'],
+    numbering: {
+      vi: '`heap` là đống, đánh số từ 0; `count` là số viên lấy, từ 1 tới hết đống.',
+      en: '`heap` is the heap, counted from 0; `count` is how many stones to take, from 1 up to the whole heap.',
+    },
+  },
+  {
+    id: 'congkak',
+    name: title('congkak'),
+    actions: ['sow {pit}'],
+    numbering: { vi: '`pit` từ 0 bên mình theo chiều rải.', en: '`pit` counts from 0 on your side, in sowing direction.' },
+    adr: '0008-arrays-and-bounded-loops.md',
+  },
+  {
     id: 'chess',
     name: title('chess'),
     actions: ['move {from, to}', 'promote {from, to, into}', 'en_passant {from, to}', 'castle {from, to}'],

@@ -1,0 +1,513 @@
+{
+  "spec_version": "0",
+  "id": "snakes-and-ladders",
+  "name": "Rắn và thang",
+  "description": "Game đua thuần may rủi cho 2–4 người (luật diễn đạt lại, bố trí rắn và thang riêng của dự án). Bàn 100 ô đánh số ngoằn ngoèo từ dưới lên; mỗi người một quân, xuất phát ngoài bàn. Mỗi lượt gieo một xúc xắc và tiến đúng số ô. Dừng ở chân thang thì leo lên đỉnh thang, dừng ở đầu rắn thì tụt xuống đuôi rắn. Nhiều quân được đứng chung một ô. Ai tới ô 100 trước thì thắng. Mặc định phải gieo đúng số để vào ô 100, gieo quá thì đứng yên. Người chơi không có lựa chọn nào ngoài việc gieo.",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "parameters": [
+    {
+      "name": "overshoot",
+      "description": "Gieo quá ô 100: 0 = vẫn về đích, 1 = đứng yên, 2 = tới ô 100 rồi lùi lại phần thừa",
+      "type": "int",
+      "default": 1,
+      "min": 0,
+      "max": 2
+    },
+    {
+      "name": "six_again",
+      "description": "1: gieo được 6 thì gieo thêm một lần",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Phải gieo đúng số để vào ô 100, gieo quá thì đứng yên",
+      "params": {
+        "overshoot": 1,
+        "six_again": 0
+      }
+    },
+    "lui-lai": {
+      "description": "Gieo quá thì tới ô 100 rồi lùi lại phần thừa",
+      "params": {
+        "overshoot": 2,
+        "six_again": 0
+      }
+    },
+    "ve-dich-tu-do": {
+      "description": "Tới hoặc vượt ô 100 đều thắng",
+      "params": {
+        "overshoot": 0,
+        "six_again": 0
+      }
+    },
+    "gieo-them": {
+      "description": "Gieo được 6 thì gieo thêm; phải gieo đúng số để vào ô 100",
+      "params": {
+        "overshoot": 1,
+        "six_again": 1
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 100,
+        "tracks": [
+          {
+            "id": "main",
+            "per_seat": [
+              [
+                {
+                  "from": 0,
+                  "count": 100
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 100
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 100
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 100
+                }
+              ]
+            ]
+          }
+        ],
+        "directions": [
+          {
+            "name": "thang",
+            "links": [
+              [
+                2,
+                21
+              ],
+              [
+                7,
+                29
+              ],
+              [
+                16,
+                44
+              ],
+              [
+                25,
+                55
+              ],
+              [
+                39,
+                58
+              ],
+              [
+                49,
+                68
+              ],
+              [
+                62,
+                81
+              ],
+              [
+                71,
+                90
+              ]
+            ]
+          },
+          {
+            "name": "ran",
+            "links": [
+              [
+                26,
+                4
+              ],
+              [
+                34,
+                13
+              ],
+              [
+                47,
+                11
+              ],
+              [
+                53,
+                32
+              ],
+              [
+                65,
+                36
+              ],
+              [
+                78,
+                43
+              ],
+              [
+                87,
+                52
+              ],
+              [
+                93,
+                67
+              ],
+              [
+                97,
+                60
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "token",
+        "description": "Quân của mỗi người; vị trí 0 là ô 1, vị trí 99 là ô 100",
+        "per_player": 1,
+        "track": "main"
+      }
+    ],
+    "dice": [
+      {
+        "id": "d6",
+        "faces": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "roll",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "to",
+        "scope": "global",
+        "init": -1
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "start",
+        "actions": [
+          "roll"
+        ]
+      }
+    ],
+    "no_moves": "pass"
+  },
+  "actions": [
+    {
+      "id": "roll",
+      "description": "Gieo xúc xắc rồi tiến đúng số ô",
+      "effects": [
+        {
+          "chance": "d6"
+        }
+      ]
+    }
+  ],
+  "chance": [
+    {
+      "id": "d6",
+      "source": {
+        "die": {
+          "die": "d6",
+          "into": {
+            "var": "roll"
+          }
+        }
+      },
+      "then": [
+        {
+          "set_var": {
+            "var": "to",
+            "value": {
+              "add": [
+                {
+                  "progress": {
+                    "kind": "token",
+                    "owner": "current",
+                    "index": 0
+                  }
+                },
+                {
+                  "var": "roll"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "to"
+                },
+                "op": "gt",
+                "right": 99
+              }
+            },
+            "then": [
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "param": "overshoot"
+                      },
+                      "op": "eq",
+                      "right": 0
+                    }
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "to",
+                        "value": 99
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "if": {
+                        "cond": {
+                          "compare": {
+                            "left": {
+                              "param": "overshoot"
+                            },
+                            "op": "eq",
+                            "right": 1
+                          }
+                        },
+                        "then": [
+                          {
+                            "set_var": {
+                              "var": "to",
+                              "value": {
+                                "progress": {
+                                  "kind": "token",
+                                  "owner": "current",
+                                  "index": 0
+                                }
+                              }
+                            }
+                          }
+                        ],
+                        "else": [
+                          {
+                            "set_var": {
+                              "var": "to",
+                              "value": {
+                                "sub": [
+                                  198,
+                                  {
+                                    "var": "to"
+                                  }
+                                ]
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "move_piece": {
+            "piece": {
+              "kind": "token",
+              "owner": "current",
+              "index": 0
+            },
+            "to": {
+              "var": "to"
+            }
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "neighbor": {
+                    "cell": {
+                      "var": "to"
+                    },
+                    "dir": 0
+                  }
+                },
+                "op": "ge",
+                "right": 0
+              }
+            },
+            "then": [
+              {
+                "move_piece": {
+                  "piece": {
+                    "kind": "token",
+                    "owner": "current",
+                    "index": 0
+                  },
+                  "to": {
+                    "neighbor": {
+                      "cell": {
+                        "var": "to"
+                      },
+                      "dir": 0
+                    }
+                  }
+                }
+              }
+            ],
+            "else": [
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "neighbor": {
+                          "cell": {
+                            "var": "to"
+                          },
+                          "dir": 1
+                        }
+                      },
+                      "op": "ge",
+                      "right": 0
+                    }
+                  },
+                  "then": [
+                    {
+                      "move_piece": {
+                        "piece": {
+                          "kind": "token",
+                          "owner": "current",
+                          "index": 0
+                        },
+                        "to": {
+                          "neighbor": {
+                            "cell": {
+                              "var": "to"
+                            },
+                            "dir": 1
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "var": "roll"
+                    },
+                    "op": "eq",
+                    "right": 6
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "param": "six_again"
+                    },
+                    "op": "eq",
+                    "right": 1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "progress": {
+                        "kind": "token",
+                        "owner": "current",
+                        "index": 0
+                      }
+                    },
+                    "op": "lt",
+                    "right": 99
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "set_phase": "start"
+              }
+            ],
+            "else": [
+              "end_turn"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "progress": {
+                "kind": "token",
+                "owner": "last_mover",
+                "index": 0
+              }
+            },
+            "op": "eq",
+            "right": 99
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": 0,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Bắt nguồn từ các bàn đua dạy đạo đức của Ấn Độ cổ; vào Anh cuối thế kỷ 19"
+  }
+}

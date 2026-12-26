@@ -125,26 +125,3 @@ export function Tile({ x, y, face, children }: { x: number; y: number; face?: 'd
     </g>
   );
 }
-
-/** Bàn rải hạt: hai hàng `n` hố; `stores`: hai kho bầu dục hoặc hai ô quan nửa tròn. */
-export function Sowing({ n, seeds, stores, quan }: { n: number; seeds: number; stores: boolean; quan?: boolean }) {
-  const step = 44 / n;
-  const x0 = 14 + step / 2;
-  return (
-    <g>
-      <rect className="gd-wood" x="3" y="19" width="66" height="34" rx={quan ? 17 : 10} />
-      {stores && [8.5, 63.5].map((cx) => <ellipse key={cx} className="gd-pit" cx={cx} cy="36" rx="4" ry="12" />)}
-      {quan && <path className="gd-line" d="M14 20v32M58 20v32" />}
-      {Array.from({ length: n }, (_, i) =>
-        [28, 44].map((cy) => (
-          <g key={`${i}-${cy}`}>
-            <circle className="gd-pit" cx={x0 + i * step} cy={cy} r={step * 0.44} />
-            {Array.from({ length: seeds }, (_, k) => (
-              <circle key={k} className={cy === 28 ? 'gd-fill-p2' : 'gd-fill-p1'} cx={x0 + i * step + ((k % 2) - 0.5) * step * 0.34} cy={cy + (Math.floor(k / 2) - (seeds > 2 ? 0.5 : 0)) * step * 0.34} r={step * 0.13} />
-            ))}
-          </g>
-        )),
-      )}
-    </g>
-  );
-}

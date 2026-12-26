@@ -23,6 +23,11 @@ import chessSpec from '../../../../games/chess/spec.json';
 import xiangqiSpec from '../../../../games/xiangqi/spec.json';
 import shatranjSpec from '../../../../games/shatranj/spec.json';
 import makrukSpec from '../../../../games/makruk/spec.json';
+import nimSpec from '../../../../games/nim/spec.json';
+import congkakSpec from '../../../../games/congkak/spec.json';
+import snakesSpec from '../../../../games/snakes-and-ladders/spec.json';
+import urSpec from '../../../../games/royal-game-of-ur/spec.json';
+import gooseSpec from '../../../../games/game-of-the-goose/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
@@ -49,10 +54,15 @@ export const GAME_IDS: readonly GameId[] = [
   'xiangqi',
   'shatranj',
   'makruk',
+  'nim',
+  'congkak',
+  'snakes-and-ladders',
+  'royal-game-of-ur',
+  'game-of-the-goose',
 ];
 
 /**
- * Game hai người chọn luật theo preset của spec (Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có
+ * Game chọn luật theo preset của spec, hai người trừ khi spec cho nhiều hơn (`boardMaxPlayers`) (Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có
  * preset), vẽ trên bàn riêng.
  */
 export type BoardGameId =
@@ -69,10 +79,20 @@ export type BoardGameId =
   | 'chess'
   | 'xiangqi'
   | 'shatranj'
-  | 'makruk';
+  | 'makruk'
+  | 'nim'
+  | 'congkak'
+  | 'snakes-and-ladders'
+  | 'royal-game-of-ur'
+  | 'game-of-the-goose';
 export const BOARD_GAME_IDS: readonly BoardGameId[] = GAME_IDS.filter((g): g is BoardGameId => !['mnk', 'mnk-gravity', 'ludo', 'harvest'].includes(g));
 export function isBoardGame(g: GameId): g is BoardGameId {
   return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
+}
+
+/** Số người tối đa của game bàn cờ (web có bốn màu ghế); trên 2 thì phần thiết lập cho chọn số người. */
+export function boardMaxPlayers(g: BoardGameId): number {
+  return Math.min(4, SPECS[g].players.max);
 }
 
 /**
@@ -99,6 +119,11 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   xiangqi: { bots: true },
   shatranj: { bots: true },
   makruk: { bots: true },
+  nim: { bots: true },
+  congkak: { bots: true },
+  'snakes-and-ladders': { bots: true },
+  'royal-game-of-ur': { bots: true },
+  'game-of-the-goose': { bots: true },
 };
 
 export function hasBots(g: GameId): boolean {
@@ -157,6 +182,11 @@ export const SPECS: Record<GameId, SpecMeta> = {
   xiangqi: { presets: {}, ...(xiangqiSpec as unknown as Omit<SpecMeta, 'presets'>) },
   shatranj: { presets: {}, ...(shatranjSpec as unknown as Omit<SpecMeta, 'presets'>) },
   makruk: { presets: {}, ...(makrukSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  nim: nimSpec as unknown as SpecMeta,
+  congkak: congkakSpec as unknown as SpecMeta,
+  'snakes-and-ladders': snakesSpec as unknown as SpecMeta,
+  'royal-game-of-ur': urSpec as unknown as SpecMeta,
+  'game-of-the-goose': gooseSpec as unknown as SpecMeta,
 };
 
 /**
@@ -183,6 +213,11 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     xiangqi: JSON.stringify(xiangqiSpec),
     shatranj: JSON.stringify(shatranjSpec),
     makruk: JSON.stringify(makrukSpec),
+    nim: JSON.stringify(nimSpec),
+    congkak: JSON.stringify(congkakSpec),
+    'snakes-and-ladders': JSON.stringify(snakesSpec),
+    'royal-game-of-ur': JSON.stringify(urSpec),
+    'game-of-the-goose': JSON.stringify(gooseSpec),
   };
 }
 

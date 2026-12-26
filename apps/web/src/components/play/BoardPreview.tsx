@@ -6,14 +6,18 @@ import DraughtsBoard from '../DraughtsBoard';
 import HarvestBoard from '../HarvestBoard';
 import KalahBoard from '../KalahBoard';
 import LudoBoard from '../LudoBoard';
+import NimBoard from '../NimBoard';
 import MorrisBoard from '../MorrisBoard';
 import OAnQuanBoard from '../OAnQuanBoard';
 import ReversiBoard from '../ReversiBoard';
+import SquareRaceBoard from '../SquareRaceBoard';
 import StepBoard from '../StepBoard';
+import UrBoard from '../UrBoard';
 import { snapshotOf, type GameParams, type GameState, type WasmEngine } from '../../engine';
 import { isChessLike } from '../../engine/chessLike';
 import { boardOf } from '../../engine/mnk';
 import { effectiveParams, isGameId, isGridGame, type GameId } from '../../engine/specs';
+import { nimStart } from '../../engine/nim';
 import { isStepGame } from '../../engine/steps';
 import type { Locale } from '../../i18n';
 
@@ -65,7 +69,10 @@ function Opening({ state, names, locale }: { state: GameState; names: readonly s
   }
   if (g === 'harvest') return <HarvestBoard snap={snap} params={params} names={names} choices={null} onChoose={noMove} rolling={false} locale={locale} />;
   if (g === 'ludo') return <LudoBoard snap={snap} options={[]} onChoose={noMove} safeCells={params['safe_cells'] === 1} lastPiece={null} locale={locale} />;
-  if (g === 'kalah' || g === 'oware') return <KalahBoard game={g} owners={names} {...common} />;
+  if (g === 'nim') return <NimBoard snap={snap} prev={null} start={nimStart(params)} misere={params['misere'] === 1} legal={null} onMove={noMove} locale={locale} />;
+  if (g === 'snakes-and-ladders' || g === 'game-of-the-goose') return <SquareRaceBoard game={g} snap={snap} prev={null} locale={locale} />;
+  if (g === 'royal-game-of-ur') return <UrBoard snap={snap} prev={null} legal={null} onMove={noMove} locale={locale} />;
+  if (g === 'kalah' || g === 'oware' || g === 'congkak') return <KalahBoard game={g} owners={names} {...common} />;
   if (g === 'o-an-quan') return <OAnQuanBoard names={names} owners={names} {...common} />;
   if (g === 'dots-and-boxes') return <DotsBoard rows={params['rows']!} cols={params['cols']!} owners={names} {...common} />;
   if (g === 'nine-mens-morris') return <MorrisBoard snap={snap} lastMove={null} targets={null} onMove={noMove} locale={locale} />;

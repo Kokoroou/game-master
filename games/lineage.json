@@ -72,6 +72,27 @@
       "preset": "khong-mo"
     },
     {
+      "id": "congkak",
+      "name": "Congkak",
+      "kind": "game",
+      "spec": "games/congkak/spec.json",
+      "note": "Mancala của Đông Nam Á; còn gọi là congklak, dakon, sungka"
+    },
+    {
+      "id": "congkak/4-hat",
+      "name": "7 hố, 4 hạt mỗi hố (ván ngắn)",
+      "kind": "preset",
+      "spec": "games/congkak/spec.json",
+      "preset": "4-hat"
+    },
+    {
+      "id": "congkak/5-ho",
+      "name": "5 hố, 5 hạt mỗi hố (bàn nhỏ)",
+      "kind": "preset",
+      "spec": "games/congkak/spec.json",
+      "preset": "5-ho"
+    },
+    {
       "id": "dots-and-boxes",
       "name": "Nối điểm tạo ô",
       "kind": "game",
@@ -105,6 +126,20 @@
       "kind": "game",
       "spec": "games/fox-and-hounds/spec.json",
       "note": "Thuộc nhóm game săn đuổi hai bên không đều quân: một con cáo tìm đường lọt qua, bốn con chó phối hợp dồn cáo vào thế bí. Cùng nhóm có cáo và ngỗng; chơi được bằng bàn và quân của cờ đam"
+    },
+    {
+      "id": "game-of-the-goose",
+      "name": "Trò con ngỗng",
+      "kind": "game",
+      "spec": "games/game-of-the-goose/spec.json",
+      "note": "Bàn đua xoắn ốc in từ thế kỷ 16 ở Ý, một trong những board game đầu tiên được bán rộng rãi"
+    },
+    {
+      "id": "game-of-the-goose/bay-nhe",
+      "name": "Kẹt ở giếng, nhà tù chỉ mất 1 lượt",
+      "kind": "preset",
+      "spec": "games/game-of-the-goose/spec.json",
+      "preset": "bay-nhe"
     },
     {
       "id": "go",
@@ -313,6 +348,34 @@
       "note": "Hai người lần lượt đặt quân, ai xếp được một hàng đủ dài trước thì thắng (tic-tac-toe, caro/gomoku, connect-four…)"
     },
     {
+      "id": "nim",
+      "name": "Nim (bốc sỏi)",
+      "kind": "game",
+      "spec": "games/nim/spec.json",
+      "note": "Game bốc sỏi rất cũ, chưa rõ gốc gác; Charles L. Bouton công bố cách chơi thắng và đặt tên Nim năm 1901"
+    },
+    {
+      "id": "nim/bon-dong",
+      "name": "Bốn đống 1, 3, 5, 7 viên",
+      "kind": "preset",
+      "spec": "games/nim/spec.json",
+      "preset": "bon-dong"
+    },
+    {
+      "id": "nim/bon-dong-nguoc",
+      "name": "Luật ngược: bốn đống 1, 3, 5, 7 viên",
+      "kind": "preset",
+      "spec": "games/nim/spec.json",
+      "preset": "bon-dong-nguoc"
+    },
+    {
+      "id": "nim/nguoc",
+      "name": "Luật ngược: ba đống 3, 5, 7 viên",
+      "kind": "preset",
+      "spec": "games/nim/spec.json",
+      "preset": "nguoc"
+    },
+    {
       "id": "nine-mens-morris",
       "name": "Cờ Mill (Nine Men's Morris)",
       "kind": "game",
@@ -382,6 +445,27 @@
       "preset": "6x6"
     },
     {
+      "id": "royal-game-of-ur",
+      "name": "Trò chơi hoàng gia Ur",
+      "kind": "game",
+      "spec": "games/royal-game-of-ur/spec.json",
+      "note": "Bàn cờ khai quật ở Ur, đầu thiên niên kỷ 3 trước Công nguyên; luật ngày nay là bản phục dựng"
+    },
+    {
+      "id": "royal-game-of-ur/4-quan",
+      "name": "4 quân mỗi người (ván ngắn)",
+      "kind": "preset",
+      "spec": "games/royal-game-of-ur/spec.json",
+      "preset": "4-quan"
+    },
+    {
+      "id": "royal-game-of-ur/khong-an-toan",
+      "name": "7 quân, hoa thị giữa bàn không bảo vệ quân",
+      "kind": "preset",
+      "spec": "games/royal-game-of-ur/spec.json",
+      "preset": "khong-an-toan"
+    },
+    {
       "id": "shatranj",
       "name": "Shatranj",
       "kind": "game",
@@ -393,6 +477,34 @@
       "name": "Cờ Nhật (Shogi)",
       "kind": "family",
       "note": "Quân bắt được có thể thả lại làm quân mình. Thường được cho là bắt nguồn từ chaturanga qua các nước châu Á; đường du nhập còn tranh luận"
+    },
+    {
+      "id": "snakes-and-ladders",
+      "name": "Rắn và thang",
+      "kind": "game",
+      "spec": "games/snakes-and-ladders/spec.json",
+      "note": "Bắt nguồn từ các bàn đua dạy đạo đức của Ấn Độ cổ; vào Anh cuối thế kỷ 19"
+    },
+    {
+      "id": "snakes-and-ladders/gieo-them",
+      "name": "Gieo được 6 thì gieo thêm; phải gieo đúng số để vào ô 100",
+      "kind": "preset",
+      "spec": "games/snakes-and-ladders/spec.json",
+      "preset": "gieo-them"
+    },
+    {
+      "id": "snakes-and-ladders/lui-lai",
+      "name": "Gieo quá thì tới ô 100 rồi lùi lại phần thừa",
+      "kind": "preset",
+      "spec": "games/snakes-and-ladders/spec.json",
+      "preset": "lui-lai"
+    },
+    {
+      "id": "snakes-and-ladders/ve-dich-tu-do",
+      "name": "Tới hoặc vượt ô 100 đều thắng",
+      "kind": "preset",
+      "spec": "games/snakes-and-ladders/spec.json",
+      "preset": "ve-dich-tu-do"
     },
     {
       "id": "stratego",
@@ -425,6 +537,21 @@
       "kind": "variant_of"
     },
     {
+      "from": "congkak",
+      "to": "mancala",
+      "kind": "variant_of"
+    },
+    {
+      "from": "congkak/4-hat",
+      "to": "congkak",
+      "kind": "variant_of"
+    },
+    {
+      "from": "congkak/5-ho",
+      "to": "congkak",
+      "kind": "variant_of"
+    },
+    {
       "from": "dots-and-boxes/2x2",
       "to": "dots-and-boxes",
       "kind": "variant_of"
@@ -432,6 +559,11 @@
     {
       "from": "dots-and-boxes/5x5",
       "to": "dots-and-boxes",
+      "kind": "variant_of"
+    },
+    {
+      "from": "game-of-the-goose/bay-nhe",
+      "to": "game-of-the-goose",
       "kind": "variant_of"
     },
     {
@@ -601,6 +733,21 @@
       "note": "Cùng cách đặt quân xếp hàng; misère đảo kết quả, ai tạo đủ k quân liền nhau trước thì thua (trên bàn 3×3 là tic-tac-toe ngược)"
     },
     {
+      "from": "nim/bon-dong",
+      "to": "nim",
+      "kind": "variant_of"
+    },
+    {
+      "from": "nim/bon-dong-nguoc",
+      "to": "nim",
+      "kind": "variant_of"
+    },
+    {
+      "from": "nim/nguoc",
+      "to": "nim",
+      "kind": "variant_of"
+    },
+    {
       "from": "nine-mens-morris/khong-bay",
       "to": "nine-mens-morris",
       "kind": "variant_of"
@@ -636,6 +783,16 @@
       "kind": "variant_of"
     },
     {
+      "from": "royal-game-of-ur/4-quan",
+      "to": "royal-game-of-ur",
+      "kind": "variant_of"
+    },
+    {
+      "from": "royal-game-of-ur/khong-an-toan",
+      "to": "royal-game-of-ur",
+      "kind": "variant_of"
+    },
+    {
       "from": "shatranj",
       "to": "chaturanga",
       "kind": "variant_of"
@@ -643,6 +800,21 @@
     {
       "from": "shogi",
       "to": "chaturanga",
+      "kind": "variant_of"
+    },
+    {
+      "from": "snakes-and-ladders/gieo-them",
+      "to": "snakes-and-ladders",
+      "kind": "variant_of"
+    },
+    {
+      "from": "snakes-and-ladders/lui-lai",
+      "to": "snakes-and-ladders",
+      "kind": "variant_of"
+    },
+    {
+      "from": "snakes-and-ladders/ve-dich-tu-do",
+      "to": "snakes-and-ladders",
       "kind": "variant_of"
     },
     {

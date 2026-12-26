@@ -21,4 +21,9 @@ export const GAME_THUMB: Record<GameId, Thumb> = {
   xiangqi: { kind: 'glyph', glyph: 'xiangqi' },
   shatranj: { kind: 'glyph', glyph: 'shatranj' },
   makruk: { kind: 'glyph', glyph: 'makruk' },
+  nim: { kind: 'glyph', glyph: 'nim' },
+  congkak: { kind: 'glyph', glyph: 'congkak' },
+  'snakes-and-ladders': { kind: 'glyph', glyph: 'snakes-and-ladders' },
+  'royal-game-of-ur': { kind: 'glyph', glyph: 'royal-game-of-ur' },
+  'game-of-the-goose': { kind: 'glyph', glyph: 'game-of-the-goose' },
 };

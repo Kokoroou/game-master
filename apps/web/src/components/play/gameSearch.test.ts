@@ -14,7 +14,7 @@ describe('tìm game ở màn chọn game', () => {
     expect(ids('checkers')).toEqual(['draughts']);
   });
   it('tên họ game thì giữ cả họ', () => {
-    expect(ids('rai hat')).toEqual(['o-an-quan', 'kalah', 'oware']);
+    expect(ids('rai hat')).toEqual(['o-an-quan', 'kalah', 'oware', 'congkak']);
   });
   it('không khớp gì thì rỗng', () => {
     expect(ids('zzz')).toEqual([]);

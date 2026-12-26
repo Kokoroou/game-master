@@ -1,5 +1,6 @@
 ---
 title: "Nim"
+game: nim
 summary: "Two players take turns removing counters from heaps; a classic mathematical game with a computable winning strategy."
 order: 115
 status: available
@@ -13,13 +14,13 @@ meta:
   age: 6
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. This page describes the common 3, 5, 7 setup; any number of heaps works.
+> The rules are written in our own words and describe exactly what Game Master's engine runs.
 
 ## Rules
 
 ### Setup
 
-Lay out a few heaps of stones (or matches, or coins), for example **3, 5 and 7**.
+Lay out a few heaps of stones (or matches, or coins); the default is three heaps of **3, 5 and 7**. The first player (red) moves first.
 
 ### A turn
 
@@ -29,6 +30,19 @@ Choose **one heap** and take **at least one** item, as many as you like, up to t
 
 - **Normal play:** whoever takes the last item **wins**.
 - **Misère play:** whoever takes the last item **loses**.
+
+### Setups
+
+| Setup | Heaps | Taking the last stone |
+| --- | --- | --- |
+| Normal play | 3, 5, 7 | Wins |
+| Misère play | 3, 5, 7 | Loses |
+| Four heaps | 1, 3, 5, 7 | Wins |
+| Four heaps, misère | 1, 3, 5, 7 | Loses |
+
+### On the play page
+
+Each heap is a row of stones, with the number left shown beside it. Click a stone to take it and **every stone to its right**; the stones you are about to take change colour as you point at them. Keyboard: arrows to pick a stone, Enter or Space to take.
 
 ## Playing well
 

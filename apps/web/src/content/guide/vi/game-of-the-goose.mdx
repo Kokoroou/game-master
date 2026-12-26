@@ -1,10 +1,11 @@
 ---
 title: "Trò con ngỗng"
+game: game-of-the-goose
 summary: "Đua trên đường xoắn ốc 63 ô bằng hai xúc xắc, với ô ngỗng đi tiếp và ô bẫy."
 order: 123
 status: available
 meta:
-  players: { min: 2, max: 6 }
+  players: { min: 2, max: 4 }
   duration: { min: 15, max: 45 }
   balance: fair
   balanceBasis: estimate
@@ -13,7 +14,7 @@ meta:
   age: 4
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Bàn ngỗng có nhiều phiên bản; trang này chọn một bố trí ô đặc biệt phổ biến và ghi rõ cách xử lý từng ô.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Bàn ngỗng có nhiều phiên bản; trang này chọn một bố trí ô đặc biệt phổ biến và ghi rõ cách xử lý từng ô. Bản này cho 2 đến 4 người.
 
 ## Luật chơi
 
@@ -33,16 +34,27 @@ meta:
 | 52 | Nhà tù | đứng chờ như giếng |
 | 58 | Đầu lâu | về lại điểm xuất phát |
 
-Ở giếng và nhà tù, quân mới tới thế chỗ; quân được cứu chuyển về ô mà quân kia vừa rời.
+Ở giếng và nhà tù, quân mới tới thế chỗ; quân được cứu chuyển về ô mà quân kia vừa rời. Nếu không ai tới thì sau **3 lượt nghỉ** quân bị kẹt tự ra được, nhờ vậy ván không bao giờ đứng lại.
 
 **Gieo đầu được 9:** nếu là 6 và 3 thì tới ô 26, nếu là 5 và 4 thì tới ô 53 (nếu không, chuỗi ô ngỗng sẽ thắng ngay).
 
 ### Luật khác
 
-- Dừng ở ô (thường) đang có quân khác thì hai quân đổi chỗ cho nhau.
+- Dừng ở ô đang có quân khác thì quân đó chuyển về ô mà bạn vừa rời.
 - Phải tới **đúng** ô 63. Dư bao nhiêu thì lùi lại bấy nhiêu; lùi mà gặp ngỗng thì tiếp tục lùi theo số vừa gieo.
 
 Ai tới ô 63 trước thì thắng.
+
+### Cấu hình
+
+| Cấu hình | Kẹt ở giếng, nhà tù |
+| --- | --- |
+| Luật chuẩn | Tới khi có quân khác tới, tối đa 3 lượt |
+| Bẫy nhẹ | Chỉ mất 1 lượt |
+
+### Trên trang chơi
+
+Chọn số người (2 đến 4), rồi đến lượt thì bấm **Gieo xúc xắc**; quân tự đi và tự xử lý ô đặc biệt, câu tả nước đi nói rõ chuyện gì vừa xảy ra. Lượt phải nghỉ được bỏ qua tự động. Bot ở game này chỉ gieo xúc xắc như bạn, mức bot không làm thay đổi cơ hội thắng.
 
 ## Chơi sao cho tốt
 

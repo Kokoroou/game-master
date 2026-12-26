@@ -1,0 +1,129 @@
+{
+  "bot_version": "0",
+  "game": "royal-game-of-ur",
+  "description": "Tổng số bước các quân của mình đã đi (quân ngoài bàn tính 0, quân đã ra tính 15), cộng 2 khi giữ hoa thị giữa bàn.",
+  "exploration_percent": 15,
+  "score": {
+    "add": [
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 0
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 1
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 2
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 3
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 4
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 5
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 6
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 7
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 8
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 9
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 10
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 11
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 12
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 13
+        }
+      },
+      {
+        "count_pieces": {
+          "kind": "piece",
+          "owner": "each",
+          "min_progress": 14
+        }
+      },
+      {
+        "mul": [
+          2,
+          {
+            "count_pieces": {
+              "kind": "piece",
+              "owner": "each",
+              "min_progress": 7,
+              "max_progress": 7
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 20
+}

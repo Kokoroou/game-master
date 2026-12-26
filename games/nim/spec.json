@@ -1,0 +1,284 @@
+{
+  "spec_version": "0",
+  "id": "nim",
+  "name": "Nim (bốc sỏi)",
+  "description": "Hai người lần lượt bốc sỏi từ vài đống (luật diễn đạt lại). Đến lượt, chọn một đống còn sỏi và lấy ít nhất một viên, muốn lấy bao nhiêu cũng được, kể cả cả đống; mỗi lượt chỉ lấy ở một đống. Luật thường: ai lấy viên cuối cùng thì thắng. Luật ngược (misère): ai lấy viên cuối cùng thì thua. Mặc định ba đống 3, 5 và 7 viên. Không có hoà.",
+  "players": {
+    "min": 2,
+    "max": 2
+  },
+  "parameters": [
+    {
+      "name": "heap1",
+      "description": "Số viên của đống 1 lúc đầu (0 = không có đống này)",
+      "type": "int",
+      "default": 3,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "name": "heap2",
+      "description": "Số viên của đống 2 lúc đầu (0 = không có đống này)",
+      "type": "int",
+      "default": 5,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "name": "heap3",
+      "description": "Số viên của đống 3 lúc đầu (0 = không có đống này)",
+      "type": "int",
+      "default": 7,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "name": "heap4",
+      "description": "Số viên của đống 4 lúc đầu (0 = không có đống này)",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "name": "heap5",
+      "description": "Số viên của đống 5 lúc đầu (0 = không có đống này)",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 12
+    },
+    {
+      "name": "misere",
+      "description": "1: luật ngược, ai lấy viên cuối cùng thì thua",
+      "type": "int",
+      "default": 0,
+      "min": 0,
+      "max": 1
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Ba đống 3, 5, 7 viên",
+      "params": {
+        "heap1": 3,
+        "heap2": 5,
+        "heap3": 7,
+        "heap4": 0,
+        "heap5": 0,
+        "misere": 0
+      }
+    },
+    "nguoc": {
+      "description": "Luật ngược: ba đống 3, 5, 7 viên",
+      "params": {
+        "heap1": 3,
+        "heap2": 5,
+        "heap3": 7,
+        "heap4": 0,
+        "heap5": 0,
+        "misere": 1
+      }
+    },
+    "bon-dong": {
+      "description": "Bốn đống 1, 3, 5, 7 viên",
+      "params": {
+        "heap1": 1,
+        "heap2": 3,
+        "heap3": 5,
+        "heap4": 7,
+        "heap5": 0,
+        "misere": 0
+      }
+    },
+    "bon-dong-nguoc": {
+      "description": "Luật ngược: bốn đống 1, 3, 5, 7 viên",
+      "params": {
+        "heap1": 1,
+        "heap2": 3,
+        "heap3": 5,
+        "heap4": 7,
+        "heap5": 0,
+        "misere": 1
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 5
+      }
+    }
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "heaps",
+        "scope": "global",
+        "init": 0,
+        "size": 5,
+        "init_at": [
+          {
+            "index": 0,
+            "value": {
+              "param": "heap1"
+            }
+          },
+          {
+            "index": 1,
+            "value": {
+              "param": "heap2"
+            }
+          },
+          {
+            "index": 2,
+            "value": {
+              "param": "heap3"
+            }
+          },
+          {
+            "index": 3,
+            "value": {
+              "param": "heap4"
+            }
+          },
+          {
+            "index": 4,
+            "value": {
+              "param": "heap5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "main",
+        "actions": [
+          "take"
+        ]
+      }
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "take",
+      "description": "Lấy `count` viên ở đống thứ `heap` (đánh số từ 0)",
+      "args": [
+        {
+          "name": "heap",
+          "domain": "cell"
+        },
+        {
+          "name": "count",
+          "domain": {
+            "range": {
+              "min": 1,
+              "max": 12
+            }
+          }
+        }
+      ],
+      "precondition": [
+        {
+          "compare": {
+            "left": {
+              "var": "heaps",
+              "index": {
+                "arg": "heap"
+              }
+            },
+            "op": "ge",
+            "right": {
+              "arg": "count"
+            }
+          }
+        }
+      ],
+      "effects": [
+        {
+          "add_var": {
+            "var": "heaps",
+            "index": {
+              "arg": "heap"
+            },
+            "value": {
+              "sub": [
+                0,
+                {
+                  "arg": "count"
+                }
+              ]
+            }
+          }
+        },
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {
+              "compare": {
+                "left": {
+                  "sum": {
+                    "var": "heaps",
+                    "from": 0,
+                    "to": 4
+                  }
+                },
+                "op": "eq",
+                "right": 0
+              }
+            },
+            {
+              "compare": {
+                "left": {
+                  "param": "misere"
+                },
+                "op": "eq",
+                "right": 0
+              }
+            }
+          ]
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      },
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "sum": {
+                "var": "heaps",
+                "from": 0,
+                "to": 4
+              }
+            },
+            "op": "eq",
+            "right": 0
+          }
+        },
+        "outcome": {
+          "winner": "current"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": -1,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Game bốc sỏi rất cũ, chưa rõ gốc gác; Charles L. Bouton công bố cách chơi thắng và đặt tên Nim năm 1901"
+  }
+}

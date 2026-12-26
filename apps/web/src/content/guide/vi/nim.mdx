@@ -1,5 +1,6 @@
 ---
 title: "Nim (bốc sỏi)"
+game: nim
 summary: "Hai người lần lượt lấy sỏi từ một đống; game toán học kinh điển có chiến thuật thắng tính được."
 order: 115
 status: available
@@ -13,13 +14,13 @@ meta:
   age: 6
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Trang mô tả cách chơi phổ biến với ba đống 3, 5 và 7 viên; số đống và số viên tuỳ chọn.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy.
 
 ## Luật chơi
 
 ### Chuẩn bị
 
-Xếp vài đống sỏi (hoặc diêm, đồng xu), ví dụ **3, 5 và 7** viên.
+Xếp vài đống sỏi (hoặc diêm, đồng xu), mặc định ba đống **3, 5 và 7** viên. Người chơi thứ nhất (đỏ) đi trước.
 
 ### Lượt chơi
 
@@ -29,6 +30,19 @@ Xếp vài đống sỏi (hoặc diêm, đồng xu), ví dụ **3, 5 và 7** vi�
 
 - **Luật thường:** ai lấy viên cuối cùng thì **thắng**.
 - **Luật ngược (misère):** ai lấy viên cuối cùng thì **thua**.
+
+### Cấu hình
+
+| Cấu hình | Các đống | Lấy viên cuối cùng |
+| --- | --- | --- |
+| Luật thường | 3, 5, 7 | Thắng |
+| Luật ngược | 3, 5, 7 | Thua |
+| Bốn đống | 1, 3, 5, 7 | Thắng |
+| Bốn đống, luật ngược | 1, 3, 5, 7 | Thua |
+
+### Trên trang chơi
+
+Mỗi đống là một hàng sỏi, số bên trái là số viên còn lại. Bấm vào một viên để lấy viên đó và **mọi viên bên phải nó**; những viên sẽ lấy đổi màu khi bạn trỏ vào. Bàn phím: mũi tên để chọn viên, Enter hoặc phím cách để lấy.
 
 ## Chơi sao cho tốt
 

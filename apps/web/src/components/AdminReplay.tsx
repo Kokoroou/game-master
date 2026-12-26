@@ -9,6 +9,7 @@ import { botName } from '../engine/botNames';
 import { isChessLike } from '../engine/chessLike';
 import { boardOf, winLineOf } from '../engine/mnk';
 import { replayMatch } from '../engine/matchReplay';
+import { nimStart } from '../engine/nim';
 import { effectiveParams, isGameId, isGridGame, type GameId } from '../engine/specs';
 import { isStepGame } from '../engine/steps';
 import { buildTurns, type Turn } from '../engine/turns';
@@ -24,9 +25,12 @@ import HarvestBoard from './HarvestBoard';
 import KalahBoard from './KalahBoard';
 import LudoBoard from './LudoBoard';
 import MorrisBoard from './MorrisBoard';
+import NimBoard from './NimBoard';
 import OAnQuanBoard from './OAnQuanBoard';
 import ReversiBoard from './ReversiBoard';
+import SquareRaceBoard from './SquareRaceBoard';
 import StepBoard from './StepBoard';
+import UrBoard from './UrBoard';
 import MoveHistory from './play/MoveHistory';
 
 /** Tên từng ghế: người đang xem, bot (kèm phiên bản) hoặc khách. */
@@ -113,7 +117,10 @@ export default function AdminReplay({ game, names, locale }: { game: AdminGameDe
       }
       return <LudoBoard snap={snap} options={[]} onChoose={noMove} safeCells={params['safe_cells'] === 1} lastPiece={lastPiece} locale={locale} />;
     }
-    if (sg === 'kalah' || sg === 'oware') return <KalahBoard game={sg} prev={prev} owners={names} {...common} />;
+    if (sg === 'nim') return <NimBoard snap={snap} prev={prev} start={nimStart(params)} misere={params['misere'] === 1} legal={null} onMove={noMove} locale={locale} />;
+    if (sg === 'snakes-and-ladders' || sg === 'game-of-the-goose') return <SquareRaceBoard game={sg} snap={snap} prev={prev} locale={locale} />;
+    if (sg === 'royal-game-of-ur') return <UrBoard snap={snap} prev={prev} legal={null} onMove={noMove} locale={locale} />;
+    if (sg === 'kalah' || sg === 'oware' || sg === 'congkak') return <KalahBoard game={sg} prev={prev} owners={names} {...common} />;
     if (sg === 'o-an-quan') return <OAnQuanBoard prev={prev} names={names} owners={names} {...common} />;
     if (sg === 'dots-and-boxes') return <DotsBoard prev={prev} rows={params['rows']!} cols={params['cols']!} owners={names} {...common} />;
     if (sg === 'nine-mens-morris') return <MorrisBoard {...common} />;

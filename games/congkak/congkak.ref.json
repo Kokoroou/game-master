@@ -1,0 +1,373 @@
+{
+  "ref_version": "0",
+  "variant": "congkak",
+  "base": "congkak",
+  "rule_text": "Game rải hạt hai người của Đông Nam Á, thuộc họ mancala (luật diễn đạt lại). Mỗi người có một hàng 7 hố ở phía mình và một kho ở đầu bên trái hàng đó; mỗi hố 7 hạt. Đến lượt, chọn một hố còn hạt bên mình, bốc hết rồi rải từng hạt theo chiều kim đồng hồ, rải cả vào kho mình nhưng bỏ qua kho đối thủ. Hạt cuối rơi vào hố đang có hạt (bên nào cũng được) thì bốc cả hố đó và rải tiếp. Hạt cuối rơi vào kho mình thì được chọn một hố khác để đi thêm lượt. Hạt cuối rơi vào hố trống phía mình thì đưa hạt đó cùng mọi hạt ở hố đối diện vào kho rồi hết lượt (hố đối diện trống thì chỉ cất hạt vừa rơi). Hạt cuối rơi vào hố trống phía đối thủ thì hết lượt, hạt nằm lại đó. Khi một bên hết hạt trong các hố, hạt còn lại thuộc về người giữ phía đó và ván kết thúc; kho nhiều hơn thì thắng, bằng nhau thì hoà. Một ván ở đây là một vòng; hai người đi lần lượt ngay từ nước đầu.",
+  "cases": [
+    {
+      "name": "mở đầu: 7 hố mỗi bên, 7 hạt mỗi hố, kho trống",
+      "moves": [],
+      "expect": {
+        "legal_count": 7,
+        "terminal": false,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                0,
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                0
+              ]
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "hạt cuối vào kho mình thì đi thêm lượt",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 6,
+        "illegal": [
+          {
+            "action": "sow",
+            "args": {
+              "pit": 0
+            }
+          }
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                8,
+                8,
+                8,
+                8,
+                8,
+                8,
+                1,
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                7,
+                0
+              ]
+            }
+          },
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "hạt cuối vào hố đang có hạt thì bốc rải tiếp; rồi vào hố trống bên mình thì ăn hố đối diện",
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 6
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                8,
+                8,
+                8,
+                8,
+                8,
+                8,
+                0,
+                10,
+                0,
+                8,
+                8,
+                8,
+                8,
+                0,
+                8,
+                0
+              ]
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "ăn hố đối diện cùng hạt vừa rơi, rồi hết lượt",
+      "params": {
+        "pits": 3,
+        "seeds": 1
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 2,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                1,
+                0,
+                0,
+                3,
+                0,
+                1,
+                1,
+                0
+              ]
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "rải tiếp nhiều chặng, bỏ qua kho đối thủ; một bên hết hạt thì dồn hạt và kết thúc",
+      "params": {
+        "pits": 3,
+        "seeds": 1
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                0,
+                6,
+                0,
+                0,
+                0,
+                0
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hai kho bằng nhau thì hoà",
+      "params": {
+        "pits": 3,
+        "seeds": 1
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [
+          0,
+          0
+        ],
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                0,
+                0,
+                0,
+                3,
+                0,
+                0,
+                0,
+                3
+              ]
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hố đối diện trống thì chỉ cất hạt vừa rơi",
+      "params": {
+        "pits": 3,
+        "seeds": 2
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 1
+          }
+        },
+        {
+          "action": "sow",
+          "args": {
+            "pit": 2
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                3,
+                0,
+                0,
+                3,
+                3,
+                0,
+                3,
+                0
+              ]
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "hạt cuối vào hố trống phía đối thủ thì hết lượt, hạt nằm lại",
+      "params": {
+        "pits": 3,
+        "seeds": 2
+      },
+      "moves": [
+        {
+          "action": "sow",
+          "args": {
+            "pit": 0
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                1,
+                0,
+                1,
+                2,
+                4,
+                1,
+                3,
+                0
+              ]
+            }
+          },
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "bàn 5 hố, 5 hạt",
+      "preset": "5-ho",
+      "moves": [],
+      "expect": {
+        "legal_count": 5,
+        "state": {
+          "vars": {
+            "arrays": {
+              "board": [
+                5,
+                5,
+                5,
+                5,
+                5,
+                0,
+                5,
+                5,
+                5,
+                5,
+                5,
+                0
+              ]
+            }
+          }
+        }
+      }
+    }
+  ]
+}

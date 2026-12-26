@@ -1,5 +1,6 @@
 ---
 title: "Congkak"
+game: congkak
 summary: "Mancala Đông Nam Á: rải hạt qua các hố và kho của mình, đi tiếp nhiều chặng, ăn hạt ở hố đối diện."
 order: 150
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 7
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Đây là họ trò có nhiều tên (congklak, dakon, sungka) và nhiều biến thể; trang này mô tả bản bảy hố thường gặp ở Malaysia và Indonesia.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Đây là họ trò có nhiều tên (congklak, dakon, sungka) và nhiều biến thể; trang này mô tả bản bảy hố thường gặp ở Malaysia và Indonesia.
 
 ## Luật chơi
 
@@ -24,7 +25,7 @@ meta:
 
 ### Rải hạt
 
-Bốc hết hạt ở một hố phía mình rồi rải mỗi hố một hạt **theo chiều kim đồng hồ**. Có rải vào **kho của mình**, bỏ qua **kho đối phương**. Ván thường mở đầu bằng việc hai người cùng rải một lúc; sau đó đi lần lượt.
+Bốc hết hạt ở một hố phía mình rồi rải mỗi hố một hạt **theo chiều kim đồng hồ**. Có rải vào **kho của mình**, bỏ qua **kho đối phương**. Người chơi thứ nhất (đỏ) đi trước, hai người đi lần lượt.
 
 ### Hạt cuối rơi vào đâu
 
@@ -32,18 +33,35 @@ Bốc hết hạt ở một hố phía mình rồi rải mỗi hố một hạt 
 | --- | --- |
 | Kho của mình | Được chọn một hố phía mình để đi tiếp |
 | Hố đang có hạt (bên nào cũng được) | Bốc cả hố đó và rải tiếp |
-| Hố trống phía mình | Ăn hạt ở hố đối diện cùng hạt vừa rơi, đưa vào kho; hết lượt. Nếu hố đối diện trống thì theo cách phổ biến chỉ cất hạt vừa rơi |
+| Hố trống phía mình | Ăn hạt ở hố đối diện cùng hạt vừa rơi, đưa vào kho; hết lượt. Nếu hố đối diện trống thì chỉ cất hạt vừa rơi |
 | Hố trống phía đối phương | Hết lượt, hạt nằm lại đó |
 
-### Hết vòng và các vòng sau
+### Kết thúc
 
-Vòng kết thúc khi một người không còn hạt ở các hố phía mình; người kia nhận số hạt còn lại. Vòng sau, mỗi người lấy hạt trong kho xếp lại 7 hạt mỗi hố. Hố không đủ 7 hạt bị bỏ trống và **đóng** (không ai rải vào). Trò chơi tiếp tục tới khi một người không còn lấp được hố nào, hoặc chịu thua.
+Ván kết thúc khi một người không còn hạt ở các hố phía mình; hạt còn lại thuộc về người giữ phía đó. Kho nhiều hạt hơn thì **thắng**, bằng nhau thì **hoà**. Trên Game Master, một ván là đúng một vòng như vậy.
+
+### Chơi nhiều vòng trên bàn thật
+
+Với bàn thật, người ta thường chơi tiếp nhiều vòng (engine không chạy phần này). Vòng sau, mỗi người lấy hạt trong kho xếp lại 7 hạt mỗi hố. Hố không đủ 7 hạt bị bỏ trống và **đóng** (không ai rải vào). Trò chơi tiếp tục tới khi một người không còn lấp được hố nào, hoặc chịu thua.
 
 ### Biến thể thường gặp
 
+- Hai người cùng rải một lúc ở nước mở đầu, sau đó mới đi lần lượt.
 - Chiều rải ngược lại; số hố và số hạt khác (ví dụ 5 hoặc 9 hố).
 - Có nơi chỉ cho ăn sau khi đã rải đủ ít nhất một vòng bàn.
 - Cách xử lý hạt rơi vào hố đã đóng, và ai đi trước ở vòng sau, khác nhau giữa các nhóm chơi.
+
+### Cấu hình
+
+| Cấu hình | Số hố mỗi bên | Hạt mỗi hố |
+| --- | --- | --- |
+| Luật chuẩn | 7 | 7 |
+| Ván ngắn | 7 | 4 |
+| Bàn nhỏ | 5 | 5 |
+
+### Trên trang chơi
+
+Người chơi đỏ giữ hàng dưới, kho ở bên trái; người chơi xanh giữ hàng trên, kho ở bên phải. Đến lượt ai, các hố bấm được của người đó có viền tím. Mỗi hố ghi số hạt bên cạnh. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.
 
 ## Chơi sao cho tốt
 

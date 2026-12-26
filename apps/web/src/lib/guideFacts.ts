@@ -79,8 +79,8 @@ export const GUIDE_FACTS: Record<string, Record<Locale, Facts>> = {
     en: ['8×8 board, 16 pieces each', 'Move one piece; White starts', 'Checkmate the opposing king'],
   },
   congkak: {
-    vi: ['2 hàng 7 hố, 2 kho, 98 hạt', 'Bốc một hố, rải theo chiều kim đồng hồ', 'Đối phương không còn lấp được hố nào'],
-    en: ['2 rows of 7 pits, 2 stores, 98 seeds', 'Lift one pit and sow clockwise', 'Opponent can no longer fill a single pit'],
+    vi: ['2 hàng 7 hố, 2 kho, 98 hạt', 'Bốc một hố, rải theo chiều kim đồng hồ', 'Kho nhiều hạt hơn khi một bên hết hạt'],
+    en: ['2 rows of 7 pits, 2 stores, 98 seeds', 'Lift one pit and sow clockwise', 'Bigger store when one side runs out'],
   },
   'contract-bridge': {
     vi: ['52 lá, 4 người chia 2 đôi', 'Đấu giá, rồi đánh từng vòng theo chất', 'Ăn đủ số vòng của hợp đồng để ghi điểm'],

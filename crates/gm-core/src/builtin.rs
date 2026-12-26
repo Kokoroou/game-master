@@ -40,6 +40,20 @@ pub const BUILTIN: &[(&str, &str)] = &[
         include_str!("../../../games/shatranj/spec.json"),
     ),
     ("makruk", include_str!("../../../games/makruk/spec.json")),
+    ("nim", include_str!("../../../games/nim/spec.json")),
+    ("congkak", include_str!("../../../games/congkak/spec.json")),
+    (
+        "snakes-and-ladders",
+        include_str!("../../../games/snakes-and-ladders/spec.json"),
+    ),
+    (
+        "royal-game-of-ur",
+        include_str!("../../../games/royal-game-of-ur/spec.json"),
+    ),
+    (
+        "game-of-the-goose",
+        include_str!("../../../games/game-of-the-goose/spec.json"),
+    ),
 ];
 
 /// Spec JSON of the built-in game `id`.

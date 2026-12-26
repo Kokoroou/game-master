@@ -1,10 +1,11 @@
 ---
-title: "Snakes and ladders"
+title: "Snakes and Ladders"
+game: snakes-and-ladders
 summary: "A pure-luck race: roll, climb ladders, slide down snakes and reach square 100 first."
 order: 110
 status: available
 meta:
-  players: { min: 2, max: 6 }
+  players: { min: 2, max: 4 }
   duration: { min: 10, max: 30 }
   balance: unknown
   balanceBasis: estimate
@@ -13,13 +14,13 @@ meta:
   age: 4
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. There is no strict player limit; 2 to 6 is usual.
+> The rules are written in our own words and describe exactly what Game Master's engine runs. The layout of snakes and ladders is Game Master's own; boards sold in shops are arranged in many ways. This version takes 2 to 4 players.
 
 ## Rules
 
 ### Setup
 
-The board usually has **100 squares** (10×10), numbered back and forth from the bottom. Some are linked by **ladders** (up) or **snakes** (down). Each player has one token, starting off the board.
+The board has **100 squares** (10×10), numbered back and forth from the bottom. Some are linked by **ladders** (up) or **snakes** (down). Each player has one token, starting off the board.
 
 ### A turn
 
@@ -30,13 +31,25 @@ The board usually has **100 squares** (10×10), numbered back and forth from the
 
 ### Winning
 
-First to square 100 wins. A common rule requires the **exact number**; if you roll too high you stay put.
+First to square 100 wins. By default you need the **exact number**; if you roll too high you stay put.
 
-### Common variants
+### Setups
 
-- Overshooting moves you to 100 and then **back** by the surplus.
-- Reaching or passing 100 wins.
-- Rolling a **6** gives another roll.
+| Setup | Rolling past 100 | Rolling a 6 |
+| --- | --- | --- |
+| Standard | Stay put | Turn ends |
+| Bounce back | Go to 100, then back by the surplus | Turn ends |
+| Free finish | Still wins | Turn ends |
+| Roll again on a 6 | Stay put | Roll again |
+
+### Layout on Game Master
+
+- **Ladders:** 3 to 22, 8 to 30, 17 to 45, 26 to 56, 40 to 59, 50 to 69, 63 to 82, 72 to 91.
+- **Snakes:** 27 to 5, 35 to 14, 48 to 12, 54 to 33, 66 to 37, 79 to 44, 88 to 53, 94 to 68, 98 to 61.
+
+### On the play page
+
+Choose the number of players (2 to 4) and press **Roll** on your turn; the token moves, climbs and slides by itself. Bots here only roll the die, just like you, so the bot level does not change anyone's chance of winning.
 
 ## Playing well
 

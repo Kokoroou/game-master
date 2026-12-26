@@ -1,0 +1,998 @@
+{
+  "ref_version": "0",
+  "variant": "snakes-and-ladders",
+  "base": "snakes-and-ladders",
+  "rule_text": "Game đua thuần may rủi cho 2–4 người (luật diễn đạt lại, bố trí rắn và thang riêng của dự án). Bàn 100 ô đánh số ngoằn ngoèo từ dưới lên; mỗi người một quân, xuất phát ngoài bàn. Mỗi lượt gieo một xúc xắc và tiến đúng số ô. Dừng ở chân thang thì leo lên đỉnh thang, dừng ở đầu rắn thì tụt xuống đuôi rắn. Nhiều quân được đứng chung một ô. Ai tới ô 100 trước thì thắng. Mặc định phải gieo đúng số để vào ô 100, gieo quá thì đứng yên. Người chơi không có lựa chọn nào ngoài việc gieo.",
+  "cases": [
+    {
+      "name": "mở đầu: mọi quân ngoài bàn, chỉ có nước gieo",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {
+            "action": "roll",
+            "args": {}
+          }
+        ],
+        "legal_count": 1,
+        "terminal": false,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "progress": -1
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "gieo 2 thì tới ô 2, đổi lượt",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal_count": 1,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 1
+            },
+            {
+              "owner": 1,
+              "progress": -1
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "dừng ở chân thang ô 3 thì leo lên ô 22",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 21
+            },
+            {
+              "owner": 1,
+              "progress": -1
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "dừng ở đầu rắn ô 27 thì tụt xuống ô 5",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 4
+            },
+            {
+              "owner": 1,
+              "progress": 0
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "hai quân đứng chung một ô",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 0
+            },
+            {
+              "owner": 1,
+              "progress": 0
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "bốn người lần lượt gieo",
+      "players": 4,
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 0
+            },
+            {
+              "owner": 1,
+              "progress": 1
+            },
+            {
+              "owner": 2,
+              "progress": 3
+            },
+            {
+              "owner": 3,
+              "progress": 4
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "ở ô 96 gieo 6: đứng yên",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 95
+            },
+            {
+              "owner": 1,
+              "progress": 55
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "luật lùi: ở ô 96 gieo 6 thì tới 100 rồi lùi về 98, gặp rắn xuống 61",
+      "preset": "lui-lai",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 60
+            },
+            {
+              "owner": 1,
+              "progress": 55
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "về đích tự do: vượt ô 100 cũng thắng",
+      "preset": "ve-dich-tu-do",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "name": "gieo đúng số vào ô 100 thì thắng",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 3
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          0
+        ],
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 99
+            },
+            {
+              "owner": 1,
+              "progress": 55
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "luật gieo thêm: gieo 6 thì vẫn là lượt mình",
+      "preset": "gieo-them",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 5
+            },
+            {
+              "owner": 1,
+              "progress": -1
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "luật gốc: gieo 6 thì đổi lượt",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 5
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "progress": 5
+            },
+            {
+              "owner": 1,
+              "progress": -1
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    }
+  ]
+}

@@ -5,7 +5,7 @@ import type { GameId } from '../../engine/specs';
 import { GAME_THUMB } from '../../lib/gameThumbs';
 import type { Thumb } from '../../lib/lineageDetails';
 import MiniBoard, { boardSize, type BoardSpec } from './MiniBoard';
-import { Card, Die, Domino, Fan, Flower, Sowing, SuitMark, Tile } from './parts';
+import { Card, Die, Domino, Fan, Flower, SuitMark, Tile } from './parts';
 
 export type Art = { thumb: Thumb } | { draw: () => ReactNode };
 
@@ -65,6 +65,11 @@ export const ART: Record<string, Art> = {
   'co-tuong': engine('xiangqi'),
   shatranj: engine('shatranj'),
   makruk: engine('makruk'),
+  nim: engine('nim'),
+  congkak: engine('congkak'),
+  'snakes-and-ladders': engine('snakes-and-ladders'),
+  'royal-game-of-ur': engine('royal-game-of-ur'),
+  'game-of-the-goose': engine('game-of-the-goose'),
 
   backgammon: { thumb: { kind: 'glyph', glyph: 'backgammon' } },
   go: { thumb: { kind: 'glyph', glyph: 'go' } },
@@ -130,12 +135,6 @@ export const ART: Record<string, Art> = {
       })}
     </g>,
   ),
-  congkak: draw(<Sowing n={7} seeds={2} stores />),
-  nim: draw(
-    <g>
-      {[3, 5, 7].map((n, r) => Array.from({ length: n }, (_, i) => <ellipse key={`${r}-${i}`} className={r === 1 ? 'gd-fill-p2' : r ? 'gd-fill-p3' : 'gd-fill-p1'} cx={36 + (i - (n - 1) / 2) * 8.6} cy={20 + r * 16} rx="3.8" ry="5.6" />))}
-    </g>,
-  ),
   dominoes: draw(
     <g>
       <Domino x={9} y={18} a={6} b={4} />
@@ -179,41 +178,6 @@ export const ART: Record<string, Art> = {
           {i !== 2 && [12, 24, 36].map((y) => <path key={y} className="gd-stroke-ink" d={`M2.5 ${y - 2.5}l4 5m0-5l-4 5`} />)}
         </g>
       ))}
-    </g>,
-  ),
-  'royal-game-of-ur': draw(
-    <g>
-      {[0, 1, 2, 3, 4, 5, 6, 7].map((c) =>
-        [0, 1, 2].map((r) => {
-          if (r !== 1 && (c === 4 || c === 5)) return null;
-          const star = (c === 0 || c === 6) && r !== 1 ? true : c === 3 && r === 1;
-          return (
-            <g key={`${c}-${r}`}>
-              <rect className={star ? 'gd-mark' : 'gd-card'} x={4 + c * 8} y={24 + r * 8} width="8" height="8" />
-              {star && <circle className="gd-fill-p4" cx={8 + c * 8} cy={28 + r * 8} r="2" />}
-            </g>
-          );
-        }),
-      )}
-      <path className="gd-fill-p2" d="M20 66l7-12 7 12z" />
-      <path className="gd-fill-p1" d="M40 66l7-12 7 12z" />
-    </g>,
-  ),
-  'game-of-the-goose': draw(
-    <g>
-      <path className="gd-track" d="M36 36h8v8H28V28h24v24H20V20h40v40H12V12h40" />
-      <circle className="gd-fill-p4" cx="36" cy="36" r="4" />
-      <path className="gd-goose" d="M10 62q2-8 10-7q1-8 5-8q4 0 3 4h-3q0 4 0 6q6 8-4 11q-9 1-11-6z" />
-    </g>,
-  ),
-  'snakes-and-ladders': draw(
-    <g>
-      {Array.from({ length: 36 }, (_, i) => (
-        <rect key={i} className={(i + Math.floor(i / 6)) % 2 ? 'gd-cell gd-dark' : 'gd-cell'} x={6 + (i % 6) * 10} y={6 + Math.floor(i / 6) * 10} width="10" height="10" />
-      ))}
-      <path className="gd-stroke-p4" d="M14 62l12-38M24 64l12-38M17 53l10 3M20 44l10 3M23 35l10 3" />
-      <path className="gd-snake" d="M56 12c-18 2 4 16-8 24s-2 20 8 24" />
-      <circle className="gd-fill-p3" cx="56" cy="12" r="4" />
     </g>,
   ),
 
@@ -391,6 +355,11 @@ export const ENGINE_SLUG: Record<GameId, string> = {
   xiangqi: 'co-tuong',
   shatranj: 'shatranj',
   makruk: 'makruk',
+  nim: 'nim',
+  congkak: 'congkak',
+  'snakes-and-ladders': 'snakes-and-ladders',
+  'royal-game-of-ur': 'royal-game-of-ur',
+  'game-of-the-goose': 'game-of-the-goose',
 };
 
 /** Id trang Hướng dẫn hoặc id game của engine → khoá trong `ART`; `undefined` nếu chưa có hình. */

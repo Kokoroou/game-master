@@ -1,0 +1,708 @@
+{
+  "spec_version": "0",
+  "id": "game-of-the-goose",
+  "name": "Trò con ngỗng",
+  "description": "Game đua thuần may rủi cho 2–4 người trên đường xoắn ốc 63 ô (luật diễn đạt lại). Mỗi lượt gieo hai xúc xắc và tiến theo tổng. Ô ngỗng (5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59): đi tiếp đúng số vừa gieo. Ô 6 (cầu): nhảy tới ô 12. Ô 19 (quán trọ): nghỉ 1 lượt. Ô 31 (giếng) và ô 52 (nhà tù): kẹt lại tới khi có quân khác rơi vào, hoặc sau 3 lượt nghỉ thì tự ra được, nhờ vậy ván luôn đi tiếp. Ô 42 (mê cung): lùi về ô 30. Ô 58 (đầu lâu): về lại điểm xuất phát. Đang ở điểm xuất phát mà gieo được 9 thì tới ô 26 nếu là 6 và 3, tới ô 53 nếu là 5 và 4. Dừng ở ô có quân khác thì quân đó chuyển về ô mà bạn vừa rời. Phải tới đúng ô 63: dư bao nhiêu thì lùi lại bấy nhiêu, lùi trúng ngỗng thì lùi tiếp. Ai tới ô 63 trước thì thắng.",
+  "players": {
+    "min": 2,
+    "max": 4
+  },
+  "parameters": [
+    {
+      "name": "trap_turns",
+      "description": "Số lượt nghỉ tối đa khi kẹt ở giếng hoặc nhà tù mà không ai tới thế chỗ",
+      "type": "int",
+      "default": 3,
+      "min": 1,
+      "max": 5
+    }
+  ],
+  "presets": {
+    "chuan": {
+      "description": "Kẹt ở giếng, nhà tù tới khi có quân khác tới, tối đa 3 lượt",
+      "params": {
+        "trap_turns": 3
+      }
+    },
+    "bay-nhe": {
+      "description": "Kẹt ở giếng, nhà tù chỉ mất 1 lượt",
+      "params": {
+        "trap_turns": 1
+      }
+    }
+  },
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 63,
+        "tags": {
+          "goose": [
+            4,
+            8,
+            13,
+            17,
+            22,
+            26,
+            31,
+            35,
+            40,
+            44,
+            49,
+            53,
+            58
+          ],
+          "bridge": [
+            5
+          ],
+          "inn": [
+            18
+          ],
+          "trap": [
+            30,
+            51
+          ],
+          "maze": [
+            41
+          ],
+          "skull": [
+            57
+          ]
+        },
+        "tracks": [
+          {
+            "id": "main",
+            "per_seat": [
+              [
+                {
+                  "from": 0,
+                  "count": 63
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 63
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 63
+                }
+              ],
+              [
+                {
+                  "from": 0,
+                  "count": 63
+                }
+              ]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {
+        "id": "token",
+        "description": "Quân của mỗi người; vị trí 0 là ô 1, vị trí 62 là ô 63",
+        "per_player": 1,
+        "track": "main"
+      }
+    ],
+    "dice": [
+      {
+        "id": "d6",
+        "faces": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {
+        "name": "d1",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "d2",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "from",
+        "scope": "global",
+        "init": -1
+      },
+      {
+        "name": "to",
+        "scope": "global",
+        "init": -1
+      },
+      {
+        "name": "dir",
+        "scope": "global",
+        "init": 1
+      },
+      {
+        "name": "geese",
+        "scope": "global",
+        "init": 0
+      },
+      {
+        "name": "wait",
+        "scope": "per_player",
+        "init": 0
+      }
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {
+        "id": "start",
+        "actions": [
+          "roll"
+        ]
+      }
+    ],
+    "no_moves": "pass"
+  },
+  "actions": [
+    {
+      "id": "roll",
+      "description": "Gieo hai xúc xắc rồi đi theo tổng",
+      "effects": [
+        {
+          "chance": "first"
+        }
+      ]
+    }
+  ],
+  "chance": [
+    {
+      "id": "first",
+      "source": {
+        "die": {
+          "die": "d6",
+          "into": {
+            "var": "d1"
+          }
+        }
+      },
+      "then": [
+        {
+          "chance": "second"
+        }
+      ]
+    },
+    {
+      "id": "second",
+      "source": {
+        "die": {
+          "die": "d6",
+          "into": {
+            "var": "d2"
+          }
+        }
+      },
+      "then": [
+        {
+          "set_var": {
+            "var": "from",
+            "value": {
+              "progress": {
+                "kind": "token",
+                "owner": "current",
+                "index": 0
+              }
+            }
+          }
+        },
+        {
+          "set_var": {
+            "var": "dir",
+            "value": 1
+          }
+        },
+        {
+          "set_var": {
+            "var": "geese",
+            "value": 0
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "var": "from"
+                    },
+                    "op": "eq",
+                    "right": -1
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "add": [
+                        {
+                          "var": "d1"
+                        },
+                        {
+                          "var": "d2"
+                        }
+                      ]
+                    },
+                    "op": "eq",
+                    "right": 9
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "if": {
+                  "cond": {
+                    "any": [
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "d1"
+                          },
+                          "op": "eq",
+                          "right": 6
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "var": "d1"
+                          },
+                          "op": "eq",
+                          "right": 3
+                        }
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "to",
+                        "value": 25
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "set_var": {
+                        "var": "to",
+                        "value": 52
+                      }
+                    }
+                  ]
+                }
+              }
+            ],
+            "else": [
+              {
+                "set_var": {
+                  "var": "to",
+                  "value": {
+                    "add": [
+                      {
+                        "var": "from"
+                      },
+                      {
+                        "add": [
+                          {
+                            "var": "d1"
+                          },
+                          {
+                            "var": "d2"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              },
+              {
+                "if": {
+                  "cond": {
+                    "compare": {
+                      "left": {
+                        "var": "to"
+                      },
+                      "op": "gt",
+                      "right": 62
+                    }
+                  },
+                  "then": [
+                    {
+                      "set_var": {
+                        "var": "to",
+                        "value": {
+                          "sub": [
+                            124,
+                            {
+                              "var": "to"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "set_var": {
+                        "var": "dir",
+                        "value": -1
+                      }
+                    }
+                  ]
+                }
+              },
+              {
+                "while": {
+                  "cond": {
+                    "cell_tagged": {
+                      "cell": {
+                        "var": "to"
+                      },
+                      "tag": "goose"
+                    }
+                  },
+                  "max": 16,
+                  "do": [
+                    {
+                      "set_var": {
+                        "var": "to",
+                        "value": {
+                          "add": [
+                            {
+                              "var": "to"
+                            },
+                            {
+                              "mul": [
+                                {
+                                  "var": "dir"
+                                },
+                                {
+                                  "add": [
+                                    {
+                                      "var": "d1"
+                                    },
+                                    {
+                                      "var": "d2"
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    {
+                      "add_var": {
+                        "var": "geese",
+                        "value": 1
+                      }
+                    },
+                    {
+                      "if": {
+                        "cond": {
+                          "compare": {
+                            "left": {
+                              "var": "to"
+                            },
+                            "op": "gt",
+                            "right": 62
+                          }
+                        },
+                        "then": [
+                          {
+                            "set_var": {
+                              "var": "to",
+                              "value": {
+                                "sub": [
+                                  124,
+                                  {
+                                    "var": "to"
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          {
+                            "set_var": {
+                              "var": "dir",
+                              "value": -1
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "var": "to"
+                },
+                "tag": "bridge"
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "to",
+                  "value": 11
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "var": "to"
+                },
+                "tag": "maze"
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "to",
+                  "value": 29
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "var": "to"
+                },
+                "tag": "skull"
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "to",
+                  "value": -1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {
+                  "compare": {
+                    "left": {
+                      "var": "to"
+                    },
+                    "op": "ge",
+                    "right": 0
+                  }
+                },
+                {
+                  "compare": {
+                    "left": {
+                      "var": "to"
+                    },
+                    "op": "ne",
+                    "right": {
+                      "var": "from"
+                    }
+                  }
+                }
+              ]
+            },
+            "then": [
+              {
+                "for_each_player": [
+                  {
+                    "if": {
+                      "cond": {
+                        "compare": {
+                          "left": {
+                            "progress": {
+                              "kind": "token",
+                              "owner": "each",
+                              "index": 0
+                            }
+                          },
+                          "op": "eq",
+                          "right": {
+                            "var": "to"
+                          }
+                        }
+                      },
+                      "then": [
+                        {
+                          "move_piece": {
+                            "piece": {
+                              "kind": "token",
+                              "owner": "each",
+                              "index": 0
+                            },
+                            "to": {
+                              "var": "from"
+                            }
+                          }
+                        },
+                        {
+                          "set_var": {
+                            "var": "wait",
+                            "player": "each",
+                            "value": 0
+                          }
+                        }
+                      ]
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "move_piece": {
+            "piece": {
+              "kind": "token",
+              "owner": "current",
+              "index": 0
+            },
+            "to": {
+              "var": "to"
+            }
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "var": "to"
+                },
+                "tag": "inn"
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "wait",
+                  "player": "current",
+                  "value": 1
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "cell_tagged": {
+                "cell": {
+                  "var": "to"
+                },
+                "tag": "trap"
+              }
+            },
+            "then": [
+              {
+                "set_var": {
+                  "var": "wait",
+                  "player": "current",
+                  "value": {
+                    "param": "trap_turns"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "end_turn",
+        {
+          "while": {
+            "cond": {
+              "compare": {
+                "left": {
+                  "var": "wait",
+                  "player": "current"
+                },
+                "op": "gt",
+                "right": 0
+              }
+            },
+            "max": 64,
+            "do": [
+              {
+                "add_var": {
+                  "var": "wait",
+                  "player": "current",
+                  "value": -1
+                }
+              },
+              "end_turn"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {
+            "left": {
+              "progress": {
+                "kind": "token",
+                "owner": "last_mover",
+                "index": 0
+              }
+            },
+            "op": "eq",
+            "right": 62
+          }
+        },
+        "outcome": {
+          "winner": "last_mover"
+        }
+      }
+    ]
+  },
+  "scoring": {
+    "win": 1,
+    "loss": 0,
+    "draw": 0
+  },
+  "lineage": {
+    "relation_note": "Bàn đua xoắn ốc in từ thế kỷ 16 ở Ý, một trong những board game đầu tiên được bán rộng rãi"
+  }
+}

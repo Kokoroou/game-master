@@ -156,6 +156,11 @@ export const GLYPHS = [
   'fox-and-hounds',
   'shatranj',
   'makruk',
+  'nim',
+  'congkak',
+  'snakes-and-ladders',
+  'royal-game-of-ur',
+  'game-of-the-goose',
 ] as const;
 export type GlyphId = (typeof GLYPHS)[number];
 

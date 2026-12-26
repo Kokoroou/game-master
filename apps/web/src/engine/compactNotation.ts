@@ -13,6 +13,7 @@ import { kalahView, ownerOf, storeIndex } from './kalah';
 import { capturedBetween, GOAL } from './ludo';
 import { MORRIS_RC } from './morris';
 import { screenSide, sowOutcome } from './oAnQuan';
+import { compactRace, isRaceGame } from './race';
 import { flippedCells } from './reversi';
 import type { GameId } from './specs';
 import { isStepGame, STEP_SIZE, stepPath } from './steps';
@@ -180,7 +181,9 @@ export function compactMove(game: GameId, before: Snapshot, move: Move, after: S
     if (game === 'co-ganh') return `${fromTop(from, n)}-${fromTop(to, n)}${taken ? `x${taken}` : ''}`;
     return `${fromTop(from, n)}${taken ? 'x' : '-'}${fromTop(to, n)}`;
   }
-  if (game === 'kalah') return kalah(before, move, after);
+  if (isRaceGame(game)) return compactRace(game, before, move, after);
+  if (game === 'nim') return `${letter(Number(move.args['heap'])).toUpperCase()}-${Number(move.args['count'])}`;
+  if (game === 'kalah' || game === 'congkak') return kalah(before, move, after);
   if (game === 'oware') {
     const seat = before.current_player === 1 ? 1 : 0;
     const gain = after.vars.global['gain'] ?? 0;
@@ -212,7 +215,7 @@ export function compactTurnText(game: GameId, parts: readonly { move: Move; text
     if (!out) out = text;
     else if (game === 'draughts') out += text.slice(text.indexOf('x'));
     else if (game === 'nine-mens-morris' && move.action === 'remove') out += text;
-    else if (game === 'ludo' && move.action === 'chance') out += `, ${text}`;
+    else if ((game === 'ludo' || isRaceGame(game)) && move.action === 'chance') out += `, ${text}`;
     else out += ` ${text}`;
   }
   return out;
