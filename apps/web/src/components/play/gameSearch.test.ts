@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { FAMILIES } from '../../lib/families';
-import { searchFamilies } from './gameSearch';
+import { searchFamilies, suggestGames } from './gameSearch';
 
 const ids = (q: string) => searchFamilies(q).flatMap((f) => f.games);
 
@@ -18,5 +18,17 @@ describe('tìm game ở màn chọn game', () => {
   });
   it('không khớp gì thì rỗng', () => {
     expect(ids('zzz')).toEqual([]);
+  });
+});
+
+describe('gợi ý tên game', () => {
+  it('ô trống hoặc không khớp thì không gợi ý', () => {
+    expect(suggestGames(' ', 'vi')).toEqual([]);
+    expect(suggestGames('zzz', 'vi')).toEqual([]);
+  });
+  it('tên theo ngôn ngữ đang xem, tên bắt đầu bằng chữ đã gõ đứng trước', () => {
+    expect(suggestGames('checkers', 'vi')).toEqual([{ id: 'draughts', title: 'Cờ đam' }]);
+    const titles = suggestGames('co v', 'vi').map((s) => s.title);
+    expect(titles[0]).toBe('Cờ vua');
   });
 });
