@@ -3,6 +3,7 @@ import { expect, test } from './fixtures';
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
+  await page.route('**/api/admin/lots', (r) => r.fulfill({ json: { now: 0, campaigns: [], scales: [], open: [], recent: [] } }));
   const none = { games: {} };
   await page.route('**/api/admin/bots', (r) =>
     r.fulfill({ json: { config: none, updatedAt: null, defaults: none, stats: {}, sampledGames: 0, unverifiedGames: 0, ratings: null } }),

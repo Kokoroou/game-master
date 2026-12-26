@@ -10,6 +10,7 @@ test('theo dõi lô đấu và huỷ khoá', async ({ page }) => {
   const posted: unknown[] = [];
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
+  await page.route('**/api/admin/bots', (r) => r.fulfill({ json: { ratings: null } }));
   await page.route('**/api/admin/lots', (r) =>
     r.fulfill({
       json: {
@@ -31,8 +32,11 @@ test('theo dõi lô đấu và huỷ khoá', async ({ page }) => {
 
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Lô đấu' }).click();
-  await expect(page.getByRole('meter', { name: /TicTacToe/ })).toHaveAttribute('aria-valuetext', '4/40 ván');
-  await expect(page.getByRole('img', { name: 'Tổng: 4/40 ván (10%).' })).toBeVisible();
+  // Mọi game của kế hoạch đều có hàng, kể cả game chưa máy nào đấu.
+  const jobs = page.getByRole('region', { name: 'Job theo game' });
+  await expect(jobs.getByRole('meter', { name: 'TicTacToe', exact: true })).toHaveAttribute('aria-valuetext', /^4\/[\d.]+ ván$/);
+  await expect(jobs.getByRole('row', { name: /Chess/ })).toContainText('--only chess --dispatch --upload');
+  await expect(page.getByRole('img', { name: /^Tổng: 4\/[\d.]+ ván/ })).toBeVisible();
   const held = page.getByRole('region', { name: 'Lô đang giữ' });
   await expect(held.getByRole('row', { name: /#6/ })).toContainText('quá hạn');
   await held.getByRole('button', { name: 'Huỷ khoá lô 5' }).click();

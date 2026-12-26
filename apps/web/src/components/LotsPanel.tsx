@@ -2,8 +2,13 @@ import { useCallback, useEffect, useState } from 'react';
 import { fmt, type Locale } from '../i18n';
 import { adminCharts } from '../i18n/adminCharts';
 import { REGISTRY } from '../lib/botRatings';
-import type { Lot, LotBoard } from '../lib/admin';
-import { GameBars, GameName, useAdminL } from './adminCommon';
+import type { BotsResponse, Lot, LotBoard } from '../lib/admin';
+import type { Ratings } from '../lib/botRatings';
+import { scaleJob } from '../lib/jobs';
+import { PLANNED } from '../lib/plan';
+import { botJobs } from '../i18n/botJobs';
+import { GameName, useAdminL } from './adminCommon';
+import BotJobs from './BotJobs';
 import Donut from './ui/Donut';
 import Icon, { type IconName } from './ui/Icon';
 import IconButton from './ui/IconButton';
@@ -17,12 +22,6 @@ const STATES: Record<Lot['state'], [IconName, Tone]> = {
   cancelled: ['close', 'neutral'],
 };
 
-function total(scales: LotBoard['scales']) {
-  const done = scales.reduce((n, s) => n + s.done, 0);
-  const all = scales.reduce((n, s) => n + s.total, 0);
-  return { done, total: all, percent: all === 0 ? 0 : Math.floor((done / all) * 100) };
-}
-
 /** Theo dõi việc đấu bot chia cho nhiều máy: tiến độ từng thang, lô đang giữ, huỷ khoá và đổi bản build. */
 export default function LotsPanel({ locale }: { locale: Locale }) {
   const { t, api, num, time, errorText } = useAdminL(locale);
@@ -31,6 +30,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ratings, setRatings] = useState<Ratings>();
   const scale = (id: string) => REGISTRY.games.find((g) => g.id === id);
   const scaleName = (id: string) => scale(id)?.name ?? id;
 
@@ -43,8 +43,14 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
       .catch((e: unknown) => setError(errorText(e)));
   }, [locale]);
   useEffect(() => {
+    api<BotsResponse>('/api/admin/bots')
+      .then((d) => setRatings(d.ratings?.data))
+      .catch(() => {});
+  }, []);
+  useEffect(() => {
     load();
-    const timer = window.setInterval(load, REFRESH_MS);
+    // Thẻ bị ẩn thì không hỏi lại: mỗi lần hỏi tốn hạn mức đọc của D1.
+    const timer = window.setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
     return () => window.clearInterval(timer);
   }, [load]);
 
@@ -110,8 +116,12 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
     </div>
   );
 
-  const sum = total(data?.scales ?? []);
-  const all = fmt(c.allScales, sum);
+  const scales = [...PLANNED.keys()].map((id) => ({ id, name: scaleName(id) }));
+  const jobs = scales.map((x) => scaleJob(x.id, data, ratings));
+  const done = jobs.reduce((n, j) => n + j.done, 0);
+  const total = jobs.reduce((n, j) => n + j.total, 0);
+  const percent = total === 0 ? 0 : Math.floor((done / total) * 100);
+  const all = fmt(c.allScales, { done: num(done), total: num(total), percent });
   return (
     <div className="admin-stack">
       {error && <p className="error" role="alert">{error}</p>}
@@ -130,21 +140,9 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
                 <span>{fmt(t.buildOf, { build: x.build.slice(0, 12), seed: x.seed, time: time(x.createdAt) })}</span>
               </p>
             ))}
-            {data.scales.length > 0 && (
-              <div className="admin-viz">
-                <Donut size={112} max={sum.total} label={all} segments={[{ value: sum.done, color: 'accent', label: all }]}>{sum.percent}%</Donut>
-                <GameBars
-                  rows={data.scales.map((s) => ({
-                    key: `${s.seed}-${s.scale}`,
-                    gameId: scale(s.scale)?.game ?? s.scale,
-                    label: scaleName(s.scale),
-                    value: s.done,
-                    max: s.total,
-                    text: fmt(t.lotCount, { done: num(s.done), total: num(s.total) }),
-                  }))}
-                />
-              </div>
-            )}
+            <div className="admin-viz">
+              <Donut size={112} max={total} label={all} segments={[{ value: done, color: 'accent', label: all }]}>{percent}%</Donut>
+            </div>
             <div className="btn-row">
               <button type="button" className="btn btn-danger" disabled={busy || data.open.length === 0} onClick={() => act('/api/admin/lots/cancel', {}, t.confirmCancelAll)}>
                 <Icon name="unlock" size={18} /> {t.unlockAll}
@@ -153,6 +151,10 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
                 <Icon name="layers" size={18} /> {t.resetBuild}
               </button>
             </div>
+          </section>
+          <section className="card card-pad">
+            <h2>{botJobs[locale].allHeading}</h2>
+            <BotJobs locale={locale} scales={scales} board={data} ratings={ratings} />
           </section>
           <section className="card card-pad">
             <h2>{t.openLots}</h2>
