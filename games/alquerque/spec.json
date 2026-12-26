@@ -1,0 +1,122 @@
+{
+  "spec_version": "0",
+  "id": "alquerque",
+  "name": "Alquerque",
+  "description": "Game hai người trên bàn 25 giao điểm, 5 hàng × 5 cột (luật diễn đạt lại; sách cổ ghi không đầy đủ nên đây là một bản phục dựng). Mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 12 quân: hai hàng gần mình và hai điểm bên phải (nhìn từ phía mình) của hàng giữa; chỉ điểm chính giữa để trống. Ghế 0 (Đen) ở phía trên và đi trước. Đến lượt, đưa một quân theo đường kẻ sang điểm trống kề bên, hướng nào cũng được, kể cả lùi. Ăn quân bằng cách nhảy thẳng theo đường kẻ qua một quân đối thủ kề bên sang điểm trống ngay sau nó. Ăn là bắt buộc: còn nước ăn thì không được đi nước thường. Sau khi ăn, nếu chính quân đó còn ăn tiếp được thì phải ăn tiếp, được đổi hướng (mỗi lần nhảy ghi là một nước). Được chọn quân nào và hướng nào cũng được, không cần chọn chuỗi dài nhất. Ai tới lượt mà không còn quân hoặc không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi hai bên đã đi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không ăn quân thì hoà",
+      "type": "int",
+      "default": 60,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 25,
+        "directions": [
+          {
+            "name": "ngang",
+            "links": [
+              [0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [8, 9], [10, 11], [11, 12], [12, 13], [13, 14],
+              [15, 16], [16, 17], [17, 18], [18, 19], [20, 21], [21, 22], [22, 23], [23, 24]
+            ]
+          },
+          {
+            "name": "doc",
+            "links": [
+              [0, 5], [1, 6], [2, 7], [3, 8], [4, 9], [5, 10], [6, 11], [7, 12], [8, 13], [9, 14], [10, 15], [11, 16],
+              [12, 17], [13, 18], [14, 19], [15, 20], [16, 21], [17, 22], [18, 23], [19, 24]
+            ]
+          },
+          {"name": "cheo", "links": [[0, 6], [2, 8], [6, 12], [8, 14], [10, 16], [12, 18], [16, 22], [18, 24]]},
+          {"name": "cheo_nguoc", "links": [[2, 6], [4, 8], [6, 10], [8, 12], [12, 16], [14, 18], [16, 20], [18, 22]]}
+        ]
+      }
+    },
+    "pieces": [
+      {"id": "man", "description": "Quân cờ; ghế 0 là Đen ở phía trên (hàng 0), ghế 1 là Trắng ở phía dưới (hàng 4)"}
+    ],
+    "setup": [
+      {"piece": "man", "owner": 0, "cells": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]},
+      {"piece": "man", "owner": 1, "cells": [13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]}
+    ]
+  },
+  "state": {
+    "fields": [{"name": "chain", "scope": "global", "init": -1}, {"name": "quiet", "scope": "global", "init": 0}]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [{"id": "main", "actions": ["step", "jump"]}, {"id": "chain", "actions": ["jump"]}],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "step",
+      "description": "Đi quân ở điểm `from` theo đường kẻ hướng `dir` sang điểm trống kề bên (0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải); chỉ khi không có nước ăn nào",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {"not": {"has_moves": {"action": "jump"}}}
+      ],
+      "effects": [
+        {"add_var": {"var": "quiet", "value": 1}},
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        "end_turn"
+      ]
+    },
+    {
+      "id": "jump",
+      "description": "Nhảy quân ở điểm `from` theo hướng `dir` qua quân đối thủ kề bên sang điểm trống phía sau, bắt quân bị nhảy qua; đang ăn dở thì chỉ quân vừa nhảy được nhảy tiếp",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"any": [{"in_phase": "main"}, {"compare": {"left": {"arg": "from"}, "op": "eq", "right": {"var": "chain"}}}]},
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {
+          "cell_opponent": {
+            "cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}},
+            "player": "current"
+          }
+        },
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}}
+      ],
+      "effects": [
+        {"clear_cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {
+          "move_cell": {
+            "from": {"arg": "from"},
+            "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}
+          }
+        },
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        {"set_var": {"var": "chain", "value": "last_cell"}},
+        {"set_phase": "chain"},
+        {
+          "if": {
+            "cond": {"not": {"has_moves": {"action": "jump"}}},
+            "then": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "relation_note": "Đi quân trên bàn đường kẻ 5×5 và nhảy qua để ăn. Có ghi chép ở Tây Ban Nha thế kỷ 13; thường được coi là tổ tiên của cờ đam và fanorona. Luật gốc không còn đầy đủ, spec này ghi rõ bản phục dựng dự án chọn"
+  }
+}

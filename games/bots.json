@@ -181,6 +181,51 @@
       ]
     },
     {
+      "id": "alquerque", "name": "Alquerque", "game": "alquerque",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "fanorona", "name": "Fanorona", "game": "fanorona",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "fox-and-geese", "name": "Fox and Geese", "game": "fox-and-geese",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "bagh-chal", "name": "Bagh-chal", "game": "bagh-chal",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "tafl", "name": "Tafl", "game": "tafl",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
       "id": "chess", "name": "Chess", "game": "chess",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},

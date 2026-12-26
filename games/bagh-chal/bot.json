@@ -1,0 +1,108 @@
+{
+  "bot_version": "0",
+  "game": "bagh-chal",
+  "description": "Hổ: 15 mỗi con dê đã ăn, 6 mỗi con hổ còn đi được, 8 nếu tới lượt hổ mà đang có nước ăn. Dê: 2 mỗi con dê đứng ở mép bàn, nơi hổ khó nhảy qua.",
+  "exploration_percent": 25,
+  "score": {
+    "add": [
+      {"mul": [15, {"mul": [{"arg": "seat"}, {"var": "captured"}]}]},
+      {
+        "mul": [
+          6,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": 24,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "tiger"}},
+                  {
+                    "compare": {
+                      "left": {
+                        "count": {
+                          "bind": "d",
+                          "from": 0,
+                          "to": 7,
+                          "where": {
+                            "any": [
+                              {"cell_empty": {"neighbor": {"cell": {"arg": "c"}, "dir": {"arg": "d"}}}},
+                              {
+                                "all": [
+                                  {
+                                    "cell_piece": {
+                                      "cell": {"neighbor": {"cell": {"arg": "c"}, "dir": {"arg": "d"}}},
+                                      "piece": "goat"
+                                    }
+                                  },
+                                  {
+                                    "cell_empty": {
+                                      "neighbor": {"cell": {"arg": "c"}, "dir": {"arg": "d"}, "steps": 2}
+                                    }
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        }
+                      },
+                      "op": "gt",
+                      "right": 0
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          8,
+          {
+            "count": {
+              "bind": "one",
+              "from": 0,
+              "to": 0,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {"compare": {"left": "current_player", "op": "eq", "right": 1}},
+                  {"has_moves": {"action": "jump"}}
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          2,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": 24,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "goat"}},
+                  {
+                    "any": [
+                      {"compare": {"left": {"mod": [{"arg": "c"}, 5]}, "op": "eq", "right": 0}},
+                      {"compare": {"left": {"mod": [{"arg": "c"}, 5]}, "op": "eq", "right": 4}},
+                      {"compare": {"left": {"div": [{"arg": "c"}, 5]}, "op": "eq", "right": 0}},
+                      {"compare": {"left": {"div": [{"arg": "c"}, 5]}, "op": "eq", "right": 4}}
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 25
+}

@@ -1,0 +1,153 @@
+{
+  "spec_version": "0",
+  "id": "fox-and-geese",
+  "name": "Cáo và ngỗng",
+  "description": "Game săn đuổi hai bên không đều quân trên bàn chữ thập 33 điểm (luật diễn đạt lại; đây là một trong nhiều dị bản). Bàn nằm trong khung 7 hàng × 7 cột, bỏ bốn góc 2×2; các điểm nối nhau theo hàng ngang và cột dọc, không có đường chéo. Ghế 0 giữ 13 ngỗng xếp kín cánh trên và cả hàng 7 điểm sát cánh đó, và đi trước; ghế 1 giữ một con cáo ở điểm chính giữa. Mỗi lượt ngỗng đi một con sang điểm trống kề bên, tiến (xuống) hoặc sang ngang, không được lùi và không ăn quân. Cáo đi sang điểm trống kề bên theo cả bốn hướng, hoặc nhảy thẳng qua một con ngỗng kề bên sang điểm trống ngay sau và ăn con đó; ăn xong được nhảy tiếp hoặc dừng tuỳ ý. Cáo không bắt buộc phải ăn. Ngỗng thắng khi tới lượt cáo mà cáo không đi được. Cáo thắng khi số ngỗng còn lại ít hơn 4, vì ít hơn 4 con thì không thể vây kín cáo ở bất kỳ điểm nào, hoặc khi tới lượt ngỗng mà không con nào đi được. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không con ngỗng nào tiến lên hay bị ăn.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "geese_needed",
+      "description": "Số ngỗng ít nhất còn phải có trên bàn; ít hơn số này thì cáo thắng",
+      "type": "int",
+      "default": 4,
+      "min": 1,
+      "max": 13
+    },
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không con ngỗng nào tiến hay bị ăn thì hoà",
+      "type": "int",
+      "default": 60,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 49,
+        "directions": [
+          {
+            "name": "ngang",
+            "links": [
+              [2, 3], [3, 4], [9, 10], [10, 11], [14, 15], [15, 16], [16, 17], [17, 18], [18, 19], [19, 20], [21, 22],
+              [22, 23], [23, 24], [24, 25], [25, 26], [26, 27], [28, 29], [29, 30], [30, 31], [31, 32], [32, 33],
+              [33, 34], [37, 38], [38, 39], [44, 45], [45, 46]
+            ]
+          },
+          {
+            "name": "doc",
+            "links": [
+              [2, 9], [3, 10], [4, 11], [9, 16], [10, 17], [11, 18], [14, 21], [15, 22], [16, 23], [17, 24], [18, 25],
+              [19, 26], [20, 27], [21, 28], [22, 29], [23, 30], [24, 31], [25, 32], [26, 33], [27, 34], [30, 37],
+              [31, 38], [32, 39], [37, 44], [38, 45], [39, 46]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {"id": "goose", "description": "Ngỗng (ghế 0): đi xuống hoặc sang ngang một bước, không lùi, không ăn"},
+      {"id": "fox", "description": "Cáo (ghế 1): đi một bước theo bốn hướng hoặc nhảy qua ngỗng để ăn"}
+    ],
+    "setup": [
+      {"piece": "goose", "owner": 0, "cells": [2, 3, 4, 9, 10, 11, 14, 15, 16, 17, 18, 19, 20]},
+      {"piece": "fox", "owner": 1, "cells": [24]}
+    ]
+  },
+  "state": {
+    "fields": [{"name": "chain", "scope": "global", "init": -1}, {"name": "quiet", "scope": "global", "init": 0}]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [{"id": "main", "actions": ["step", "jump"]}, {"id": "chain", "actions": ["jump", "stop"]}],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "step",
+      "description": "Đi quân ở điểm `from` sang điểm trống kề bên theo hướng `dir` (0 = phải, 1 = xuống, 2 = trái, 3 = lên); ngỗng không được dùng hướng 3",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 3}}}],
+      "precondition": [
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {
+          "any": [
+            {"compare": {"left": "current_player", "op": "eq", "right": 1}},
+            {"compare": {"left": {"arg": "dir"}, "op": "ne", "right": 3}}
+          ]
+        },
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}
+      ],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {"compare": {"left": "current_player", "op": "eq", "right": 0}},
+                {"compare": {"left": {"arg": "dir"}, "op": "eq", "right": 1}}
+              ]
+            },
+            "then": [{"set_var": {"var": "quiet", "value": 0}}, "clear_history"],
+            "else": [{"add_var": {"var": "quiet", "value": 1}}]
+          }
+        },
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        "end_turn"
+      ]
+    },
+    {
+      "id": "jump",
+      "description": "Cáo ở điểm `from` nhảy theo hướng `dir` qua một con ngỗng kề bên sang điểm trống ngay sau và ăn con ngỗng đó",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 3}}}],
+      "precondition": [
+        {"cell_piece": {"cell": {"arg": "from"}, "piece": "fox"}},
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}, "piece": "goose"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}}
+      ],
+      "effects": [
+        {"clear_cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {
+          "move_cell": {
+            "from": {"arg": "from"},
+            "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}
+          }
+        },
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        {"set_var": {"var": "chain", "value": "last_cell"}},
+        {"set_phase": "chain"},
+        {
+          "if": {
+            "cond": {"not": {"has_moves": {"action": "jump"}}},
+            "then": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "description": "Cáo dừng chuỗi ăn và nhường lượt",
+      "effects": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "compare": {"left": {"count_cells": {"piece": "goose"}}, "op": "lt", "right": {"param": "geese_needed"}}
+        },
+        "outcome": {"winner": {"seat": 1}}
+      },
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "relation_note": "Game dân gian châu Âu, một bên một quân, một bên cả đàn: cáo nhảy qua để ăn, ngỗng phối hợp vây kín. Cùng nhóm với cáo và chó săn; có nhiều dị bản về số ngỗng và cách đi"
+  }
+}

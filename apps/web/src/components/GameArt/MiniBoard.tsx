@@ -8,7 +8,7 @@ export type Pt = readonly [x: number, y: number];
 /**
  * `mode: 'cells'`: quân nằm trong ô; `'points'`: quân nằm trên giao điểm. `pieces`: mỗi chuỗi một hàng, mỗi ký tự một
  * cột: `.` trống, ` ` không có điểm/ô (bàn chữ thập), `X`/`O` dấu caro, `b`/`w` quân đen/trắng, `r`/`u` quân đỏ/xanh,
- * `K`/`k` vua đen/trắng, `f` cáo, `h` chó, `?` quân úp.
+ * `K`/`k` vua đen/trắng, `f` cáo, `h` chó, `g` ngỗng, `d` dê, `t` hổ, `?` quân úp.
  */
 export interface BoardSpec {
   w: number;
@@ -38,6 +38,8 @@ export interface BoardSpec {
   crosses?: readonly Pt[];
   arrows?: readonly (readonly [number, number, number, number])[];
 }
+
+const HEADS: Record<string, 'fox' | 'hound' | 'goose' | 'goat' | 'tiger'> = { f: 'fox', h: 'hound', g: 'goose', d: 'goat', t: 'tiger' };
 
 const C = 10; // cạnh một ô
 
@@ -87,11 +89,11 @@ export default function MiniBoard({ b }: { b: BoardSpec }) {
       const Y = cy(y);
       if (ch === 'X') out.push(<path key={k} className="gd-x" d={`M${X - r * 0.8} ${Y - r * 0.8}l${r * 1.6} ${r * 1.6}m0 ${-r * 1.6}l${-r * 1.6} ${r * 1.6}`} />);
       else if (ch === 'O') out.push(<circle key={k} className="gd-o" cx={X} cy={Y} r={r * 0.85} />);
-      else if ('bwruKkfh?'.includes(ch)) {
-        const tone = { b: 'black', K: 'black', h: 'black', w: 'white', k: 'white', f: 'white', r: 'p1', u: 'p2', '?': 'back' }[ch as 'b'];
+      else if ('bwruKkfhgdt?'.includes(ch)) {
+        const tone = { b: 'black', K: 'black', h: 'black', w: 'white', k: 'white', f: 'white', g: 'black', d: 'white', t: 'black', r: 'p1', u: 'p2', '?': 'back' }[ch as 'b'];
         out.push(<circle key={k} className={`gd-disc gd-${tone}`} cx={X} cy={Y} r={r} />);
         if (ch === 'K' || ch === 'k') out.push(<path key={`${k}c`} className="gd-crown" d={`M${X - 2.2} ${Y + 1.6}l-.3-3.6 1.4 1.2 1.1-2 1.1 2 1.4-1.2-.3 3.6z`} />);
-        if (ch === 'f' || ch === 'h') out.push(<path key={`${k}a`} className="gd-crown" fillRule="evenodd" d={HEAD[ch === 'f' ? 'fox' : 'hound']} transform={`translate(${X} ${Y}) scale(${r / 17})`} />);
+        if (HEADS[ch]) out.push(<path key={`${k}a`} className="gd-crown" fillRule="evenodd" d={HEAD[HEADS[ch]]} transform={`translate(${X} ${Y}) scale(${r / 17})`} />);
         if (ch === '?') out.push(<circle key={`${k}q`} className="gd-back-ring" cx={X} cy={Y} r={r * 0.55} />);
       }
     }),

@@ -40,6 +40,20 @@ pub const BUILTIN_BOTS: &[(&str, &str)] = &[
         "fox-and-hounds",
         include_str!("../../../games/fox-and-hounds/bot.json"),
     ),
+    (
+        "alquerque",
+        include_str!("../../../games/alquerque/bot.json"),
+    ),
+    ("fanorona", include_str!("../../../games/fanorona/bot.json")),
+    (
+        "fox-and-geese",
+        include_str!("../../../games/fox-and-geese/bot.json"),
+    ),
+    (
+        "bagh-chal",
+        include_str!("../../../games/bagh-chal/bot.json"),
+    ),
+    ("tafl", include_str!("../../../games/tafl/bot.json")),
     ("chess", include_str!("../../../games/chess/bot.json")),
     ("xiangqi", include_str!("../../../games/xiangqi/bot.json")),
     ("shatranj", include_str!("../../../games/shatranj/bot.json")),

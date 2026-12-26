@@ -41,6 +41,10 @@ nước đi (`postcondition`).
 | Rắn và thang | `games/snakes-and-ladders`, 2–4 người |
 | Trò chơi hoàng gia Ur | `games/royal-game-of-ur` |
 | Trò con ngỗng | `games/game-of-the-goose`, 2–4 người |
+| Alquerque, Fanorona | `games/alquerque`, `games/fanorona` |
+| Cáo và ngỗng | `games/fox-and-geese`; 13 ngỗng, bàn 33 điểm |
+| Cờ hổ và dê (Bagh-chal) | `games/bagh-chal` |
+| Tafl (Hnefatafl) | `games/tafl`; bản 11×11 gần luật Fetlar |
 | Cờ vua, Cờ tướng | `games/chess`, `games/xiangqi` |
 | Shatranj, Cờ Thái (Makruk) | `games/shatranj`, `games/makruk` |
 

@@ -8,6 +8,7 @@ import MorrisBoard from './MorrisBoard';
 import NimBoard from './NimBoard';
 import OAnQuanBoard from './OAnQuanBoard';
 import ReversiBoard from './ReversiBoard';
+import HuntBoard from './HuntBoard';
 import StepBoard from './StepBoard';
 import { createEngine, snapshotOf, type GameState, type Move, type WasmEngine } from '../engine';
 import { chessLikeTargets, isChessLike } from '../engine/chessLike';
@@ -22,6 +23,7 @@ import { nimStart } from '../engine/nim';
 import { oAnQuanTargets } from '../engine/oAnQuan';
 import { owareView } from '../engine/oware';
 import { reversiTargets } from '../engine/reversi';
+import { huntTargets, isHuntGame } from '../engine/hunt';
 import { isStepGame, stepTargets } from '../engine/steps';
 import { isYou, whoName } from '../engine/turns';
 import type { SeatKind } from '../engine/bots';
@@ -237,6 +239,7 @@ function Table({ family, game, legal, onMove, locale }: { family: DraftFamily; g
       {g === 'reversi' && <ReversiBoard {...props} targets={legal ? reversiTargets(legal) : null} />}
       {g === 'draughts' && <DraughtsBoard {...props} targets={legal ? draughtsTargets(legal) : null} />}
       {isStepGame(g) && <StepBoard {...props} game={g} targets={legal ? stepTargets(g, legal) : null} />}
+      {isHuntGame(g) && <HuntBoard {...props} game={g} targets={legal ? huntTargets(g, legal) : null} />}
       {isChessLike(g) && <ChessLikeBoard {...props} game={g} targets={legal ? chessLikeTargets(legal) : null} />}
     </div>
   );

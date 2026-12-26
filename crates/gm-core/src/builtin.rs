@@ -33,6 +33,23 @@ pub const BUILTIN: &[(&str, &str)] = &[
         "fox-and-hounds",
         include_str!("../../../games/fox-and-hounds/spec.json"),
     ),
+    (
+        "alquerque",
+        include_str!("../../../games/alquerque/spec.json"),
+    ),
+    (
+        "fanorona",
+        include_str!("../../../games/fanorona/spec.json"),
+    ),
+    (
+        "fox-and-geese",
+        include_str!("../../../games/fox-and-geese/spec.json"),
+    ),
+    (
+        "bagh-chal",
+        include_str!("../../../games/bagh-chal/spec.json"),
+    ),
+    ("tafl", include_str!("../../../games/tafl/spec.json")),
     ("chess", include_str!("../../../games/chess/spec.json")),
     ("xiangqi", include_str!("../../../games/xiangqi/spec.json")),
     (

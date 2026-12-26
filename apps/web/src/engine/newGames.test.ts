@@ -42,8 +42,8 @@ async function playOut(s: GameState, levels: string[], limit = 5000): Promise<Ga
 }
 
 describe('danh mục game', () => {
-  it('có đủ hai mươi ba game, id hợp lệ', () => {
-    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk', 'nim', 'congkak', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose']);
+  it('có đủ các game, id hợp lệ', () => {
+    expect(GAME_IDS).toEqual(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'alquerque', 'fanorona', 'fox-and-geese', 'bagh-chal', 'tafl', 'chess', 'xiangqi', 'shatranj', 'makruk', 'nim', 'congkak', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose']);
     expect(isGameId('mnk-gravity')).toBe(true);
     expect(isGameId('harvest')).toBe(true);
     expect(isGameId('shogi')).toBe(false);

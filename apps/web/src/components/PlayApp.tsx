@@ -13,6 +13,7 @@ import DotsBoard from './DotsBoard';
 import MorrisBoard from './MorrisBoard';
 import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
+import HuntBoard from './HuntBoard';
 import StepBoard from './StepBoard';
 import ChessLikeBoard from './ChessLikeBoard';
 import GameArchive, { SAVED_HASH, type SavedRef } from './GameArchive';
@@ -62,6 +63,7 @@ import { DRAUGHTS_SIZE, draughtsTargets, draughtsView } from '../engine/draughts
 import { morrisTargets, morrisView } from '../engine/morris';
 import { reversiTargets, reversiView } from '../engine/reversi';
 import { mustFeed, owareView } from '../engine/oware';
+import { HUNT_SIZE, huntTargets, huntView, isHuntGame } from '../engine/hunt';
 import { isStepGame, stepTargets, stepView } from '../engine/steps';
 import { buildTurns, isYou, symbolOf, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
@@ -154,7 +156,7 @@ function isAbort(e: unknown): boolean {
 /** Lý do hoà của game bàn cờ. */
 function boardDrawText(gameId: GameId, params: GameParams, snap: Snapshot, L: PlayDict): string {
   if (gameId === 'reversi') return L.drawEqualPieces;
-  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts' && gameId !== 'co-ganh' && !isChessLike(gameId)) return L.drawScore;
+  if (gameId !== 'nine-mens-morris' && gameId !== 'draughts' && gameId !== 'co-ganh' && !isHuntGame(gameId) && !isChessLike(gameId)) return L.drawScore;
   const seen = snap.history ?? [];
   const now = seen[seen.length - 1];
   if (gameId === 'co-ganh' && snap.move_count >= effectiveParams('co-ganh', {})['max_moves']!) return L.drawMaxMoves(snap.move_count);
@@ -187,6 +189,14 @@ function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], w
   if (gameId === 'oware') return mustFeed(snap) ? { text: L.owareFeed(who), must: true } : { text: L.kalahTurn(who), must: false };
   if (gameId === 'co-ganh' && snap.phase === 'forced') return { text: L.ganhForced(who), must: true };
   if (isStepGame(gameId)) return { text: L.draughtsTurn(who), must: false };
+  if (isHuntGame(gameId)) {
+    const { chain, hand } = huntView(snap);
+    const t = huntTargets(gameId, legal);
+    if (chain !== null && t.stop) return { text: L.huntMayGoOn(capitalize(who)), must: true };
+    if (chain !== null) return { text: capitalize(L.draughtsChain(who, cellText(chain, HUNT_SIZE[gameId].cols, locale))), must: true };
+    if (t.places.size) return { text: L.huntPlace(who, hand), must: false };
+    return t.mustCapture ? { text: L.draughtsMust(who), must: true } : { text: L.draughtsTurn(who), must: false };
+  }
   if (isChessLike(gameId)) {
     const inCheck = (snap.royal?.check ?? null) !== null;
     // Makruk: số đang đếm là một phần của thế cờ nên luôn hiện khi đã bắt đầu.
@@ -983,7 +993,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     'royal-game-of-ur': L.hintUr,
     'game-of-the-goose': L.hintGoose,
   };
-  const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
+  const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : isHuntGame(sg) ? `${L.huntHint[sg]} ${L.huntKeys}` : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
   const prevSnap = view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
   const boardLegal = humanTurn && human?.kind === 'board' ? human.legal : null;
@@ -1009,6 +1019,11 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     if (sg === 'reversi') return L.pieces(reversiView(snap).count[p as 0 | 1]);
     if (sg === 'oware') return L.seeds(owareView(snap).stores[p as 0 | 1]);
     if (sg === 'co-ganh' || sg === 'breakthrough') return L.pieces(stepView(snap).count[p as 0 | 1]);
+    if (isHuntGame(sg)) {
+      const h = huntView(snap);
+      if (sg !== 'bagh-chal') return L.pieces(h.count[p as 0 | 1]);
+      return p === 0 ? L.morrisHand(h.hand, h.count[0]) : L.huntEaten(h.eaten);
+    }
     if (isChessLike(sg)) return L.pieces(pieceCount(snap, p));
     if (sg === 'draughts') {
       const d = draughtsView(snap);
@@ -1225,6 +1240,17 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
               prev={prevSnap}
               lastMove={lastMoveOfView}
               targets={boardLegal ? stepTargets(sg, boardLegal) : null}
+              onMove={onHumanMove}
+              locale={locale}
+            />
+          )}
+          {isHuntGame(sg) && (
+            <HuntBoard
+              game={sg}
+              snap={snap}
+              prev={prevSnap}
+              lastMove={lastMoveOfView}
+              targets={boardLegal ? huntTargets(sg, boardLegal) : null}
               onMove={onHumanMove}
               locale={locale}
             />

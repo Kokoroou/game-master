@@ -130,6 +130,11 @@ Lúc mở chỉ có `random`. Khi có bot, `share` là phần lượt tìm kiế
 | `makruk` | Cờ Thái (Makruk) | 2 | `move {from, to}` | lưới 8×8, ghế 0 ở dưới |
 | `nim` | Nim (bốc sỏi) | 2 | `take {heap, count}`, `heap` từ 0, `count` là số viên lấy | mảng `heaps` |
 | `congkak` | Congkak | 2 | `sow {pit}`, `pit` từ 0 bên mình theo chiều rải | [ADR 0008](../adr/0008-arrays-and-bounded-loops.md) |
+| `alquerque` | Alquerque | 2 | `step {from, dir}`; `jump {from, dir}`, `dir` 0–7 | [ADR 0016](../adr/0016-hunt-and-capture-games.md) |
+| `fanorona` | Fanorona | 2 | `step {from, dir}`; `approach {from, dir}`; `withdraw {from, dir}`; `stop`, `dir` 0–7 | [ADR 0016](../adr/0016-hunt-and-capture-games.md) |
+| `fox-and-geese` | Cáo và ngỗng | 2 | `step {from, dir}`; `jump {from, dir}`; `stop`, `dir` 0–3, ngỗng không dùng 3 | [ADR 0016](../adr/0016-hunt-and-capture-games.md) |
+| `bagh-chal` | Cờ hổ và dê | 2 | `place {cell}`; `step {from, dir}`; `jump {from, dir}`, `dir` 0–7 | [ADR 0016](../adr/0016-hunt-and-capture-games.md) |
+| `tafl` | Tafl | 2 | `move {from, to}`, lưới 11×11 | [ADR 0016](../adr/0016-hunt-and-capture-games.md) |
 
 Danh mục đang mở rộng; `GET /api/v1/games` trả danh sách mới nhất kèm tham số và preset.
 

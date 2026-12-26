@@ -6,6 +6,7 @@
 import { CHESS_LIKE_IDS } from './chessLike';
 import { isDarkSquare } from './draughts';
 import type { Move } from './EngineClient';
+import { HUNT_GAME_IDS, isHuntCell, isHuntGame } from './hunt';
 import { ROYAL } from './royal';
 import { BOARD_GAME_IDS, SPECS, type BoardGameId } from './specs';
 import type { Snapshot } from './WasmEngine';
@@ -31,7 +32,7 @@ interface Spec {
 }
 
 /** Hướng đi được đổi thành ô đích ở giao diện, nên tác dụng của nước phải giống game gốc. */
-const DIRECTIONAL: readonly BoardGameId[] = ['draughts', 'co-ganh', 'breakthrough', 'fox-and-hounds'];
+const DIRECTIONAL: readonly BoardGameId[] = ['draughts', 'co-ganh', 'breakthrough', 'fox-and-hounds', ...HUNT_GAME_IDS];
 /** Chỉ dùng ô tối: thế xuất phát không được đặt quân ở ô sáng. */
 const DARK_ONLY: readonly BoardGameId[] = ['draughts', 'fox-and-hounds'];
 
@@ -90,6 +91,7 @@ export function draftFits(family: DraftFamily, snap: Snapshot): boolean {
   if (family.kind === 'grid') return true;
   const { game, params } = family;
   if (DARK_ONLY.includes(game)) return snap.board.cells.every((c, i) => !c || isDarkSquare(i));
+  if (isHuntGame(game)) return snap.board.cells.every((c, i) => !c || isHuntCell(game, i));
   if (game === 'reversi') return snap.board.rows === snap.board.cols && snap.board.cols <= 16;
   if (game === 'nim') return (snap.vars.arrays?.['heaps'] ?? []).every((n, i) => n <= 20 && n === params[`heap${i + 1}`]);
   if (game === 'kalah' || game === 'oware' || game === 'congkak') {

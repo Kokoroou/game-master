@@ -26,7 +26,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'capture',
     name: { vi: 'Bắt quân và vây quân', en: 'Capture and block' },
     about: { vi: 'Ăn, lật hoặc chặn quân đối thủ.', en: 'Take, flip or trap the other side.' },
-    games: ['draughts', 'reversi', 'nine-mens-morris', 'co-ganh', 'breakthrough', 'fox-and-hounds'],
+    games: ['draughts', 'reversi', 'nine-mens-morris', 'co-ganh', 'breakthrough', 'fox-and-hounds', 'alquerque', 'fanorona', 'fox-and-geese', 'bagh-chal', 'tafl'],
   },
   {
     id: 'sowing',

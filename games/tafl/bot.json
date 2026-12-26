@@ -1,0 +1,248 @@
+{
+  "bot_version": "0",
+  "game": "tafl",
+  "description": "Quân: 5 mỗi quân công, 10 mỗi quân thủ. Phe thủ: 12 mỗi hướng vua nhìn thông tới mép bàn. Phe công: 5 mỗi quân công đứng sát vua, 4 mỗi quân công ở 12 ô chắn đường vào góc.",
+  "exploration_percent": 20,
+  "score": {
+    "add": [
+      {"mul": [5, {"count_cells": {"owner": "each", "piece": "attacker"}}]},
+      {"mul": [10, {"count_cells": {"owner": "each", "piece": "defender"}}]},
+      {
+        "mul": [
+          12,
+          {
+            "count": {
+              "bind": "d",
+              "from": 0,
+              "to": 3,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {
+                    "compare": {
+                      "left": {
+                        "neighbor": {
+                          "cell": {"find_piece": {"piece": "king", "owner": {"seat": 1}}},
+                          "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]},
+                          "steps": {
+                            "add": [
+                              {
+                                "ray": {
+                                  "from": {"find_piece": {"piece": "king", "owner": {"seat": 1}}},
+                                  "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]},
+                                  "bind": "x",
+                                  "while": {"cell_empty": {"arg": "x"}}
+                                }
+                              },
+                              1
+                            ]
+                          }
+                        }
+                      },
+                      "op": "eq",
+                      "right": -1
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          5,
+          {
+            "count": {
+              "bind": "d",
+              "from": 0,
+              "to": 3,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                  {
+                    "cell_piece": {
+                      "cell": {
+                        "neighbor": {
+                          "cell": {"find_piece": {"piece": "king", "owner": {"seat": 1}}},
+                          "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]}
+                        }
+                      },
+                      "piece": "attacker"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          4,
+          {
+            "add": [
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 2, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 12, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 22, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 8, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 20, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 32, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 88, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 100, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 112, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 98, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 108, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              },
+              {
+                "count": {
+                  "bind": "one",
+                  "from": 0,
+                  "to": 0,
+                  "where": {
+                    "all": [
+                      {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 0}},
+                      {"cell_piece": {"cell": 118, "piece": "attacker"}}
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 30
+}

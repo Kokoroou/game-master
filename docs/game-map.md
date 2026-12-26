@@ -10,8 +10,8 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 | Trạng thái | Số game |
 | --- | --- |
 | Có trang luật trên `/guide` | 72 |
-| Có Rule Spec (dùng được qua engine và API) | 23 |
-| Chơi được trên web | 23 |
+| Có Rule Spec (dùng được qua engine và API) | 28 |
+| Chơi được trên web | 28 |
 | Chưa có gì trong ba mục trên | 28 |
 
 | Loại | Số game | Nghĩa |
@@ -136,8 +136,8 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ đam (8×8) | đi quân, ăn quân | 2 | Không | Không | 14 | Có | Có | Có | — |
 | Cờ đam quốc tế (10×10) | đi quân, ăn quân | 2 | Không | Không | 12 | Có | — | — | E |
-| Alquerque | đi quân, ăn quân | 2 | Không | Không | 20 | Có | — | — | đủ (ước lượng) |
-| Fanorona | đi quân, ăn quân | 2 | Không | Không | 15 | Có | — | — | đủ (ước lượng) |
+| Alquerque | đi quân, ăn quân | 2 | Không | Không | 20 | Có | Có | Có | — |
+| Fanorona | đi quân, ăn quân | 2 | Không | Không | 15 | Có | Có | Có | — |
 | Halma | đi quân, đua đích | 2–4 (*) | Không | Không | 24 | Có | — | — | đủ (ước lượng) |
 | Cờ nhảy (bàn sao) | đi quân, đua đích | 2–6 (*) | Không | Không | 28 | Có | — | — | đủ (ước lượng) |
 | Đột phá (Breakthrough) | đi quân, ăn quân, đua đích | 2 | Không | Không | 6 ᵇ | Có | Có | Có | — |
@@ -150,10 +150,10 @@ Quân giống nhau, đi từng bước hoặc nhảy qua quân khác.
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ Mill (Nine Men's Morris) | đặt quân, đi quân, xếp hàng | 2 | Không | Không | 39 | Có | Có | Có | — |
 | Cờ gánh | đi quân, ăn quân | 2 | Không | Không | 1 ᵇ | Có | Có | Có | — |
-| Cáo và ngỗng | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 12 | Có | — | — | đủ (ước lượng) |
+| Cáo và ngỗng | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 12 | Có | Có | Có | — |
 | Cáo và chó săn | đi quân, hai bên khác nhau | 2 | Không | Không | 12 | Có | Có | Có | — |
-| Cờ hổ và dê (Bagh-chal) | đặt quân, đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 14 | Có | — | — | đủ (ước lượng) |
-| Tafl (Hnefatafl) | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 19 | Có | — | — | đủ (ước lượng) |
+| Cờ hổ và dê (Bagh-chal) | đặt quân, đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 14 | Có | Có | Có | — |
+| Tafl (Hnefatafl) | đi quân, ăn quân, hai bên khác nhau | 2 | Không | Không | 19 | Có | Có | Có | — |
 
 ### Cờ trừu tượng khác (3)
 
@@ -460,8 +460,8 @@ dùng chung cách giải thích.
 3. **Cổ điển và tên gọi chung** (1): Bao.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
-Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 16 game sau được ước lượng là engine đã đủ
-primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Cờ vua 960, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Abalone, Yahtzee.
+Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 11 game sau được ước lượng là engine đã đủ
+primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Cờ vua 960, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ thú (Đấu thú kỳ), Halma, Cờ nhảy (bàn sao), Abalone, Yahtzee.
 
 ## Chọn theo biên tập
 

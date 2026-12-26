@@ -7,6 +7,7 @@ import { compactMove, compactTurnText } from './compactNotation';
 import { describeDotsMove } from './dots';
 import { describeDraughtsMove } from './draughts';
 import { describeHarvestMove } from './harvest';
+import { describeHuntMove, isHuntGame } from './hunt';
 import { describeCongkakMove, describeKalahMove } from './kalah';
 import { capitalize, colorName, describeLudoMove, joinTurnParts } from './ludo';
 import { cellText, dropText, MARK } from './mnk';
@@ -79,6 +80,7 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
   if (gameId === 'oware') return describeOwareMove(before, move, after, locale);
   if (isChessLike(gameId)) return describeChessLikeMove(gameId, before, move, after, locale);
   if (isStepGame(gameId)) return describeStepMove(gameId, before, move, after, locale);
+  if (isHuntGame(gameId)) return describeHuntMove(gameId, before, move, after, locale);
   if (gameId === 'dots-and-boxes') {
     const p = effectiveParams('dots-and-boxes', states[i]!.params);
     return describeDotsMove(before, move, after, p['rows']!, p['cols']!, locale);

@@ -1,0 +1,281 @@
+{
+  "spec_version": "0",
+  "id": "fanorona",
+  "name": "Fanorona",
+  "description": "Cờ Madagascar cho hai người, bản phổ biến Fanoron-Sivy trên 45 giao điểm, 5 hàng × 9 cột (luật diễn đạt lại). Mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 22 quân: hai hàng gần mình, còn hàng giữa xếp xen kẽ và để trống điểm chính giữa. Ghế 0 (Trắng) ở phía dưới và đi trước. Mỗi bước đưa một quân theo đường kẻ sang điểm trống kề bên. Ăn tiến: đi về phía quân đối thủ nằm ngay sau điểm đến trên cùng hướng đi. Ăn lùi: đi rời xa quân đối thủ đang kề ngay sau lưng trên cùng đường. Cả hai cách đều bắt luôn mọi quân đối thủ nối liền nhau trên đường đó, tới khi gặp điểm trống, quân mình hoặc mép bàn. Một bước ăn được cả hai cách thì chọn một. Có nước ăn thì bắt buộc ăn. Sau khi ăn, chính quân đó được ăn tiếp hoặc dừng tuỳ ý; khi ăn tiếp không được quay lại điểm đã đứng trong lượt này (kể cả điểm xuất phát) và không được đi cùng hướng với bước vừa rồi. Ai bắt hết quân đối thủ thì thắng; ai tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi hai bên đã đi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không ăn quân thì hoà",
+      "type": "int",
+      "default": 60,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 45,
+        "directions": [
+          {
+            "name": "ngang",
+            "links": [
+              [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [9, 10], [10, 11], [11, 12], [12, 13],
+              [13, 14], [14, 15], [15, 16], [16, 17], [18, 19], [19, 20], [20, 21], [21, 22], [22, 23], [23, 24],
+              [24, 25], [25, 26], [27, 28], [28, 29], [29, 30], [30, 31], [31, 32], [32, 33], [33, 34], [34, 35],
+              [36, 37], [37, 38], [38, 39], [39, 40], [40, 41], [41, 42], [42, 43], [43, 44]
+            ]
+          },
+          {
+            "name": "doc",
+            "links": [
+              [0, 9], [1, 10], [2, 11], [3, 12], [4, 13], [5, 14], [6, 15], [7, 16], [8, 17], [9, 18], [10, 19],
+              [11, 20], [12, 21], [13, 22], [14, 23], [15, 24], [16, 25], [17, 26], [18, 27], [19, 28], [20, 29],
+              [21, 30], [22, 31], [23, 32], [24, 33], [25, 34], [26, 35], [27, 36], [28, 37], [29, 38], [30, 39],
+              [31, 40], [32, 41], [33, 42], [34, 43], [35, 44]
+            ]
+          },
+          {
+            "name": "cheo",
+            "links": [
+              [0, 10], [2, 12], [4, 14], [6, 16], [10, 20], [12, 22], [14, 24], [16, 26], [18, 28], [20, 30], [22, 32],
+              [24, 34], [28, 38], [30, 40], [32, 42], [34, 44]
+            ]
+          },
+          {
+            "name": "cheo_nguoc",
+            "links": [
+              [2, 10], [4, 12], [6, 14], [8, 16], [10, 18], [12, 20], [14, 22], [16, 24], [20, 28], [22, 30], [24, 32],
+              [26, 34], [28, 36], [30, 38], [32, 40], [34, 42]
+            ]
+          }
+        ]
+      }
+    },
+    "pieces": [
+      {"id": "man", "description": "Quân cờ; ghế 0 là Trắng ở phía dưới (hàng 4), ghế 1 là Đen ở phía trên (hàng 0)"}
+    ],
+    "setup": [
+      {
+        "piece": "man",
+        "owner": 0,
+        "cells": [19, 21, 24, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44]
+      },
+      {
+        "piece": "man",
+        "owner": 1,
+        "cells": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 23, 25]
+      }
+    ]
+  },
+  "state": {
+    "fields": [
+      {"name": "chain", "scope": "global", "init": -1},
+      {"name": "last_dir", "scope": "global", "init": -1},
+      {"name": "sweep", "scope": "global", "init": 0},
+      {"name": "target", "scope": "global", "init": -1},
+      {"name": "quiet", "scope": "global", "init": 0},
+      {"name": "visited", "scope": "global", "init": 0, "size": 45}
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [
+      {"id": "main", "actions": ["step", "approach", "withdraw"]},
+      {"id": "chain", "actions": ["approach", "withdraw", "stop"]}
+    ],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "step",
+      "description": "Nước không ăn (paika): đi quân ở điểm `from` theo đường kẻ hướng `dir` sang điểm trống kề bên (0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải); chỉ khi không có nước ăn nào",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {"not": {"has_moves": {"action": "approach"}}},
+        {"not": {"has_moves": {"action": "withdraw"}}}
+      ],
+      "effects": [
+        {"add_var": {"var": "quiet", "value": 1}},
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        "end_turn"
+      ]
+    },
+    {
+      "id": "approach",
+      "description": "Ăn tiến: đi quân ở điểm `from` một bước theo hướng `dir`, bắt dãy quân đối thủ liền trước điểm đến",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"any": [{"in_phase": "main"}, {"compare": {"left": {"arg": "from"}, "op": "eq", "right": {"var": "chain"}}}]},
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {
+          "cell_opponent": {
+            "cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}},
+            "player": "current"
+          }
+        },
+        {
+          "any": [
+            {"in_phase": "main"},
+            {
+              "all": [
+                {"compare": {"left": {"arg": "dir"}, "op": "ne", "right": {"var": "last_dir"}}},
+                {
+                  "compare": {
+                    "left": {
+                      "var": "visited",
+                      "index": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}
+                    },
+                    "op": "ne",
+                    "right": {"var": "sweep"}
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {"if": {"cond": {"in_phase": "main"}, "then": [{"add_var": {"var": "sweep", "value": 1}}]}},
+        {"set_var": {"var": "visited", "index": {"arg": "from"}, "value": {"var": "sweep"}}},
+        {"set_var": {"var": "last_dir", "value": {"arg": "dir"}}},
+        {
+          "set_var": {
+            "var": "target",
+            "value": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}
+          }
+        },
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        {
+          "while": {
+            "cond": {"cell_opponent": {"cell": {"var": "target"}, "player": "current"}},
+            "max": 9,
+            "do": [
+              {"clear_cell": {"var": "target"}},
+              {
+                "set_var": {
+                  "var": "target",
+                  "value": {"neighbor": {"cell": {"var": "target"}, "dir": {"arg": "dir"}, "steps": 1}}
+                }
+              }
+            ]
+          }
+        },
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        {"set_var": {"var": "chain", "value": "last_cell"}},
+        {"set_phase": "chain"},
+        {
+          "if": {
+            "cond": {"not": {"any": [{"has_moves": {"action": "approach"}}, {"has_moves": {"action": "withdraw"}}]}},
+            "then": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "withdraw",
+      "description": "Ăn lùi: đi quân ở điểm `from` một bước theo hướng `dir`, bắt dãy quân đối thủ liền sau lưng điểm vừa rời",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"any": [{"in_phase": "main"}, {"compare": {"left": {"arg": "from"}, "op": "eq", "right": {"var": "chain"}}}]},
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {
+          "cell_opponent": {
+            "cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": -1}},
+            "player": "current"
+          }
+        },
+        {
+          "any": [
+            {"in_phase": "main"},
+            {
+              "all": [
+                {"compare": {"left": {"arg": "dir"}, "op": "ne", "right": {"var": "last_dir"}}},
+                {
+                  "compare": {
+                    "left": {
+                      "var": "visited",
+                      "index": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}
+                    },
+                    "op": "ne",
+                    "right": {"var": "sweep"}
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "effects": [
+        {"if": {"cond": {"in_phase": "main"}, "then": [{"add_var": {"var": "sweep", "value": 1}}]}},
+        {"set_var": {"var": "visited", "index": {"arg": "from"}, "value": {"var": "sweep"}}},
+        {"set_var": {"var": "last_dir", "value": {"arg": "dir"}}},
+        {
+          "set_var": {
+            "var": "target",
+            "value": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": -1}}
+          }
+        },
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        {
+          "while": {
+            "cond": {"cell_opponent": {"cell": {"var": "target"}, "player": "current"}},
+            "max": 9,
+            "do": [
+              {"clear_cell": {"var": "target"}},
+              {
+                "set_var": {
+                  "var": "target",
+                  "value": {"neighbor": {"cell": {"var": "target"}, "dir": {"arg": "dir"}, "steps": -1}}
+                }
+              }
+            ]
+          }
+        },
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        {"set_var": {"var": "chain", "value": "last_cell"}},
+        {"set_phase": "chain"},
+        {
+          "if": {
+            "cond": {"not": {"any": [{"has_moves": {"action": "approach"}}, {"has_moves": {"action": "withdraw"}}]}},
+            "then": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+          }
+        }
+      ]
+    },
+    {
+      "id": "stop",
+      "description": "Dừng chuỗi ăn và nhường lượt",
+      "effects": [{"set_var": {"var": "chain", "value": -1}}, "end_turn"]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {"compare": {"left": {"count_cells": {"owner": {"seat": 1}}}, "op": "eq", "right": 0}},
+        "outcome": {"winner": {"seat": 0}}
+      },
+      {
+        "when": {"compare": {"left": {"count_cells": {"owner": {"seat": 0}}}, "op": "eq", "right": 0}},
+        "outcome": {"winner": {"seat": 1}}
+      },
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "relation_note": "Giữ bàn đường kẻ của alquerque, kéo dài thành 9×5; thay nhảy qua bằng ăn tiến và ăn lùi, mỗi lần quét cả một dãy quân. Alquerque thường được coi là tổ tiên của fanorona"
+  }
+}

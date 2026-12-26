@@ -152,6 +152,10 @@
 /* Cờ gánh: điểm vừa bị mở, buộc phải đi vào */
 .cg-open { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2.5; stroke-dasharray: 5 4; }
 
+/* Tafl: lưới ô và dấu chéo của ngai, bốn ô góc */
+.hn-grid { fill: none; stroke: var(--grid); stroke-width: 1.5; }
+.hn-mark { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+
 /* Cờ vua, Cờ tướng: hình quân tự vẽ; quân tướng là đĩa gỗ khắc chữ, bên đỏ nền sáng, bên đen nền tối */
 .cm { stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
 .cm-white { fill: var(--disc-white); stroke: var(--disc-white-line); }
@@ -209,7 +213,7 @@
 @media (forced-colors: active) {
   .disc { forced-color-adjust: none; --disc-black: #000; --disc-black-line: #fff; --disc-white: #fff; --disc-white-line: #000; }
   .disc-body { stroke: CanvasText; }
-  .mm-lines, .rv-grid, .dr-hatch { stroke: CanvasText; }
+  .mm-lines, .hn-grid, .hn-mark, .rv-grid, .dr-hatch { stroke: CanvasText; }
   .dr-dark, .pc-badge circle, .cg-open { fill: Canvas; }
   .mm-point { fill: CanvasText; }
   .mm-point.is-open, .pc-goal, .pc-last { fill: Highlight; }

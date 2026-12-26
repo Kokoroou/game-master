@@ -507,6 +507,11 @@ export const NODE_NOTES_EN: Record<string, string> = {
   'snakes-and-ladders': 'Grew out of ancient Indian race boards that taught morality; it reached England in the late 19th century',
   'royal-game-of-ur': 'Boards were excavated at Ur, from the early 3rd millennium BC; today’s rules are a reconstruction',
   'game-of-the-goose': 'A spiral race board printed in Italy since the 16th century, one of the first board games to be sold widely',
+  "alquerque": "Move along the lines of a 5×5 board and jump to capture. Recorded in Spain in the 13th century and usually regarded as the ancestor of draughts and fanorona. The original rules are incomplete; this spec states the reconstruction the project chose",
+  "fanorona": "Keeps the lined board of alquerque, stretched to 9×5, and replaces jumping with capture by approach and by withdrawal, each sweeping a whole row of pieces. Alquerque is usually regarded as its ancestor",
+  "fox-and-geese": "A European folk game with one piece against a flock: the fox jumps to eat geese, the geese work together to shut it in. In the same group as fox and hounds; there are many versions with different numbers of geese and different moves",
+  "bagh-chal": "A folk game from Nepal: 4 tigers jump to eat goats while 20 goats enter one by one to trap them. The lined board resembles alquerque’s and the unequal hunt resembles fox and geese; no common origin is claimed",
+  "tafl": "Belongs to the old Norse tafl family: a king in the centre with a small army looks for a way out while an army twice as large surrounds him. The original rules are lost; this spec states the 11×11 reconstruction the project chose",
 };
 
 export interface SpecTextEn {
@@ -709,6 +714,65 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
     pieces: { fox: 'fox', hound: 'hound' },
     actions: {
       move: 'Move the piece on square `from` to the empty diagonal neighbour in direction `dir` (0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right); hounds may only use 0 and 1',
+    },
+  },
+  alquerque: {
+    description:
+      'A two-player game on 25 points, 5 rows × 5 columns (rules paraphrased; old books leave gaps, so this is a reconstruction). Every point is joined to its neighbours along rows and columns, and points whose row plus column is even are also joined diagonally. Each player has 12 pieces: the two rows nearest them and the two points on the right (seen from their side) of the middle row; only the centre is empty. Seat 0 (Black) sits at the top and moves first. On your turn, move one piece along a line to an empty neighbouring point, in any direction, backwards included. Capture by jumping straight along a line over an adjacent opposing piece to the empty point just behind it. Capturing is compulsory: while a capture is available you may not make an ordinary move. If the piece that captured can capture again it must go on, and may change direction (each jump is recorded as one move). You may choose any piece and any direction; the longest chain is not required. A player who is to move with no pieces or no legal move loses. The game is drawn when the same position occurs for the third time, or after the set number of moves in a row (60 by default, both sides together) without a capture.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture that make a draw' },
+    pieces: { man: 'piece' },
+    actions: {
+      step: 'Move the piece on point `from` along a line in direction `dir` to the empty neighbouring point (0 = right, 1 = down, 2 = down-right, 3 = down-left, 4 = left, 5 = up, 6 = up-left, 7 = up-right); only when no capture is available',
+      jump: 'Jump the piece on point `from` in direction `dir` over an adjacent opposing piece to the empty point behind it, capturing it; during a multiple capture only the piece that just jumped may go on',
+    },
+  },
+  fanorona: {
+    description:
+      'A two-player game from Madagascar, in the popular Fanoron-Sivy form on 45 points, 5 rows × 9 columns (rules paraphrased). Every point is joined to its neighbours along rows and columns, and points whose row plus column is even are also joined diagonally. Each player has 22 pieces: the two rows nearest them, plus alternating pieces in the middle row, whose centre is empty. Seat 0 (White) sits at the bottom and moves first. Each step takes one piece along a line to an empty neighbouring point. Approach: step towards an opposing piece that stands just beyond the destination in the same direction. Withdrawal: step straight away from an opposing piece directly behind you on the same line. Either way you also take every opposing piece that follows without a gap on that line, up to an empty point, one of your own pieces or the edge. If one step allows both, choose one. If a capture is available you must capture. After capturing, the same piece may capture again or stop; when it goes on it may not return to a point it has stood on this turn (the starting point included) and may not move in the same direction as its last step. Capturing every opposing piece wins; a player who cannot move loses. The game is drawn when the same position occurs for the third time, or after the set number of moves in a row (60 by default, both sides together) without a capture.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture that make a draw' },
+    pieces: { man: 'piece' },
+    actions: {
+      step: 'Move the piece on point `from` along a line in direction `dir` to the empty neighbouring point, capturing nothing (0 = right, 1 = down, 2 = down-right, 3 = down-left, 4 = left, 5 = up, 6 = up-left, 7 = up-right); only when no capture is available',
+      approach: 'Step in direction `dir` and capture the row of opposing pieces directly ahead of the destination',
+      withdraw: 'Step in direction `dir` and capture the row of opposing pieces directly behind the starting point',
+      stop: 'Stop capturing and end the turn',
+    },
+  },
+  'fox-and-geese': {
+    description:
+      'An unequal hunt game on a cross of 33 points (rules paraphrased; this is one of many versions). The board sits in a frame of 7 rows × 7 columns without its four 2×2 corners; points are joined along rows and columns, with no diagonals. Seat 0 has 13 geese filling the top arm and the whole row of 7 points next to it, and moves first; seat 1 has one fox on the centre point. A goose moves to an empty neighbouring point, forwards (down) or sideways, never back, and never captures. The fox moves to an empty neighbouring point in any of the four directions, or jumps straight over an adjacent goose to the empty point just behind it and eats that goose; after eating it may jump again or stop. The fox is never forced to capture. The geese win when the fox is to move and cannot. The fox wins when fewer than 4 geese are left, because fewer than 4 cannot shut it in at any point, or when the geese are to move and none can. The game is drawn when the same position occurs for the third time, or after the set number of moves in a row (60 by default, both sides together) in which no goose advances or is eaten.',
+    params: {
+      geese_needed: 'Fewest geese that must remain on the board; with fewer, the fox wins',
+      quiet_limit: 'Moves in a row (both sides together) in which no goose advances or is eaten that make a draw',
+    },
+    pieces: { goose: 'goose', fox: 'fox' },
+    actions: {
+      step: 'Move the piece on point `from` in direction `dir` to the empty neighbouring point (0 = right, 1 = down, 2 = left, 3 = up); geese may not use 3',
+      jump: 'The fox on point `from` jumps in direction `dir` over an adjacent goose to the empty point behind it and eats it',
+      stop: 'The fox stops eating and ends its turn',
+    },
+  },
+  'bagh-chal': {
+    description:
+      'A hunt game from Nepal for two unequal sides (rules paraphrased). The board has 25 points in 5 rows × 5 columns; every point is joined to its neighbours along rows and columns, and points whose row plus column is even are also joined diagonally. Seat 1 has 4 tigers, already on the four corners; seat 0 has 20 goats off the board and moves first. While goats remain to be placed, each goat turn puts one on any empty point, and goats on the board may not move. Once all 20 are placed, each goat turn moves one goat along a line to an empty neighbouring point. Tigers move from their first turn: to an empty neighbouring point along a line, or straight along a line over exactly one adjacent goat to the empty point just behind it, eating that goat. A tiger jumps once per turn, never over a tiger, and is not forced to eat; goats never capture. The tigers win by eating 5 goats. The goats win when the tigers are to move and none of the four can; if the goats have no move on their turn they lose. Many places forbid returning to an earlier position once all goats are placed; here that is replaced by a draw when the same position occurs for the third time, or after the set number of moves in a row (100 by default, both sides together) in which no goat is placed or eaten.',
+    params: {
+      goats_to_win: 'Goats the tigers must eat to win',
+      quiet_limit: 'Moves in a row (both sides together) in which no goat is placed or eaten that make a draw',
+    },
+    pieces: { goat: 'goat', tiger: 'tiger' },
+    actions: {
+      place: 'Place a goat from hand on empty point `cell`; only while goats remain in hand',
+      step: 'Move the piece on point `from` along a line in direction `dir` to the empty neighbouring point (0 = right, 1 = down, 2 = down-right, 3 = down-left, 4 = left, 5 = up, 6 = up-left, 7 = up-right); goats only once none remain in hand',
+      jump: 'The tiger on point `from` jumps in direction `dir` over an adjacent goat to the empty point behind it and eats it',
+    },
+  },
+  tafl: {
+    description:
+      'A Norse game for two unequal sides on an 11×11 board (rules paraphrased; the original rules are lost, and this is a reconstruction close to the Fetlar rules). The centre square is the throne; only the king may stop on the throne and the four corners. Seat 1 (defenders) has the king on the throne and 12 pieces in a diamond around it; seat 0 (attackers) has 24 pieces in four groups at the middle of the edges and moves first. Every piece, the king included, moves in a straight line along a row or column over any number of empty squares, without jumping; ordinary pieces may pass over the empty throne but not stop there. Capture: move a piece next to an ordinary opposing piece whose far side, on the same row or column, holds one of your pieces (the king included), a corner or the empty throne, and it is taken; one move can take up to three pieces. Moving in between two opposing pieces is safe. The king is captured only when the attackers have just moved a piece next to him and all four sides are attackers, or three are attackers and the fourth is the empty throne; a king on the edge therefore cannot be captured. The defenders win when the king reaches a corner. The attackers win by capturing the king, or by full encirclement: from all remaining defenders, walking over empty squares and defenders along rows and columns, no path is left to the edge of the board. A player who cannot move loses. The game is drawn when the same position occurs for the third time, or after the set number of moves in a row (100 by default, both sides together) without a capture.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture that make a draw' },
+    pieces: { attacker: 'attacker', defender: 'defender', king: 'king' },
+    actions: {
+      move: 'Move the piece on square `from` in a straight line along a row or column to empty square `to`, then capture the opposing pieces it traps',
     },
   },
   nim: {

@@ -421,5 +421,40 @@
       "url": "https://en.wikipedia.org/wiki/Game_of_the_Goose",
       "lang": "en"
     }
+  ],
+  "alquerque": [
+    {
+      "title": "Alquerque – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Alquerque",
+      "lang": "en"
+    }
+  ],
+  "fanorona": [
+    {
+      "title": "Fanorona – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fanorona",
+      "lang": "en"
+    }
+  ],
+  "fox-and-geese": [
+    {
+      "title": "Fox games – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Fox_games",
+      "lang": "en"
+    }
+  ],
+  "bagh-chal": [
+    {
+      "title": "Bagh-chal – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Bagh-chal",
+      "lang": "en"
+    }
+  ],
+  "tafl": [
+    {
+      "title": "Tafl games – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Tafl_games",
+      "lang": "en"
+    }
   ]
 }

@@ -477,6 +477,56 @@ function Glyph({ id }: { id: GlyphId }) {
           <path className="th-fill-ink" fillRule="evenodd" d={HEAD.fox} transform="translate(36 45) scale(.56)" />
         </g>
       );
+    case 'alquerque':
+      return (
+        <g>
+          <path className="th-line" d="M12 12h48v48H12zM12 24h48M12 36h48M12 48h48M24 12v48M36 12v48M48 12v48M12 12l48 48M60 12L12 60M36 12l24 24-24 24-24-24z" />
+          {[[12, 12], [24, 12], [48, 12], [60, 12], [36, 36]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-ink'))}
+          {[[12, 60], [36, 60], [48, 60], [60, 60], [24, 48]].map(([x, y]) => disc(x!, y!, 4, 'th-fill-paper'))}
+          <path className="th-line-bold" d="M28 44Q30 27 45 25M39 22l6 3-4 5" />
+        </g>
+      );
+    case 'fanorona':
+      return (
+        <g>
+          <path className="th-line" d="M6 20h60v32H6zM6 28h60M6 36h60M6 44h60M14 20v32M22 20v32M30 20v32M36 20v32M42 20v32M50 20v32M58 20v32" />
+          {[[50, 36], [58, 36], [66, 36]].map(([x, y]) => disc(x!, y!, 3.6, 'th-fill-ink'))}
+          {disc(22, 36, 4.4, 'th-fill-paper')}
+          <path className="th-line-bold" d="M28 36h13M36 31l6 5-6 5" />
+          {[14, 30, 58].map((x) => disc(x, 20, 3, 'th-fill-ink'))}
+          {[14, 42, 50].map((x) => disc(x, 52, 3, 'th-fill-paper'))}
+        </g>
+      );
+    case 'fox-and-geese':
+      return (
+        <g>
+          <path className="th-line" d="M28 12h16M28 20h16M12 28h48M12 36h48M12 44h48M28 52h16M28 60h16M28 12v48M36 12v48M44 12v48M12 28v16M20 28v16M52 28v16M60 28v16" />
+          {[28, 36, 44].flatMap((x) => [12, 20].map((y) => disc(x, y, 3.2, 'th-fill-ink')))}
+          {[12, 20, 28, 36, 44, 52, 60].map((x) => disc(x, 28, 3.2, 'th-fill-ink'))}
+          {disc(36, 45, 9, 'th-fill-paper')}
+          <path className="th-fill-ink" fillRule="evenodd" d={HEAD.fox} transform="translate(36 45) scale(.5)" />
+        </g>
+      );
+    case 'bagh-chal':
+      return (
+        <g>
+          <path className="th-line" d="M12 12h48v48H12zM12 24h48M12 36h48M12 48h48M24 12v48M36 12v48M48 12v48M12 12l48 48M60 12L12 60M36 12l24 24-24 24-24-24z" />
+          {[[24, 12], [48, 12], [12, 36], [60, 36], [24, 60], [48, 60]].map(([x, y]) => disc(x!, y!, 3.4, 'th-fill-paper'))}
+          {disc(36, 36, 11, 'th-fill-paper')}
+          <path className="th-fill-ink" fillRule="evenodd" d={HEAD.tiger} transform="translate(36 36) scale(.7)" />
+        </g>
+      );
+    case 'tafl':
+      return (
+        <g>
+          <path className="th-line" d="M9 9h54v54H9zM18 9v54M27 9v54M45 9v54M54 9v54M9 18h54M9 27h54M9 45h54M9 54h54M36 9v54M9 36h54" />
+          {[[9, 9], [54, 9], [9, 54], [54, 54]].map(([x, y]) => <rect key={`${x}-${y}`} className="th-fill-grid" x={x} y={y} width="9" height="9" />)}
+          {[[31.5, 13.5], [40.5, 13.5], [13.5, 31.5], [13.5, 40.5], [58.5, 31.5], [58.5, 40.5], [31.5, 58.5], [40.5, 58.5]].map(([x, y]) => disc(x!, y!, 3.2, 'th-fill-ink'))}
+          {[[36, 22.5], [36, 49.5], [22.5, 36], [49.5, 36]].map(([x, y]) => disc(x!, y!, 3.2, 'th-fill-paper'))}
+          {disc(36, 36, 7, 'th-fill-paper')}
+          <path className="th-fill-ink" d="M31.5 39.5l-.5-6 2.8 2.2 2.2-3.7 2.2 3.7 2.8-2.2-.5 6z" />
+        </g>
+      );
     case 'draughts':
       return (
         <g>

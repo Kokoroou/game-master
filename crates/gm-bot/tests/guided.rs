@@ -74,7 +74,7 @@ fn edited(g: &Game, edit: impl Fn(&mut Value)) -> State {
 
 #[test]
 fn every_bot_file_loads_for_every_preset_and_parameter_bound() {
-    assert_eq!(BUILTIN_BOTS.len(), 16);
+    assert_eq!(BUILTIN_BOTS.len(), 21);
     for (id, json) in BUILTIN_BOTS {
         let file: BotFile = serde_json::from_str(json).unwrap();
         assert_eq!(file.game, *id);

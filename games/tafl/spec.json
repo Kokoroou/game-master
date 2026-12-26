@@ -1,0 +1,646 @@
+{
+  "spec_version": "0",
+  "id": "tafl",
+  "name": "Tafl (Hnefatafl)",
+  "description": "Cờ Bắc Âu cho hai người, hai bên không đều quân, trên bàn 11×11 ô (luật diễn đạt lại; luật gốc đã thất lạc, đây là một bản phục dựng gần với luật Fetlar). Ô chính giữa là ngai; ngai và bốn ô góc chỉ vua được dừng. Ghế 1 (phe thủ) có vua ở ngai và 12 quân xếp hình thoi quanh ngai; ghế 0 (phe công) có 24 quân chia bốn nhóm ở giữa bốn cạnh và đi trước. Mọi quân, kể cả vua, đi thẳng theo hàng hoặc cột bao nhiêu ô trống cũng được, không nhảy qua quân; quân thường được đi ngang qua ngai trống nhưng không được dừng ở đó. Ăn kẹp: đi quân tới sát một quân thường đối thủ mà ngay phía bên kia quân đó, trên cùng hàng hoặc cột, là quân mình (kể cả vua), ô góc hoặc ngai trống, thì quân đó bị bắt; một nước có thể ăn tới ba quân. Tự đi vào giữa hai quân đối thủ thì không bị ăn. Vua chỉ bị bắt khi phe công vừa đi một quân tới sát vua và cả bốn phía của vua đều là quân công, hoặc ba phía là quân công và phía còn lại là ngai trống; vì vậy vua đứng sát mép bàn không bị bắt. Phe thủ thắng khi vua tới một ô góc. Phe công thắng khi bắt được vua, hoặc khi vây kín: từ mọi quân thủ còn lại, đi qua các ô trống và quân thủ kề nhau theo hàng, cột, không còn đường nào ra tới mép bàn. Ai tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không ăn quân thì hoà",
+      "type": "int",
+      "default": 100,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 11,
+        "cols": 11,
+        "directions": [
+          {"name": "ngang", "dr": 0, "dc": 1},
+          {"name": "doc", "dr": 1, "dc": 0},
+          {"name": "cheo_xuoi", "dr": 1, "dc": 1},
+          {"name": "cheo_nguoc", "dr": 1, "dc": -1}
+        ],
+        "tags": {
+          "throne": [60],
+          "corner": [0, 10, 110, 120],
+          "edge": [
+            0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 21, 22, 32, 33, 43, 44, 54, 55, 65, 66, 76, 77, 87, 88, 98, 99, 109,
+            110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120
+          ],
+          "plain": [
+            1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
+            31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57,
+            58, 59, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77, 78, 79, 80, 81, 82, 83, 84, 85,
+            86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
+            111, 112, 113, 114, 115, 116, 117, 118, 119
+          ]
+        }
+      }
+    },
+    "pieces": [
+      {
+        "id": "attacker",
+        "description": "Quân công (ghế 0): đi thẳng, không dừng ở ngai và ô góc",
+        "moves": [{"slide": [0, 1, 4, 5], "landing": "empty", "to_tag": "plain"}]
+      },
+      {
+        "id": "defender",
+        "description": "Quân thủ (ghế 1): đi thẳng, không dừng ở ngai và ô góc",
+        "moves": [{"slide": [0, 1, 4, 5], "landing": "empty", "to_tag": "plain"}]
+      },
+      {
+        "id": "king",
+        "description": "Vua (ghế 1): đi thẳng, dừng được ở mọi ô",
+        "moves": [{"slide": [0, 1, 4, 5], "landing": "empty"}]
+      }
+    ],
+    "setup": [
+      {
+        "piece": "attacker",
+        "owner": 0,
+        "cells": [3, 4, 5, 6, 7, 16, 33, 43, 44, 54, 55, 56, 64, 65, 66, 76, 77, 87, 104, 113, 114, 115, 116, 117]
+      },
+      {"piece": "defender", "owner": 1, "cells": [38, 48, 49, 50, 58, 59, 61, 62, 70, 71, 72, 82]},
+      {"piece": "king", "owner": 1, "cells": [60]}
+    ]
+  },
+  "state": {
+    "fields": [
+      {"name": "quiet", "scope": "global", "init": 0},
+      {"name": "taken", "scope": "global", "init": 0},
+      {"name": "king", "scope": "global", "init": -1},
+      {"name": "open", "scope": "global", "init": 0},
+      {"name": "top", "scope": "global", "init": 0},
+      {"name": "cell", "scope": "global", "init": 0},
+      {"name": "i", "scope": "global", "init": 0},
+      {"name": "seen", "scope": "global", "init": 0, "size": 121},
+      {"name": "stack", "scope": "global", "init": 0, "size": 121}
+    ]
+  },
+  "turn": {"order": "round_robin", "phases": [{"id": "main", "actions": ["move"]}], "no_moves": "lose"},
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đi quân ở ô `from` thẳng theo hàng hoặc cột tới ô trống `to`, rồi bắt các quân đối thủ bị kẹp",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "to", "domain": {"reach": {"from": {"arg": "from"}}}}],
+      "precondition": [{"cell_owner": {"cell": {"arg": "from"}, "player": "current"}}],
+      "effects": [
+        {"move_cell": {"from": {"arg": "from"}, "to": {"arg": "to"}}},
+        {"set_var": {"var": "taken", "value": 0}},
+        {
+          "for_range": {
+            "var": "i",
+            "from": 0,
+            "to": 3,
+            "do": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "cell_opponent": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": "last_cell",
+                              "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]}
+                            }
+                          },
+                          "player": "current"
+                        }
+                      },
+                      {
+                        "not": {
+                          "cell_piece": {
+                            "cell": {
+                              "neighbor": {
+                                "cell": "last_cell",
+                                "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]}
+                              }
+                            },
+                            "piece": "king"
+                          }
+                        }
+                      },
+                      {
+                        "any": [
+                          {
+                            "cell_owner": {
+                              "cell": {
+                                "neighbor": {
+                                  "cell": "last_cell",
+                                  "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]},
+                                  "steps": 2
+                                }
+                              },
+                              "player": "current"
+                            }
+                          },
+                          {
+                            "cell_tagged": {
+                              "cell": {
+                                "neighbor": {
+                                  "cell": "last_cell",
+                                  "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]},
+                                  "steps": 2
+                                }
+                              },
+                              "tag": "corner"
+                            }
+                          },
+                          {
+                            "all": [
+                              {
+                                "cell_tagged": {
+                                  "cell": {
+                                    "neighbor": {
+                                      "cell": "last_cell",
+                                      "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]},
+                                      "steps": 2
+                                    }
+                                  },
+                                  "tag": "throne"
+                                }
+                              },
+                              {
+                                "cell_empty": {
+                                  "neighbor": {
+                                    "cell": "last_cell",
+                                    "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]},
+                                    "steps": 2
+                                  }
+                                }
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  "then": [
+                    {
+                      "clear_cell": {
+                        "neighbor": {
+                          "cell": "last_cell",
+                          "dir": {"add": [{"var": "i"}, {"mul": [2, {"div": [{"var": "i"}, 2]}]}]}
+                        }
+                      }
+                    },
+                    {"add_var": {"var": "taken", "value": 1}}
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {"compare": {"left": {"var": "taken"}, "op": "gt", "right": 0}},
+            "then": [{"set_var": {"var": "quiet", "value": 0}}, "clear_history"],
+            "else": [{"add_var": {"var": "quiet", "value": 1}}]
+          }
+        },
+        {"set_var": {"var": "open", "value": 1}},
+        {
+          "if": {
+            "cond": {"compare": {"left": "current_player", "op": "eq", "right": 0}},
+            "then": [
+              {"set_var": {"var": "king", "value": {"find_piece": {"piece": "king", "owner": {"seat": 1}}}}},
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {
+                        "compare": {
+                          "left": {
+                            "count": {
+                              "bind": "d",
+                              "from": 0,
+                              "to": 3,
+                              "where": {
+                                "compare": {
+                                  "left": {
+                                    "neighbor": {
+                                      "cell": {"var": "king"},
+                                      "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]}
+                                    }
+                                  },
+                                  "op": "eq",
+                                  "right": "last_cell"
+                                }
+                              }
+                            }
+                          },
+                          "op": "gt",
+                          "right": 0
+                        }
+                      },
+                      {
+                        "compare": {
+                          "left": {
+                            "count": {
+                              "bind": "d",
+                              "from": 0,
+                              "to": 3,
+                              "where": {
+                                "any": [
+                                  {
+                                    "cell_piece": {
+                                      "cell": {
+                                        "neighbor": {
+                                          "cell": {"var": "king"},
+                                          "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]}
+                                        }
+                                      },
+                                      "piece": "attacker"
+                                    }
+                                  },
+                                  {
+                                    "all": [
+                                      {
+                                        "cell_tagged": {
+                                          "cell": {
+                                            "neighbor": {
+                                              "cell": {"var": "king"},
+                                              "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]}
+                                            }
+                                          },
+                                          "tag": "throne"
+                                        }
+                                      },
+                                      {
+                                        "cell_empty": {
+                                          "neighbor": {
+                                            "cell": {"var": "king"},
+                                            "dir": {"add": [{"arg": "d"}, {"mul": [2, {"div": [{"arg": "d"}, 2]}]}]}
+                                          }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            }
+                          },
+                          "op": "eq",
+                          "right": 4
+                        }
+                      }
+                    ]
+                  },
+                  "then": [{"set_var": {"var": "open", "value": 0}}],
+                  "else": [
+                    {
+                      "if": {
+                        "cond": {
+                          "any": [
+                            {"compare": {"left": {"var": "taken"}, "op": "gt", "right": 0}},
+                            {
+                              "compare": {
+                                "left": {
+                                  "count": {
+                                    "bind": "d",
+                                    "from": 0,
+                                    "to": 7,
+                                    "where": {
+                                      "cell_piece": {
+                                        "cell": {"neighbor": {"cell": "last_cell", "dir": {"arg": "d"}}},
+                                        "piece": "attacker"
+                                      }
+                                    }
+                                  }
+                                },
+                                "op": "ge",
+                                "right": 2
+                              }
+                            }
+                          ]
+                        },
+                        "then": [
+                          {"set_var": {"var": "open", "value": 0}},
+                          {"set_var": {"var": "top", "value": 0}},
+                          {"set_var": {"var": "seen", "index": {"var": "king"}, "value": {"add": ["move_count", 1]}}},
+                          {"set_var": {"var": "stack", "index": {"var": "top"}, "value": {"var": "king"}}},
+                          {"add_var": {"var": "top", "value": 1}},
+                          {
+                            "while": {
+                              "cond": {
+                                "all": [
+                                  {"compare": {"left": {"var": "top"}, "op": "gt", "right": 0}},
+                                  {"compare": {"left": {"var": "open"}, "op": "eq", "right": 0}}
+                                ]
+                              },
+                              "max": 121,
+                              "do": [
+                                {"add_var": {"var": "top", "value": -1}},
+                                {"set_var": {"var": "cell", "value": {"var": "stack", "index": {"var": "top"}}}},
+                                {
+                                  "if": {
+                                    "cond": {"cell_tagged": {"cell": {"var": "cell"}, "tag": "edge"}},
+                                    "then": [{"set_var": {"var": "open", "value": 1}}],
+                                    "else": [
+                                      {
+                                        "for_range": {
+                                          "var": "i",
+                                          "from": 0,
+                                          "to": 3,
+                                          "do": [
+                                            {
+                                              "if": {
+                                                "cond": {
+                                                  "all": [
+                                                    {
+                                                      "not": {
+                                                        "cell_piece": {
+                                                          "cell": {
+                                                            "neighbor": {
+                                                              "cell": {"var": "cell"},
+                                                              "dir": {
+                                                                "add": [
+                                                                  {"var": "i"},
+                                                                  {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                ]
+                                                              }
+                                                            }
+                                                          },
+                                                          "piece": "attacker"
+                                                        }
+                                                      }
+                                                    },
+                                                    {
+                                                      "compare": {
+                                                        "left": {
+                                                          "var": "seen",
+                                                          "index": {
+                                                            "neighbor": {
+                                                              "cell": {"var": "cell"},
+                                                              "dir": {
+                                                                "add": [
+                                                                  {"var": "i"},
+                                                                  {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                ]
+                                                              }
+                                                            }
+                                                          }
+                                                        },
+                                                        "op": "ne",
+                                                        "right": {"add": ["move_count", 1]}
+                                                      }
+                                                    }
+                                                  ]
+                                                },
+                                                "then": [
+                                                  {
+                                                    "set_var": {
+                                                      "var": "seen",
+                                                      "index": {
+                                                        "neighbor": {
+                                                          "cell": {"var": "cell"},
+                                                          "dir": {
+                                                            "add": [
+                                                              {"var": "i"},
+                                                              {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                            ]
+                                                          }
+                                                        }
+                                                      },
+                                                      "value": {"add": ["move_count", 1]}
+                                                    }
+                                                  },
+                                                  {
+                                                    "set_var": {
+                                                      "var": "stack",
+                                                      "index": {"var": "top"},
+                                                      "value": {
+                                                        "neighbor": {
+                                                          "cell": {"var": "cell"},
+                                                          "dir": {
+                                                            "add": [
+                                                              {"var": "i"},
+                                                              {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                            ]
+                                                          }
+                                                        }
+                                                      }
+                                                    }
+                                                  },
+                                                  {"add_var": {"var": "top", "value": 1}}
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          },
+                          {
+                            "for_range": {
+                              "var": "king",
+                              "from": 0,
+                              "to": 120,
+                              "do": [
+                                {
+                                  "if": {
+                                    "cond": {
+                                      "all": [
+                                        {"compare": {"left": {"var": "open"}, "op": "eq", "right": 0}},
+                                        {"cell_piece": {"cell": {"var": "king"}, "piece": "defender"}},
+                                        {
+                                          "compare": {
+                                            "left": {"var": "seen", "index": {"var": "king"}},
+                                            "op": "ne",
+                                            "right": {"add": ["move_count", 1]}
+                                          }
+                                        }
+                                      ]
+                                    },
+                                    "then": [
+                                      {
+                                        "set_var": {
+                                          "var": "seen",
+                                          "index": {"var": "king"},
+                                          "value": {"add": ["move_count", 1]}
+                                        }
+                                      },
+                                      {"set_var": {"var": "stack", "index": {"var": "top"}, "value": {"var": "king"}}},
+                                      {"add_var": {"var": "top", "value": 1}},
+                                      {
+                                        "while": {
+                                          "cond": {
+                                            "all": [
+                                              {"compare": {"left": {"var": "top"}, "op": "gt", "right": 0}},
+                                              {"compare": {"left": {"var": "open"}, "op": "eq", "right": 0}}
+                                            ]
+                                          },
+                                          "max": 121,
+                                          "do": [
+                                            {"add_var": {"var": "top", "value": -1}},
+                                            {
+                                              "set_var": {
+                                                "var": "cell",
+                                                "value": {"var": "stack", "index": {"var": "top"}}
+                                              }
+                                            },
+                                            {
+                                              "if": {
+                                                "cond": {"cell_tagged": {"cell": {"var": "cell"}, "tag": "edge"}},
+                                                "then": [{"set_var": {"var": "open", "value": 1}}],
+                                                "else": [
+                                                  {
+                                                    "for_range": {
+                                                      "var": "i",
+                                                      "from": 0,
+                                                      "to": 3,
+                                                      "do": [
+                                                        {
+                                                          "if": {
+                                                            "cond": {
+                                                              "all": [
+                                                                {
+                                                                  "not": {
+                                                                    "cell_piece": {
+                                                                      "cell": {
+                                                                        "neighbor": {
+                                                                          "cell": {"var": "cell"},
+                                                                          "dir": {
+                                                                            "add": [
+                                                                              {"var": "i"},
+                                                                              {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                            ]
+                                                                          }
+                                                                        }
+                                                                      },
+                                                                      "piece": "attacker"
+                                                                    }
+                                                                  }
+                                                                },
+                                                                {
+                                                                  "compare": {
+                                                                    "left": {
+                                                                      "var": "seen",
+                                                                      "index": {
+                                                                        "neighbor": {
+                                                                          "cell": {"var": "cell"},
+                                                                          "dir": {
+                                                                            "add": [
+                                                                              {"var": "i"},
+                                                                              {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                            ]
+                                                                          }
+                                                                        }
+                                                                      }
+                                                                    },
+                                                                    "op": "ne",
+                                                                    "right": {"add": ["move_count", 1]}
+                                                                  }
+                                                                }
+                                                              ]
+                                                            },
+                                                            "then": [
+                                                              {
+                                                                "set_var": {
+                                                                  "var": "seen",
+                                                                  "index": {
+                                                                    "neighbor": {
+                                                                      "cell": {"var": "cell"},
+                                                                      "dir": {
+                                                                        "add": [
+                                                                          {"var": "i"},
+                                                                          {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  },
+                                                                  "value": {"add": ["move_count", 1]}
+                                                                }
+                                                              },
+                                                              {
+                                                                "set_var": {
+                                                                  "var": "stack",
+                                                                  "index": {"var": "top"},
+                                                                  "value": {
+                                                                    "neighbor": {
+                                                                      "cell": {"var": "cell"},
+                                                                      "dir": {
+                                                                        "add": [
+                                                                          {"var": "i"},
+                                                                          {"mul": [2, {"div": [{"var": "i"}, 2]}]}
+                                                                        ]
+                                                                      }
+                                                                    }
+                                                                  }
+                                                                }
+                                                              },
+                                                              {"add_var": {"var": "top", "value": 1}}
+                                                            ]
+                                                          }
+                                                        }
+                                                      ]
+                                                    }
+                                                  }
+                                                ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "cond": {"compare": {"left": {"var": "open"}, "op": "eq", "right": 0}},
+            "then": [{"end_game": {"winner": {"seat": 0}}}],
+            "else": [
+              {
+                "if": {
+                  "cond": {
+                    "all": [
+                      {"cell_piece": {"cell": "last_cell", "piece": "king"}},
+                      {"cell_tagged": {"cell": "last_cell", "tag": "corner"}}
+                    ]
+                  },
+                  "then": [{"end_game": {"winner": {"seat": 1}}}],
+                  "else": ["end_turn"]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "relation_note": "Thuộc họ tafl cổ của Bắc Âu: vua ở giữa bàn cùng đội quân nhỏ tìm đường ra, đội quân đông gấp đôi vây bắt. Luật gốc không còn đầy đủ, spec này ghi rõ bản phục dựng 11×11 dự án chọn"
+  }
+}

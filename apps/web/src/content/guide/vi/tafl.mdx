@@ -1,5 +1,6 @@
 ---
-title: "Tafl (Hnefatafl)"
+title: "Tafl"
+game: tafl
 summary: "Cờ Bắc Âu không cân quân: phe vua tìm đường ra góc, phe đông hơn tìm cách vây bắt."
 order: 129
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 8
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Luật gốc đã thất lạc; trang này chọn một bản phục dựng 11×11 gần với luật Fetlar.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Luật gốc đã thất lạc; trang này chọn một bản phục dựng 11×11 gần với luật Fetlar.
 
 ## Luật chơi
 
@@ -23,16 +24,20 @@ Bàn 11×11. Ô giữa (**ngai**) và bốn ô góc chỉ vua được dừng. P
 
 ### Đi và ăn
 
-- Mọi quân, kể cả vua, đi như xe: thẳng theo hàng hoặc cột, không nhảy qua quân.
-- **Ăn kẹp:** đi quân để kẹp một quân địch giữa hai quân mình theo hàng hoặc cột. Ô góc, và ngai khi trống, tính như quân địch của bên bị kẹp.
+- Mọi quân, kể cả vua, đi như xe: thẳng theo hàng hoặc cột, không nhảy qua quân. Quân thường được đi ngang qua ngai trống nhưng không dừng ở đó.
+- **Ăn kẹp:** đi quân để kẹp một quân địch giữa hai quân mình theo hàng hoặc cột. Ô góc, và ngai khi trống, tính như quân địch của bên bị kẹp. Một nước có thể ăn tới ba quân.
 - Tự đi vào giữa hai quân địch thì không bị ăn.
 - Vua được tham gia kẹp.
 
 ### Kết thúc
 
 - **Phe thủ thắng** khi vua tới một ô góc.
-- **Phe công thắng** khi vây vua cả bốn phía (hoặc ba phía khi vua sát ngai), hoặc bao kín toàn bộ phe thủ. Vua đứng sát mép bàn không bị bắt.
-- Hết nước đi hợp lệ là thua. Thế cờ lặp lần thứ ba là hoà.
+- **Phe công thắng** khi vây vua cả bốn phía (hoặc ba phía khi phía còn lại là ngai trống), hoặc bao kín toàn bộ phe thủ để không quân nào còn đường ra mép bàn. Vua đứng sát mép bàn không bị bắt.
+- Hết nước đi hợp lệ là thua. Ván hoà khi một thế cờ lặp lại lần thứ ba, hoặc khi hai bên đi 100 nước liền mà không ăn quân.
+
+### Trên trang chơi
+
+Chơi với bot, hoặc hai người thay lượt trên cùng một thiết bị: Người 1 cầm phe công (quân đen), Người 2 cầm phe thủ (quân trắng, vua đội vương miện). Bấm quân có viền tím rồi bấm ô có chấm tím. Bàn phím: mũi tên, Home, End để chọn điểm, Enter hoặc phím cách để chọn quân và đi, Esc để bỏ chọn. Muốn chơi với bot, chọn **Bot** ở mục Đối thủ, rồi chọn mức và bên bạn cầm.
 
 ## Chơi sao cho tốt
 
