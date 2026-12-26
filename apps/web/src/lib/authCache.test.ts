@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { cachedMe, fetchMe, logout, rememberMe, watchMe, type AuthState, type MeUser } from './auth';
+import { cachedMe, fetchMe, logout, rememberMe, watchMe, watchSignOut, type AuthState, type MeUser } from './auth';
 
 const user: MeUser = { id: 'u1', displayName: 'An', avatarUrl: null, providers: ['google'] };
 const reply = (body: unknown, status = 200) =>
@@ -62,5 +62,55 @@ describe('bản nhớ đăng nhập', () => {
     await settle();
     await settle();
     expect(seen).toEqual([{ status: 'signed-in', user }]);
+  });
+});
+
+describe('đăng xuất ngoài trang đang mở', () => {
+  const setup = () => {
+    const target = new EventTarget();
+    const onSignedOut = vi.fn();
+    const onStale = vi.fn();
+    const stop = watchSignOut(user.id, { onSignedOut, onStale }, target as unknown as Window);
+    const storage = (key: string, newValue: string | null) => target.dispatchEvent(Object.assign(new Event('storage'), { key, newValue }));
+    const pageshow = (persisted: boolean) => target.dispatchEvent(Object.assign(new Event('pageshow'), { persisted }));
+    return { onSignedOut, onStale, stop, storage, pageshow };
+  };
+
+  it('tab khác đăng xuất thì báo; đổi hồ sơ hay khoá khác thì không', () => {
+    const t = setup();
+    rememberMe(undefined);
+    t.storage('gm.me', null);
+    rememberMe(user);
+    t.storage('gm.me', JSON.stringify({ user }));
+    rememberMe(null);
+    t.storage('khac', '1');
+    expect(t.onSignedOut).not.toHaveBeenCalled();
+    t.storage('gm.me', '{"user":null}');
+    expect(t.onSignedOut).toHaveBeenCalledTimes(1);
+    t.stop();
+    t.storage('gm.me', '{"user":null}');
+    expect(t.onSignedOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('Back từ bfcache: tải lại khi đã đăng xuất hoặc đổi người', () => {
+    const t = setup();
+    rememberMe(user);
+    t.pageshow(true);
+    rememberMe(null);
+    t.pageshow(false);
+    expect(t.onStale).not.toHaveBeenCalled();
+    t.pageshow(true);
+    rememberMe({ ...user, id: 'u2' });
+    t.pageshow(true);
+    expect(t.onStale).toHaveBeenCalledTimes(2);
+  });
+
+  it('không có bản nhớ thì hỏi máy chủ', async () => {
+    const t = setup();
+    vi.stubGlobal('fetch', () => reply({ user: null }));
+    t.pageshow(true);
+    await settle();
+    await settle();
+    expect(t.onStale).toHaveBeenCalledTimes(1);
   });
 });

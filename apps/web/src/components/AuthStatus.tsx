@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { localePath, stripLocale, type Locale } from '../i18n';
 import { account } from '../i18n/account';
-import { initials, loginHref, logout, watchMe, type AuthState, type MeUser } from '../lib/auth';
+import { initials, leaveAfterSignOut, loginHref, logout, watchMe, watchSignOut, type AuthState, type MeUser } from '../lib/auth';
 import Icon from './ui/Icon';
 
 /**
@@ -18,6 +18,13 @@ export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) 
     return watchMe(setState, true);
   }, []);
 
+  // Header có ở mọi trang nên là chỗ canh đăng xuất từ tab khác và trang cũ lấy lại bằng Back.
+  const userId = state.status === 'signed-in' ? state.user.id : null;
+  useEffect(() => {
+    if (userId === null) return;
+    return watchSignOut(userId, { onSignedOut: () => leaveAfterSignOut(locale), onStale: () => location.reload() });
+  }, [userId, locale]);
+
   if (state.status === 'loading') {
     return (
       <div className="auth" aria-busy="true">
@@ -29,7 +36,7 @@ export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) 
   }
 
   if (state.status === 'signed-in') {
-    return <UserMenu locale={locale} user={state.user} onLoggedOut={() => setState({ status: 'anonymous' })} />;
+    return <UserMenu locale={locale} user={state.user} />;
   }
 
   return (
@@ -49,7 +56,7 @@ export function Avatar({ user, size = 28 }: { user: Pick<MeUser, 'avatarUrl' | '
   );
 }
 
-function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale; onLoggedOut: () => void }) {
+function UserMenu({ user, locale }: { user: MeUser; locale: Locale }) {
   const t = account[locale];
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,11 +89,8 @@ function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale;
 
   async function onLogout() {
     setError(null);
-    if (await logout()) {
-      onLoggedOut();
-      // Trang chơi cần đăng nhập: tải lại để hiện lời mời đăng nhập.
-      if (here.startsWith('/play') || here.startsWith('/account')) location.assign(localePath(locale, '/'));
-    } else setError(t.signOutFailed);
+    if (await logout()) leaveAfterSignOut(locale);
+    else setError(t.signOutFailed);
   }
 
   return (

@@ -77,7 +77,7 @@ export function deleteMyAccount(confirm: string, fetchImpl: typeof fetch = fetch
     'DELETE',
     async (res) => {
       if (!res.ok) return null;
-      rememberMe(undefined);
+      rememberMe(null); // tab khác thấy và rời trang
       return true;
     },
     { confirm },

@@ -106,6 +106,44 @@ export async function logout(fetchImpl: typeof fetch = fetch): Promise<boolean> 
   }
 }
 
+/** Rời trang sau khi đăng xuất: tải hẳn trang chủ (cùng ngôn ngữ) để không island nào còn giữ trạng thái đăng nhập. */
+export function leaveAfterSignOut(locale: Locale): void {
+  location.replace(localePath(locale, '/'));
+}
+
+/**
+ * Cho trang đang hiện người dùng `userId`: phát hiện đăng xuất xảy ra ngoài trang này.
+ * - Tab khác đăng xuất (sự kiện `storage` của bản nhớ): `onSignedOut`.
+ * - Back lấy trang từ bfcache: nếu phiên không còn hoặc đã đổi người thì `onStale` (tải lại trang).
+ */
+export function watchSignOut(
+  userId: string,
+  { onSignedOut, onStale }: { onSignedOut: () => void; onStale: () => void },
+  target: Pick<Window, 'addEventListener' | 'removeEventListener'> = window,
+): () => void {
+  const onStorage = (e: StorageEvent) => {
+    if (e.key === CACHE_KEY && e.newValue !== null && cachedMe() === null) onSignedOut();
+  };
+  const onPageShow = (e: PageTransitionEvent) => {
+    if (!e.persisted) return;
+    const cached = cachedMe();
+    if (cached !== undefined) {
+      if (cached?.id !== userId) onStale();
+      return;
+    }
+    // Không có bản nhớ (vừa đổi hồ sơ, hoặc trình duyệt chặn lưu trữ): hỏi máy chủ.
+    void fetchMe().then((s) => {
+      if (s.status === 'anonymous' || (s.status === 'signed-in' && s.user.id !== userId)) onStale();
+    });
+  };
+  target.addEventListener('storage', onStorage);
+  target.addEventListener('pageshow', onPageShow);
+  return () => {
+    target.removeEventListener('storage', onStorage);
+    target.removeEventListener('pageshow', onPageShow);
+  };
+}
+
 /** Đường dẫn quay lại sau đăng nhập: chỉ đường dẫn tương đối cùng origin (khớp `safeNextPath` của API).
  * Hợp lệ cả khi có tiền tố ngôn ngữ (`/en/play`); trang đăng nhập (`/login`, `/en/login`) bị loại để khỏi lặp. */
 export function safeNext(raw: string | null | undefined, fallback = '/play'): string {

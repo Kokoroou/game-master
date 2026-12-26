@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { fmt, INTL_TAG, localePath, type Locale } from '../i18n';
+import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { leaveAfterSignOut } from '../lib/auth';
 import ConfirmDelete from './ConfirmDelete';
 import Icon from './ui/Icon';
 import { deleteMyAccount, exportMyData, listSessions, myDataErrorText, signOutOtherSessions, signOutSession, type LoginSession } from '../lib/myData';
@@ -86,7 +87,7 @@ export default function AccountData({
     setDeleting(true);
     setDeleteMsg(null);
     const r = await deleteMyAccount(typed);
-    if (r.ok) return location.assign(localePath(locale, '/'));
+    if (r.ok) return leaveAfterSignOut(locale);
     setDeleting(false);
     if (r.status === 401) return onSignedOut();
     setDeleteMsg(myDataErrorText(r, locale));
