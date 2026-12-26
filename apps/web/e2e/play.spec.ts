@@ -113,10 +113,17 @@ test('màn hẹp, hai bước: chọn game, nút Bắt đầu thấy ngay; Back 
   await expect(list.getByRole('button', { name: 'Cờ vua', exact: true })).toBeFocused();
 
   // Tìm không dấu; còn một kết quả thì Enter chọn luôn.
-  const search = page.getByRole('searchbox', { name: 'Tìm trò chơi' });
+  const search = page.getByRole('combobox', { name: 'Tìm trò chơi' });
   await search.fill('zzz');
   await expect(page.getByText('Không tìm thấy trò chơi nào.')).toBeVisible();
+  // Gõ không dấu vẫn gợi ý đúng tên; Esc đóng gợi ý mà giữ chữ đã gõ.
   await search.fill('co ganh');
+  await expect(page.getByRole('option', { name: 'Cờ gánh' })).toBeVisible();
+  await search.press('Escape');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(search).toHaveValue('co ganh');
+  await search.press('ArrowDown');
+  await search.press('ArrowDown');
   await search.press('Enter');
   await expect(change('Cờ gánh')).toBeVisible();
 
