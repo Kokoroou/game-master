@@ -3,6 +3,8 @@
 Mỗi bot có Elo và điểm OpenSkill, đo bằng cách cho các bot đấu với nhau. Điểm chỉ dành cho quản trị viên: repo và web không
 chứa file kết quả, trang quản trị đọc bản admin đã tải lên máy chủ (`GET /api/admin/bots`).
 
+Thứ tự đánh giá từ game đơn giản tới phức tạp và tiêu chí đạt ở [EVAL.md](EVAL.md).
+
 ## Tên, phiên bản, tag
 
 [`games/bots.json`](../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
@@ -123,7 +125,7 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
 - Tải lên lỗi không làm hỏng lần chạy; gửi lại bằng cùng lệnh với `--hours 0`.
 - Mã engine hoặc bot đổi giữa hai lần chạy thì cùng seed có thể ra ván khác. Nối tiếp bằng cùng một commit; nếu khác, ván
   đã có được giữ nguyên, chỉ ván còn thiếu được đấu bằng bản mới.
-- Dòng `classic` gồm 14 game còn lại (`--line classic`), mỗi bot gặp ít nhất 10 đối thủ. Chưa đo thời gian; Cờ vua và
+- Dòng `classic` gồm các game còn lại (`--line classic`), mỗi bot gặp ít nhất 10 đối thủ. Chưa đo thời gian; Cờ vua và
   Cờ tướng là phần nặng nhất.
 
 ### Chia việc qua máy chủ
