@@ -15,6 +15,8 @@ import IconButton from './ui/IconButton';
 import StatusIcon, { type Tone } from './ui/StatusIcon';
 
 const REFRESH_MS = 30_000;
+/** Nhịp hỏi khi không máy nào đang giữ lô. */
+const IDLE_REFRESH_MS = 5 * 60_000;
 const STATES: Record<Lot['state'], [IconName, Tone]> = {
   claimed: ['lock', 'accent'],
   expired: ['clock', 'warn'],
@@ -47,12 +49,13 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
       .then((d) => setRatings(d.ratings?.data))
       .catch(() => {});
   }, []);
+  useEffect(load, [load]);
+  const running = data?.open.some((l) => l.state === 'claimed') ?? false;
   useEffect(() => {
-    load();
     // Thẻ bị ẩn thì không hỏi lại: mỗi lần hỏi tốn hạn mức đọc của D1.
-    const timer = window.setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
+    const timer = window.setInterval(() => document.visibilityState === 'visible' && load(), running ? REFRESH_MS : IDLE_REFRESH_MS);
     return () => window.clearInterval(timer);
-  }, [load]);
+  }, [load, running]);
 
   async function act(path: string, body: object, confirm: string) {
     if (!window.confirm(confirm)) return;
