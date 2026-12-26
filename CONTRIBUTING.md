@@ -71,7 +71,7 @@ có bản quyền (kể cả từ các bộ sưu tập game có giấy phép h�
 
 ## Gửi thay đổi
 
-- Mỗi PR một thành phần (ví dụ chỉ `gm-core`, hoặc chỉ `apps/web`); CI phải xanh trước khi merge vào `main`.
+- Mỗi PR chỉ một tính năng, không gộp nhiều tính năng vào chung một PR; CI phải xanh trước khi merge vào `main`.
 - Commit theo [Conventional Commits](https://www.conventionalcommits.org): `feat(core): ...`, `fix(web): ...`,
   `docs: ...`, `ci: ...`.
 - Quyết định kiến trúc lớn (định dạng spec, interface giữa các thành phần, thuật toán bot) ghi thành ADR mới trong

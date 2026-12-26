@@ -1,12 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fmt, type Locale } from '../i18n';
-import { account } from '../i18n/account';
 import { adminCharts } from '../i18n/adminCharts';
 import { REGISTRY } from '../lib/botRatings';
-import { Figure, Meter } from './AdminCharts';
-import { AdminApiError, adminFetch, formatTime, type Lot, type LotBoard } from '../lib/admin';
+import type { Lot, LotBoard } from '../lib/admin';
+import { GameBars, GameName, useAdminL } from './adminCommon';
+import Donut from './ui/Donut';
+import Icon, { type IconName } from './ui/Icon';
+import IconButton from './ui/IconButton';
+import StatusIcon, { type Tone } from './ui/StatusIcon';
 
 const REFRESH_MS = 30_000;
+const STATES: Record<Lot['state'], [IconName, Tone]> = {
+  claimed: ['lock', 'accent'],
+  expired: ['clock', 'warn'],
+  done: ['check', 'ok'],
+  cancelled: ['close', 'neutral'],
+};
 
 function total(scales: LotBoard['scales']) {
   const done = scales.reduce((n, s) => n + s.done, 0);
@@ -16,18 +25,17 @@ function total(scales: LotBoard['scales']) {
 
 /** Theo dõi việc đấu bot chia cho nhiều máy: tiến độ từng thang, lô đang giữ, huỷ khoá và đổi bản build. */
 export default function LotsPanel({ locale }: { locale: Locale }) {
-  const t = account[locale];
+  const { t, api, num, time, errorText } = useAdminL(locale);
   const c = adminCharts[locale];
   const [data, setData] = useState<LotBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const errorText = (e: unknown) => (e instanceof AdminApiError ? e.message : t.adminGenericError);
-  const time = (ms: number | null) => formatTime(ms, locale);
-  const scaleName = (id: string) => REGISTRY.games.find((g) => g.id === id)?.name ?? id;
+  const scale = (id: string) => REGISTRY.games.find((g) => g.id === id);
+  const scaleName = (id: string) => scale(id)?.name ?? id;
 
   const load = useCallback(() => {
-    adminFetch<LotBoard>('/api/admin/lots', { locale })
+    api<LotBoard>('/api/admin/lots')
       .then((d) => {
         setData(d);
         setError(null);
@@ -45,7 +53,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
     setBusy(true);
     setNotice(null);
     try {
-      const r = await adminFetch<{ cancelled: number }>(path, { method: 'POST', body, locale });
+      const r = await api<{ cancelled: number }>(path, { method: 'POST', body });
       setNotice(fmt(t.lotsCancelled, { n: r.cancelled }));
       load();
     } catch (e) {
@@ -73,22 +81,26 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
           {lots.map((l) => (
             <tr key={l.id}>
               <th scope="row">#{l.id}</th>
-              <td>{scaleName(l.scale)}</td>
-              <td>{fmt(t.lotGames, { a: l.botA, b: l.botB, from: l.from + 1, to: l.from + l.count })}</td>
+              <td><GameName id={scale(l.scale)?.game ?? l.scale} name={scaleName(l.scale)} /></td>
+              <td>
+                <span className="admin-pair">
+                  <Bot name={l.botA} /> – <Bot name={l.botB} />
+                  <span>{fmt(t.lotRange, { from: num(l.from + 1), to: num(l.from + l.count) })}</span>
+                </span>
+              </td>
               <td>{l.worker}</td>
-              <td>{t.lotStates[l.state]}</td>
+              <td><StatusIcon icon={STATES[l.state][0]} tone={STATES[l.state][1]} label={t.lotStates[l.state]} /></td>
               <td>{time(cancel ? l.expiresAt : (l.doneAt ?? l.renewedAt))}</td>
               {cancel && (
                 <td>
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-danger"
+                  <IconButton
+                    size="sm"
+                    variant="danger"
+                    icon="unlock"
                     disabled={busy}
-                    aria-label={fmt(t.cancelLot, { id: l.id })}
+                    label={fmt(t.cancelLot, { id: l.id })}
                     onClick={() => act('/api/admin/lots/cancel', { id: l.id }, fmt(t.confirmCancelLot, { id: l.id }))}
-                  >
-                    {t.unlock}
-                  </button>
+                  />
                 </td>
               )}
             </tr>
@@ -98,50 +110,67 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
     </div>
   );
 
+  const sum = total(data?.scales ?? []);
+  const all = fmt(c.allScales, sum);
   return (
-    <>
-      <h2 className="section-title">{t.tabLots}</h2>
+    <div className="admin-stack">
       {error && <p className="error" role="alert">{error}</p>}
       <p role="status" className="admin-notice">{notice}</p>
       {!data && !error && <p role="status">{t.loading}</p>}
       {data && (
         <>
-          <p>
-            <button type="button" className="btn btn-sm" onClick={load}>{t.refresh}</button>
-          </p>
-          {data.campaigns.length === 0 ? <p className="muted">{t.noBuild}</p> : data.campaigns.map((c) => (
-            <p key={c.seed}>{fmt(t.lotBuild, { build: c.build.slice(0, 12), seed: c.seed, time: time(c.createdAt) })}</p>
-          ))}
-          {data.scales.length > 0 && (
-            <Figure title={c.progress} note={fmt(c.allScales, total(data.scales))}>
-              <ul className="admin-progress">
-                {data.scales.map((s) => (
-                  <li key={`${s.seed}-${s.scale}`}>
-                    <span>{fmt(t.lotProgress, { name: scaleName(s.scale), done: s.done, total: s.total })}</span>
-                    <Meter value={s.done} max={s.total} label={scaleName(s.scale)} />
-                  </li>
-                ))}
-              </ul>
-            </Figure>
-          )}
-          <h3 className="section-title">{t.openLots}</h3>
-          {data.open.length === 0 ? <p>{t.noOpenLots}</p> : table(data.open, t.openLots, true)}
+          <section className="card card-pad">
+            <div className="admin-card-head">
+              <h2>{c.progress}</h2>
+              <IconButton size="sm" icon="refresh" label={t.refresh} onClick={load} />
+            </div>
+            {data.campaigns.length === 0 ? <p className="muted">{t.noBuild}</p> : data.campaigns.map((x) => (
+              <p key={x.seed} className="admin-named muted">
+                <Icon name="layers" size={18} />
+                <span>{fmt(t.buildOf, { build: x.build.slice(0, 12), seed: x.seed, time: time(x.createdAt) })}</span>
+              </p>
+            ))}
+            {data.scales.length > 0 && (
+              <div className="admin-viz">
+                <Donut size={112} max={sum.total} label={all} segments={[{ value: sum.done, color: 'accent', label: all }]}>{sum.percent}%</Donut>
+                <GameBars
+                  rows={data.scales.map((s) => ({
+                    key: `${s.seed}-${s.scale}`,
+                    gameId: scale(s.scale)?.game ?? s.scale,
+                    label: scaleName(s.scale),
+                    value: s.done,
+                    max: s.total,
+                    text: fmt(t.lotCount, { done: num(s.done), total: num(s.total) }),
+                  }))}
+                />
+              </div>
+            )}
+            <div className="btn-row">
+              <button type="button" className="btn btn-danger" disabled={busy || data.open.length === 0} onClick={() => act('/api/admin/lots/cancel', {}, t.confirmCancelAll)}>
+                <Icon name="unlock" size={18} /> {t.unlockAll}
+              </button>
+              <button type="button" className="btn btn-danger" disabled={busy || data.campaigns.length === 0} onClick={() => act('/api/admin/lots/reset-build', {}, t.confirmResetBuild)}>
+                <Icon name="layers" size={18} /> {t.resetBuild}
+              </button>
+            </div>
+          </section>
+          <section className="card card-pad">
+            <h2>{t.openLots}</h2>
+            {data.open.length === 0 ? <p>{t.noOpenLots}</p> : table(data.open, t.openLots, true)}
+          </section>
           {data.recent.length > 0 && (
-            <>
-              <h3 className="section-title">{t.recentLots}</h3>
+            <section className="card card-pad">
+              <h2>{t.recentLots}</h2>
               {table(data.recent, t.recentLots, false)}
-            </>
+            </section>
           )}
-          <div className="admin-filters">
-            <button type="button" className="btn btn-danger" disabled={busy || data.open.length === 0} onClick={() => act('/api/admin/lots/cancel', {}, t.confirmCancelAll)}>
-              {t.unlockAll}
-            </button>
-            <button type="button" className="btn btn-danger" disabled={busy || data.campaigns.length === 0} onClick={() => act('/api/admin/lots/reset-build', {}, t.confirmResetBuild)}>
-              {t.resetBuild}
-            </button>
-          </div>
         </>
       )}
-    </>
+    </div>
   );
 }
+
+/** Tên bot có dạng riêng để không lẫn với tên game hay số ván. */
+const Bot = ({ name }: { name: string }) => (
+  <code className="badge tone-accent" translate="no"><Icon name="bot" size={14} /> {name}</code>
+);

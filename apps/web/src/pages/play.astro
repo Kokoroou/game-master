@@ -1,17 +1,25 @@
 ---
+import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PlayApp from '../components/PlayApp';
+import { localePath } from '../i18n';
 import { play } from '../i18n/play';
-import '../styles/lineage.css';
+import { gameKey, guideSlug } from '../lib/gameList';
+import '../styles/thumbs.css';
 import '../components/play/play.css';
 import '../components/play/boards.css';
+import '../components/play/setup.css';
+import '../components/play/match.css';
 
 const L = play.vi;
+const guides = Object.fromEntries(
+  (await getCollection('guide')).filter((e) => e.data.game).map((e) => [gameKey(e), localePath('vi', `/guide/${guideSlug(e)}`)]),
+);
 ---
 
 <Base title={L.pageTitle} description={L.pageDescription}>
-  <div class="wrap play">
-    <noscript><p class="error">{L.noscript}</p></noscript>
-    <PlayApp client:load locale="vi" />
+  <div class="play">
+    <noscript><p class="wrap error">{L.noscript}</p></noscript>
+    <PlayApp client:load locale="vi" guides={guides} />
   </div>
 </Base>

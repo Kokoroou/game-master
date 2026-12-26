@@ -50,6 +50,60 @@ export interface Rating {
   gamesPlayed: number;
 }
 
+/** Khoá tài khoản. `deletableAt`: từ lúc này admin mới xoá hẳn được (đủ 30 ngày). */
+export interface Ban {
+  reason: string | null;
+  at: number;
+  deletableAt: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/** Số ngày đã khoá trên số ngày phải chờ; máy chủ mới là bên quyết định `ready`. */
+export function banWait(ban: Ban, now: number): { days: number; total: number; ready: boolean } {
+  const total = Math.round((ban.deletableAt - ban.at) / DAY_MS);
+  const ready = now >= ban.deletableAt;
+  return { days: ready ? total : Math.max(0, Math.min(total - 1, Math.floor((now - ban.at) / DAY_MS))), total, ready };
+}
+
+/** Số tài khoản tối đa mỗi request hàng loạt; khớp `BulkIds` ở `apps/api/src/routes/admin.ts`. */
+export const BULK_MAX = 10;
+
+export interface BulkResult {
+  id: string;
+  ok: boolean;
+  /** Mã lỗi của tài khoản này. */
+  error?: string;
+  /** Lời báo lỗi của cả request, khi request hỏng nên không có mã theo tài khoản. */
+  message?: string;
+}
+
+/**
+ * Chia `ids` thành lô rồi gọi `send` lần lượt. Một lô hỏng thì dừng: tài khoản của lô đó mang lời báo lỗi, các tài khoản
+ * còn lại mang mã `not_run`. Không ném lỗi.
+ */
+export async function runBulk(
+  ids: readonly string[],
+  send: (ids: string[]) => Promise<{ results: BulkResult[] }>,
+  errorText: (e: unknown) => string,
+  onProgress: (done: number) => void = () => {},
+): Promise<BulkResult[]> {
+  const out: BulkResult[] = [];
+  for (let i = 0; i < ids.length; i += BULK_MAX) {
+    onProgress(i);
+    const lot = ids.slice(i, i + BULK_MAX);
+    try {
+      out.push(...(await send(lot)).results);
+    } catch (e) {
+      const message = errorText(e);
+      out.push(...lot.map((id) => ({ id, ok: false, message })));
+      out.push(...ids.slice(i + BULK_MAX).map((id) => ({ id, ok: false, error: 'not_run' })));
+      break;
+    }
+  }
+  return out;
+}
+
 export interface AdminUser {
   id: string;
   displayName: string;
@@ -61,7 +115,7 @@ export interface AdminUser {
   /** Số ván máy chủ chứng kiến từng nước; phần còn lại của `gamesCount` chưa xác thực. */
   verifiedGamesCount: number;
   ratings: Rating[];
-  ban: { reason: string | null; at: number } | null;
+  ban: Ban | null;
 }
 
 export interface Page<T> {

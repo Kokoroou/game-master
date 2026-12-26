@@ -1,0 +1,115 @@
+/*
+  Khung trang: màn hẹp có dải tên ở trên và thanh điều hướng dính đáy; từ 56rem là thanh bên biểu tượng (`shell-side`)
+  hoặc thanh ngang trên cùng cho trang giới thiệu (`shell-top`). Nền luôn tối ở cả hai chế độ màu.
+*/
+body { --side-w: 0px; --bar-h: 3.75rem; padding-bottom: calc(var(--bar-h) + env(safe-area-inset-bottom)); }
+html { scroll-padding-bottom: 4.5rem; }
+
+.shell { background: var(--nav-bg); color: var(--nav-ink); }
+.shell :focus-visible { outline-color: var(--nav-accent); outline-offset: -2px; }
+.brand {
+  display: flex; align-items: center; gap: var(--s-2); width: fit-content; min-height: 3rem; padding: 0 max(var(--s-4), env(safe-area-inset-left));
+  color: var(--on-nav); text-decoration: none; font-weight: var(--w-strong); white-space: nowrap;
+}
+.brand-mark { flex: none; }
+
+.shell-nav {
+  position: fixed; z-index: 30; left: 0; right: 0; bottom: 0; display: flex; padding: var(--s-1) max(var(--s-1), env(safe-area-inset-left)) calc(var(--s-1) + env(safe-area-inset-bottom));
+  background: var(--nav-bg);
+}
+.nav-links { display: contents; }
+/* Không để hai trạng thái cùng trông "đang chọn": chỉ `aria-current` có nền. */
+.nav-item {
+  flex: 1 1 0; min-width: 0; width: 100%; height: 3.25rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  padding: 0 2px; border: 0; border-radius: var(--radius); background: none; cursor: pointer; touch-action: manipulation;
+  font: inherit; font-size: var(--fs-2xs); line-height: 1.2; color: var(--nav-ink); text-decoration: none; white-space: nowrap;
+}
+.nav-item:hover { color: var(--on-nav); }
+.nav-item:is([aria-current], .is-current) { background: var(--nav-active); color: var(--on-nav); font-weight: var(--w-strong); }
+.nav-item .icon { flex: none; }
+/* Thanh đáy chỉ có năm chỗ: "Đã lưu" có ở trang Chơi, "Quản trị" có trong menu người dùng. */
+.nav-wide { display: none; }
+
+.auth { flex: 1 1 0; min-width: 0; display: flex; }
+.auth[aria-busy='true'] .nav-item { opacity: .5; cursor: default; }
+.user-menu { position: relative; flex: 1; min-width: 0; }
+.avatar { width: 28px; height: 28px; border-radius: 50%; background: var(--line); object-fit: cover; flex: none; }
+.avatar-text { display: inline-flex; align-items: center; justify-content: center; font-weight: var(--w-strong); font-size: .8rem; color: var(--ink); }
+.menu-panel {
+  position: absolute; right: var(--s-1); bottom: calc(100% + var(--s-2)); z-index: 20; width: 14rem; padding: var(--s-2);
+  background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+  font-size: var(--fs-sm);
+}
+.menu-panel[hidden] { display: none; }
+.menu-panel :focus-visible { outline-color: var(--accent); }
+.menu-who { margin: 0; padding: var(--s-1) var(--s-2) var(--s-2); display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.menu-who :is(strong, span) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-list { list-style: none; margin: var(--s-1) 0 0; padding: 0; }
+.menu-list :is(a, button) {
+  display: flex; align-items: center; gap: var(--s-2); width: 100%; min-height: var(--control-h); padding: 0 var(--s-2); border-radius: var(--radius-sm);
+  font: inherit; color: var(--ink); text-decoration: none; background: none; border: 0; cursor: pointer; text-align: left;
+}
+.menu-list :is(a, button):hover { background: var(--accent-soft); }
+.menu-list [aria-current] { font-weight: var(--w-strong); }
+
+@media (min-width: 56rem) {
+  body { --bar-h: 0px; padding-bottom: 0; }
+  html { scroll-padding-bottom: 0; }
+  .shell-nav { position: static; padding: 0; background: none; }
+  .nav-wide { display: flex; }
+  .menu-narrow { display: none; }
+
+  /* Thanh bên */
+  .shell-side { --side-w: 5.25rem; padding-left: var(--side-w); }
+  .shell-side .shell { position: fixed; z-index: 30; inset: 0 auto 0 0; width: var(--side-w); padding: var(--s-4) var(--s-2) var(--s-3); display: flex; flex-direction: column; gap: var(--s-4); }
+  .shell-side .brand { align-self: center; min-height: 0; padding: 0; }
+  .shell-side .brand-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  .shell-side .shell-nav { flex: 1; min-height: 0; flex-direction: column; justify-content: space-between; gap: 6px; }
+  .shell-side .nav-links { display: flex; flex-direction: column; gap: 6px; min-height: 0; overflow-y: auto; }
+  .shell-side .nav-item { flex: none; height: 3.75rem; gap: var(--s-1); }
+  .shell-side .auth { flex: none; flex-direction: column; gap: 6px; }
+  .shell-side .menu-panel { right: auto; left: calc(100% + var(--s-3)); bottom: 0; }
+
+  /* Thanh ngang của trang giới thiệu */
+  .shell-top .shell {
+    display: flex; align-items: center; gap: var(--s-6); min-height: 4.5rem;
+    padding-inline: max(var(--s-4), calc((100% - var(--max)) / 2 + var(--s-4)));
+  }
+  .shell-top .brand { padding: 0; font-size: 1.125rem; }
+  .shell-top .shell-nav { flex: 1; align-items: center; gap: var(--s-1); }
+  .shell-top .nav-links { display: flex; gap: var(--s-1); }
+  .shell-top .nav-item { flex: none; width: auto; height: var(--control-h); flex-direction: row; gap: var(--s-2); padding: 0 var(--s-3); font-size: var(--fs-base); }
+  .shell-top .nav-links .icon, .shell-top .nav-saved { display: none; }
+  .shell-top .auth { flex: none; margin-left: auto; }
+  .shell-top .nav-signin { border: 1px solid var(--nav-line); color: var(--on-nav); font-weight: var(--w-strong); }
+  .shell-top .menu-panel { right: 0; bottom: auto; top: calc(100% + var(--s-2)); }
+}
+/* Màn thấp: thu các mục lại để thấy đủ mà không phải cuộn. */
+@media (min-width: 56rem) and (max-height: 38rem) {
+  .shell-side .shell { padding-block: var(--s-2); gap: var(--s-2); }
+  .shell-side .nav-item { height: 3rem; gap: 1px; }
+  .shell-side .shell-nav, .shell-side .nav-links, .shell-side .auth { gap: 2px; }
+}
+
+/* ---------- Thanh tiêu đề trang ---------- */
+.page-bar { background: var(--surface); border-bottom: 1px solid var(--line); margin-bottom: var(--s-5); }
+.page-bar-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); min-height: 4.5rem; padding-block: var(--s-2); }
+.page-bar h1 { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.375rem; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.page-bar .subnav { margin: 0; border: 0; }
+@media (max-width: 40rem) { .page-bar-row { min-height: 3.75rem; } }
+
+/* ---------- Chân trang ---------- */
+.site-footer { margin-top: var(--s-7); padding: var(--s-5) 0; color: var(--muted); font-size: var(--fs-sm); }
+.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-6); }
+.site-footer .wrap::before { content: ''; flex-basis: 100%; border-top: 1px solid var(--line); }
+.site-footer p { margin: 0; max-width: var(--measure); }
+.site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
+.site-footer a { color: inherit; }
+.site-footer a:hover { color: var(--ink); }
+
+@media (forced-colors: active) {
+  .shell { border-block-end: 1px solid CanvasText; }
+  .shell-nav { border-top: 1px solid CanvasText; }
+  .nav-item:is([aria-current], .is-current) { outline: 2px solid Highlight; outline-offset: -2px; }
+}
+@media print { .shell { display: none; } body { padding: 0; } }

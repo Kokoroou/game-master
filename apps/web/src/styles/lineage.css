@@ -1,7 +1,7 @@
 @import './thumbs.css';
 /* Sơ đồ phả hệ dọc (/guide/tree): khối họ game, thẻ game, đường nối, panel chi tiết, hình đại diện. */
 
-.lineage { margin: var(--s-4) 0 var(--s-6); }
+.lineage { margin: 0 0 var(--s-5); }
 .lineage-legend {
   display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); margin: var(--s-4) 0 0; padding: 0; list-style: none;
   font-size: var(--fs-sm); color: var(--muted);
@@ -41,33 +41,36 @@
 .lt-group { font-size: var(--fs-base); margin: var(--s-5) 0 var(--s-3); }
 .lt-cards {
   list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3);
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr));
 }
-/* Mọi thẻ cùng một cỡ, chữ dài thì cắt. */
+/* Mọi thẻ cùng một cỡ (hình ở trên, chữ ở giữa), chữ dài thì cắt. */
 .lt-card {
-  display: flex; align-items: center; gap: var(--s-3); height: 7.5rem; box-sizing: border-box; padding: var(--s-3);
+  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); height: 13rem; box-sizing: border-box; padding: var(--s-3) var(--s-2);
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  color: var(--ink); text-decoration: none; overflow: hidden;
+  color: var(--ink); text-align: center; text-decoration: none; overflow: hidden;
   transition: border-color var(--dur-fast) var(--ease);
 }
 .lt-card:hover { border-color: var(--accent); }
 .lt-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.lt-card-thumb { flex: none; width: 64px; height: 64px; line-height: 0; }
-.lt-card-body { display: grid; gap: 2px; min-width: 0; }
+.lt-card-thumb { flex: none; width: 72px; height: 72px; line-height: 0; }
+.lt-card-thumb :is(.game-art, .th) { width: 72px !important; height: 72px !important; }
+.lt-card-body { display: grid; gap: 2px; min-width: 0; width: 100%; }
 .lt-card-name, .lt-card-members {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere;
 }
-.lt-card-name { font-weight: var(--w-strong); line-height: 1.3; }
-.lt-card-meta { font-size: var(--fs-sm); line-height: 1.4; }
-.lt-card-members { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; word-break: break-all; font-size: .8125rem; line-height: 1.4; color: var(--muted); }
+.lt-card-name { font-weight: var(--w-strong); line-height: 1.3; font-size: var(--fs-sm); }
+.lt-card-meta { font-size: var(--fs-xs); line-height: 1.4; }
+.lt-card-members { -webkit-line-clamp: 1; line-clamp: 1; overflow-wrap: normal; word-break: break-all; font-size: var(--fs-xs); line-height: 1.4; color: var(--muted); }
 .lt-card.is-off { background: var(--bg); }
 .lt-card.is-off .lt-card-thumb { filter: grayscale(1); opacity: .55; }
 
 /* Thanh đầu của màn một họ: dính mép trên nên quay lại/chuyển họ được từ bất kỳ đâu. */
 .lt-bar {
   grid-column: 1 / -1; position: sticky; top: 0; z-index: 10; display: flex; gap: var(--s-2) var(--s-3); align-items: center;
-  padding: var(--s-2) 0; background: var(--bg); border-bottom: 1px solid var(--line);
+  padding: var(--s-2); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
 }
+.lt-bar-art { flex: none; line-height: 0; }
+@media (max-width: 36rem) { .lt-bar-art { display: none; } }
 .lt-back { flex: none; display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); font-size: var(--fs-sm); }
 .lt-back svg path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .lt-switch { flex: 1; min-width: 0; max-width: 20rem; }
@@ -124,7 +127,7 @@
 }
 .lt-node:hover { border-color: var(--accent); box-shadow: 0 4px 14px rgb(0 0 0 / .10); transform: translateY(-1px); }
 .lt-node:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-.lt-node.is-active { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 14px rgb(0 0 0 / .10); }
+.lt-node.is-active { border-color: var(--accent); background: var(--accent-soft); box-shadow: 0 0 0 3px var(--accent-soft), 0 4px 14px rgb(0 0 0 / .10); }
 .lt-node-game { border: 2px solid var(--accent); background: var(--accent-soft); }
 .lt-node-preset { border-color: color-mix(in srgb, var(--grid) 55%, var(--surface)); background: var(--bg); }
 .lt-node-family { border-style: dashed; }
@@ -143,7 +146,7 @@
 .lt-node.is-off .lt-thumb { filter: grayscale(1); opacity: .55; }
 .lt-node.is-off .lt-tag { color: var(--muted); }
 .lt-node.is-off:hover { border-color: var(--grid); }
-.lt-node.is-off.is-active { border-color: var(--grid); box-shadow: 0 0 0 3px var(--line), 0 4px 14px rgb(0 0 0 / .10); }
+.lt-node.is-off.is-active { background: var(--bg); border-color: var(--grid); box-shadow: 0 0 0 3px var(--line), 0 4px 14px rgb(0 0 0 / .10); }
 
 @media (prefers-reduced-motion: reduce) {
   .lt-node, .lt-edge-handle, .lt-card { transition: none; }
@@ -158,16 +161,14 @@
 }
 .lt-hint p { margin: 0 0 var(--s-2); }
 .lt-hint p:last-child { margin: 0; }
-.lt-panel.is-open {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
-  box-shadow: 0 10px 30px rgb(0 0 0 / .12);
-}
+.lt-panel.is-open { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
 .lt-panel-body { padding: var(--s-4) var(--s-4) var(--s-5); font-size: var(--fs-sm); }
+.lt-panel-head .lt-kicker { margin-bottom: var(--s-1); }
 .lt-panel-body h2 { font-size: var(--fs-md); margin: 0 var(--s-6) var(--s-2) 0; line-height: var(--lh-tight); text-wrap: balance; }
 .lt-panel-body h2:focus, .lt-panel-body h2:focus-visible { outline: none; }
 .lt-panel-body h3 { font-size: var(--fs-base); margin: var(--s-4) 0 var(--s-1); }
 .lt-panel-body p { margin: 0 0 var(--s-2); }
-.lt-panel-head { display: flex; gap: var(--s-3); align-items: center; margin-bottom: var(--s-3); padding-right: var(--s-6); }
+.lt-panel-head { display: flex; flex-direction: column; gap: var(--s-2); align-items: center; margin-bottom: var(--s-3); padding-inline: var(--s-6); text-align: center; }
 .lt-panel-head h2 { margin: 0; }
 .lt-panel-thumb { flex: none; line-height: 0; }
 .lt-kicker { margin: 0 0 2px; font-size: .75rem; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); font-weight: var(--w-strong); }

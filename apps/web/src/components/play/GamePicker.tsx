@@ -1,9 +1,10 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState, type Ref } from 'react';
 import type { GameId } from '../../engine/specs';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
+import GameBadge from '../ui/GameBadge';
+import Icon from '../ui/Icon';
 import { searchFamilies } from './gameSearch';
-import GameThumb from './GameThumb';
 import { gameTitle } from './settings';
 
 interface Props {
@@ -13,11 +14,11 @@ interface Props {
   locale: Locale;
   /** Đưa focus về game đang chọn khi quay lại từ bước thiết lập. */
   focusOnMount?: boolean;
-  tools?: React.ReactNode;
+  ref?: Ref<HTMLFieldSetElement>;
 }
 
-/** Bước 1 của "Ván mới": chọn trò chơi. Bấm một thẻ là sang bước thiết lập. */
-export default function GamePicker({ value, onPick, locale, focusOnMount, tools }: Props) {
+/** Chọn trò chơi bằng ô biểu tượng, xếp theo họ game. */
+export default function GamePicker({ value, onPick, locale, focusOnMount, ref }: Props) {
   const L = play[locale];
   const uid = useId();
   const [query, setQuery] = useState('');
@@ -30,18 +31,12 @@ export default function GamePicker({ value, onPick, locale, focusOnMount, tools 
   }, []);
 
   return (
-    <div className="setup">
-      {tools && (
-        <div className="setup-tools" role="group" aria-label={L.setupTools}>
-          {tools}
-        </div>
-      )}
-
-      <fieldset className="game-pick">
-        <legend>{L.game}</legend>
+    <fieldset ref={ref} className="game-pick">
+      <legend className="sr-only">{L.game}</legend>
+      <div className="game-search">
+        <Icon name="search" size={18} />
         <input
           type="search"
-          className="game-search"
           name="game-search"
           autoComplete="off"
           enterKeyHint="go"
@@ -56,31 +51,34 @@ export default function GamePicker({ value, onPick, locale, focusOnMount, tools 
             if (found.length === 1) onPick(found[0]!);
           }}
         />
-        <p className="sr-only" role="status">{query ? L.gamesFound(found.length) : ''}</p>
-        {found.length === 0 && <p className="hint">{L.noGames}</p>}
-        <div className="game-families">
-          {families.map((f) => (
-            <div key={f.id} className="game-family" role="group" aria-labelledby={`${uid}-f-${f.id}`}>
-              <p id={`${uid}-f-${f.id}`} className="game-family-name">{f.name[locale]}</p>
-              <div className="game-cards">
-                {f.games.map((id) => (
-                  <button
-                    key={id}
-                    ref={id === value ? current : undefined}
-                    type="button"
-                    className="game-card"
-                    aria-current={id === value ? 'true' : undefined}
-                    onClick={() => onPick(id)}
-                  >
-                    <GameThumb gameId={id} />
-                    <span className="game-card-name">{gameTitle(id, locale)}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          ))}
+      </div>
+      <p className="sr-only" role="status">{query ? L.gamesFound(found.length) : ''}</p>
+      {found.length === 0 && <p className="hint">{L.noGames}</p>}
+      {families.map((f) => (
+        <div key={f.id} className="game-family" role="group" aria-labelledby={`${uid}-f-${f.id}`}>
+          <p id={`${uid}-f-${f.id}`} className="game-family-name">{f.name[locale]}</p>
+          <div className="game-tiles">
+            {f.games.map((id) => {
+              const title = gameTitle(id, locale);
+              return (
+                <button
+                  key={id}
+                  ref={id === value ? current : undefined}
+                  type="button"
+                  className="game-tile"
+                  aria-label={title}
+                  title={title}
+                  aria-current={id === value ? 'true' : undefined}
+                  onClick={() => onPick(id)}
+                >
+                  <GameBadge gameId={id} size={50} />
+                  <span className="game-tile-name" aria-hidden="true">{title}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </fieldset>
-    </div>
+      ))}
+    </fieldset>
   );
 }

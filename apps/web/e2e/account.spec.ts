@@ -88,6 +88,7 @@ test('xoá tài khoản: phải gõ đúng tên mới bấm được; không tr�
   });
   await page.setViewportSize({ width: 320, height: 720 });
   await page.goto('/account');
+  await page.getByRole('button', { name: 'Xoá tài khoản' }).click();
   const button = page.getByRole('button', { name: 'Xoá vĩnh viễn' });
   await expect(button).toBeDisabled();
   await page.getByLabel('Gõ Người thử để xác nhận').fill('Người');

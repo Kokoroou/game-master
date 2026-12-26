@@ -1,0 +1,37 @@
+/* Trong ván (với bot, trên máy này, trực tuyến): thanh tiêu đề, thẻ người chơi trên bàn, biên bản bên cạnh. */
+.bar-note { margin-left: var(--s-2); font-size: var(--fs-base); font-weight: var(--w-regular); letter-spacing: 0; color: var(--muted); }
+.play .play-tools .btn[aria-expanded='true'] { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 40rem) {
+  .bar-note { display: block; margin: 0; font-size: var(--fs-sm); }
+  .play .page-bar h1 { flex-basis: 0; font-size: var(--fs-md); }
+  .play .play-tools { flex-wrap: nowrap; gap: var(--s-1); }
+  .play .play-tools .btn { width: var(--control-h); padding: 0; }
+  .bar-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* Thẻ người chơi */
+.seat-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s-2); width: 100%; max-width: 44rem; }
+.seat-cards .seat {
+  min-width: 0; gap: var(--s-2); padding: var(--s-2) var(--s-3); border: 2px solid var(--line); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink);
+}
+.seat-cards .seat.is-active { border-color: var(--accent); }
+.seat-cards .seat.is-empty { border-style: dashed; color: var(--muted); }
+.seat-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--w-strong); }
+.seat-cards .seat-done { flex: none; }
+@media (min-width: 48rem) { .seat-cards:has(.p3) { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; } }
+@media (max-width: 30rem) { .seat-cards .seat { flex-wrap: wrap; gap: 0 var(--s-2); padding: 6px var(--s-2); font-size: var(--fs-sm); } .seat-cards .seat-done { font-size: var(--fs-xs); } }
+
+/* Bàn và cột bên */
+.play .play-layout { gap: 1.25rem; }
+.play .turn-text { font-size: var(--fs-base); }
+.play .side { gap: 1.25rem; }
+.online-invite { margin: var(--s-3) 0; padding: var(--s-3); border: 1px dashed var(--accent); border-radius: var(--radius); }
+.online-invite p { margin: 0 0 var(--s-2); }
+.online-invite .hint { margin: var(--s-2) 0 0; }
+.online-invite input { min-height: var(--control-h); padding: 0 var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--surface); color: var(--ink); font: inherit; }
+@media (min-width: 60rem) {
+  .play .play-layout.has-side { grid-template-columns: minmax(0, 1fr) 18rem; }
+  .play .history .movelist { max-height: max(12rem, calc(100dvh - 22rem)); }
+}
+/* Bàn lớn nhất có thể mà vẫn thấy trọn: 14rem là thanh tiêu đề, thẻ người chơi và dòng lượt. */
+@media (min-width: 60rem) and (min-height: 36rem) { .play { --board-h: calc(100dvh - 14rem); } }

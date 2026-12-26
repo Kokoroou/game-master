@@ -7,7 +7,9 @@ import { isGridGame, type GameId } from '../../engine/specs';
 import { turnSentence, whoName, type Turn } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
-import { StepIcon } from './icons';
+import Icon from '../ui/Icon';
+import IconButton from '../ui/IconButton';
+import { seatSymbol } from './icons';
 
 interface Props {
   id: string;
@@ -66,30 +68,39 @@ export default function MoveHistory({ id, gameId, seats, states, turns, view, co
   }
 
   return (
-    <section id={id} className="card panel" aria-labelledby={`${id}-title`}>
+    <section id={id} className="card panel history" aria-labelledby={`${id}-title`}>
       <h2 id={`${id}-title`}>{L.historyTitle}</h2>
       <div className="toolbar" role="group" aria-label={L.replayControls}>
-        <button type="button" className="btn btn-sm" aria-label={L.toStart} onClick={() => step('first')} disabled={view === 0}><StepIcon d="M5 4v12M15 4l-7 6 7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label={L.back} onClick={() => step(-1)} disabled={view === 0}><StepIcon d="M13 4l-7 6 7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label={L.forward} onClick={() => step(1)} disabled={isLatest}><StepIcon d="M7 4l7 6-7 6" /></button>
-        <button type="button" className="btn btn-sm" aria-label={L.toNow} onClick={() => step('last')} disabled={isLatest}><StepIcon d="M15 4v12M5 4l7 6-7 6" /></button>
+        <IconButton size="sm" icon="first" label={L.toStart} onClick={() => step('first')} disabled={view === 0} />
+        <IconButton size="sm" icon="chevronLeft" label={L.back} onClick={() => step(-1)} disabled={view === 0} />
+        <IconButton size="sm" icon="chevronRight" label={L.forward} onClick={() => step(1)} disabled={isLatest} />
+        <IconButton size="sm" icon="last" label={L.toNow} onClick={() => step('last')} disabled={isLatest} />
       </div>
       {!isLatest && onContinue && (
         <button type="button" className="btn btn-sm branch-btn" onClick={onContinue}>
+          <Icon name="play" size={18} />
           {L.continueHere}
         </button>
       )}
       {turns.length === 0 ? (
         <p className="hint">{L.noMoves}</p>
       ) : (
-        <ol ref={listRef} className={`movelist${isGridGame(gameId) ? '' : ' is-long'}`} aria-label={L.moveListLabel} onKeyDown={onListKey}>
+        <ol ref={listRef} className="movelist" aria-label={L.moveListLabel} onKeyDown={onListKey}>
           {turns.map((t, i) => (
             <li key={i}>
               <button type="button" aria-current={viewTurnIndex === i ? 'true' : undefined} onClick={() => onView(t.end)}>
-                {i + 1}.{' '}
-                {isGridGame(gameId)
-                  ? `${capitalize(whoName(gameId, t.seat, seats, locale, neutral))}: ${(gameId === 'mnk' ? cellText : columnText)(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}`
-                  : turnSentence(gameId, t, seats, locale, neutral)}
+                <span className="move-no">{i + 1}. </span>
+                {seatSymbol(gameId, t.seat)}
+                <span>
+                  {isGridGame(gameId) ? (
+                    <>
+                      <span className="sr-only">{capitalize(whoName(gameId, t.seat, seats, locale, neutral))}: </span>
+                      {(gameId === 'mnk' ? cellText : columnText)(Number(states[t.end]!.moves[t.end - 1]!.args['cell']), cols, locale)}
+                    </>
+                  ) : (
+                    turnSentence(gameId, t, seats, locale, neutral)
+                  )}
+                </span>
               </button>
             </li>
           ))}

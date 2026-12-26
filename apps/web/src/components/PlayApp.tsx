@@ -11,13 +11,20 @@ import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
 import StepBoard from './StepBoard';
 import ChessLikeBoard from './ChessLikeBoard';
-import GameArchive, { type SavedRef } from './GameArchive';
+import GameArchive, { SAVED_HASH, type SavedRef } from './GameArchive';
 import GamePicker from './play/GamePicker';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
 import ModeTabs, { type PlayMode } from './play/ModeTabs';
 import OnlineMatch, { type RoomTarget } from './play/OnlineMatch';
-import { ICON, seatSymbol, StepIcon } from './play/icons';
+import BoardPreview from './play/BoardPreview';
+import IconChoice from './play/IconChoice';
+import { SpeedIcon } from './play/icons';
+import PlayBar from './play/PlayBar';
+import SeatCards from './play/SeatCards';
+import { useWide } from './play/useWide';
+import Icon from './ui/Icon';
+import IconButton from './ui/IconButton';
 import {
   applyPlayQuery,
   gameTitle,
@@ -49,8 +56,7 @@ import { morrisTargets, morrisView } from '../engine/morris';
 import { reversiTargets, reversiView } from '../engine/reversi';
 import { mustFeed, owareView } from '../engine/oware';
 import { isStepGame, stepTargets, stepView } from '../engine/steps';
-import { sideOf } from '../engine/sides';
-import { buildTurns, isYou, turnSentence, whoName, type Turn } from '../engine/turns';
+import { buildTurns, isYou, symbolOf, turnSentence, whoName, type Turn } from '../engine/turns';
 import type { Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
 import { loginHref, watchMe, type AuthState, type MeUser } from '../lib/auth';
@@ -189,8 +195,11 @@ function pickedGame(state: unknown): GameId | null {
   return typeof id === 'string' && isGameId(id) ? id : null;
 }
 
+/** Địa chỉ trang luật theo game (dựng từ nội dung Hướng dẫn lúc build). */
+export type GuideLinks = Partial<Record<GameId, string>>;
+
 /** /play (vi) và /en/play (en): bắt buộc đăng nhập; đã đăng nhập thì vào trang chơi. */
-export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
+export default function PlayApp({ locale = 'vi', guides = {} }: { locale?: Locale; guides?: GuideLinks }) {
   const L = play[locale];
   const [auth, setAuth] = useState<AuthState>({ status: 'loading' });
   const [next, setNext] = useState('/play');
@@ -207,17 +216,17 @@ export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
     return watchMe(setAuth);
   }, []);
 
-  if (auth.status === 'signed-in') return <PlayGame key={auth.user.id} user={auth.user} locale={locale} />;
+  if (auth.status === 'signed-in') return <PlayGame key={auth.user.id} user={auth.user} guides={guides} locale={locale} />;
   if (auth.status === 'loading') {
     return (
-      <div className="play-gate" aria-busy="true">
+      <div className="wrap play-gate" aria-busy="true">
         <h1>{L.play}</h1>
         <p className="muted" role="status">{L.checkingLogin}</p>
       </div>
     );
   }
   return (
-    <div className="play-gate card auth-card">
+    <div className="wrap play-gate"><div className="card auth-card">
       <h1>{L.loginToPlay}</h1>
       {authError && <p className="error" role="alert">{authError}</p>}
       {auth.status === 'unavailable' ? (
@@ -231,11 +240,11 @@ export default function PlayApp({ locale = 'vi' }: { locale?: Locale }) {
           <a className="btn btn-primary btn-lg" href={loginHref(next, locale)}>{L.login}</a>
         </>
       )}
-    </div>
+    </div></div>
   );
 }
 
-function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
+function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; locale: Locale }) {
   const L: PlayDict = play[locale];
   const engine = useMemo(() => createEngine(), []);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
@@ -253,6 +262,9 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   const [dialogOpen, setDialogOpen] = useState(false);
   /** Bản nháp thiết lập trong hộp thoại "Ván mới" (chỉ ghi vào settings khi bắt đầu). */
   const [draft, setDraft] = useState<Settings>(DEFAULT_SETTINGS);
+  /** Màn rộng hiện cả danh sách game, thế mở đầu và thiết lập cùng lúc; màn hẹp đi hai bước `step`. */
+  const wide = useWide();
+  const pickerRef = useRef<HTMLFieldSetElement>(null);
   /** Hai bước của "Ván mới": chọn game (`pick`) rồi thiết lập (`setup`); trang và hộp thoại có bước riêng. */
   const [step, setStep] = useState<SetupStep>('pick');
   const [dialogStep, setDialogStep] = useState<SetupStep>('setup');
@@ -336,7 +348,21 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     return () => window.removeEventListener('popstate', onPop);
   }, []);
 
+  // Mục "Đã lưu" ở thanh điều hướng khi đang trong ván: mở cột biên bản, nơi có danh sách ván đã lưu.
+  useEffect(() => {
+    const onHash = () => location.hash === SAVED_HASH && setSettings((s) => ({ ...s, showMoves: true }));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
+
   function pickGame(gameId: GameId) {
+    if (wide) {
+      // Không thêm mục lịch sử cho mỗi lần đổi game; link sâu thì bỏ tham số để tải lại không quay về game cũ.
+      history.replaceState(pickedGame(history.state) ? { ...history.state, [PICKED]: gameId } : history.state, '', location.pathname);
+      setSettings((s) => ({ ...s, gameId }));
+      setStep('setup');
+      return;
+    }
     stepMoved.current = true;
     history.pushState({ ...history.state, [PICKED]: gameId }, '');
     setSettings((s) => ({ ...s, gameId }));
@@ -344,6 +370,12 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   }
 
   function changeGame() {
+    if (wide) {
+      // Danh sách đang hiện sẵn: đưa focus về game đang chọn (hoặc ô tìm nếu game đó đang bị lọc).
+      const list = pickerRef.current;
+      (list?.querySelector<HTMLElement>('[aria-current]') ?? list?.querySelector('input'))?.focus();
+      return;
+    }
     stepMoved.current = true;
     // Đã tới bước 2 từ danh sách thì lùi lại; vào thẳng bằng link thì bỏ tham số để tải lại không nhảy về bước 2.
     if (pickedGame(history.state)) history.back();
@@ -715,7 +747,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
       setView(0);
       setPaused(!snap.terminal && seatKinds.some((k) => k !== 'human'));
       setHuman(null);
-      setSettings((x) => ({ ...x, showHistory: true }));
+      setSettings((x) => ({ ...x, showMoves: true }));
       closeNewGame();
       setStatus(L.opened(gameTitle(rec.gameId, locale), rec.moves.length));
     } catch (e) {
@@ -739,9 +771,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     >
       <div className="dialog-head">
         <h2 id="newgame-title">{L.newGame}</h2>
-        <button type="button" className="btn btn-sm icon-btn" aria-label={L.close} onClick={closeNewGame}>
-          <StepIcon d={ICON.close} />
-        </button>
+        <IconButton icon="close" variant="ghost" label={L.close} onClick={closeNewGame} />
       </div>
       {dialogOpen &&
         (dialogStep === 'pick' ? (
@@ -757,6 +787,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           />
         ) : (
           <GameSetup
+            key={draft.gameId}
             value={draft}
             onChange={setDraft}
             locale={locale}
@@ -790,30 +821,46 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
   if (FEATURES.online && !session && mode === 'online') return <OnlineMatch user={user} locale={locale} initial={room} modeTabs={modeTabs} />;
   if (!session) {
     return (
-      <div className={`play-setup${configReady && step === 'pick' ? ' is-picking' : ''}`}>
-        <h1>{L.newGame}</h1>
-        {modeTabs}
-        <div className="card auth-card setup-card" aria-busy={starting || !configReady || undefined}>
-          {!configReady ? (
-            <p className="muted" role="status">{L.loading}</p>
-          ) : step === 'pick' ? (
-            <GamePicker value={settings.gameId} onPick={pickGame} focusOnMount={stepMoved.current} tools={archive} locale={locale} />
-          ) : (
-            <GameSetup
-              value={settings}
-              onChange={setSettings}
-              onStart={() => startFrom(settings)}
-              onChangeGame={changeGame}
-              focusOnMount={stepMoved.current}
-              tools={archive}
-              locale={locale}
-            />
-          )}
-          {starting && <p className="hint" role="status">{L.loadingEngine}</p>}
-          {error && <p className="error" role="alert">{error}</p>}
+      <>
+        <PlayBar title={L.newGame}>
+          {modeTabs}
+          {archive}
+        </PlayBar>
+        <div className="wrap">
+          {starting && <p className="hint new-game-note" role="status">{L.loadingEngine}</p>}
+          {error && <p className="error new-game-note" role="alert">{error}</p>}
+          <div className="new-game" aria-busy={starting || !configReady || undefined}>
+            {!configReady && <p className="muted" role="status">{L.loading}</p>}
+            {configReady && (wide || step === 'pick') && (
+              <GamePicker ref={pickerRef} value={settings.gameId} onPick={pickGame} focusOnMount={!wide && stepMoved.current} locale={locale} />
+            )}
+            {configReady && (wide || step === 'setup') && (
+              <GameSetup
+                key={settings.gameId}
+                value={settings}
+                onChange={setSettings}
+                onStart={() => startFrom(settings)}
+                onChangeGame={changeGame}
+                focusOnMount={!wide && stepMoved.current}
+                guideHref={guides[settings.gameId]}
+                preview={
+                  wide && (
+                    <BoardPreview
+                      engine={engine}
+                      gameId={settings.gameId}
+                      params={paramErrorOf(settings) ? null : setupParams(settings)}
+                      names={seatsOf(settings).map((_, p) => capitalize(symbolOf(settings.gameId, p, locale)))}
+                      locale={locale}
+                    />
+                  )
+                }
+                locale={locale}
+              />
+            )}
+          </div>
         </div>
         {live}
-      </div>
+      </>
     );
   }
 
@@ -925,51 +972,47 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     const k = shownSeats[p]!;
     return k === 'human' ? (humans > 1 ? L.playerN(p + 1) : user.displayName) : L.botName(levelLabel(k, locale));
   };
-  const { showSettings, showHistory } = settings;
-  const toggle = (key: 'showSettings' | 'showHistory') => setSettings((s) => ({ ...s, [key]: !s[key] }));
+  const seatScore = (p: number): string | null => {
+    if (sg === 'ludo') return perPlayer > 0 ? `${done[p] ?? 0}/${perPlayer}` : null;
+    if (sg === 'harvest') return harvestParams && `${harvestPoints[p] ?? 0}/${harvestParams['target']}`;
+    return isBoardGame(sg) ? boardScore(p) : null;
+  };
+  const { showSettings, showMoves } = settings;
+  const toggle = (key: 'showSettings' | 'showMoves') => setSettings((s) => ({ ...s, [key]: !s[key] }));
 
   return (
     <>
-      <div className="play-bar">
-        <h1 className="play-title">
-          {gameTitle(sg, locale)} <span className="play-variant">{variantLabel(sg, session.params, session.players, locale)}</span>
-        </h1>
-        <div className="turn" aria-hidden="true">
-          {shownSeats.map((_, p) => (
-            <span key={p} className={`seat p${p + 1}${sideOf(sg, p) ? ' is-side' : ''}${activeSeat === p ? ' is-active' : ''}`}>
-              {seatSymbol(sg, p)}
-              {seatName(p)}
-              {sg === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[p] ?? 0}/{perPlayer}</span>}
-              {sg === 'harvest' && harvestParams && <span className="seat-done">{harvestPoints[p] ?? 0}/{harvestParams['target']}</span>}
-              {isBoardGame(sg) && boardScore(p) !== null && <span className="seat-done">{boardScore(p)}</span>}
-            </span>
-          ))}
-        </div>
+      <PlayBar title={gameTitle(sg, locale)} note={variantLabel(sg, session.params, session.players, locale)}>
         <div className="play-tools" role="group" aria-label={L.gameTools}>
-          <button type="button" className="btn btn-sm" aria-expanded={showSettings} aria-controls="play-settings" onClick={() => toggle('showSettings')}>
-            <StepIcon d={ICON.gear} />
-            <span className="tool-label">{L.settings}</span>
+          <button type="button" className="btn" title={L.settings} aria-expanded={showSettings} aria-controls="play-settings" onClick={() => toggle('showSettings')}>
+            <Icon name="settings" />
+            <span className="bar-label">{L.settings}</span>
           </button>
-          <button type="button" className="btn btn-sm" aria-expanded={showHistory} aria-controls="play-history" onClick={() => toggle('showHistory')}>
-            <StepIcon d={ICON.list} />
-            <span className="tool-label">{L.history}</span>
+          <button type="button" className="btn" title={L.history} aria-expanded={showMoves} aria-controls="play-history" onClick={() => toggle('showMoves')}>
+            <Icon name="list" />
+            <span className="bar-label">{L.history}</span>
           </button>
-          <button ref={newGameBtn} type="button" className="btn btn-sm btn-primary" aria-haspopup="dialog" onClick={openNewGame}>
-            <StepIcon d={ICON.plus} />
-            {L.newGame}
+          <button ref={newGameBtn} type="button" className="btn btn-primary" title={L.newGame} aria-haspopup="dialog" onClick={openNewGame}>
+            <Icon name="plus" />
+            <span className="bar-label">{L.newGame}</span>
           </button>
         </div>
-      </div>
-      <div className={`play-layout${showSettings || showHistory ? ' has-side' : ''}`}>
+      </PlayBar>
+      <div className={`wrap play-layout${showSettings || showMoves ? ' has-side' : ''}`}>
         <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
+          <SeatCards gameId={sg} active={activeSeat} seats={shownSeats.map((_, p) => ({ name: seatName(p), score: seatScore(p) }))} />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
 
           {session.terminal && isLatest && (
             <div className="result-actions">
               <button type="button" className="btn btn-primary" onClick={() => void startGame(sg, session.params, session.players, session.seats)}>
+                <Icon name="refresh" />
                 {L.playAgain}
               </button>
-              <button type="button" className="btn" onClick={openNewGame}>{L.changeSetup}</button>
+              <button type="button" className="btn" onClick={openNewGame}>
+                <Icon name="sliders" />
+                {L.changeSetup}
+              </button>
             </div>
           )}
 
@@ -979,7 +1022,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
               {saveStatus.state === 'saved' && (
                 <>
                   {L.savedFor(Math.ceil((saveStatus.expiresAt - Date.now()) / 86_400_000))}{' '}
-                  <a className="btn btn-sm" href={exportUrl(session.saveId)} download>{L.downloadGmnFile}</a>
+                  <a className="btn btn-sm" href={exportUrl(session.saveId)} download><Icon name="download" size={18} />{L.downloadGmnFile}</a>
                 </>
               )}
               {saveStatus.state === 'error' && (
@@ -1137,6 +1180,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           {!session.terminal && hasBot && (thinkingLong || paused || shownSeats.every((k) => k !== 'human')) && (
             <div className="stage-actions">
               <button type="button" className="btn btn-sm" onClick={togglePause}>
+                <Icon name={paused ? 'play' : 'pause'} size={18} />
                 {paused ? L.resume : thinkingLong ? L.stopBot : L.pause}
               </button>
               {thinkingLong && <span className="hint" role="progressbar" aria-label={L.botThinking}>{L.botThinking}</span>}
@@ -1145,24 +1189,23 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
           {error && <p className="error" role="alert">{error}</p>}
         </div>
 
-        {(showSettings || showHistory) && (
+        {(showSettings || showMoves) && (
           <div className="side">
             {showSettings && (
               <section id="play-settings" className="card panel" aria-labelledby="play-settings-title">
                 <h2 id="play-settings-title">{L.settingsTitle}</h2>
                 {hasBot && (
-                  <fieldset className="seg">
-                    <legend>{L.botSpeed}</legend>
-                    {(['normal', 'fast', 'instant'] as const).map((sp) => (
-                      <label key={sp}>
-                        <input type="radio" name="speed" checked={settings.speed === sp} onChange={() => setSettings((s) => ({ ...s, speed: sp }))} />
-                        <span>{L.speed[sp]}</span>
-                      </label>
-                    ))}
-                  </fieldset>
+                  <IconChoice
+                    legend={L.botSpeed}
+                    name="speed"
+                    value={settings.speed}
+                    onChange={(speed) => setSettings((s) => ({ ...s, speed }))}
+                    options={(['normal', 'fast', 'instant'] as const).map((sp, i) => ({ value: sp, label: L.speed[sp], caption: L.speed[sp], icon: <SpeedIcon n={i + 1} /> }))}
+                  />
                 )}
                 {hasBot && !session.terminal && (
                   <button type="button" className="btn btn-sm" onClick={togglePause}>
+                    <Icon name={paused ? 'play' : 'pause'} size={18} />
                     {paused ? L.resumeGame : L.pauseGame}
                   </button>
                 )}
@@ -1170,7 +1213,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
                 <p className="hint">{L.seed} <span className="num">{session.seed}</span>.</p>
               </section>
             )}
-            {showHistory && (
+            {showMoves && (
               <MoveHistory
                 id="play-history"
                 gameId={sg}

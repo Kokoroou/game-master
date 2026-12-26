@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures';
 
 const PAGES = [
-  { path: '/', lang: 'vi', heading: /Một engine/ },
+  { path: '/', lang: 'vi', heading: /Đổi luật/ },
   { path: '/guide', lang: 'vi' },
-  { path: '/en', lang: 'en', heading: /One engine/ },
+  { path: '/en', lang: 'en', heading: /Change the rules/ },
   { path: '/en/guide', lang: 'en' },
   { path: '/developers', lang: 'vi' },
   { path: '/en/developers', lang: 'en' },
@@ -75,4 +75,15 @@ test('Hướng dẫn: mỗi game trong danh sách có hình; trang game không c
     await page.goto(path);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
+});
+
+test('Hướng dẫn: lọc theo dòng game, bấm lại thì bỏ lọc', async ({ page }) => {
+  await page.goto('/guide');
+  const main = page.getByRole('main');
+  const chip = main.getByRole('button', { name: 'Rải hạt' });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Kalah', 'Ô ăn quan', 'Oware']);
+  await chip.click();
+  await expect(main.getByRole('heading', { level: 3, name: 'Cờ caro' })).toBeVisible();
 });

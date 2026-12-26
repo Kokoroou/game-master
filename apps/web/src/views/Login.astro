@@ -1,16 +1,25 @@
 ---
 import Base from '../layouts/Base.astro';
 import LoginApp from '../components/LoginApp';
+import WinBoard from '../components/WinBoard';
 import type { Locale } from '../i18n';
 import { account } from '../i18n/account';
+import { home } from '../i18n/home';
+import '../styles/account.css';
 
 const { locale } = Astro.props as { locale: Locale };
 const t = account[locale];
 ---
 
-<Base title={t.titleLogin} description={t.descLogin}>
-  <div class="wrap auth-page">
-    <noscript><p class="error">{t.noscriptLogin}</p></noscript>
-    <LoginApp client:load locale={locale} />
+<Base title={t.titleLogin} description={t.descLogin} shell="top">
+  <div class="login-split">
+    <div class="login-aside">
+      <div class="login-board hero-art"><WinBoard /></div>
+      <p>{home[locale].tagline}</p>
+    </div>
+    <div class="login-main">
+      <noscript><p class="error">{t.noscriptLogin}</p></noscript>
+      <LoginApp client:load locale={locale} />
+    </div>
   </div>
 </Base>

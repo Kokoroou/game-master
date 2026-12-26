@@ -7,8 +7,12 @@ import { effectiveParams, hasBots, isBoardGame, isGridGame, SPECS } from '../../
 import { symbolOf } from '../../engine/turns';
 import type { Locale } from '../../i18n';
 import { play } from '../../i18n/play';
-import GameThumb from './GameThumb';
-import { seatSymbol } from './icons';
+import GameBadge from '../ui/GameBadge';
+import Icon from '../ui/Icon';
+import IconButton from '../ui/IconButton';
+import { LevelBars } from '../ui/Meter';
+import IconChoice from './IconChoice';
+import { GridIcon, seatSymbol } from './icons';
 import {
   boardPresetDesc,
   boardPresetLabel,
@@ -40,12 +44,14 @@ interface Props {
   /** Vừa chọn game xong: đưa focus tới nút Bắt đầu. */
   focusOnMount?: boolean;
   locale?: Locale;
-  /** Hàng công cụ phụ ở cuối (ví dụ ván đã lưu, mở tệp ván). */
-  tools?: React.ReactNode;
+  /** Trang luật của game đang chọn. */
+  guideHref?: string | undefined;
+  /** Thế mở đầu của ván (chỉ ở màn rộng). */
+  preview?: React.ReactNode;
 }
 
-/** Bước 2 của "Ván mới": game đã chọn kèm nút Bắt đầu, rồi biến thể, số người, đối thủ và ai đi trước. */
-export default function GameSetup({ value: s, onChange, onStart, onChangeGame, focusOnMount, locale = 'vi', tools }: Props) {
+/** Phần thiết lập của "Ván mới": game đã chọn, rồi biến thể, số người, đối thủ, ai đi trước và nút Bắt đầu. */
+export default function GameSetup({ value: s, onChange, onStart, onChangeGame, focusOnMount, locale = 'vi', guideHref, preview }: Props) {
   const L = play[locale];
   const uid = useId();
   const g = s.gameId;
@@ -98,216 +104,199 @@ export default function GameSetup({ value: s, onChange, onStart, onChangeGame, f
 
   return (
     <form className="setup" onSubmit={onSubmit} noValidate>
-      <div className="setup-hero">
-        <button ref={changeRef} type="button" className="chosen-game" aria-label={L.changeGame(gameTitle(g, locale))} onClick={onChangeGame}>
-          <GameThumb gameId={g} />
-          <span>{L.changeGameShort}</span>
-        </button>
-        <div className="setup-hero-main">
-          <h2 id={`${uid}-name`} className="chosen-name">{gameTitle(g, locale)}</h2>
-          <button ref={startRef} type="submit" className="btn btn-primary btn-lg" aria-describedby={`${uid}-name`} disabled={!!paramError}>
-            {L.start}
+      <div className="setup-main">
+        <div className="setup-hero">
+          <button ref={changeRef} type="button" className="chosen-game" aria-label={L.changeGame(gameTitle(g, locale))} title={L.changeGameShort} onClick={onChangeGame}>
+            <Icon name="chevronLeft" />
+            <GameBadge gameId={g} size={48} />
           </button>
+          <h2 id={`${uid}-name`} className="chosen-name">{gameTitle(g, locale)}</h2>
+          {guideHref && <IconButton icon="book" label={L.rulesOf(gameTitle(g, locale))} href={guideHref} />}
         </div>
+        {preview}
       </div>
 
-      {g === 'mnk' ? (
-        <>
-          <fieldset className="seg">
-            <legend>{L.boardSize}</legend>
-            {(['3x3', '15x15', 'custom'] as const).map((p) => (
-              <label key={p}>
-                <input type="radio" name={`${uid}-preset`} checked={s.mnkPreset === p} onChange={() => update({ mnkPreset: p })} />
-                <span>{p === 'custom' ? L.custom : MNK_PRESETS[p].label}</span>
-              </label>
-            ))}
-          </fieldset>
-          {s.mnkPreset === 'custom' && (
-            <div className="setup-block">
-              <div className="field-row">
-                {(['m', 'n', 'k'] as const).map((key) => (
-                  <div className="field" key={key}>
-                    <label htmlFor={`${uid}-${key}`}>{key === 'm' ? L.rowsLabel : key === 'n' ? L.colsLabel : L.inRowLabel}</label>
-                    <input
-                      id={`${uid}-${key}`}
-                      name={key}
-                      autoComplete="off"
-                      type="number"
-                      inputMode="numeric"
-                      min={key === 'k' ? MNK_LIMITS.minK : MNK_LIMITS.minSize}
-                      max={MNK_LIMITS.maxSize}
-                      value={s.custom[key]}
-                      aria-invalid={paramError ? true : undefined}
-                      aria-describedby={errId}
-                      onChange={(e) => update({ custom: { ...s.custom, [key]: Number(e.target.value) } })}
-                    />
-                  </div>
-                ))}
+      <div className="setup-config">
+        {g === 'mnk' ? (
+          <>
+            <IconChoice
+              legend={L.boardSize}
+              name={`${uid}-preset`}
+              value={s.mnkPreset}
+              onChange={(p) => update({ mnkPreset: p })}
+              options={(['3x3', '15x15', 'custom'] as const).map((p) => {
+                const label = p === 'custom' ? L.custom : MNK_PRESETS[p].label;
+                return { value: p, label, caption: label, icon: p === 'custom' ? <Icon name="sliders" size={22} /> : <GridIcon n={parseInt(p)} /> };
+              })}
+            />
+            {s.mnkPreset === 'custom' && (
+              <div className="setup-block">
+                <div className="field-row">
+                  {(['m', 'n', 'k'] as const).map((key) => (
+                    <div className="field" key={key}>
+                      <label htmlFor={`${uid}-${key}`}>{key === 'm' ? L.rowsLabel : key === 'n' ? L.colsLabel : L.inRowLabel}</label>
+                      <input
+                        id={`${uid}-${key}`}
+                        name={key}
+                        autoComplete="off"
+                        type="number"
+                        inputMode="numeric"
+                        min={key === 'k' ? MNK_LIMITS.minK : MNK_LIMITS.minSize}
+                        max={MNK_LIMITS.maxSize}
+                        value={s.custom[key]}
+                        aria-invalid={paramError ? true : undefined}
+                        aria-describedby={errId}
+                        onChange={(e) => update({ custom: { ...s.custom, [key]: Number(e.target.value) } })}
+                      />
+                    </div>
+                  ))}
+                </div>
+                <p id={errId} className={paramError ? 'error' : 'hint'}>
+                  {paramError ?? L.sizeHint(MNK_LIMITS.minSize, MNK_LIMITS.maxSize, MNK_LIMITS.minK)}
+                </p>
               </div>
-              <p id={errId} className={paramError ? 'error' : 'hint'}>
-                {paramError ?? L.sizeHint(MNK_LIMITS.minSize, MNK_LIMITS.maxSize, MNK_LIMITS.minK)}
-              </p>
+            )}
+          </>
+        ) : gravity ? (
+          <p className="hint">{L.gravityBoard(gravity['m']!, gravity['n']!, gravity['k']!)}</p>
+        ) : party ? (
+          <>
+            <IconChoice
+              legend={L.playersLegend}
+              name={`${uid}-players`}
+              value={partyPlayers}
+              onChange={(n) => update(g === 'harvest' ? { harvestPlayers: n } : { ludoPlayers: n })}
+              options={[2, 3, 4].map((n) => ({ value: n, label: L.nPlayers(n), icon: <span className="opt-num">{n}</span> }))}
+            />
+            <div className="field setup-block setup-select">
+              <label htmlFor={`${uid}-variant`}>{L.rules}</label>
+              <select
+                id={`${uid}-variant`}
+                value={partyPreset}
+                aria-describedby={`${uid}-variant-desc`}
+                onChange={(e) => update(g === 'harvest' ? { harvestPreset: e.target.value } : { ludoPreset: e.target.value })}
+              >
+                {Object.keys(SPECS[g].presets).map((name) => (
+                  <option key={name} value={name}>
+                    {presetLabel(name)}
+                  </option>
+                ))}
+              </select>
+              <p id={`${uid}-variant-desc`} className="hint">{presetDesc(partyPreset)}</p>
             </div>
-          )}
-        </>
-      ) : gravity ? (
-        <p className="hint setup-hint">{L.gravityBoard(gravity['m']!, gravity['n']!, gravity['k']!)}</p>
-      ) : party ? (
-        <>
-          <fieldset className="seg">
-            <legend>{L.playersLegend}</legend>
-            {[2, 3, 4].map((n) => (
-              <label key={n}>
-                <input
-                  type="radio"
-                  name={`${uid}-players`}
-                  checked={partyPlayers === n}
-                  onChange={() => update(g === 'harvest' ? { harvestPlayers: n } : { ludoPlayers: n })}
-                />
-                <span>{L.nPlayers(n)}</span>
-              </label>
-            ))}
-          </fieldset>
+          </>
+        ) : isBoardGame(g) && Object.keys(SPECS[g].presets).length > 0 ? (
           <div className="field setup-block setup-select">
             <label htmlFor={`${uid}-variant`}>{L.rules}</label>
             <select
               id={`${uid}-variant`}
-              value={partyPreset}
+              value={s.boardPresets[g]}
               aria-describedby={`${uid}-variant-desc`}
-              onChange={(e) => update(g === 'harvest' ? { harvestPreset: e.target.value } : { ludoPreset: e.target.value })}
+              onChange={(e) => update({ boardPresets: { ...s.boardPresets, [g]: e.target.value } })}
             >
               {Object.keys(SPECS[g].presets).map((name) => (
                 <option key={name} value={name}>
-                  {presetLabel(name)}
+                  {boardPresetLabel(g, name, locale)}
                 </option>
               ))}
             </select>
-            <p id={`${uid}-variant-desc`} className="hint">{presetDesc(partyPreset)}</p>
+            <p id={`${uid}-variant-desc`} className="hint">{boardPresetDesc(g, s.boardPresets[g], locale)}</p>
           </div>
-        </>
-      ) : isBoardGame(g) && Object.keys(SPECS[g].presets).length > 0 ? (
-        <div className="field setup-block setup-select">
-          <label htmlFor={`${uid}-variant`}>{L.rules}</label>
-          <select
-            id={`${uid}-variant`}
-            value={s.boardPresets[g]}
-            aria-describedby={`${uid}-variant-desc`}
-            onChange={(e) => update({ boardPresets: { ...s.boardPresets, [g]: e.target.value } })}
-          >
-            {Object.keys(SPECS[g].presets).map((name) => (
-              <option key={name} value={name}>
-                {boardPresetLabel(g, name, locale)}
-              </option>
-            ))}
-          </select>
-          <p id={`${uid}-variant-desc`} className="hint">{boardPresetDesc(g, s.boardPresets[g], locale)}</p>
-        </div>
-      ) : null}
+        ) : null}
 
-      {!bots && <p className="hint setup-hint setup-local">{L.localOnly}</p>}
+        {!bots && <p className="hint setup-local">{L.localOnly}</p>}
 
-      {bots && (
-        <>
-          <fieldset className="seg seg-opponent" aria-describedby={oppHintId}>
-            <legend>{L.opponent}</legend>
-            {(
-              [
-                ['bot', L.oppBot],
-                ['local', L.oppLocal],
-                ['custom', L.oppCustom],
-              ] as const
-            ).map(([o, label]) => (
-              <label key={o}>
-                <input
-                  type="radio"
-                  name={`${uid}-opponent`}
-                  checked={opponent === o}
-                  onChange={() => (o === 'custom' ? setCustomOpen(true) : setQuick(o))}
-                />
-                <span>{label}</span>
-              </label>
+        {bots && (
+          <>
+            <IconChoice
+              legend={L.opponent}
+              name={`${uid}-opponent`}
+              value={opponent}
+              onChange={(o) => (o === 'custom' ? setCustomOpen(true) : setQuick(o))}
+              showValue
+              describedBy={oppHintId}
+              options={[
+                { value: 'bot', label: L.oppBot, icon: <Icon name="bot" size={24} /> },
+                { value: 'local', label: L.oppLocal, icon: <Icon name="users" size={24} /> },
+                { value: 'custom', label: L.oppCustom, icon: <Icon name="sliders" size={24} /> },
+              ]}
+            />
+            <p id={oppHintId} className="sr-only">{L.opponentHint[opponent]}</p>
+          </>
+        )}
+
+        {bots && opponent === 'bot' && (
+          <>
+            <IconChoice
+              legend={L.botLevel}
+              name={`${uid}-level`}
+              value={level}
+              onChange={(l) => setQuick('bot', l)}
+              options={PLAYER_LEVELS.map((l, i) => ({
+                value: l,
+                label: levelLabel(l, locale),
+                caption: levelLabel(l, locale),
+                icon: <LevelBars level={i + 1} of={PLAYER_LEVELS.length} />,
+                disabled: disabledLevels.includes(l),
+              }))}
+            />
+            <IconChoice
+              legend={isGridGame(g) ? L.youMove : L.youHold}
+              name={`${uid}-me`}
+              value={humanSeat}
+              onChange={(i) => setQuick('bot', level, i)}
+              showValue
+              look="soft"
+              options={seats.map((_, i) => ({ value: i, label: isGridGame(g) ? (i === 0 ? L.moveFirst : L.moveSecond) : colorLabel(i), icon: seatSymbol(g, i) }))}
+            />
+          </>
+        )}
+
+        {bots && opponent === 'custom' && (
+          <fieldset className="seats">
+            <legend>
+              {L.seatsLegend} {party ? L.redFirst : ''}
+            </legend>
+            {seats.map((k, i) => (
+              <div className="seat-row" key={i}>
+                <label htmlFor={`${uid}-seat-${i}`}>
+                  {seatSymbol(g, i)}
+                  <span>{seatLabel(i)}</span>
+                </label>
+                <select
+                  id={`${uid}-seat-${i}`}
+                  value={k}
+                  onChange={(e) => setSeats(seats.map((x, j) => (j === i ? (e.target.value as SeatKind) : x)))}
+                >
+                  <option value="human">{L.human}</option>
+                  {PLAYER_LEVELS.map((l) => (
+                    <option key={l} value={l} disabled={disabledLevels.includes(l)}>
+                      {seatKindLabel(l, locale)}
+                      {disabledLevels.includes(l) ? (levelEnabled(l, g) ? L.tooSlow : L.turnedOff) : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
             ))}
           </fieldset>
-          <p id={oppHintId} className="hint setup-hint">
-            {L.opponentHint[opponent]}
+        )}
+
+        {bots && opponent !== 'local' && slowLevels.length > 0 && (
+          <p className="hint">
+            {L.slowHint(
+              slowLevels.map((l) => L.botName(levelLabel(l, locale))).join(', '),
+              formatSeconds(estimateMs(slowLevels[0]!, g, params, players), locale),
+            )}
           </p>
-        </>
-      )}
+        )}
 
-      {bots && opponent === 'bot' && (
-        <>
-          <fieldset className="seg">
-            <legend>{L.botLevel}</legend>
-            {PLAYER_LEVELS.map((l) => (
-              <label key={l}>
-                <input
-                  type="radio"
-                  name={`${uid}-level`}
-                  checked={level === l}
-                  disabled={disabledLevels.includes(l)}
-                  onChange={() => setQuick('bot', l)}
-                />
-                <span>{levelLabel(l, locale)}</span>
-              </label>
-            ))}
-          </fieldset>
-          <fieldset className="seg">
-            <legend>{isGridGame(g) ? L.youMove : L.youHold}</legend>
-            {seats.map((_, i) => (
-              <label key={i}>
-                <input type="radio" name={`${uid}-me`} checked={humanSeat === i} onChange={() => setQuick('bot', level, i)} />
-                <span>
-                  {isGridGame(g) ? (i === 0 ? L.moveFirst : L.moveSecond) : <>{seatSymbol(g, i)}&nbsp;{colorLabel(i)}</>}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        </>
-      )}
-
-      {bots && opponent === 'custom' && (
-        <fieldset className="seats">
-          <legend>
-            {L.seatsLegend} {party ? L.redFirst : ''}
-          </legend>
-          {seats.map((k, i) => (
-            <div className="seat-row" key={i}>
-              <label htmlFor={`${uid}-seat-${i}`}>
-                {seatSymbol(g, i)}
-                <span>{seatLabel(i)}</span>
-              </label>
-              <select
-                id={`${uid}-seat-${i}`}
-                value={k}
-                onChange={(e) => setSeats(seats.map((x, j) => (j === i ? (e.target.value as SeatKind) : x)))}
-              >
-                <option value="human">{L.human}</option>
-                {PLAYER_LEVELS.map((l) => (
-                  <option key={l} value={l} disabled={disabledLevels.includes(l)}>
-                    {seatKindLabel(l, locale)}
-                    {disabledLevels.includes(l) ? (levelEnabled(l, g) ? L.tooSlow : L.turnedOff) : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-          ))}
-        </fieldset>
-      )}
-
-      {bots && opponent !== 'local' && slowLevels.length > 0 && (
-        <p className="hint setup-hint">
-          {L.slowHint(
-            slowLevels.map((l) => L.botName(levelLabel(l, locale))).join(', '),
-            formatSeconds(estimateMs(slowLevels[0]!, g, params, players), locale),
-          )}
-        </p>
-      )}
-
-      {tools && (
-        <div className="setup-tools is-after" role="group" aria-label={L.setupTools}>
-          {tools}
+        <div className="setup-go">
+          <button ref={startRef} type="submit" className="btn btn-primary btn-lg" aria-describedby={`${uid}-name`} disabled={!!paramError}>
+            <Icon name="play" />
+            {L.start}
+          </button>
         </div>
-      )}
+      </div>
     </form>
   );
 }

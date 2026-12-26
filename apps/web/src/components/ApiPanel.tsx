@@ -1,25 +1,22 @@
 import { useCallback, useEffect, useId, useState } from 'react';
-import { fmt, INTL_TAG, type Locale } from '../i18n';
-import { account } from '../i18n/account';
+import { fmt, type Locale } from '../i18n';
 import { adminApi } from '../i18n/adminApi';
-import { AdminApiError, adminFetch, formatTime, MAX_QUOTA, type ApiUsagePage, type UsageDay, type UserApiDetail } from '../lib/admin';
+import { MAX_QUOTA, type ApiUsagePage, type UsageDay, type UserApiDetail } from '../lib/admin';
 import { adminCharts } from '../i18n/adminCharts';
-import { Columns, Meter, TableView } from './AdminCharts';
+import { GameName, quotaColor, Tile, useAdminL } from './adminCommon';
+import { Columns, TableView } from './AdminCharts';
 import AdminPager from './AdminPager';
+import Donut from './ui/Donut';
+import Icon from './ui/Icon';
+import IconButton from './ui/IconButton';
+import Meter from './ui/Meter';
 
 const SORTS = ['calls-desc', 'calls-asc', 'credits-desc', 'credits-asc', 'sessions-desc', 'sessions-asc'] as const;
 type Sort = (typeof SORTS)[number];
 
 function useL(locale: Locale) {
-  const nf = new Intl.NumberFormat(INTL_TAG[locale]);
-  return {
-    t: adminApi[locale],
-    common: account[locale],
-    num: (n: number) => nf.format(n),
-    time: (ms: number | null) => formatTime(ms, locale),
-    game: (id: string) => account[locale].games[id] ?? id,
-    errorText: (e: unknown) => (e instanceof AdminApiError ? e.message : account[locale].adminGenericError),
-  };
+  const { t: common, ...rest } = useAdminL(locale);
+  return { ...rest, common, t: adminApi[locale] };
 }
 
 function Days({ locale, days, label, limits }: { locale: Locale; days: UsageDay[]; label: string; limits?: { calls: number; credits: number } }) {
@@ -67,7 +64,7 @@ function Days({ locale, days, label, limits }: { locale: Locale; days: UsageDay[
 
 /** Mức dùng API toàn hệ thống và theo tài khoản; chọn một tài khoản để xem khoá, phiên và đặt hạn mức. */
 export default function ApiPanel({ locale }: { locale: Locale }) {
-  const { t, common, num, time, errorText } = useL(locale);
+  const { t, common, api, num, time, errorText } = useL(locale);
   const [query, setQuery] = useState({ q: '', sort: 'calls-desc' as Sort, page: 1 });
   const [q, setQ] = useState('');
   const [data, setData] = useState<ApiUsagePage | null>(null);
@@ -82,7 +79,7 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
     setError(null);
     const [sort, order] = query.sort.split('-') as [string, string];
     const params = new URLSearchParams({ q: query.q, sort, order, page: String(query.page), pageSize: '20' });
-    adminFetch<ApiUsagePage>(`/api/admin/api-usage?${params}`, { locale })
+    api<ApiUsagePage>(`/api/admin/api-usage?${params}`)
       .then((d) => !cancelled && setData(d))
       .catch((e: unknown) => !cancelled && setError(errorText(e)));
     return () => {
@@ -92,8 +89,8 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
 
   if (selected) {
     return (
-      <>
-        <p>
+      <div className="admin-stack">
+        <p className="btn-row">
           <button
             type="button"
             className="btn btn-sm"
@@ -102,31 +99,36 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
               setReload((n) => n + 1);
             }}
           >
-            {common.backToList}
+            <Icon name="arrowLeft" size={18} /> {t.accounts}
           </button>
         </p>
         <UserApi locale={locale} userId={selected} />
-      </>
+      </div>
     );
   }
 
   const today = data?.system.days[0];
   return (
-    <>
-      <h2 className="section-title">{t.heading}</h2>
+    <div className="admin-stack">
+      <h2 className="sr-only">{t.heading}</h2>
       {error && <p className="error" role="alert">{error}</p>}
       {!data && !error && <p role="status">{common.loading}</p>}
       {data && (
         <>
-          <p className="muted">{fmt(t.intro, { time: time(data.resetsAt), calls: num(data.defaults.calls), credits: num(data.defaults.credits) })}</p>
-          <p>{fmt(t.today, { calls: num(today?.calls ?? 0), credits: num(today?.credits ?? 0), sessions: num(data.system.openSessions) })}</p>
-          <h3 className="section-title">{t.systemDays}</h3>
-          <Days locale={locale} days={data.system.days} label={t.systemDays} />
+          <dl className="viz-tiles admin-tiles">
+            <Tile icon="send" label={t.callsToday} value={num(today?.calls ?? 0)} />
+            <Tile icon="star" label={t.creditsToday} value={num(today?.credits ?? 0)} />
+            <Tile icon="code" label={t.openSessions} value={num(data.system.openSessions)} />
+          </dl>
+          <section className="card card-pad">
+            <h3>{t.systemDays}</h3>
+            <Days locale={locale} days={data.system.days} label={t.systemDays} />
+            <p className="hint">{fmt(t.intro, { time: time(data.resetsAt), calls: num(data.defaults.calls), credits: num(data.defaults.credits) })}</p>
+          </section>
         </>
       )}
-      <h3 className="section-title">{t.accounts}</h3>
       <form
-        className="admin-filters"
+        className="admin-filters card card-pad"
         role="search"
         onSubmit={(e) => {
           e.preventDefault();
@@ -145,11 +147,12 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
             ))}
           </select>
         </div>
-        <button type="submit" className="btn">{common.search}</button>
+        <button type="submit" className="btn btn-primary"><Icon name="search" /> {common.search}</button>
       </form>
-      {data && data.items.length === 0 && <p>{query.q ? common.noMatch : t.empty}</p>}
-      {data && data.items.length > 0 && (
-        <>
+      {data && (
+        <section className="card card-pad">
+          <h3>{t.accounts}</h3>
+          {data.items.length === 0 ? <p>{query.q ? common.noMatch : t.empty}</p> : (
           <div className="table-scroll" tabIndex={0} role="region" aria-label={t.accounts}>
             <table className="data-table admin-table">
               <thead>
@@ -171,36 +174,35 @@ export default function ApiPanel({ locale }: { locale: Locale }) {
                       <span className="admin-bot">
                         {u.displayName}
                         {u.isAdmin && <span className="badge">{t.adminAccount}</span>}
-                        {u.custom && <span className="badge">{t.customLimit}</span>}
+                        {u.custom && <span className="badge tone-accent">{t.customLimit}</span>}
                       </span>
                       <span className="admin-note">{u.emails.join(', ')}</span>
                     </th>
                     <td className="viz-cell">
                       {num(u.calls)}
-                      <Meter quota value={u.calls} max={u.limits.calls} label={`${t.colCallsUsed}: ${u.displayName}`} />
+                      <Meter value={u.calls} max={u.limits.calls} color={quotaColor(u.calls, u.limits.calls)} label={`${t.colCallsUsed}: ${u.displayName}`} />
                     </td>
                     <td>{num(u.left.calls)}</td>
                     <td className="viz-cell">
                       {num(u.credits)}
-                      <Meter quota value={u.credits} max={u.limits.credits} label={`${t.colCreditsUsed}: ${u.displayName}`} />
+                      <Meter value={u.credits} max={u.limits.credits} color={quotaColor(u.credits, u.limits.credits)} label={`${t.colCreditsUsed}: ${u.displayName}`} />
                     </td>
                     <td>{num(u.left.credits)}</td>
                     <td>{num(u.openSessions)}</td>
                     <td>{num(u.keys)}</td>
                     <td>
-                      <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={fmt(t.viewNamed, { name: u.displayName })}>
-                        {t.view}
-                      </button>
+                      <IconButton size="sm" icon="eye" label={fmt(t.viewNamed, { name: u.displayName })} onClick={() => setSelected(u.id)} />
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+          )}
           <AdminPager locale={locale} page={data.page} pageSize={data.pageSize} total={data.total} onPage={(page) => setQuery((x) => ({ ...x, page }))} />
-        </>
+        </section>
       )}
-    </>
+    </div>
   );
 }
 
@@ -208,7 +210,7 @@ const field = (n: number | null) => (n === null ? '' : String(n));
 
 /** Khoá (chỉ thông tin mô tả), phiên ván, mức dùng và hạn mức riêng của một tài khoản. */
 export function UserApi({ locale, userId }: { locale: Locale; userId: string }) {
-  const { t, common, num, time, game, errorText } = useL(locale);
+  const { t, common, api, num, time, game, errorText } = useL(locale);
   const [data, setData] = useState<UserApiDetail | null>(null);
   const [quota, setQuota] = useState({ calls: '', credits: '' });
   const [error, setError] = useState<string | null>(null);
@@ -219,7 +221,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
   const base = `/api/admin/users/${encodeURIComponent(userId)}`;
 
   const load = useCallback(() => {
-    adminFetch<UserApiDetail>(`${base}/api`, { locale })
+    api<UserApiDetail>(`${base}/api`)
       .then((d) => {
         setData(d);
         setQuota({ calls: field(d.override.calls), credits: field(d.override.credits) });
@@ -233,7 +235,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
     setError(null);
     setNotice(null);
     try {
-      await adminFetch(`${base}/${path}`, { method, body, locale });
+      await api(`${base}/${path}`, { method, body });
       setNotice(done);
     } catch (e) {
       setError(errorText(e));
@@ -265,43 +267,54 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
     </div>
   );
 
+  const ring = (label: string, key: 'calls' | 'credits') => {
+    const used = today?.[key] ?? 0;
+    const limit = data.limits[key];
+    return { label, used, limit, text: fmt(t.usedOf, { used: num(used), limit: num(limit), left: num(Math.max(0, limit - used)) }) };
+  };
+  const rings = [ring(t.callsToday, 'calls'), ring(t.creditsToday, 'credits')];
+
   return (
-    <>
-      <h3 className="section-title">{fmt(t.userHeading, { name: user })}</h3>
+    <div className="admin-stack">
+      <h3 className="admin-title">{fmt(t.userHeading, { name: user })}</h3>
       {error && <p className="error" role="alert">{error}</p>}
       <p role="status" className="admin-notice">{notice}</p>
-      <p>
-        {fmt(t.leftToday, {
-          calls: num(today?.calls ?? 0),
-          callsLimit: num(data.limits.calls),
-          callsLeft: num(Math.max(0, data.limits.calls - (today?.calls ?? 0))),
-          credits: num(today?.credits ?? 0),
-          creditsLimit: num(data.limits.credits),
-          creditsLeft: num(Math.max(0, data.limits.credits - (today?.credits ?? 0))),
-        })}
-      </p>
-      <Meter quota value={today?.calls ?? 0} max={data.limits.calls} label={t.colCalls} />
-      <Meter quota value={today?.credits ?? 0} max={data.limits.credits} label={t.colCredits} />
-      <Days locale={locale} days={data.days} label={t.userDays} limits={data.limits} />
+      <section className="card card-pad" aria-label={t.userDays}>
+        <div className="admin-rings">
+          {rings.map((x) => (
+            <div key={x.label} className="admin-ring">
+              <Donut size={72} thickness={11} max={x.limit} segments={[{ value: Math.min(x.used, x.limit), color: quotaColor(x.used, x.limit) }]} label={`${x.label}: ${x.text}`}>
+                {x.limit > 0 ? Math.round((Math.min(x.used, x.limit) / x.limit) * 100) : 100}%
+              </Donut>
+              <div>
+                <strong>{x.label}</strong>
+                <p>{x.text}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <Days locale={locale} days={data.days} label={t.userDays} limits={data.limits} />
+      </section>
 
       <form
-        className="admin-fieldset"
+        className="card card-pad"
         aria-label={t.quotaHeading}
         onSubmit={(e) => {
           e.preventDefault();
           void change('api-quota', 'PUT', t.quotaSaved, { dailyCalls: limit(quota.calls), dailyCredits: limit(quota.credits) });
         }}
       >
-        <h4 className="admin-scale">{t.quotaHeading}</h4>
-        <p className="muted">{fmt(t.quotaHint, { max: num(MAX_QUOTA) })}</p>
+        <h4 className="admin-title">{t.quotaHeading}</h4>
         <div className="admin-filters">
           {input(callsId, t.quotaCalls, 'calls')}
           {input(creditsId, t.quotaCredits, 'credits')}
-          <button type="submit" className="btn" disabled={busy}>{t.saveQuota}</button>
+          <button type="submit" className="btn btn-primary" disabled={busy}>{t.saveQuota}</button>
         </div>
+        <p className="hint">{fmt(t.quotaHint, { max: num(MAX_QUOTA) })}</p>
       </form>
 
-      <h4 className="admin-scale">{t.keys}</h4>
+      <section className="card card-pad">
+        <h4 className="admin-title">{t.keys}</h4>
       {data.keys.length === 0 ? (
         <p>{t.noKeys}</p>
       ) : (
@@ -324,19 +337,18 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
                   <td>{time(k.createdAt)}</td>
                   <td>{time(k.lastUsedAt)}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
+                    <IconButton
+                      size="sm"
+                      variant="danger"
+                      icon="trash"
                       disabled={busy}
-                      aria-label={fmt(t.revokeNamed, { name: k.name })}
+                      label={fmt(t.revokeNamed, { name: k.name })}
                       onClick={() => {
                         if (window.confirm(fmt(t.confirmRevoke, { name: k.name, user }))) {
                           void change(`api-keys/${encodeURIComponent(k.id)}`, 'DELETE', fmt(t.revoked, { name: k.name }));
                         }
                       }}
-                    >
-                      {t.revoke}
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}
@@ -345,7 +357,10 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
         </div>
       )}
 
-      <h4 className="admin-scale">{t.sessions}</h4>
+      </section>
+
+      <section className="card card-pad">
+        <h4 className="admin-title">{t.sessions}</h4>
       {data.sessions.length === 0 ? (
         <p>{t.noSessions}</p>
       ) : (
@@ -365,24 +380,23 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
               {data.sessions.map((s) => (
                 <tr key={s.id}>
                   <th scope="row"><code>{s.id}</code></th>
-                  <td>{game(s.gameId)}</td>
+                  <td><GameName id={s.gameId} name={game(s.gameId)} /></td>
                   <td>{s.terminal ? `${s.ply} (${t.finished})` : s.ply}</td>
                   <td>{time(s.createdAt)}</td>
                   <td>{time(s.expiresAt)}</td>
                   <td>
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-danger"
+                    <IconButton
+                      size="sm"
+                      variant="danger"
+                      icon="trash"
                       disabled={busy}
-                      aria-label={fmt(t.removeNamed, { id: s.id })}
+                      label={fmt(t.removeNamed, { id: s.id })}
                       onClick={() => {
                         if (window.confirm(fmt(t.confirmRemove, { id: s.id, user }))) {
                           void change(`api-sessions/${encodeURIComponent(s.id)}`, 'DELETE', t.removed);
                         }
                       }}
-                    >
-                      {t.remove}
-                    </button>
+                    />
                   </td>
                 </tr>
               ))}
@@ -390,6 +404,7 @@ export function UserApi({ locale, userId }: { locale: Locale; userId: string }) 
           </table>
         </div>
       )}
-    </>
+      </section>
+    </div>
   );
 }

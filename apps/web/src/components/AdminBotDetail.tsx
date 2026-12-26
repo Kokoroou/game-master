@@ -6,7 +6,9 @@ import { adminBots } from '../i18n/adminBots';
 import { adminCharts } from '../i18n/adminCharts';
 import { AdminApiError, adminFetch, formatTime, type BotDetail } from '../lib/admin';
 import { REGISTRY, type BotRow } from '../lib/botRatings';
-import { LineChart, RatingChart, TableView, WdlChart } from './AdminCharts';
+import { OpponentDonuts, SeatChart } from './AdminBotCharts';
+import { LineChart, RatingChart, TableView } from './AdminCharts';
+import BotMark, { BotMarkKey } from './BotMark';
 
 interface Props {
   locale: Locale;
@@ -30,6 +32,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
     const known = bots.find((b) => b.bot === bot);
     return known ? `GM Bot ${known.version}` : bot;
   };
+  const rowOf = (bot: string) => versions.find((r) => r.version === bots.find((b) => b.bot === bot)?.version);
   const [loaded, setLoaded] = useState<{ config: string; data?: BotDetail; error?: string } | null>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   // Bỏ kết quả của phiên bản trước trong lúc chờ phiên bản mới.
@@ -49,7 +52,7 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
 
   const rated = [...versions]
     .sort((a, b) => b.version.localeCompare(a.version, 'en', { numeric: true }))
-    .flatMap((r) => (r.openskill ? [{ key: r.key, label: r.version, ...r.openskill }] : []));
+    .flatMap((r) => (r.openskill ? [{ key: r.key, label: r.name, icon: <BotMark bot={r} size={24} compact label={null} />, ...r.openskill }] : []));
   // Máy chủ trả mới nhất trước; đường vẽ từ cũ đến mới, bỏ lần tải chưa có điểm.
   const trend = [...(current?.data?.history ?? [])]
     .reverse()
@@ -83,10 +86,16 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
       <p>
         <button type="button" className="btn btn-sm" onClick={onBack}>{adminBots[locale].back}</button>
       </p>
-      <h2 className="section-title" ref={heading} tabIndex={-1}>{row.name}</h2>
+      <h2 className="section-title bot-heading" ref={heading} tabIndex={-1}><BotMark bot={row} size={44} label={null} />{row.name}</h2>
+      <BotMarkKey locale={locale} />
 
       <h3 className="section-title">{d.versions}</h3>
-      {rated.length > 0 && <RatingChart locale={locale} rows={rated} />}
+      {(rated.length > 0 || row.seats) && (
+        <div className="bot-panels">
+          {rated.length > 0 && <div className="card card-pad bot-panel"><RatingChart locale={locale} rows={rated} /></div>}
+          {row.seats && <div className="card card-pad bot-panel"><SeatChart locale={locale} rows={[{ bot: row, seats: row.seats }]} /></div>}
+        </div>
+      )}
       <div className="table-scroll" tabIndex={0} role="region" aria-label={d.versions}>
         <table className="data-table admin-table admin-compact">
           <thead>
@@ -103,9 +112,12 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
               .map((r) => (
                 <tr key={r.key}>
                   <th scope="row">
-                    <button type="button" className="admin-botlink" aria-current={r.version === version ? 'true' : undefined} onClick={() => onSelect(r.version)}>
-                      {r.version}
-                    </button>
+                    <span className="bot-pick">
+                      <BotMark bot={r} size={24} label={null} />
+                      <button type="button" className="admin-botlink" aria-current={r.version === version ? 'true' : undefined} onClick={() => onSelect(r.version)}>
+                        {r.version}
+                      </button>
+                    </span>
                   </th>
                   <td>{t.algorithms[r.algorithm]}</td>
                   <td>{r.iterations || '—'}</td>
@@ -129,7 +141,11 @@ export default function AdminBotDetail({ locale, versions, version, onSelect, on
             <p>{d.noVs}</p>
           ) : (
             <>
-              <WdlChart locale={locale} title={c.record} rows={current.data.opponents.map((o) => ({ ...o, key: o.bot, label: nameOf(o.bot) }))} />
+              <OpponentDonuts
+                locale={locale}
+                title={c.record}
+                rows={current.data.opponents.map(({ bot, wins, draws, losses }) => ({ key: bot, label: nameOf(bot), bot: rowOf(bot), wins, draws, losses }))}
+              />
               <TableView locale={locale}>
                 <div className="table-scroll" tabIndex={0} role="region" aria-label={d.vs}>
                   <table className="data-table admin-table admin-compact">

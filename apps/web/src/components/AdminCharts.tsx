@@ -3,7 +3,6 @@
  * chú thích khi rê chuột; số chính xác luôn còn ở bảng cạnh biểu đồ.
  */
 import type { CSSProperties, ReactNode } from 'react';
-import { THINK_BUDGET_MS, formatMs } from '../engine/bots';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { adminCharts } from '../i18n/adminCharts';
 
@@ -28,22 +27,9 @@ export function Figure({ title, note, legend, children }: { title: string; note?
   );
 }
 
-function Legend({ items }: { items: readonly (readonly [string, string])[] }) {
-  return (
-    <ul className="viz-legend">
-      {items.map(([kind, label]) => (
-        <li key={kind}>
-          <span className={`viz-key viz-key-${kind}`} aria-hidden="true" />
-          {label}
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 const pos = (percent: number): CSSProperties => ({ left: `${percent}%` });
 /** Chú thích của một mốc: cũng là tên đọc được của nó. */
-const mark = (text: string) => ({ tabIndex: 0, role: 'img', 'aria-label': text, 'data-tip': text }) as const;
+export const mark = (text: string) => ({ tabIndex: 0, role: 'img', 'aria-label': text, 'data-tip': text }) as const;
 
 /** Thanh ngang một chuỗi, mỗi dòng một mục. */
 export function BarList({ rows, format }: { rows: { key: string; label: string; value: number }[]; format: (n: number) => string }) {
@@ -93,54 +79,19 @@ export function Columns({ locale, title, points, limit }: { locale: Locale; titl
   );
 }
 
-export interface WdlRow {
-  key: string;
-  label: string;
-  wins: number;
-  draws: number;
-  losses: number;
-}
-
-const share = (n: number, total: number) => (total === 0 ? 0 : (n / total) * 100);
-
-/** Một thanh 100%: thắng, hoà, thua theo thứ tự cố định. */
-export function WdlBar({ wins, draws, losses }: { wins: number; draws: number; losses: number }) {
-  const total = wins + draws + losses;
-  return (
-    <span className="viz-stack" aria-hidden="true">
-      {([['win', wins], ['draw', draws], ['loss', losses]] as const).map(
-        ([kind, n]) => n > 0 && <span key={kind} className={`viz-seg viz-key-${kind}`} style={{ flexGrow: share(n, total) }} />,
-      )}
-    </span>
-  );
-}
-
-export function WdlChart({ locale, title, rows }: { locale: Locale; title: string; rows: WdlRow[] }) {
-  const t = adminCharts[locale];
-  return (
-    <Figure title={title} legend={<Legend items={[['win', t.win], ['draw', t.draw], ['loss', t.loss]]} />}>
-      <ul className="viz-rows viz-named">
-        {rows.map((r) => {
-          const total = r.wins + r.draws + r.losses;
-          const score = `${Math.round(share(r.wins + r.draws / 2, total))}%`;
-          return (
-            <li key={r.key} {...mark(`${r.label}: ${t.win} ${r.wins}, ${t.draw} ${r.draws}, ${t.loss} ${r.losses}`)}>
-              <span className="viz-label">{r.label}</span>
-              <WdlBar wins={r.wins} draws={r.draws} losses={r.losses} />
-              <span className="viz-value">{score}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </Figure>
-  );
-}
-
 /** Bước trục tròn số (1, 2, 5 × 10ⁿ) cho khoảng `span`. */
 function step(span: number): number {
   const raw = span / 4;
   const base = 10 ** Math.floor(Math.log10(raw));
   return base * ([1, 2, 5, 10].find((m) => m * base >= raw) ?? 10);
+}
+
+/** Khoảng trục tròn số chứa `low`–`high` và các vạch của nó. */
+export function axisRange(low: number, high: number): { from: number; to: number; ticks: number[] } {
+  const s = step(Math.max(1, high - low));
+  const from = Math.floor(low / s) * s;
+  const to = Math.max(from + s, Math.ceil(high / s) * s);
+  return { from, to, ticks: Array.from({ length: Math.round((to - from) / s) + 1 }, (_, i) => Math.round((from + i * s) * 100) / 100) };
 }
 
 function Axis({ ticks }: { ticks: { at: number; label: string }[] }) {
@@ -168,21 +119,17 @@ const Grid = ({ ticks }: { ticks: { at: number }[] }) => (
 );
 
 /** Chấm μ và khoảng μ ± σ; trục không bắt đầu từ 0 vì đây là vị trí, không phải độ dài. */
-export function RatingChart({ locale, rows }: { locale: Locale; rows: { key: string; label: string; mu: number; sigma: number; ordinal: number }[] }) {
+export function RatingChart({ locale, rows }: { locale: Locale; rows: { key: string; label: string; icon?: ReactNode; mu: number; sigma: number; ordinal: number }[] }) {
   const t = adminCharts[locale];
-  const low = Math.min(...rows.map((r) => r.mu - r.sigma));
-  const high = Math.max(...rows.map((r) => r.mu + r.sigma));
-  const s = step(Math.max(1, high - low));
-  const from = Math.floor(low / s) * s;
-  const to = Math.ceil(high / s) * s;
-  const at = (v: number) => ((v - from) / (to - from || 1)) * 100;
-  const ticks = Array.from({ length: Math.round((to - from) / s) + 1 }, (_, i) => ({ at: at(from + i * s), label: String(Math.round((from + i * s) * 100) / 100) }));
+  const { from, to, ticks: values } = axisRange(Math.min(...rows.map((r) => r.mu - r.sigma)), Math.max(...rows.map((r) => r.mu + r.sigma)));
+  const at = (v: number) => ((v - from) / (to - from)) * 100;
+  const ticks = values.map((v) => ({ at: at(v), label: String(v) }));
   return (
     <Figure title={t.rating} note={t.ratingNote}>
       <ul className="viz-rows">
         {rows.map((r) => (
           <li key={r.key} {...mark(`${r.label}: μ ${r.mu.toFixed(1)} ± ${r.sigma.toFixed(1)}, μ − 3σ ${r.ordinal.toFixed(1)}`)}>
-            <span className="viz-label">{r.label}</span>
+            <span className="viz-label">{r.icon ?? r.label}</span>
             <span className="viz-track">
               <Grid ticks={ticks} />
               <span className="viz-range" style={{ left: `${at(r.mu - r.sigma)}%`, width: `${at(r.mu + r.sigma) - at(r.mu - r.sigma)}%` }} />
@@ -197,48 +144,10 @@ export function RatingChart({ locale, rows }: { locale: Locale; rows: { key: str
   );
 }
 
-/** Trung vị và p90 trên thang log, kèm vạch ngưỡng thời gian nghĩ của web. */
-export function MoveTimeChart({ locale, rows }: { locale: Locale; rows: { key: string; label: string; median: number; p90: number }[] }) {
-  const t = adminCharts[locale];
-  const seconds = (ms: number) => (ms >= 1000 ? `${(ms / 1000).toLocaleString(INTL_TAG[locale])} s` : `${ms.toLocaleString(INTL_TAG[locale])} ms`);
-  const top = Math.max(2 * THINK_BUDGET_MS, ...rows.map((r) => r.p90));
-  const lo = Math.log10(0.05);
-  const hi = Math.ceil(Math.log10(top));
-  const at = (ms: number) => ((Math.log10(Math.max(0.05, ms)) - lo) / (hi - lo)) * 100;
-  const ticks = Array.from({ length: hi + 2 }, (_, i) => ({ at: at(10 ** (i - 1)), label: seconds(10 ** (i - 1)) }));
-  // Lưới ở mọi bậc 10, chỉ ghi chữ cách một bậc (1 ms, 100 ms, 10 s) để không chồng nhau.
-  const labelled = ticks.filter((_, i) => i % 2 === 1);
-  const threshold = fmt(t.threshold, { n: seconds(THINK_BUDGET_MS) });
-  return (
-    <Figure title={t.time} legend={<Legend items={[['median', t.median], ['p90', t.p90], ['threshold', threshold]]} />}>
-      <ul className="viz-rows">
-        {rows.map((r) => (
-          <li key={r.key} {...mark(`${r.label}: ${t.median} ${formatMs(r.median, locale)}, ${t.p90} ${formatMs(r.p90, locale)}`)}>
-            <span className="viz-label">{r.label}</span>
-            <span className="viz-track">
-              <Grid ticks={ticks} />
-              <span className="viz-threshold" style={pos(at(THINK_BUDGET_MS))} />
-              <span className="viz-range" style={{ left: `${at(r.median)}%`, width: `${at(r.p90) - at(r.median)}%` }} />
-              <span className="viz-dot viz-dot-open" style={pos(at(r.p90))} />
-              <span className="viz-dot" style={pos(at(r.median))} />
-            </span>
-            <span className="viz-value">{formatMs(r.median, locale)}</span>
-          </li>
-        ))}
-      </ul>
-      <Axis ticks={labelled} />
-    </Figure>
-  );
-}
-
 /** Đường một chuỗi theo thứ tự thời gian (cũ bên trái), cách đều theo lần tải. */
 export function LineChart({ title, points }: { title: string; points: { key: string; label: string; value: number }[] }) {
   const values = points.map((p) => p.value);
-  const low = Math.min(...values);
-  const high = Math.max(...values);
-  const s = step(Math.max(1, high - low));
-  const from = Math.floor(low / s) * s;
-  const to = Math.max(from + s, Math.ceil(high / s) * s);
+  const { from, to } = axisRange(Math.min(...values), Math.max(...values));
   const x = (i: number) => (i / (points.length - 1)) * 100;
   const y = (v: number) => ((v - from) / (to - from)) * 100;
   const last = points[points.length - 1]!;

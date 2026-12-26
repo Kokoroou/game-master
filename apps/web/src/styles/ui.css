@@ -1,0 +1,119 @@
+/* Thành phần dùng chung mọi trang. Cách dùng của phần có React/Astro nằm ở src/components/ui/. */
+
+/* Khung: thẻ, panel, ô số liệu. `.card` không có đệm; thêm `.card-pad` hoặc lớp riêng của trang. */
+.card { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+a.card:hover { border-color: var(--accent); }
+.card-pad { padding: var(--s-5); }
+.card-pad > :is(h2, h3):first-child { margin-top: 0; font-size: 1.0625rem; }
+@media (max-width: 40rem) { .card-pad { padding: var(--s-4); } }
+
+/* Bảng số liệu. */
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+.data-table :is(th, td) { text-align: left; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--line); }
+.data-table thead th { color: var(--muted); border-bottom-color: var(--grid); }
+
+/* Mục con của một khu làm việc: liên kết (aria-current) hoặc tab (aria-selected). */
+.subnav { display: flex; flex-wrap: wrap; gap: 0 var(--s-1); margin-bottom: var(--s-5); border-bottom: 1px solid var(--line); }
+.subnav > :is(a, button) {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: 3rem; margin: 0 0 -1px; padding: 3px var(--s-3) 0;
+  border: 0; border-bottom: 3px solid transparent; background: none; cursor: pointer;
+  font: inherit; color: var(--muted); text-decoration: none;
+}
+.subnav > :is(a, button):hover { color: var(--ink); }
+.subnav > :is([aria-current], [aria-selected='true']) { color: var(--ink); font-weight: var(--w-strong); border-bottom-color: var(--accent); }
+.subnav > :focus-visible { outline-offset: -2px; }
+.subnav-minor { font-size: var(--fs-sm); }
+@media (max-width: 40rem) { .subnav { gap: 0; } .subnav > :is(a, button) { min-height: var(--control-h); padding-inline: var(--s-2); } }
+
+/* Sắc thái trạng thái, ghép với .badge và .status-icon: tone-accent | ok | warn | danger | neutral. */
+.tone-neutral { --tone-bg: var(--neutral-soft); --tone-ink: var(--ink); }
+.tone-accent { --tone-bg: var(--accent-soft); --tone-ink: var(--accent-ink); }
+.tone-ok { --tone-bg: var(--ok-soft); --tone-ink: var(--ok); }
+.tone-warn { --tone-bg: var(--warn-soft); --tone-ink: var(--warn); }
+.tone-danger { --tone-bg: var(--danger-soft); --tone-ink: var(--danger); }
+
+/* Nhãn nhỏ (chỉ đọc). */
+.badge {
+  display: inline-flex; align-items: center; gap: var(--s-1); max-width: 100%; padding: 1px 10px; border-radius: 999px;
+  background: var(--tone-bg, var(--neutral-soft)); color: var(--tone-ink, var(--ink)); font-size: var(--fs-xs); font-weight: var(--w-strong);
+}
+.badge-solid { background: var(--ink); color: var(--bg); }
+.status-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--tone-bg); color: var(--tone-ink); }
+
+/* Chip bấm được (.chip là nhãn chỉ đọc của trang Hướng dẫn): lọc hoặc chọn một nhóm (aria-pressed / aria-current / aria-selected). */
+.chip-btns { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.chip-btn {
+  display: inline-flex; align-items: center; gap: var(--s-2); min-height: var(--control-h); padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--ink); font: inherit; font-size: var(--fs-sm); font-weight: var(--w-strong); text-decoration: none; cursor: pointer; touch-action: manipulation;
+}
+.chip-btn:hover { border-color: var(--grid); }
+.chip-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+
+/* Biểu tượng game: huy hiệu, và ô chọn game chỉ có hình (nút hoặc liên kết có aria-label + title). */
+.game-badge { display: inline-flex; flex: none; }
+.game-badge .th { width: 100%; height: 100%; }
+.game-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(4rem, 1fr)); gap: 6px; }
+.game-tile {
+  display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 3.875rem; padding: var(--s-1); cursor: pointer; touch-action: manipulation;
+  border: 2px solid transparent; border-radius: var(--radius); background: var(--neutral-soft); color: var(--ink); font: inherit; text-decoration: none;
+}
+.game-tile:hover { border-color: var(--grid); }
+.game-tile:is([aria-pressed='true'], [aria-selected='true'], [aria-current]) { border-color: var(--accent); background: var(--accent-soft); }
+
+/* Hàng nút và danh sách "tên bên trái, nút bên phải". */
+.btn-row { display: flex; gap: var(--s-2); flex-wrap: wrap; }
+.btn-row-tight { gap: var(--s-1); }
+.row-list { list-style: none; margin: var(--s-2) 0 0; padding: 0; display: grid; gap: var(--s-2); }
+.row-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2); }
+
+/* ---------- Nút ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s-2);
+  font: inherit; font-weight: var(--w-strong); line-height: 1.2; cursor: pointer; text-decoration: none;
+  min-height: var(--control-h); padding: 0 var(--s-4); border-radius: var(--radius-sm);
+  border: 1px solid var(--grid); background: var(--surface); color: var(--ink); touch-action: manipulation;
+}
+.btn:hover:not([aria-disabled='true']):not(:disabled) { background: var(--neutral-soft); border-color: var(--ink); }
+.btn[aria-pressed='true'], .btn[aria-pressed='true']:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.btn-primary:hover:not([aria-disabled='true']):not(:disabled) { background: var(--accent); border-color: var(--accent); filter: brightness(1.12); }
+.btn-danger { border-color: var(--p1); color: var(--p1); }
+.btn-danger-solid { background: var(--danger-solid); border-color: var(--danger-solid); color: #fff; }
+.btn-danger-solid:hover:not([aria-disabled='true']):not(:disabled) { background: var(--danger-solid); border-color: var(--danger-solid); filter: brightness(1.12); }
+.btn-ghost { border-color: transparent; background: transparent; }
+.btn-lg { min-height: 3.5rem; padding: 0 var(--s-6); font-size: var(--fs-md); border-radius: var(--radius); }
+.btn-sm { min-height: 36px; padding: 0 var(--s-3); font-size: var(--fs-sm); }
+.btn-icon { flex: none; width: var(--control-h); padding: 0; }
+.btn-icon.btn-sm { width: 36px; }
+.btn[aria-disabled='true'], .btn:disabled { opacity: .5; cursor: not-allowed; }
+.text-link { font-weight: var(--w-strong); }
+.icon { flex: none; }
+
+/* ---------- Hình số liệu ---------- */
+.viz-c-win { --c: var(--viz-win); }
+.viz-c-draw { --c: var(--viz-draw); }
+.viz-c-loss { --c: var(--viz-loss); }
+.viz-c-1 { --c: var(--viz-1); }
+.viz-c-2 { --c: var(--viz-2); }
+.viz-c-3 { --c: var(--viz-3); }
+.viz-c-accent { --c: var(--accent); }
+.viz-c-ok { --c: var(--p3); }
+.viz-c-warn { --c: var(--p4); }
+.viz-c-danger { --c: var(--p1); }
+.donut { position: relative; display: inline-flex; flex: none; }
+.donut-track { stroke: var(--viz-track); }
+.donut-seg { stroke: var(--c); }
+.donut-center { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: var(--w-strong); font-variant-numeric: tabular-nums; pointer-events: none; }
+.donut-half .donut-center { align-items: flex-end; font-size: var(--fs-sm); line-height: 1; }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); list-style: none; margin: 0; padding: 0; font-size: var(--fs-sm); }
+.legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
+.legend-key { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+.meter { display: block; width: 100%; height: 8px; border-radius: 999px; overflow: hidden; background: var(--viz-track); }
+.meter > span { display: block; height: 100%; border-radius: inherit; background: var(--c); }
+.level-bars { flex: none; }
+
+@media (forced-colors: active) {
+  .donut-seg, .donut-track, .legend-key, .meter, .meter > span { forced-color-adjust: none; }
+  .meter { outline: 1px solid CanvasText; }
+  .chip-btn:is([aria-pressed='true'], [aria-selected='true'], [aria-current]), .game-tile:is([aria-pressed='true'], [aria-selected='true'], [aria-current]) { outline: 2px solid Highlight; }
+}

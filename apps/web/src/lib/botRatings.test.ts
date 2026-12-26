@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
-import { botRows, isWebGame, quantileMs, REGISTRY, scaleTables, selectRows, type BotRegistry, type Ratings } from './botRatings';
+import { abilities, botRows, firstSeatShares, isWebGame, quantileMs, REGISTRY, scaleTables, seatRecord, selectRows, timeShare, type BotRegistry, type Ratings } from './botRatings';
 
 const registry: BotRegistry = {
   games: [
@@ -89,6 +89,55 @@ describe('bảng xếp hạng bot', () => {
     expect(keys({ scale: 'chess', tag: '', sort: 'game' })).toEqual(['chess/1.2', 'chess/1.0', 'chess/1.1']);
     expect(keys({ scale: '', tag: 'released', sort: 'skill' })).toEqual(['chess/1.2', 'kalah/1.0']);
     expect(keys({ scale: '', tag: '', sort: 'name' })).toEqual(['chess/1.0', 'chess/1.1', 'chess/1.2', 'kalah/1.0']);
+  });
+});
+
+describe('số liệu cho biểu đồ', () => {
+  const pairs = [
+    // Ván 0, 2, 4 do a (random) đi trước; ván 5 chưa đấu.
+    { a_bot: 'random', b_bot: 'guided:5000', results: 'abbdb-' },
+    { a_bot: 'guided:5000', b_bot: 'guided:100', results: 'at' },
+  ];
+  const bots = [bot('1.0', 'random', 5), bot('1.1', 'guided:100', 12), bot('1.2', 'guided:5000', 30)];
+  const full: Ratings = { scales: [{ id: 'chess', bots, pairs }] };
+
+  it('tách thắng, hoà, thua theo ghế: ván chẵn do a đi trước, chạm giới hạn nước là hoà', () => {
+    expect(seatRecord(pairs, 'guided:5000')).toEqual({ first: { wins: 2, draws: 1, losses: 0 }, second: { wins: 2, draws: 1, losses: 1 } });
+    expect(seatRecord(pairs, 'random')).toEqual({ first: { wins: 1, draws: 0, losses: 2 }, second: { wins: 0, draws: 1, losses: 1 } });
+    expect(seatRecord(pairs, 'mcts:7')).toBeNull();
+    expect(seatRecord([{ a_bot: 'random', b_bot: 'mcts:7', results: '--' }], 'random')).toBeNull();
+  });
+
+  it('đối đầu có đủ hai chiều và gộp cặp ghi ngược', () => {
+    const rows = botRows(registry, full);
+    const twice: Ratings = { scales: [{ id: 'chess', bots, pairs: [...pairs, { a_bot: 'guided:100', b_bot: 'guided:5000', results: 'a' }] }] };
+    const duels = scaleTables(rows, 'skill', twice, registry)[0]!.duels;
+    expect(duels.get('chess/1.2')!.get('chess/1.0')).toEqual({ wins: 3, draws: 1, losses: 1 });
+    expect(duels.get('chess/1.0')!.get('chess/1.2')).toEqual({ wins: 1, draws: 1, losses: 3 });
+    expect(duels.get('chess/1.2')!.get('chess/1.1')).toEqual({ wins: 1, draws: 1, losses: 1 });
+    expect(duels.get('chess/1.0')!.get('chess/1.1')).toBeUndefined();
+  });
+
+  it('màu theo thứ tự đăng ký, không theo thứ hạng; bot ngẫu nhiên không có màu', () => {
+    expect(botRows(registry, full).slice(0, 3).map((r) => r.slot)).toEqual([null, '1', '2']);
+  });
+
+  it('năng lực chỉ gồm trục mà mọi bot đều có số; thiếu nhiều quá thì không vẽ', () => {
+    const got = abilities(botRows(registry, full).filter((r) => r.scaleId === 'chess'))!;
+    expect(got.axes).toEqual(['strength', 'certainty', 'second', 'first']);
+    expect(got.bots.map((b) => b.row.version)).toEqual(['1.1', '1.2']);
+    expect(got.bots[1]!.values).toMatchObject({ strength: 1, first: 2.5 / 3, second: 2.5 / 4 });
+    expect(abilities(botRows(registry, ratings).filter((r) => r.scaleId === 'chess'))).toBeNull();
+    expect(abilities(botRows(registry))).toBeNull();
+  });
+
+  it('ghế đi trước: thắng + hoà + thua = 1; thang thời gian đầy ở ngưỡng web', () => {
+    const s = firstSeatShares({ games: 80, first_score: 0.625, draw_rate: 0.3, advantage: 'slight' });
+    expect(s.win).toBeCloseTo(0.475);
+    expect(s.loss).toBeCloseTo(0.225);
+    expect(timeShare(0.05)).toBe(0);
+    expect(timeShare(10_000)).toBe(1);
+    expect(timeShare(99_999)).toBe(1);
   });
 });
 

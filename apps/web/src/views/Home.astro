@@ -1,14 +1,16 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import LineageThumb from '../components/guide/LineageThumb';
+import WinBoard from '../components/WinBoard';
+import GameBadge from '../components/ui/GameBadge';
+import Icon from '../components/ui/Icon';
+import IconButton from '../components/ui/IconButton';
 import { fmt, localePath, type Locale } from '../i18n';
 import { home } from '../i18n/home';
 import { FAMILIES } from '../lib/families';
-import { GAME_THUMB } from '../lib/gameThumbs';
 import { gameKey, guideSlug, type GuideEntryLike } from '../lib/gameList';
 import { playHref } from '../lib/playLink';
-import '../styles/catalog.css';
+import '../styles/home.css';
 
 interface Props {
   locale: Locale;
@@ -30,85 +32,55 @@ const families = FAMILIES.map((f) => ({
 
 // Ba lối vào chính của nền tảng.
 const paths = [
-  { id: 'path-play', href: playHref(locale), ...t.paths.play },
-  { id: 'path-studio', href: localePath(locale, '/studio'), ...t.paths.studio },
-  { id: 'path-developers', href: localePath(locale, '/developers'), ...t.paths.developers },
+  { id: 'path-play', icon: 'play' as const, href: playHref(locale), ...t.paths.play },
+  { id: 'path-studio', icon: 'edit' as const, href: localePath(locale, '/studio'), ...t.paths.studio },
+  { id: 'path-developers', icon: 'code' as const, href: localePath(locale, '/developers'), ...t.paths.developers },
 ];
-
-// Minh hoạ: ván caro 7×7 vừa kết thúc, X nối 5 quân theo đường chéo. Thứ tự trong mảng là thứ tự đặt quân.
-const N = 7;
-const S = 48;
-const story: [number, number, 'x' | 'o'][] = [
-  [1, 1, 'x'], [1, 4, 'o'], [2, 2, 'x'], [3, 1, 'o'], [3, 3, 'x'], [5, 2, 'o'], [4, 4, 'x'], [0, 5, 'o'], [5, 5, 'x'],
-];
-const winFrom = { x: 1 * S + S / 2, y: 1 * S + S / 2 };
-const winTo = { x: 5 * S + S / 2, y: 5 * S + S / 2 };
 ---
 
-<Base title={t.title}>
-  <div class="wrap">
-    <section class="hero" aria-labelledby="hero-title">
-      <div>
+<Base title={t.title} shell="top">
+  <div class="landing-band">
+    <section class="wrap landing-hero" aria-labelledby="hero-title">
+      <div class="landing-copy">
         <h1 id="hero-title">{t.heroLines.map((l, i) => <><span class="line">{l}</span>{i < t.heroLines.length - 1 ? ' ' : ''}</>)}</h1>
-        <p class="lead">{t.lead}</p>
-        <div class="actions">
+        <p class="landing-lead">{t.lead}</p>
+        <div class="landing-actions">
           <a class="btn btn-primary btn-lg" href={playHref(locale)}>{t.playNow}</a>
+          <span>{t.account}</span>
         </div>
-        <p class="hint">{t.account}</p>
       </div>
-      <div class="hero-art">
-        <svg viewBox={`0 0 ${N * S + 4} ${N * S + 4}`} aria-hidden="true" focusable="false">
-          <g transform="translate(2 2)">
-            <rect class="board-paper" width={N * S} height={N * S} />
-            {Array.from({ length: N - 1 }, (_, i) => (
-              <path class="board-cell" d={`M${(i + 1) * S} 0V${N * S}M0 ${(i + 1) * S}H${N * S}`} />
-            ))}
-            {story.map(([r, c, m], i) =>
-              m === 'x' ? (
-                <path
-                  class="mark mark-x"
-                  style={`--i:${i}`}
-                  stroke-width="4"
-                  d={`M${c * S + 13} ${r * S + 13}L${c * S + S - 13} ${r * S + S - 13}M${c * S + S - 13} ${r * S + 13}L${c * S + 13} ${r * S + S - 13}`}
-                />
-              ) : (
-                <circle class="mark mark-o" style={`--i:${i}`} stroke-width="4" cx={c * S + S / 2} cy={r * S + S / 2} r={S * 0.28} />
-              ),
-            )}
-            <rect class="board-frame" width={N * S} height={N * S} />
-            <path class="win-line" pathLength="1" stroke-width="5" d={`M${winFrom.x} ${winFrom.y}L${winTo.x} ${winTo.y}`} />
-          </g>
-        </svg>
-      </div>
+      <figure class="landing-board hero-art">
+        <figcaption><span>{t.heroGame}</span><span>{t.heroResult}</span></figcaption>
+        <WinBoard label={t.heroBoard} />
+      </figure>
     </section>
+  </div>
 
-    <div class="paths">
+  <div class="wrap">
+    <div class="landing-paths">
       {paths.map((p) => (
-        <section class="path" aria-labelledby={p.id}>
-          <h2 id={p.id}>{p.title}</h2>
+        <section class="landing-path" aria-labelledby={p.id}>
+          <h2 id={p.id}><Icon name={p.icon} />{p.title}</h2>
           <p>{p.text}</p>
-          <a class="btn" href={p.href}>{p.link}</a>
+          <a class="text-link" href={p.href}>{p.link}</a>
         </section>
       ))}
     </div>
 
     <section aria-labelledby="games">
-      <h2 id="games" class="catalog-title">{t.games}</h2>
-      <ul class="families">
+      <h2 id="games">{t.games}</h2>
+      <ul class="landing-families">
         {families.map((f) => (
-          <li class="family">
-            <div class="family-head">
-              <h3>{f.name}</h3>
-              <p>{f.about}</p>
-            </div>
-            <ul class="tiles">
+          <li class="landing-family">
+            <h3>{f.name}</h3>
+            <p>{f.about}</p>
+            <ul class="landing-games">
               {f.games.map((g) => (
-                <li class="tile">
-                  <a class="tile-play" href={g.play} aria-label={fmt(t.playOf, { title: g.title })}>
-                    <LineageThumb thumb={GAME_THUMB[g.key]} size={96} />
-                    <span>{g.title}</span>
+                <li>
+                  <a class="landing-play" href={g.play} title={g.title} aria-label={fmt(t.playOf, { title: g.title })}>
+                    <GameBadge gameId={g.key} size={72} />
                   </a>
-                  <a class="tile-rules" href={g.guide} aria-label={fmt(t.rulesOf, { title: g.title })}>{t.rules}</a>
+                  <IconButton icon="book" size="sm" variant="ghost" href={g.guide} label={fmt(t.rulesOf, { title: g.title })} />
                 </li>
               ))}
             </ul>

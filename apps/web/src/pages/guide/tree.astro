@@ -3,6 +3,8 @@
 // này). Ngôn ngữ lấy từ đường dẫn; bố cục, chữ và liên kết dựng lúc build theo ngôn ngữ đó.
 import Base from '../../layouts/Base.astro';
 import LineageTree from '../../components/guide/LineageTree.astro';
+import PageBar from '../../components/ui/PageBar.astro';
+import Icon from '../../components/ui/Icon';
 import { getCollection } from 'astro:content';
 import { localeFromPath, localePath } from '../../i18n';
 import { lineageUi } from '../../i18n/lineage';
@@ -22,19 +24,25 @@ const view = loadLineageView(lineage, pickGuides(entries, locale), [...GAME_IDS]
 ---
 
 <Base title={T.title} description={T.description}>
+  <PageBar title={T.heading} wrap="wrap-wide">
+    <nav class="guide-crumb" aria-label={T.breadcrumb}>
+      <a class="btn btn-ghost" href={localePath(locale, '/guide')}><Icon name="chevronLeft" />{T.guide}</a>
+    </nav>
+    <a class="btn" href={localePath(locale, '/guide/overlap')} aria-label={T.overlapLink} title={T.overlapLink}>
+      <Icon name="layers" /><span>{T.overlapShort}</span>
+    </a>
+  </PageBar>
   <div class="wrap wrap-wide">
-    <nav class="breadcrumb" aria-label={T.breadcrumb}><a href={localePath(locale, '/guide')}>{T.guide}</a> <span aria-hidden="true">/</span> <span aria-current="page">{T.heading}</span></nav>
-    <div class="page-head">
-      <h1>{T.heading}</h1>
-      <p>{T.intro}</p>
-      <p><a class="text-link" href={localePath(locale, '/guide/overlap')}>{T.overlapLink}</a></p>
-    </div>
+    <p class="muted lineage-source">{T.intro}</p>
     <LineageTree lineage={lineage} view={view} />
     {source === 'specs' && <p class="muted lineage-source">{T.derived}</p>}
   </div>
 </Base>
 
-<style>
+<style is:global>
   .wrap-wide { max-width: 80rem; }
-  .lineage-source { font-size: var(--fs-sm); max-width: var(--measure); padding-bottom: var(--s-6); }
+</style>
+<style>
+  .guide-crumb a { color: var(--accent); }
+  .lineage-source { font-size: var(--fs-sm); max-width: var(--measure); margin-top: 0; }
 </style>

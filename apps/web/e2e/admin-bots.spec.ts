@@ -21,7 +21,7 @@ async function fakeAdmin(page: Page, ratings: unknown = null, path = '/admin#bot
 }
 
 test('mỗi game một bảng, có thuật toán; chọn phiên bản cho mức rồi lưu', async ({ page }) => {
-  const saved = await fakeAdmin(page);
+  const saved = await fakeAdmin(page, null, '/admin#bots/ratings/all');
   const tictactoe = page.getByRole('region', { name: 'Bảng xếp hạng TicTacToe', exact: true });
   const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
   await expect(tictactoe.getByRole('row', { name: /TicTacToe GM Bot 1\.1 Easy/ })).toContainText('MCTS/UCT');
@@ -101,7 +101,7 @@ test('phiên bản API là mục riêng, không lẫn cấu hình web và bảng
   await expect(released.getByRole('row', { name: /Chess GM Bot 0\.1/ })).toContainText('Ngẫu nhiên');
   await expect(page.getByRole('region', { name: /^Bảng xếp hạng/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Lưu cấu hình' })).toHaveCount(0);
-  for (const name of ['Cấu hình web', 'Phiên bản API', 'Bảng xếp hạng']) {
+  for (const name of ['Cấu hình web', 'Phiên bản API', 'Đấu sức']) {
     await page.getByRole('link', { name, exact: true }).click();
     await expect(page.getByRole('link', { name, exact: true })).toHaveAttribute('aria-current', 'page');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -146,9 +146,63 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
   await expect(page.getByText('Ghế đi trước ghi 62.5% điểm, hoà 30.0%, trên 80 ván giữa các bot biết tìm kiếm: đi trước lợi nhẹ.')).toBeVisible();
 });
 
+/** Bản tải lên đủ trường: ván chẵn do bot `a` đi trước. */
+function fullRatings() {
+  const timing = (bot: string, bin: number) => ({ bot, bins: Array.from({ length: 48 }, (_, i) => (i === bin ? 9 : 0)) });
+  const bot = (version: string, name: string, mu: number, wins: number, draws: number, losses: number) => ({
+    version, bot: name, bound: 'estimate', elo: 2222, ci95: [2100, 2300], games: wins + draws + losses,
+    openskill: { mu, sigma: 2, ordinal: mu - 6, status: 'ranked', wins, draws, losses, opponents: 3, first_games: 6 },
+  });
+  const pair = (a_bot: string, b_bot: string, results: string) => ({ a_bot, b_bot, results });
+  return {
+    id: 'chess',
+    bots: [bot('0.1', 'random', 10, 0, 1, 11), bot('2.1', 'guided:100', 20, 4, 2, 6), bot('2.2', 'guided:1000', 26, 7, 2, 3), bot('2.3', 'guided:5000', 31, 10, 1, 1)],
+    pairs: [
+      pair('random', 'guided:100', 'bbbt'), pair('random', 'guided:1000', 'bbbb'), pair('random', 'guided:5000', 'bbbb'),
+      pair('guided:100', 'guided:1000', 'abdb'), pair('guided:100', 'guided:5000', 'bbbb'), pair('guided:1000', 'guided:5000', 'abdb'),
+    ],
+    balance: { games: 12, first_score: 0.625, draw_rate: 0.25, advantage: null },
+    timing: [timing('guided:100', 16), timing('guided:1000', 22), timing('guided:5000', 27)],
+  };
+}
+
+test('đấu sức: mỗi game một trang biểu đồ vẽ từ ván đã tải lên; chọn game bằng hình', async ({ page }) => {
+  await fakeAdmin(page, { uploadedAt: 1, data: { scales: [fullRatings()] } });
+  // Mở thẳng thang đã có số.
+  await expect(page.getByRole('heading', { name: 'Chess', exact: true })).toBeVisible();
+  const chess = page.getByRole('link', { name: 'Cờ vua', exact: true });
+  await expect(chess).toHaveAttribute('aria-current', 'true');
+  await expect(page.getByRole('figure', { name: 'Năng lực (thang 0–1)' }).getByRole('img', { name: /Chess GM Bot 2\.3: Sức mạnh 1\.00, Tốc độ/ })).toBeVisible();
+  // guided:5000 là bot b của cả ba cặp nên đi trước ở ván lẻ.
+  await expect(page.getByRole('img', { name: 'Chess GM Bot 2.3, Đi trước: Thắng 6, Hoà 0, Thua 0' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Chess GM Bot 2.3, Đi sau: Thắng 4, Hoà 1, Thua 1' })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Chess GM Bot 2\.2: μ 26\.0 ± 2\.0/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: /Chess GM Bot 2\.1: Trung vị/ })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Đi trước thắng 50%, Hoà 25%, Đi sau thắng 25%' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Đối đầu' }).getByRole('row', { name: /Chess GM Bot 2\.3 100% 100% 63%/ })).toBeVisible();
+  await expect(page.getByText(/Elo|2222/)).toHaveCount(0);
+
+  // Thang chưa có số: không vẽ hình nào, bảng vẫn còn.
+  await page.getByRole('link', { name: 'Cờ caro', exact: true }).click();
+  await expect(page).toHaveURL(/#bots\/ratings\/tictactoe$/);
+  await page.getByRole('link', { name: 'Gomoku', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Gomoku', exact: true })).toBeVisible();
+  await expect(page.getByRole('figure')).toHaveCount(0);
+});
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`biểu đồ đấu sức vừa màn 360px (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.setViewportSize({ width: 360, height: 740 });
+    await fakeAdmin(page, { uploadedAt: 1, data: { scales: [fullRatings()] } });
+    await expect(page.getByRole('figure')).toHaveCount(6);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+}
+
 for (const [path, tab, view, vs] of [
-  ['/admin', 'Bot', 'Bảng xếp hạng', 'Đối đầu'],
-  ['/en/admin', 'Bots', 'Leaderboards', 'Head to head'],
+  ['/admin', 'Bot', 'Đấu sức', 'Đối đầu'],
+  ['/en/admin', 'Bots', 'Strength', 'Head to head'],
 ] as const) {
   const back = path === '/admin' ? 'Quay lại' : 'Back';
   test(`chi tiết một bot trên ${path}: phiên bản, đối đầu, lịch sử điểm ở màn 320px`, async ({ page }) => {

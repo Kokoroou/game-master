@@ -1,0 +1,24 @@
+---
+/**
+ * Thanh tiêu đề trang: h1 bên trái, nút bên phải, tab ở hàng dưới. Đặt trước nội dung, ngoài `.wrap`.
+ * Slot: `icon` (trước h1), mặc định (nút, huy hiệu), `tabs` (một `.subnav`).
+ * Trong React viết cùng khung: `.page-bar > .wrap > .page-bar-row` rồi `.subnav`.
+ */
+interface Props {
+  title: string;
+  /** Lớp thêm cho `.wrap`, để tiêu đề thẳng hàng với nội dung (vd `wrap-wide`). */
+  wrap?: string;
+}
+const { title, wrap } = Astro.props;
+---
+
+<div class="page-bar">
+  <div class:list={['wrap', wrap]}>
+    <div class="page-bar-row">
+      <slot name="icon" />
+      <h1>{title}</h1>
+      <slot />
+    </div>
+    <slot name="tabs" />
+  </div>
+</div>

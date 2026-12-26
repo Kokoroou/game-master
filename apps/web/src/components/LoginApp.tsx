@@ -53,7 +53,7 @@ export default function LoginApp({ locale = 'vi' }: { locale?: Locale }) {
 
   if (view.kind === 'loading') {
     return (
-      <div className="card auth-card" aria-busy="true">
+      <div className="login-form" aria-busy="true">
         <h1>{t.loginTitle}</h1>
         <p className="muted" role="status">{t.loading}</p>
       </div>
@@ -63,13 +63,9 @@ export default function LoginApp({ locale = 'vi' }: { locale?: Locale }) {
   if (view.kind === 'signup') return <SignupForm signup={view.signup} locale={locale} />;
 
   return (
-    <div className="card auth-card">
+    <div className="login-form">
       <h1>{view.kind === 'signup-expired' ? t.signupExpiredTitle : t.loginTitle}</h1>
-      <p className="muted">
-        {view.kind === 'signup-expired'
-          ? t.signupExpiredText
-          : t.loginIntro}
-      </p>
+      <p className="muted">{view.kind === 'signup-expired' ? t.signupExpiredText : t.loginIntro}</p>
       {authError && (
         <p className="error" role="alert">
           {authError}
@@ -86,13 +82,13 @@ function LoginButtons({ methods, next, locale }: { methods: AuthMethod[] | null;
   return (
     <div className="login-methods">
       {google ? (
-        <a className="btn btn-lg btn-google" href={providerLoginHref('google', next)}>
+        <a className="btn btn-lg btn-primary login-google" href={providerLoginHref('google', next)}>
           <GoogleLogo />
           {t.loginGoogle}
         </a>
       ) : (
         <>
-          <button type="button" className="btn btn-lg btn-google" aria-disabled="true" aria-describedby="login-unavailable" onClick={(e) => e.preventDefault()}>
+          <button type="button" className="btn btn-lg btn-primary login-google" aria-disabled="true" aria-describedby="login-unavailable" onClick={(e) => e.preventDefault()}>
             <GoogleLogo />
             {t.loginGoogle}
           </button>
@@ -102,7 +98,6 @@ function LoginButtons({ methods, next, locale }: { methods: AuthMethod[] | null;
         </>
       )}
       {/* Chỗ cho đăng nhập bằng email (magic link qua Resend) khi API trả method kind "email". */}
-      <p className="login-divider"><span>{t.or}</span></p>
       <p className="hint">{t.loginEmailSoon}</p>
     </div>
   );
@@ -157,7 +152,7 @@ function SignupForm({ signup, locale }: { signup: PendingSignup; locale: Locale 
   }
 
   return (
-    <form className="card auth-card" onSubmit={onSubmit} noValidate>
+    <form className="login-form" onSubmit={onSubmit} noValidate>
       <h1>{t.signupTitle}</h1>
       <div className="signup-who">
         <Avatar user={signup} size={40} />
@@ -220,7 +215,9 @@ function SignupForm({ signup, locale }: { signup: PendingSignup; locale: Locale 
 
 function GoogleLogo() {
   return (
-    <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+    <svg className="google-logo" width="26" height="26" viewBox="-11 -11 70 70" aria-hidden="true" focusable="false">
+      {/* Nền trắng để bốn màu của Google vẫn rõ trên nút màu nhấn. */}
+      <rect x="-11" y="-11" width="70" height="70" rx="14" fill="#fff" />
       <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
       <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
       <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />

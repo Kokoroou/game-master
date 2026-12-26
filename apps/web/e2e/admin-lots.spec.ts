@@ -31,7 +31,8 @@ test('theo dõi lô đấu và huỷ khoá', async ({ page }) => {
 
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'Lô đấu' }).click();
-  await expect(page.getByText('TicTacToe: 4/40 ván')).toBeVisible();
+  await expect(page.getByRole('meter', { name: /TicTacToe/ })).toHaveAttribute('aria-valuetext', '4/40 ván');
+  await expect(page.getByRole('img', { name: 'Tổng: 4/40 ván (10%).' })).toBeVisible();
   const held = page.getByRole('region', { name: 'Lô đang giữ' });
   await expect(held.getByRole('row', { name: /#6/ })).toContainText('quá hạn');
   await held.getByRole('button', { name: 'Huỷ khoá lô 5' }).click();

@@ -7,6 +7,9 @@ import { guide } from '../../i18n/guide';
 import { playHref } from '../../lib/playLink';
 import { guideStatus } from '../../lib/guideStatus';
 import GameArt from '../GameArt/GameArt';
+import PageBar from '../ui/PageBar.astro';
+import Icon from '../ui/Icon';
+import { FAMILIES } from '../../lib/families';
 
 interface Props {
   locale: Locale;
@@ -18,22 +21,37 @@ const games = (await getCollection(locale === 'vi' ? 'guide' : 'guideEn')).sort(
 const groups = (['web', 'spec', 'rules'] as const)
   .map((status) => ({ status, games: games.filter((g) => guideStatus(g) === status) }))
   .filter((g) => g.games.length > 0);
+// Chỉ hiện chip của dòng game thật sự có trang hướng dẫn.
+const families = FAMILIES.filter((f) => games.some((g) => (f.games as readonly string[]).includes(g.data.game ?? '')));
+const familyOf = (game?: string) => FAMILIES.find((f) => (f.games as readonly string[]).includes(game ?? ''))?.id;
+const playersText = (p: { min: number; max: number }) => (p.min === p.max ? `${p.min}` : `${p.min}–${p.max}`);
 ---
 
 <Base title={L.listTitle} description={L.listDescription} altPath={localePath(other, '/guide')}>
-  <div class="wrap">
-    <div class="page-head">
-      <h1>{L.listHeading}</h1>
-      <p>{L.listIntro}</p>
-    </div>
-    <a class="guide-tree-link" href={localePath(locale, '/guide/tree')}>
-      <span><strong>{L.treeLinkLead}</strong><span class="guide-tree-note">{L.treeLinkRest}</span></span>
-      <svg width="16" height="16" viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M4.5 2.5L8 6l-3.5 3.5" /></svg>
+  <PageBar title={L.listHeading}>
+    <a class="btn" href={localePath(locale, '/guide/tree')} aria-label={L.treeLinkLead} title={`${L.treeLinkLead}. ${L.treeLinkRest}`}>
+      <Icon name="tree" /><span>{L.treeShort}</span>
     </a>
-    <p class="guide-overlap-link"><a class="text-link" href={localePath(locale, '/guide/overlap')}>{L.overlapLink}</a></p>
+    <a class="btn" href={localePath(locale, '/guide/overlap')} aria-label={L.overlapLink} title={L.overlapLink}>
+      <Icon name="layers" /><span>{L.overlapShort}</span>
+    </a>
+  </PageBar>
+  <div class="wrap guide-list">
     <div class="guide-filter" hidden>
-      <label for="guide-q">{L.searchLabel}</label>
-      <input id="guide-q" name="q" type="search" autocomplete="off" spellcheck="false" />
+      <div class="chip-btns" role="group" aria-label={L.familiesLabel}>
+        <button type="button" class="chip-btn" data-family="" aria-pressed="true">{L.allFamilies}</button>
+        {families.map((f) => (
+          <button type="button" class="chip-btn has-art" data-family={f.id} aria-pressed="false" title={f.about[locale]}>
+            <GameArt id={f.games[0]!} size={32} />
+            {f.name[locale]}
+          </button>
+        ))}
+      </div>
+      <div class="guide-search">
+        <label for="guide-q" class="sr-only">{L.searchLabel}</label>
+        <Icon name="search" />
+        <input id="guide-q" name="q" type="search" autocomplete="off" spellcheck="false" placeholder={L.searchLabel} />
+      </div>
       <p class="muted" role="status" data-empty={L.searchEmpty}></p>
     </div>
 
@@ -41,38 +59,57 @@ const groups = (['web', 'spec', 'rules'] as const)
       <section class="guide-group" aria-labelledby={`g-${group.status}`}>
         <h2 id={`g-${group.status}`} class="section-title">{L.status[group.status]}</h2>
         <ul class="guide-grid">
-          {group.games.map((g) => (
-            <li>
-              <GameArt id={g.id} size={72} />
-              <div>
-                <h3><a href={localePath(locale, `/guide/${g.id}`)}>{g.data.title}</a></h3>
-                <p>{g.data.summary}</p>
-                {group.status === 'web' && (
-                  <a class="text-link" href={playHref(locale, { game: g.data.game! })} aria-label={fmt(L.playAria, { title: g.data.title })}>{L.play}</a>
+          {group.games.map((g) => {
+            const meta = g.data.meta;
+            return (
+              <li class="card" data-family={familyOf(g.data.game)}>
+                <GameArt id={g.id} size={88} />
+                <h3><a href={localePath(locale, `/guide/${g.id}`)} title={g.data.summary}>{g.data.title}</a></h3>
+                <p class="sr-only">{g.data.summary}</p>
+                {meta && (
+                  <div class="guide-meta">
+                    <span class="guide-players" title={L.chipPlayers}>
+                      <Icon name="users" size={16} /><span class="sr-only">{L.chipPlayers}: </span>{playersText(meta.players)}
+                    </span>
+                    <span class="guide-dots" role="img" aria-label={`${L.chipComplexity}: ${meta.complexity}/5`} title={`${L.chipComplexity}: ${meta.complexity}/5`}>
+                      {[1, 2, 3, 4, 5].map((i) => <span class:list={[{ on: i <= meta.complexity }]} />)}
+                    </span>
+                  </div>
                 )}
-              </div>
-            </li>
-          ))}
+                {group.status === 'web' && (
+                  <a class="guide-quick-play" href={playHref(locale, { game: g.data.game! })} aria-label={fmt(L.playAria, { title: g.data.title })} title={fmt(L.playAria, { title: g.data.title })}>
+                    <Icon name="play" size={16} />
+                  </a>
+                )}
+              </li>
+            );
+          })}
         </ul>
       </section>
     ))}
 
+    <p class="guide-legend muted">
+      <span class="guide-dots" aria-hidden="true"><span class="on" /><span class="on" /><span class="on" /><span /><span /></span>
+      {L.chipComplexity}
+    </p>
   </div>
 </Base>
 
 <script>
-  // Lọc theo tên và tóm tắt, không phân biệt dấu tiếng Việt. Không có JS thì ô tìm ẩn, danh sách vẫn đủ.
+  // Lọc theo dòng game và theo tên/tóm tắt (không phân biệt dấu). Không có JS thì bộ lọc ẩn, danh sách vẫn đủ.
   const box = document.querySelector<HTMLElement>('.guide-filter')!;
   const input = box.querySelector('input')!;
   const status = box.querySelector<HTMLElement>('[role="status"]')!;
+  const chips = [...box.querySelectorAll<HTMLButtonElement>('button[data-family]')];
   const fold = (t: string) => t.normalize('NFD').replace(/\p{M}/gu, '').replace(/đ/gi, 'd').toLowerCase();
+  let family = '';
   const apply = () => {
     const q = fold(input.value.trim());
     let shown = 0;
     for (const group of document.querySelectorAll<HTMLElement>('.guide-group')) {
       let n = 0;
       for (const li of group.querySelectorAll<HTMLLIElement>('li')) {
-        li.hidden = !fold(li.textContent ?? '').includes(q);
+        li.hidden = (family !== '' && li.dataset.family !== family) || !fold(li.textContent ?? '').includes(q);
         if (!li.hidden) n += 1;
       }
       group.hidden = n === 0;
@@ -80,28 +117,49 @@ const groups = (['web', 'spec', 'rules'] as const)
     }
     status.textContent = shown === 0 ? status.dataset.empty! : '';
   };
+  for (const chip of chips) {
+    chip.addEventListener('click', () => {
+      // Bấm lại chip đang chọn thì bỏ lọc.
+      family = chip.dataset.family === family ? '' : chip.dataset.family!;
+      for (const c of chips) c.setAttribute('aria-pressed', String(c.dataset.family === family));
+      apply();
+    });
+  }
   box.hidden = false;
   input.addEventListener('input', apply);
   apply();
 </script>
 
 <style>
-  .guide-overlap-link { margin: calc(-1 * var(--s-3)) 0 var(--s-5); }
-  .guide-filter { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
-  .guide-filter input { flex: 1 1 16rem; max-width: 24rem; min-height: 2.75rem; padding: 0 var(--s-3); font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); }
-  .guide-filter p { margin: 0; }
-  .guide-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0 var(--s-6); grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-  .guide-grid li { display: flex; gap: var(--s-3); align-items: flex-start; border-top: 1px solid var(--line); padding-block: var(--s-4); }
-  /* `hidden` của ô tìm phải thắng `display: flex`. */
+  .guide-filter { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-3); }
+  .guide-filter[hidden] { display: none; }
+  .chip-btn.has-art { padding-left: 6px; }
+  .guide-search { display: flex; align-items: center; gap: var(--s-2); flex: 1 1 14rem; max-width: 20rem; min-height: var(--control-h); padding: 0 var(--s-3); color: var(--muted); background: var(--surface); border: 1px solid var(--grid); border-radius: var(--radius); }
+  .guide-search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .guide-search input { flex: 1; min-width: 0; min-height: 2.5rem; font: inherit; color: var(--ink); background: none; border: 0; outline: none; }
+  .guide-filter p { margin: 0; flex-basis: 100%; }
+  .guide-filter p:empty { position: absolute; }
+  .guide-list .section-title { margin-top: var(--s-6); }
+  .guide-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-3); grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); }
+  .guide-grid li { position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; padding: var(--s-4) var(--s-2) var(--s-3); text-align: center; }
+  /* `hidden` của bộ lọc phải thắng `display: flex`. */
   .guide-grid li[hidden] { display: none; }
-  .guide-grid li > div { min-width: 0; }
-  .guide-grid h3 { margin: 0; font-size: var(--fs-base); }
-  .guide-grid h3 a { color: var(--ink); }
-  /* Tóm tắt đầy đủ ở trang game; ở danh sách chỉ hiện hai dòng (ô tìm vẫn đọc cả đoạn). */
-  .guide-grid p { margin: var(--s-1) 0; color: var(--muted); font-size: var(--fs-sm); display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .guide-tree-link { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); max-width: var(--measure); margin-bottom: var(--s-5); padding: var(--s-3) var(--s-4); color: var(--ink); text-decoration: none; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-  .guide-tree-link:hover { border-color: var(--accent); }
-  .guide-tree-link strong { display: block; color: var(--accent); }
-  .guide-tree-note { display: block; color: var(--muted); font-size: var(--fs-sm); }
-  .guide-tree-link svg { flex: none; fill: none; stroke: var(--accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .guide-grid li:hover, .guide-grid li:focus-within { border-color: var(--accent); }
+  .guide-grid h3 { margin: 0; font-size: var(--fs-sm); line-height: 1.35; overflow-wrap: anywhere; }
+  .guide-grid h3 a { color: var(--ink); text-decoration: none; }
+  /* Cả ô bấm được; nút Chơi nằm trên lớp phủ này. */
+  .guide-grid h3 a::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius); }
+  .guide-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--s-1) var(--s-3); margin-top: auto; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .guide-players { display: inline-flex; align-items: center; gap: var(--s-1); }
+  .guide-dots { display: inline-flex; gap: 3px; vertical-align: middle; }
+  .guide-dots > span { width: 8px; height: 8px; border-radius: 50%; background: var(--viz-track); }
+  .guide-dots > span.on { background: var(--accent); }
+  .guide-quick-play { position: absolute; z-index: 1; top: var(--s-1); right: var(--s-1); display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--on-accent); }
+  .guide-quick-play:hover { filter: brightness(1.12); }
+  .guide-legend { display: flex; align-items: center; gap: var(--s-2); margin-top: var(--s-5); font-size: var(--fs-sm); }
+  @media (forced-colors: active) {
+    .guide-dots > span { forced-color-adjust: none; }
+    .chip-btn[aria-pressed='true'] { outline: 2px solid Highlight; }
+    .guide-quick-play { border: 1px solid ButtonText; }
+  }
 </style>

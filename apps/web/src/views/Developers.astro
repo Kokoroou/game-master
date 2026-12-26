@@ -6,6 +6,9 @@ import '../styles/catalog.css';
 import '../styles/guide.css';
 import '../styles/developers.css';
 import DevNav from '../components/developers/DevNav.astro';
+import PageBar from '../components/ui/PageBar.astro';
+import Icon from '../components/ui/Icon';
+import Source from '../components/developers/Source.astro';
 import Toc from '../components/guide/Toc.astro';
 import ApiReference from '../components/developers/ApiReference.astro';
 import Rich from '../components/developers/Rich.astro';
@@ -87,6 +90,7 @@ const boardCells = [225, 361, 64];
 const headings = [
   { depth: 2, slug: 'scope', text: t.scopeTitle },
   { depth: 2, slug: 'start', text: t.startTitle },
+  { depth: 2, slug: 'endpoints', text: t.overviewTitle },
   { depth: 2, slug: 'try', text: t.tryTitle },
   { depth: 2, slug: 'loop', text: t.loopTitle },
   { depth: 2, slug: 'rules', text: t.rulesTitle },
@@ -104,29 +108,47 @@ const headings = [
 ---
 
 <Base title={t.title} description={t.description}>
-  <div class="wrap dev-page guide-layout">
-    <div class="dev-main">
-    <div class="page-head">
-      <DevNav locale={locale} />
-      <h1>{t.heading}</h1>
-      <p>{t.intro}</p>
-      <div class="actions">
-        <a class="btn btn-primary" href={localePath(locale, '/account/api-keys')}>{t.getKey}</a>
-        <a class="text-link" href={`${repo}/docs/api/README.md`}>{t.fullDoc}</a>
-        <a class="text-link" href={`${repo}/docs/api/openapi.yaml`}>{t.openapi}</a>
-      </div>
-    </div>
+  <PageBar title={t.area}>
+    <a class="btn btn-primary" href={localePath(locale, '/account/api-keys')}><Icon name="key" size={18} />{t.getKey}</a>
+    <DevNav slot="tabs" locale={locale} />
+  </PageBar>
+  <div class="wrap dev-page">
+    <Toc headings={headings} locale={locale} variant="side" />
+    <div class="dev-toc-inline"><Toc headings={headings} locale={locale} variant="inline" /></div>
 
-    <Toc headings={headings} locale={locale} variant="inline" />
-
-    <section aria-labelledby="scope">
-      <h2 id="scope" class="section-title">{t.scopeTitle}</h2>
+    <aside class="dev-scope card card-pad" aria-labelledby="scope">
+      <h2 id="scope">{t.scopeTitle}</h2>
       <ul>{t.scope.map((s) => <li>{s}</li>)}</ul>
-    </section>
+      <ul class="dev-links">
+        <li><a class="text-link" href={`${repo}/docs/api/README.md`}>{t.fullDoc}</a></li>
+        <li><a class="text-link" href={`${repo}/docs/api/openapi.yaml`}>{t.openapi}</a></li>
+      </ul>
+    </aside>
+
+    <div class="dev-main">
+    <p class="dev-intro">{t.intro}</p>
 
     <section aria-labelledby="start">
       <h2 id="start" class="section-title">{t.startTitle}</h2>
       <pre class="code" tabindex="0" translate="no"><code>{curl}</code></pre>
+    </section>
+
+    <section aria-labelledby="endpoints">
+      <h2 id="endpoints" class="section-title">{t.overviewTitle}</h2>
+      <div class="table-scroll" tabindex="0" role="region" aria-label={t.overviewLabel}>
+        <table class="data-table ref-table">
+          <thead><tr><th scope="col">{t.colMethod}</th><th scope="col">{t.colPath}</th><th scope="col">{t.colDoes}</th></tr></thead>
+          <tbody>
+            {api.tags.flatMap((tag) => tag.operations).map((op) => (
+              <tr>
+                <td><span class:list={['badge', op.method === 'GET' ? 'tone-ok' : op.method === 'DELETE' ? 'tone-danger' : 'tone-accent']}>{op.method}</span></td>
+                <td><a href={`#op-${op.id}`} translate="no"><code>{op.path}</code></a></td>
+                <td><Source text={op.summary} locale={locale} /></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </section>
 
     <section aria-labelledby="try">
@@ -225,7 +247,6 @@ const headings = [
       ))}
     </section>
     </div>
-    <Toc headings={headings} locale={locale} variant="side" />
   </div>
 </Base>
 
