@@ -17,6 +17,8 @@ on:
       - "Cargo.lock"
       # Trang /developers được sinh từ openapi.yaml lúc build.
       - "docs/api/**"
+      # Trang quản trị nhúng số ván của kế hoạch đấu.
+      - "research/bot-ratings/plan.json"
       - ".github/workflows/deploy.yml"
   workflow_dispatch:
 
@@ -115,12 +117,26 @@ jobs:
       # Bucket R2 cho dữ liệu đấu bot (docs/adr/0015). R2 chưa bật hoặc token thiếu quyền "Workers R2 Storage: Edit" thì
       # deploy vẫn chạy không binding (Worker ghi vào D1 như cũ). Một khi D1 đã trỏ tới object R2 thì bước này phải thành
       # công, nếu không thì dừng và bản đang chạy được giữ nguyên.
+      # Con trỏ D1 ngoài thư mục bot-data/ là của bucket cũ `game-master-bot-data`: dừng để không trỏ vào chỗ trống.
+      - name: Check no bot data points at the old bucket
+        working-directory: apps/api
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          old=$(npx wrangler d1 execute "$D1_NAME" --remote --json --command "SELECT (SELECT COUNT(*) FROM game_master_bot_uploads WHERE r2_key NOT LIKE 'bot-data/%') + (SELECT COUNT(*) FROM game_master_bot_objects WHERE kind <> 'heartbeat' AND r2_key NOT LIKE 'bot-data/%') AS n" \
+            | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>process.stdout.write(String(JSON.parse(s)[0].results[0].n)))')
+          if [ "$old" != "0" ]; then
+            echo "::error::D1 còn $old con trỏ tới bucket cũ. Chép các object sang bucket mới dưới bot-data/ trước khi deploy."
+            exit 1
+          fi
+
       - name: Ensure R2 bucket (required once bot data lives there)
         working-directory: apps/api
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          R2_BUCKET: game-master-bot-data
+          R2_BUCKET: game-master
         run: |
           if npx wrangler r2 bucket info "$R2_BUCKET" >/dev/null 2>&1 || npx wrangler r2 bucket create "$R2_BUCKET"; then
             printf '\n[[r2_buckets]]\nbinding = "BOT_DATA"\nbucket_name = "%s"\n' "$R2_BUCKET" >> wrangler.toml

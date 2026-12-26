@@ -123,35 +123,74 @@ export interface StoredRatings {
   uploadedAt: number;
 }
 
+/** Một thang có ván nào chưa, tính trong SQL trên JSON của bảng cũ. */
+const LEGACY_SCALES = `SELECT 'legacy:' || r.id AS ref, r.created_at, s.value ->> 'id' AS scale,
+    EXISTS (SELECT 1 FROM json_each(s.value, '$.pairs') p WHERE p.value ->> 'results' GLOB '*[abdt]*') AS played
+  FROM game_master_bot_ratings r, json_each(r.data, '$.scales') s
+  WHERE r.data <> '' AND NOT EXISTS (SELECT 1 FROM game_master_bot_uploads u WHERE u.ref = 'legacy:' || r.id)`;
+
+const UPLOAD_SCALES = `SELECT u.ref, u.created_at, s.scale, MAX(s.games) > 0 AS played
+  FROM game_master_bot_scores s JOIN game_master_bot_uploads u ON u.ref = s.ref
+  GROUP BY u.ref, s.scale`;
+
+interface ScaleSource {
+  ref: string;
+  created_at: number;
+  scale: string;
+  played: number;
+}
+
 /**
- * Bản tải lên mới nhất; chưa có, hoặc không còn đúng định dạng → null. JSON đầy đủ nằm ở R2; bản chưa chuyển còn trong
- * `game_master_bot_ratings` (`data` rỗng = đã chuyển và đã dọn).
+ * JSON của các bản tải lên: ở R2, hoặc còn trong bảng cũ. Hai truy vấn cho mọi bản: gói Workers miễn phí chỉ cho 50 truy
+ * vấn D1 mỗi request, mà mỗi game có thể lấy từ một bản khác nhau.
+ */
+async function uploadTexts(db: D1Database, bucket: R2Bucket | undefined, refs: string[]): Promise<Map<string, string>> {
+  const legacyIds = refs.filter((r) => r.startsWith("legacy:")).map((r) => Number(r.slice(7)));
+  const [moved, rows] = await db.batch<Record<string, unknown>>([
+    db.prepare("SELECT ref, r2_key, sha256 FROM game_master_bot_uploads WHERE ref IN (SELECT value FROM json_each(?))").bind(JSON.stringify(refs)),
+    db.prepare("SELECT 'legacy:' || id AS ref, data FROM game_master_bot_ratings WHERE data <> '' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(legacyIds)),
+  ]);
+  const out = new Map((rows!.results as { ref: string; data: string }[]).map((r) => [r.ref, r.data]));
+  if (bucket) {
+    await Promise.all(
+      (moved!.results as { ref: string; r2_key: string; sha256: string }[]).map(async (m) => {
+        const text = await readObject(bucket, m.r2_key, m.sha256);
+        if (text !== null) out.set(m.ref, text);
+      }),
+    );
+  }
+  return out;
+}
+
+/**
+ * Xếp hạng đang hiện: mỗi thang lấy từ bản tải lên mới nhất có ván của thang đó, nên máy đấu một game không làm mất số
+ * của game khác. Chưa có bản nào → null. JSON đầy đủ nằm ở R2; bản chưa chuyển còn trong `game_master_bot_ratings`.
  */
 export async function loadBotRatings(db: D1Database, bucket?: R2Bucket): Promise<StoredRatings | null> {
-  const [legacy, upload] = await db.batch<Record<string, unknown>>([
-    db.prepare(
-      `SELECT r.data, r.created_at FROM game_master_bot_ratings r
-       WHERE r.data <> '' AND NOT EXISTS (SELECT 1 FROM game_master_bot_uploads u WHERE u.ref = 'legacy:' || r.id)
-       ORDER BY r.id DESC LIMIT 1`,
-    ),
-    db.prepare(
-      `SELECT u.r2_key, u.sha256, u.created_at, r.data
-       FROM game_master_bot_uploads u LEFT JOIN game_master_bot_ratings r ON u.ref = 'legacy:' || r.id
-       ORDER BY u.created_at DESC, u.ref DESC LIMIT 1`,
-    ),
-  ]);
-  const old = legacy!.results[0] as { data: string; created_at: number } | undefined;
-  const moved = upload!.results[0] as { r2_key: string; sha256: string; created_at: number; data: string | null } | undefined;
-  let row = old;
-  if (moved && (!old || moved.created_at >= old.created_at)) {
-    const text = (bucket ? await readObject(bucket, moved.r2_key, moved.sha256) : null) ?? (moved.data || null);
-    if (text === null) {
-      await recordError(db, { source: "http", route: "bot-ratings", code: "r2_unavailable", status: 503 });
-      return null;
-    }
-    row = { data: text, created_at: moved.created_at };
+  const [legacy, uploads] = await db.batch<ScaleSource>([db.prepare(LEGACY_SCALES), db.prepare(UPLOAD_SCALES)]);
+  const best = new Map<string, ScaleSource>();
+  const newer = (a: ScaleSource, b: ScaleSource) => a.played - b.played || a.created_at - b.created_at || a.ref.localeCompare(b.ref, "en", { numeric: true });
+  for (const s of [...legacy!.results, ...uploads!.results]) {
+    const old = best.get(s.scale);
+    if (!old || newer(s, old) > 0) best.set(s.scale, s);
   }
-  if (!row) return null;
-  const parsed = RatingsSchema.safeParse(JSON.parse(row.data));
-  return parsed.success ? { data: parsed.data, uploadedAt: row.created_at } : null;
+  if (best.size === 0) return null;
+
+  const scales: Ratings["scales"] = [];
+  let newest: { seed: number; uploadedAt: number } | null = null;
+  const sources = [...new Map([...best.values()].map((s) => [s.ref, s.created_at]))].sort((a, b) => b[1] - a[1]);
+  const texts = await uploadTexts(db, bucket, sources.map(([ref]) => ref));
+  for (const [ref, createdAt] of sources) {
+    const text = texts.get(ref);
+    if (text === undefined) {
+      await recordError(db, { source: "http", route: "bot-ratings", code: "r2_unavailable", status: 503 });
+      continue;
+    }
+    const parsed = RatingsSchema.safeParse(JSON.parse(text));
+    if (!parsed.success) continue;
+    newest ??= { seed: parsed.data.seed, uploadedAt: createdAt };
+    scales.push(...parsed.data.scales.filter((s) => best.get(s.id)?.ref === ref));
+  }
+  if (!newest) return null;
+  return { data: { schema: RATINGS_SCHEMA, seed: newest.seed, anchor_elo: 1000, scales }, uploadedAt: newest.uploadedAt };
 }

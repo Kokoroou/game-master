@@ -102,7 +102,7 @@ botLotsRoutes.post("/plan", async (c) => {
   await db.prepare("INSERT OR IGNORE INTO game_master_bot_campaigns (seed, build, created_at) VALUES (?, ?, ?)").bind(seed, build, now).run();
   await requireBuild(db, seed, build);
 
-  const stored = new Map((await loadPairs(db, seed)).map((p) => [`${p.scale}|${p.bot_a}|${p.bot_b}`, p]));
+  const stored = new Map((await loadPairs(db, seed, [...new Set(pairs.map((p) => p.scale))])).map((p) => [`${p.scale}|${p.bot_a}|${p.bot_b}`, p]));
   const rows = pairs.map((p, position) => {
     const old = stored.get(`${p.scale}|${p.bot_a}|${p.bot_b}`);
     const kept = old && old.spec_hash === p.spec_hash ? old.results : "";
@@ -133,7 +133,7 @@ botLotsRoutes.post("/claim", async (c) => {
   const campaign = await db.prepare("SELECT 1 FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first();
   if (!campaign) throw new ApiError(409, "no_plan", "Chưa khai kế hoạch đấu (hoặc vừa đổi bản build): gọi /plan trước.");
 
-  const pairs = (await loadPairs(db, seed)).filter((p) => scales.includes(p.scale));
+  const pairs = await loadPairs(db, seed, scales);
   const candidates = planLots(pairs, await heldLots(db, seed, now), seconds, threads);
   for (const lot of candidates.slice(0, 5)) {
     const id = await claimLot(db, seed, lot, worker, now);
@@ -274,7 +274,7 @@ async function loadTiming(env: Bindings, seed: number, scales: string[]) {
 botLotsRoutes.post("/results", async (c) => {
   const { seed, scales } = await body(c, ResultsBody);
   const db = c.env.DB;
-  const pairs = (await loadPairs(db, seed)).filter((p) => scales.includes(p.scale));
+  const pairs = await loadPairs(db, seed, scales);
   const times = await loadTiming(c.env, seed, scales);
   return c.json({
     pairs: pairs.map(({ scale, bot_a, bot_b, spec_hash, results }) => ({ scale, bot_a, bot_b, spec_hash, results })),

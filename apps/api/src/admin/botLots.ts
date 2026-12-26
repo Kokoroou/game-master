@@ -68,10 +68,14 @@ export function planLots(pairs: PairRow[], held: LotRow[], seconds: number, thre
     });
 }
 
-export async function loadPairs(db: D1Database, seed: number): Promise<PairRow[]> {
+/** Chỉ đọc các thang được hỏi: D1 tính tiền theo dòng đọc, và một máy thường chỉ đấu một game. */
+export async function loadPairs(db: D1Database, seed: number, scales: string[]): Promise<PairRow[]> {
   const { results } = await db
-    .prepare("SELECT scale, bot_a, bot_b, game, preset, spec_hash, results, ms FROM game_master_bot_pairs WHERE seed = ? ORDER BY position")
-    .bind(seed)
+    .prepare(
+      `SELECT scale, bot_a, bot_b, game, preset, spec_hash, results, ms FROM game_master_bot_pairs
+       WHERE seed = ?1 AND scale IN (SELECT value FROM json_each(?2)) ORDER BY position`,
+    )
+    .bind(seed, JSON.stringify(scales))
     .all<PairRow>();
   return results;
 }
@@ -124,11 +128,13 @@ export async function loadLotBoard(db: D1Database, now: number) {
   const [campaigns, scales, open, recent] = await db.batch<Record<string, unknown>>([
     db.prepare("SELECT seed, build, created_at FROM game_master_bot_campaigns ORDER BY seed"),
     db.prepare(
-      `SELECT seed, scale, SUM(length(results)) AS total, SUM(length(replace(results, '-', ''))) AS done
+      `SELECT seed, scale, SUM(length(results)) AS total, SUM(length(replace(results, '-', ''))) AS done,
+         SUM(ms * (length(results) - length(replace(results, '-', '')))) AS ms_left,
+         SUM(CASE WHEN ms IS NULL THEN length(results) - length(replace(results, '-', '')) ELSE 0 END) AS unmeasured
        FROM game_master_bot_pairs GROUP BY seed, scale ORDER BY seed, MIN(position)`,
     ),
     db.prepare("SELECT * FROM game_master_bot_lots WHERE state = 'claimed' ORDER BY id LIMIT 500"),
-    db.prepare("SELECT * FROM game_master_bot_lots WHERE state <> 'claimed' ORDER BY COALESCE(done_at, renewed_at) DESC, id DESC LIMIT 20"),
+    db.prepare("SELECT * FROM game_master_bot_lots WHERE state <> 'claimed' ORDER BY id DESC LIMIT 20"),
   ]);
   const lot = (r: Record<string, unknown>) => ({
     id: r.id as number,
@@ -147,7 +153,15 @@ export async function loadLotBoard(db: D1Database, now: number) {
   return {
     now,
     campaigns: campaigns!.results.map((c) => ({ seed: c.seed as number, build: c.build as string, createdAt: c.created_at as number })),
-    scales: scales!.results.map((s) => ({ seed: s.seed as number, scale: s.scale as string, done: s.done as number, total: s.total as number })),
+    scales: scales!.results.map((s) => ({
+      seed: s.seed as number,
+      scale: s.scale as string,
+      done: s.done as number,
+      total: s.total as number,
+      /** Thời gian một luồng cho các ván còn lại của những cặp đã đo, và số ván còn lại chưa đo được. */
+      msLeft: (s.ms_left as number | null) ?? 0,
+      unmeasured: s.unmeasured as number,
+    })),
     open: open!.results.map(lot),
     recent: recent!.results.map(lot),
   };

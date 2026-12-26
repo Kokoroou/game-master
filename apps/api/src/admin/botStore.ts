@@ -156,7 +156,9 @@ export async function commit(
         next = merged.ledger;
         count = merged.games;
         if (count === 0) continue;
-        stats.push(...statRows(merged.ledger));
+        // Sổ đã có thì tổng của cặp không đổi đã đúng sẵn: chỉ ghi cặp vừa nộp, để một lô không tốn một dòng D1 mỗi cặp.
+        const touched = new Set(ledger.pairs.map((p) => `${p.bot_a}|${p.bot_b}`));
+        stats.push(...statRows(merged.ledger).filter((r) => !pointer || touched.has(`${r[3]}|${r[4]}`)));
       } else {
         const legacy = oldTimings
           .filter((r) => r.seed === key.seed && r.scale === key.scale)

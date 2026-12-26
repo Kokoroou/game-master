@@ -158,7 +158,7 @@ describe("migrate, cleanup, restore trên D1/R2 cục bộ", { concurrency: 1 },
       assert.equal((await run(migrate, ["--apply"])).code, 0);
     }
     const [upload] = rows("SELECT r2_key FROM game_master_bot_uploads WHERE ref = 'legacy:1'");
-    store.wrangler(["r2", "object", "delete", `game-master-bot-data/${upload.r2_key}`, "--local"]);
+    store.wrangler(["r2", "object", "delete", `game-master/${upload.r2_key}`, "--local"]);
     beat();
     await refused(/thiếu hoặc sai hash/);
     assert.equal((await run(migrate, ["--apply"])).code, 0);
