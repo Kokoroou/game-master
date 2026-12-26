@@ -1,80 +1,11 @@
-/* Màn hình "Ván mới" của /play, hai bước: chọn game (thẻ có hình đại diện), rồi thiết lập với game đã chọn ở trên cùng. */
-.play-setup h1 { text-align: center; }
-.setup { text-align: center; }
-.setup legend { margin-inline: auto; text-align: center; }
-.setup .seg { justify-content: center; }
-.setup .seats { text-align: left; }
-.setup .seats legend { margin-inline: 0; text-align: left; }
-.setup .hint, .setup .error { text-align: center; }
-.setup .setup-hint { margin: calc(-1 * var(--s-3)) 0 var(--s-5); }
-.setup .field-row { text-align: left; }
-.setup-select { max-width: 22rem; margin-inline: auto; text-align: left; }
-.setup-select > label { text-align: center; }
+/* Phần của /play dùng chung với trang quản trị (xem lại ván) và Studio (chơi thử): Mùa vụ và danh sách nước. */
 
-/* Công cụ phụ: ván đã lưu, mở tệp ván (trên danh sách game ở bước 1, cuối thẻ ở bước 2) */
-.setup-tools { margin: 0 0 var(--s-5); padding-bottom: var(--s-4); border-bottom: 1px solid var(--line); }
-.setup-tools.is-after { margin: var(--s-5) 0 0; padding: var(--s-4) 0 0; border-bottom: 0; border-top: 1px solid var(--line); }
-.setup-tools .file-actions { justify-content: center; margin-top: 0; }
-.setup-tools .archive-list { text-align: left; }
-.setup-tools .archive > p { text-align: center; }
-
-/* Bước 1: ô tìm và các thẻ game theo họ; màn rộng xếp các họ nối nhau để thấy hết mà ít phải cuộn. */
-.play-setup.is-picking { max-width: 48rem; }
-.setup-dialog.is-picking { width: min(48rem, calc(100vw - 2 * var(--s-4))); }
-.game-pick { border: 0; padding: 0; margin: 0; min-width: 0; }
-.game-pick legend { font-size: var(--fs-sm); color: var(--muted); margin-bottom: var(--s-2); padding: 0; }
-.game-search {
-  display: block; width: min(100%, 20rem); min-height: var(--control-h); margin: 0 auto var(--s-4); padding: 0 var(--s-3);
-  font: inherit; border: 1px solid var(--grid); border-radius: var(--radius-sm); background: var(--bg); color: var(--ink);
-}
-.game-families { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-4) var(--s-5); }
-.game-family { flex: 1 1 100%; min-width: 0; }
-.game-family-name { margin: 0 0 var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
-.game-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-2); }
-.game-card { width: calc((100% - 2 * var(--s-2)) / 3); }
-@media (max-width: 22rem) { .game-card { width: calc((100% - var(--s-2)) / 2); } }
-@media (min-width: 48rem) {
-  .game-family { flex: 0 1 auto; max-width: 100%; }
-  .game-card { width: 6.5rem; }
-}
-.game-card {
-  display: flex; flex-direction: column; align-items: center; gap: var(--s-2); padding: var(--s-2) var(--s-1); min-width: 0;
-  font: inherit; cursor: pointer; touch-action: manipulation;
-  border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); color: var(--ink);
-}
-.game-card .th { width: 56px; height: 56px; }
-.game-card-name { text-wrap: balance; font-size: var(--fs-sm); font-weight: var(--w-strong); line-height: 1.25; }
-.game-card:hover { border-color: var(--ink); }
-.game-card[aria-current='true'] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
-
-/* Bước 2: hình game (bấm để đổi) và ngay bên cạnh là tên cùng nút Bắt đầu */
-.setup-hero {
-  display: flex; align-items: center; justify-content: center; gap: var(--s-4);
-  margin-bottom: var(--s-5); padding-bottom: var(--s-5); border-bottom: 1px solid var(--line);
-}
-.chosen-game {
-  flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--s-1); padding: var(--s-2);
-  font: inherit; font-size: var(--fs-sm); color: var(--accent); cursor: pointer; touch-action: manipulation;
-  border: 1px solid var(--grid); border-radius: var(--radius); background: var(--bg);
-}
-.chosen-game:hover { border-color: var(--accent); }
-.chosen-game .th { width: 80px; height: 80px; }
-.setup-hero-main { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; width: 14rem; text-align: left; }
-.chosen-name { margin: 0; font-size: var(--fs-md); overflow-wrap: anywhere; }
-@media (max-width: 22rem) {
-  .setup-hero { gap: var(--s-3); }
-  .chosen-game .th { width: 64px; height: 64px; }
-  .setup-hero-main .btn { padding: 0 var(--s-3); }
-}
-
-/* Lựa chọn bị tắt (vd mức bot quá chậm với cỡ bàn) */
-.seg input:disabled + span { opacity: .55; cursor: not-allowed; border-style: dashed; }
-
-/* Màn hẹp: hai loại đối thủ mỗi loại nửa hàng */
-@media (max-width: 30rem) {
-  .setup .seg-opponent { display: grid; grid-template-columns: 1fr 1fr; }
-  .setup .seg-opponent span { width: 100%; justify-content: center; padding: 0 var(--s-2); }
-}
+/* Biên bản: mỗi lượt một dòng, có quân của người đi. */
+.history .movelist { grid-template-columns: minmax(0, 1fr); gap: 2px; max-height: 20rem; }
+.history .movelist button { display: grid; grid-template-columns: 2rem 18px minmax(0, 1fr); align-items: start; gap: var(--s-2); padding: 6px var(--s-2); }
+.history .movelist button svg { margin-top: 2px; }
+.move-no { color: var(--muted); font-weight: var(--w-regular); white-space: pre; }
+.branch-btn { gap: var(--s-1); }
 
 /* Mùa vụ: làng của từng người, việc có thể làm */
 .harvest { display: flex; flex-direction: column; gap: var(--s-4); width: 100%; max-width: 44rem; margin-inline: auto; }
@@ -97,33 +28,3 @@
 .hv-option { flex-direction: column; align-items: flex-start; gap: 0; padding-block: var(--s-1); height: auto; }
 .hv-effect { font-size: var(--fs-sm); color: var(--muted); font-weight: normal; }
 .hv-end { display: flex; justify-content: flex-end; }
-
-/* Chuyển chế độ: với bot / trên máy này ↔ chơi với người trực tuyến */
-.mode-tabs { justify-content: center; border: 0; padding: 0; margin: 0 0 var(--s-4); }
-
-/* Hộp thoại "Ván mới": lối sang chơi trực tuyến */
-.dialog-alt { text-align: center; margin: var(--s-4) 0 0; padding-top: var(--s-3); border-top: 1px solid var(--line); }
-
-/* Sảnh chơi trực tuyến */
-.online-intro { text-align: center; margin: 0 0 var(--s-5); }
-.online-h { font-size: var(--fs-md, 1.05rem); margin: 0 0 var(--s-3); text-align: center; }
-.online-join, .online-mine { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
-.online-join-row { display: flex; gap: var(--s-2); align-items: stretch; flex-wrap: wrap; }
-.online-join-row input { flex: 1 1 14rem; min-width: 0; }
-.online-mine-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-3); }
-.online-mine-head .online-h { margin: 0; }
-.online-list { list-style: none; padding: 0; margin: var(--s-3) 0 0; display: grid; gap: var(--s-2); }
-.online-list li {
-  display: flex; align-items: center; gap: var(--s-3); flex-wrap: wrap;
-  padding: var(--s-2) var(--s-3); border: 1px solid var(--grid); border-radius: var(--radius-sm);
-}
-.online-list-name { flex: 1 1 12rem; min-width: 0; }
-.online-badge { font-size: var(--fs-sm); padding: 0 var(--s-2); border-radius: var(--radius-sm); border: 1px solid var(--grid); color: var(--muted); }
-.online-badge.is-turn { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); font-weight: var(--w-strong); }
-
-/* Trong ván trực tuyến */
-.online-invite { margin: var(--s-3) 0; padding: var(--s-3); border: 1px dashed var(--accent); border-radius: var(--radius); }
-.online-invite p { margin: 0 0 var(--s-2); }
-.online-invite .hint { margin: var(--s-2) 0 0; }
-.seat.is-empty { opacity: .6; font-style: italic; }
-.online-sync { margin-top: var(--s-3); }

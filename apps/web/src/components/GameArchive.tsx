@@ -1,7 +1,8 @@
 /**
  * Ván đã lưu (ADR 0005): ván được /play tự lưu lên máy chủ 7 ngày dạng ký hiệu gọn GMN1 (`lib/autosave.ts`); ở đây người
  * chơi xem danh sách, đánh dấu yêu thích, tải tệp `.gmn` để giữ lâu và nhập lại tệp để xem. Tệp JSON cũ (`GameRecord`)
- * vẫn mở được. Gắn vào /play ở cuối bảng lịch sử và bước "Ván mới".
+ * vẫn mở được. Gắn vào /play ở cuối biên bản và trên thanh tiêu đề của
+ * bước "Ván mới".
  */
 import { useEffect, useRef, useState } from 'react';
 import { botName } from '../engine/botNames';
@@ -19,8 +20,9 @@ import {
 } from '../lib/archive';
 import { INTL_TAG, type Locale } from '../i18n';
 import { play, type PlayDict } from '../i18n/play';
-import { ICON, StepIcon } from './play/icons';
 import { gameTitle } from './play/settings';
+import GameBadge from './ui/GameBadge';
+import IconButton from './ui/IconButton';
 
 /** Ván đã có trên máy chủ; chơi tiếp thì ghi vào cùng bản ghi. */
 export interface SavedRef {
@@ -163,16 +165,15 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
 
   return (
     <div className="archive">
-      <div className="file-actions">
-        <button ref={toggle} type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
-          <StepIcon d={ICON.archive} />
-          {L.savedGames}
-          {games ? ` (${games.length})` : ''}
-        </button>
-        <button type="button" className="btn btn-sm" onClick={() => fileInput.current?.click()}>
-          <StepIcon d={ICON.openFile} />
-          {L.openFile}
-        </button>
+      <div className="archive-actions" role="group" aria-label={L.setupTools}>
+        <IconButton icon="openFile" label={L.openFile} onClick={() => fileInput.current?.click()} />
+        <IconButton
+          ref={toggle}
+          icon="archive"
+          label={games ? `${L.savedGames} (${games.length})` : L.savedGames}
+          aria-expanded={open}
+          onClick={() => setOpen((x) => !x)}
+        />
         <input
           ref={fileInput}
           className="sr-only"
@@ -201,24 +202,19 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
             <ul className="row-list">
               {shown.map((g) => (
                 <li key={g.id}>
-                  <span>
+                  {isGameId(g.gameId) && <GameBadge gameId={g.gameId} size={40} />}
+                  <span className="saved-text">
                     <strong>{title(g, locale)}</strong>
-                    {botsText(g, locale)} · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
-                    {dateFmt(locale).format(g.createdAt)} · {L.daysLeft(daysLeft(g))}
+                    <span className="muted">
+                      {botsText(g, locale)} · {resultText(g, userId, L)} · {L.nMoves(g.moveCount)} ·{' '}
+                      {dateFmt(locale).format(g.createdAt)} · {L.daysLeft(daysLeft(g))}
+                    </span>
                   </span>
                   <span className="btn-row btn-row-tight">
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      aria-pressed={g.favorite}
-                      aria-label={g.favorite ? L.unfavorite : L.favorite}
-                      onClick={() => void toggleFavorite(g)}
-                    >
-                      {g.favorite ? '★' : '☆'}
-                    </button>
-                    <button type="button" className="btn btn-sm" onClick={() => void openArchived(g)}>{L.view}</button>
-                    <a className="btn btn-sm" href={exportUrl(g.id)} download>{L.downloadGmn}</a>
-                    <button type="button" className="btn btn-sm" aria-label={L.removeLabel} onClick={() => void remove(g)}>{L.remove}</button>
+                    <IconButton size="sm" icon="eye" label={L.view} onClick={() => void openArchived(g)} />
+                    <IconButton size="sm" icon="star" filled={g.favorite} aria-pressed={g.favorite} label={g.favorite ? L.unfavorite : L.favorite} onClick={() => void toggleFavorite(g)} />
+                    <IconButton size="sm" icon="download" label={L.downloadGmn} href={exportUrl(g.id)} download />
+                    <IconButton size="sm" icon="trash" label={L.removeLabel} onClick={() => void remove(g)} />
                   </span>
                 </li>
               ))}

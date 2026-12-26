@@ -15,7 +15,13 @@ import {
   parseJoinInput,
   type MatchSummary,
 } from '../../lib/matches';
+import GameBadge from '../ui/GameBadge';
+import Icon from '../ui/Icon';
+import IconButton from '../ui/IconButton';
+import IconChoice from './IconChoice';
+import { GridIcon } from './icons';
 import OnlineRoom from './OnlineRoom';
+import PlayBar from './PlayBar';
 import { gameTitle, ludoPresetDesc, ludoPresetLabel, MNK_PRESETS, variantLabel } from './settings';
 
 /** Ván đang mở: id và (tuỳ chọn) mã mời lấy từ link. */
@@ -132,46 +138,39 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
   };
 
   return (
-    <div className="play-setup online-lobby">
-      <h1>{T.title}</h1>
-      {modeTabs}
-      <div className="card auth-card setup-card">
-        <p className="hint online-intro">{T.intro}</p>
+    <>
+      <PlayBar title={T.title}>{modeTabs}</PlayBar>
+      <div className="wrap online-lobby">
+        <p className="muted online-intro">{T.intro}</p>
 
-        <form className="setup" onSubmit={onCreate} noValidate aria-busy={busy || undefined}>
+        <form className="card card-pad online-create" onSubmit={onCreate} noValidate aria-busy={busy || undefined}>
           <h2 className="online-h">{T.createTitle}</h2>
-          <fieldset className="seg">
-            <legend>{L.game}</legend>
-            {games.map((g) => (
-              <label key={g}>
-                <input type="radio" name={`${uid}-game`} checked={gameId === g} onChange={() => setGameId(g)} />
-                <span>{gameTitle(g, locale)}</span>
-              </label>
-            ))}
-          </fieldset>
+          <IconChoice
+            legend={L.game}
+            name={`${uid}-game`}
+            value={gameId}
+            onChange={setGameId}
+            showValue
+            look="soft"
+            options={games.map((id) => ({ value: id, label: gameTitle(id, locale), icon: <GameBadge gameId={id} size={48} /> }))}
+          />
           {gameId === 'mnk' ? (
-            <fieldset className="seg">
-              <legend>{L.boardSize}</legend>
-              {(Object.keys(MNK_PRESETS) as MnkSize[]).map((p) => (
-                <label key={p}>
-                  <input type="radio" name={`${uid}-size`} checked={mnkSize === p} onChange={() => setMnkSize(p)} />
-                  <span>{MNK_PRESETS[p].label}</span>
-                </label>
-              ))}
-            </fieldset>
+            <IconChoice
+              legend={L.boardSize}
+              name={`${uid}-size`}
+              value={mnkSize}
+              onChange={setMnkSize}
+              options={(Object.keys(MNK_PRESETS) as MnkSize[]).map((p) => ({ value: p, label: MNK_PRESETS[p].label, caption: MNK_PRESETS[p].label, icon: <GridIcon n={parseInt(p)} /> }))}
+            />
           ) : (
             <>
-              <fieldset className="seg">
-                <legend>{L.playersLegend}</legend>
-                {[2, 3, 4]
-                  .filter((n) => n >= min && n <= max)
-                  .map((n) => (
-                    <label key={n}>
-                      <input type="radio" name={`${uid}-players`} checked={ludoPlayers === n} onChange={() => setLudoPlayers(n)} />
-                      <span>{L.nPlayers(n)}</span>
-                    </label>
-                  ))}
-              </fieldset>
+              <IconChoice
+                legend={L.playersLegend}
+                name={`${uid}-players`}
+                value={ludoPlayers}
+                onChange={setLudoPlayers}
+                options={[2, 3, 4].filter((n) => n >= min && n <= max).map((n) => ({ value: n, label: L.nPlayers(n), icon: <span className="opt-num">{n}</span> }))}
+              />
               <div className="field setup-block setup-select">
                 <label htmlFor={`${uid}-variant`}>{L.rules}</label>
                 <select id={`${uid}-variant`} value={ludoPreset} aria-describedby={`${uid}-variant-desc`} onChange={(e) => setLudoPreset(e.target.value)}>
@@ -185,8 +184,9 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
               </div>
             </>
           )}
-          <div className="form-actions setup-actions">
+          <div className="setup-go">
             <button type="submit" className="btn btn-primary btn-lg" disabled={busy}>
+              <Icon name="plus" />
               {busy ? T.creating : T.create}
             </button>
           </div>
@@ -198,7 +198,7 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
           )}
         </form>
 
-        <form className="online-join" onSubmit={onJoin} noValidate>
+        <form className="card card-pad online-join" onSubmit={onJoin} noValidate>
           <h2 className="online-h">{T.joinTitle}</h2>
           <div className="field">
             <label htmlFor={`${uid}-join`}>{T.joinLabel}</label>
@@ -220,10 +220,10 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
           </div>
         </form>
 
-        <section className="online-mine" aria-labelledby={`${uid}-mine`}>
+        <section className="card card-pad online-mine" aria-labelledby={`${uid}-mine`}>
           <div className="online-mine-head">
             <h2 id={`${uid}-mine`} className="online-h">{T.myMatches}</h2>
-            <button type="button" className="btn btn-sm" onClick={() => void loadList()}>{T.refresh}</button>
+            <IconButton size="sm" icon="refresh" label={T.refresh} onClick={() => void loadList()} />
           </div>
           {listError && <p className="error" role="alert">{listError}</p>}
           {!listError && list === null && <p className="muted" role="status">{T.loadingMatches}</p>}
@@ -242,6 +242,7 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
                 const b = summaryBadge(m);
                 return (
                   <li key={m.id}>
+                    {known && <GameBadge gameId={m.gameId as GameId} size={36} />}
                     <span className="online-list-name">
                       <strong>{title}</strong>
                       {variant && <span className="muted"> · {variant}</span>}
@@ -258,6 +259,6 @@ function OnlineLobby({ locale, modeTabs, onOpen }: { locale: Locale; modeTabs: R
           )}
         </section>
       </div>
-    </div>
+    </>
   );
 }

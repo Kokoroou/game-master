@@ -39,7 +39,6 @@ for (const [id, title, first, second] of GAMES) {
     await expect(page.getByRole('group', { name: 'Mức bot' }).getByRole('radio', { name: 'Dễ' })).toBeChecked();
     await expect(page.getByRole('group', { name: 'Bạn cầm' }).getByRole('radio', { name: new RegExp(`${second}$`, 'i') })).toBeChecked();
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
-    await page.getByRole('button', { name: 'Lịch sử' }).click();
     await expect(turnText(page)).toHaveText(new RegExp(`bạn \\(${second}\\)`, 'i'));
     await expect(turns(page).first()).toContainText(new RegExp(`^\\s*(\\d+\\.?)?\\s*Bot ${first} `));
     await expect(page.locator('.error')).toHaveCount(0);
@@ -49,7 +48,6 @@ for (const [id, title, first, second] of GAMES) {
 test('Kalah: người đi, bot trả lời', async ({ page }) => {
   await page.goto('/play?game=kalah&vs=bot&level=easy&side=first');
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await page.getByRole('button', { name: 'Lịch sử' }).click();
   await expect(turnText(page)).toHaveText('Lượt của bạn (đỏ): chọn một hố bên mình');
   await page.getByRole('button', { name: /^Hố 1 của bạn \(đỏ\), 4 hạt, bấm để rải/ }).click();
   await expect(turns(page).nth(1)).toContainText('Bot xanh dương rải hố');
@@ -71,7 +69,6 @@ for (const [id, rule, step] of [
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
     await page.getByRole('button', { name: 'Cài đặt' }).click();
     await page.getByRole('group', { name: 'Tốc độ bot' }).getByRole('radio', { name: 'Tức thì' }).check();
-    await page.getByRole('button', { name: 'Lịch sử' }).click();
     await expect(page.getByRole('button', { name: 'Chơi lại' })).toBeVisible({ timeout: 60_000 });
     await expect(turnText(page)).toHaveText(/^(Bot .+ thắng\.|Hoà)/);
     await expect(turns(page).filter({ hasText: step }).first()).toBeAttached();
