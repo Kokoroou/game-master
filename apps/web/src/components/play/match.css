@@ -34,4 +34,26 @@
   .play .history .movelist { max-height: max(12rem, calc(100dvh - 22rem)); }
 }
 /* Bàn lớn nhất có thể mà vẫn thấy trọn: 14rem là thanh tiêu đề, thẻ người chơi và dòng lượt. */
-@media (min-width: 60rem) and (min-height: 36rem) { .play { --board-h: calc(100dvh - 14rem); } }
+
+/* Màn rộng: thông tin ván sang cột bên trái bàn cờ để bàn lên sát thanh tiêu đề. Màn hẹp: xếp một cột, khối kết thúc ván
+   và nút tạm dừng xuống dưới bàn. */
+.stage-info, .stage-board { display: contents; }
+.stage-result { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; }
+.stage-split .stage-result, .stage-split .stage-actions { order: 1; }
+.stage-result > .hint, .stage-result > .error { margin: 0; }
+@media (min-width: 60rem) {
+  .play .stage-split { --info: clamp(12rem, 18vw, 17rem); display: grid; grid-template-columns: var(--info) minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+  /* Không mở bảng bên: chừa cột trống bên phải để bàn vẫn ở giữa. */
+  .play .play-layout:not(.has-side) .stage-split { grid-template-columns: var(--info) minmax(0, 1fr) var(--info); }
+  .stage-split .stage-info, .stage-split .stage-board { display: flex; flex-direction: column; align-items: center; gap: var(--s-3); min-width: 0; }
+  .stage-split .stage-info > * { max-width: 100%; }
+  .stage-split .stage-result, .stage-split .stage-actions { order: 0; }
+  .stage-split .seat-cards, .stage-split .seat-cards:has(.p3) { grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; }
+}
+/* Laptop hẹp, máy tính bảng ngang: thu hai cột bên để bàn không bị nhỏ. */
+@media (min-width: 60rem) and (max-width: 74.99rem) {
+  .play .play-layout.has-side { grid-template-columns: minmax(0, 1fr) 15rem; gap: var(--s-4); }
+  .play .stage-split { --info: 11rem; }
+  .play .stage-split .result-actions .btn { padding-inline: var(--s-2); }
+}
+@media (min-width: 60rem) and (min-height: 36rem) { .play { --board-h: calc(100dvh - 9rem); } }

@@ -4,7 +4,7 @@
  */
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
-import GridMarks from './play/GridMarks';
+import GridMarks, { columnLetter } from './play/GridMarks';
 import { isDarkSquare } from '../engine/draughts';
 import type { Move } from '../engine/EngineClient';
 import { capitalize } from '../engine/ludo';
@@ -117,7 +117,7 @@ export default function StepBoard({ game, snap, prev, lastMove, targets, onMove,
           )}
           <rect className="board-frame" x={PAD} y={PAD} width={n * S} height={n * S} />
         </g>
-        <GridMarks n={n} size={S} pad={PAD} />
+        <GridMarks n={n} size={S} pad={PAD} colLabel={columnLetter} />
         <g aria-hidden="true">
           {taken && (
             <g key={`t${snap.move_count}`} className="dr-taken">

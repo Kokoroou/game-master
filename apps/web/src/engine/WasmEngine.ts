@@ -37,6 +37,8 @@ export interface Snapshot {
   returns: number[] | null;
   /** Không thuộc State: `WasmEngine` hỏi thêm engine cho Cờ vua, Cờ tướng (vua đang bị chiếu, hết nước đi). */
   royal?: RoyalStatus;
+  /** Không thuộc State: nước hợp lệ ở thế này, chỉ lấy cho Cờ vua (ký hiệu SAN cần biết quân nào cùng tới được ô). */
+  legal?: Move[];
 }
 
 export interface PieceSnapshot {
@@ -133,6 +135,7 @@ export class WasmEngine implements EngineClient {
     const snap = JSON.parse(json) as Snapshot;
     const { gameId, params } = base;
     if (gameId in ROYAL) snap.royal = JSON.parse((await this.transport.request({ op: 'royalStatus', gameId, params, state: json })) as string) as RoyalStatus;
+    if (gameId === 'chess') snap.legal = JSON.parse((await this.transport.request({ op: 'legalMoves', gameId, params, state: json })) as string) as Move[];
     return { ...base, currentPlayer: snap.current_player ?? -1, data: { json, snap } satisfies WasmData };
   }
 

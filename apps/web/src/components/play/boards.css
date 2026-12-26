@@ -22,6 +22,7 @@
 .seed { fill: var(--ink); opacity: .82; }
 .seed-faint { opacity: .22; }
 .sow-count { fill: var(--muted); font: var(--w-strong) 13px var(--font); font-variant-numeric: tabular-nums; }
+.pc-coords .dr-number { font-size: 10px; fill: var(--ink); }
 .sow-store-body { fill: color-mix(in srgb, var(--seat) 10%, var(--surface)); stroke: var(--seat); stroke-width: 1.5; }
 .sow-store-count {
   fill: var(--ink); font: var(--w-strong) 22px var(--font); font-variant-numeric: tabular-nums;
@@ -199,6 +200,7 @@
 
 @media (max-width: 30rem) {
   .pc-coords text { font-size: 17px; }
+  .pc-coords .dr-number { font-size: 11px; }
   /* Tên, số quân của hai bên vừa một hàng */
   .turn:has(.is-side) { gap: var(--s-2); }
   .seat.is-side { padding-inline: var(--s-1); gap: var(--s-1); }
