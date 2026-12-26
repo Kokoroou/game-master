@@ -72,6 +72,7 @@ describe("thống kê đọc ván web lưu", () => {
 
     const bots = await get<{ stats: Stats; sampledGames: number }>("/api/admin/bots");
     expect(bots.sampledGames).toBe(4);
+    expect((bots as { unverifiedGames?: number }).unverifiedGames).toBeGreaterThanOrEqual(0);
     expect(bots.stats["mnk"]!["medium"]).toEqual({ games: 4, humanWins: 2, botWins: 1, draws: 1 });
 
     const list = await get<{ items: { id: string; gamesCount: number; lastActiveAt: number }[] }>("/api/admin/users?sort=active");
