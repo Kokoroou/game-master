@@ -117,12 +117,13 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `GET /api/admin/me` | Kiểm tra quyền (trang `/admin` gọi đầu tiên) |
 | `GET /api/admin/overview` | Tổng quan theo ngày UTC: người dùng mới (hôm nay, 7, 30 ngày) và đang hoạt động (hôm nay, 7 ngày; cận dưới), ván web đã xong, chưa xác thực (hôm nay, 7, 30 ngày; đọc từ sổ kết quả) và ván trực tuyến (7, 30 ngày) theo game, lần gọi và credit API 7 ngày, tài khoản gần hoặc hết hạn mức hôm nay. Số lỗi nằm ở `/observability` |
 | `GET /api/admin/observability` | Lỗi máy chủ (5xx, ngoại lệ, cron hỏng) đếm theo ngày UTC, mẫu đường dẫn và mã trong bảng `error_counts` (migration `0014`), giữ 30 ngày: tổng hôm nay, 7, 30 ngày, 50 dòng gần nhất và dung lượng database D1. Không lưu thông báo lỗi, body, khoá, đường dẫn thật hay người dùng. Mỗi ngày tối đa 100 dòng, mỗi dòng đếm tới 100 (tối đa 10.000 lần ghi). Không đo số request, số dòng D1 đọc/ghi hay hạn mức: xem ở bảng điều khiển Cloudflare |
-| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (sổ kết quả cộng ván còn trong lịch sử chưa có ở sổ; `verifiedGamesCount` là số ván máy chủ xác thực), xếp hạng, trạng thái khoá. Mốc lọc là epoch mili giây, tính cả hai đầu |
+| `GET /api/admin/users?q=&status=all\|active\|banned&sort=created\|active&order=desc\|asc&createdFrom=&createdTo=&activeFrom=&activeTo=&page=&pageSize=` | Danh sách người chơi: email, hoạt động gần nhất, số ván (sổ kết quả cộng ván còn trong lịch sử chưa có ở sổ; `verifiedGamesCount` là số ván máy chủ xác thực), xếp hạng, trạng thái khoá (`ban: { reason, at, deletableAt }`, `deletableAt` là lúc bắt đầu xoá được). Mốc lọc là epoch mili giây, tính cả hai đầu |
 | `GET /api/admin/users/:id` | Chi tiết: tài khoản liên kết, phiên còn hạn, 20 ván và 10 trận gần nhất, nhật ký liên quan |
 | `POST /api/admin/users/:id/ban` `{ "reason"?: string }` | Khoá: huỷ mọi phiên; không đăng nhập lại được, nên không ghi ván được. Không khoá được chính mình hoặc admin khác |
 | `POST /api/admin/users/:id/unban` | Mở khoá |
-| `POST /api/admin/users/:id/sign-out` | Đăng xuất mọi phiên mà không khoá (khoá API không đổi); ghi nhật ký `user.sign-out`. Không áp cho chính mình |
-| `DELETE /api/admin/users/:id` `{ "confirm": tên hiển thị }` | Xoá hẳn tài khoản **đang bị khoá** (chưa khoá → `409 not_banned`; admin hoặc chính mình → `409`); ghi nhật ký `user.delete` chỉ gồm admin và id |
+| `DELETE /api/admin/users/:id` `{ "confirm": tên hiển thị }` | Xoá hẳn tài khoản **đã bị khoá đủ 30 ngày** tính từ lần khoá hiện tại (chưa khoá → `409 not_banned`; chưa đủ → `409 ban_too_recent`; admin hoặc chính mình → `409`); ghi nhật ký `user.delete` chỉ gồm admin và id |
+| `POST /api/admin/users/bulk-ban` `{ "ids": string[], "reason"?: string }` | Khoá 1 đến 10 tài khoản (id không trùng). Trả `{ results: [{ id, ok, error? }] }`: từng tài khoản được kiểm như thao tác đơn, `error` là mã lỗi, lỗi của một tài khoản không chặn tài khoản khác |
+| `POST /api/admin/users/bulk-delete` `{ "ids": string[], "confirm": ids.length }` | Xoá hẳn 1 đến 10 tài khoản, điều kiện từng tài khoản như `DELETE /api/admin/users/:id`, kết quả như `bulk-ban`; `confirm` sai số → `422 confirm_mismatch`, không xoá gì |
 | `GET /api/admin/users/:id/games?page=&pageSize=` | Lịch sử ván 7 ngày còn hạn của một người (kể cả tệp nhập, ván đang dở); ghế chỉ cho biết có phải người đó (`player`) hay bot, không trả id |
 | `GET /api/admin/users/:id/games/:recordId` | Một ván kèm `record: { specHash, moves, result }` để xem lại (engine phát lại khi đọc); không trả GMN1 hay seed |
 | `DELETE /api/admin/users/:id/games/:recordId` | Xoá ván khỏi lịch sử; ghi nhật ký `game.delete`. Người chơi đang mở dở đúng ván đó vẫn có thể lưu lại |
@@ -138,6 +139,9 @@ server: chưa đăng nhập → `401`, không phải admin → `403`. Thiếu `A
 | `PUT /api/admin/users/:id/api-quota` `{ "dailyCalls": int\|null, "dailyCredits": int\|null }` | Hạn mức ngày riêng (0 đến 1.000.000; `null` = mặc định chung; cả hai `null` là bỏ), `/api/v1` áp ngay; ghi nhật ký `api-quota.set` (bảng `api_quotas`, migration `0009`) |
 
 ### Xoá tài khoản
+
+Admin chỉ xoá được tài khoản đã bị khoá đủ 30 ngày (mở khoá rồi khoá lại thì tính lại); người dùng tự xoá thì không phải
+chờ. Xoá hàng loạt dùng cùng số câu lệnh D1 như xoá một tài khoản, để ở dưới 50 truy vấn mỗi request của gói miễn phí.
 
 Xoá hẳn, trong một batch D1 (`src/account-delete.ts`, danh sách cột ở `USER_COLUMNS`): đăng nhập, phiên, khoá API, phiên
 ván API, mức dùng, hạn mức, xếp hạng, ván đã lưu, việc khoá và mọi dòng khác của riêng người đó. Trận trực tuyến có người
