@@ -41,6 +41,19 @@ export async function isAdminUser(env: AppEnv["Bindings"], userId: string): Prom
   return (await adminEmailOf(env.DB, userId, parseAdminEmails(env.ADMIN_EMAILS))) !== null;
 }
 
+/** Những ai trong `userIds` là admin (cùng quy tắc với `isAdminUser`), trong một truy vấn. */
+export async function adminUserIds(env: AppEnv["Bindings"], userIds: string[]): Promise<Set<string>> {
+  const allow = parseAdminEmails(env.ADMIN_EMAILS);
+  if (allow.size === 0) return new Set();
+  const { results } = await env.DB.prepare(
+    `SELECT user_id, email FROM game_master_oauth_accounts
+     WHERE user_id IN (SELECT value FROM json_each(?)) AND email_verified = 1 AND email IS NOT NULL`,
+  )
+    .bind(JSON.stringify(userIds))
+    .all<{ user_id: string; email: string }>();
+  return new Set(results.filter((r) => allow.has(r.email.trim().toLowerCase())).map((r) => r.user_id));
+}
+
 /** Nhà cung cấp đã liên kết và quyền admin trong một truy vấn (cho `GET /api/me`, gọi ở mọi lần mở trang). */
 export async function accountSummary(env: AppEnv["Bindings"], userId: string): Promise<{ providers: string[]; isAdmin: boolean }> {
   const { results } = await env.DB.prepare(

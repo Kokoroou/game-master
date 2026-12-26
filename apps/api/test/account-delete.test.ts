@@ -1,6 +1,6 @@
 import { env } from "cloudflare:workers";
 import { beforeEach, describe, expect, it } from "vitest";
-import { DELETED_EMAIL, deleteAccount, USER_COLUMNS } from "../src/account-delete";
+import { DELETED_EMAIL, deleteAccount, deleteAccounts, USER_COLUMNS } from "../src/account-delete";
 import { createApp } from "../src";
 import { purgeGameHistory, RETENTION_MS } from "../src/results";
 import { clearDb, FakeProvider, insertSession, insertUser, ORIGIN } from "./helpers";
@@ -40,8 +40,8 @@ async function makeUser(id: string, name: string, email: string): Promise<string
   return token;
 }
 
-const ban = (id: string, by = "boss") =>
-  run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES (?, 'spam', ?, 0)", id, by);
+const ban = (id: string, by = "boss", at = 0) =>
+  run("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES (?, 'spam', ?, ?)", id, by, at);
 
 const seats = (...ids: (string | null)[]) => JSON.stringify(ids.map((userId) => ({ userId, botLevel: null })));
 
@@ -263,7 +263,9 @@ describe("deleteAccount", () => {
   it("điều kiện đổi giữa chừng thì cả batch bị huỷ", async () => {
     await makeUser("u1", "An", "an@example.com");
     await expect(deleteAccount(db(), "u1", { userId: "boss", email: "boss@example.com" })).rejects.toMatchObject({ code: "account_changed" });
-    await ban("u1");
+    // Khoá lại ngay trước lúc xoá: chưa đủ 30 ngày kể từ lần khoá hiện tại.
+    await ban("u1", "boss", Date.now());
+    await expect(deleteAccount(db(), "u1", { userId: "boss", email: "boss@example.com" })).rejects.toMatchObject({ code: "account_changed" });
     await expect(deleteAccount(db(), "u1")).rejects.toMatchObject({ code: "account_changed" });
     expect(await all("SELECT id FROM game_master_users")).toEqual([{ id: "u1" }]);
     expect(await all("SELECT COUNT(*) AS n FROM game_master_sessions")).toEqual([{ n: 1 }]);
@@ -271,7 +273,142 @@ describe("deleteAccount", () => {
   });
 });
 
+describe("deleteAccounts", () => {
+  it("chỉ xoá người đủ điều kiện; người khác cùng danh sách còn nguyên, ván chung chuyển cho người còn lại", async () => {
+    for (const id of ["u1", "u2", "fresh", "free", "friend"]) await makeUser(id, id, `${id}@example.com`);
+    await ban("u1");
+    await ban("u2");
+    await ban("fresh", "boss", Date.now() - 30 * DAY + 60_000);
+    await game("both", "u1", seats("u1", "u2"));
+    await game("three", "u1", seats("u1", "u2", "friend"));
+    await game("kept", "fresh", seats("fresh", "u2"));
+    await match("m-both", "finished", 2, "u1", ["u1", "u2"], "both");
+    await match("m-three", "finished", 3, "u1", ["u1", "u2", "friend"], "three");
+    await match("m-live", "active", 2, "fresh", ["fresh", "u2"]);
+    await match("m-other", "active", 2, "fresh", ["fresh", "free"]);
+
+    const done = await deleteAccounts(db(), ["u1", "fresh", "free", "u2"], { userId: "boss", email: "boss@example.com" });
+    expect([...done].sort()).toEqual(["u1", "u2"]);
+    expect(await all("SELECT id FROM game_master_users ORDER BY id")).toEqual([{ id: "free" }, { id: "fresh" }, { id: "friend" }]);
+    expect(await all("SELECT user_id FROM game_master_sessions ORDER BY user_id")).toHaveLength(3);
+    expect(await all("SELECT user_id FROM game_master_user_bans")).toEqual([{ user_id: "fresh" }]);
+    expect(await all("SELECT id, created_by, seats FROM game_master_games ORDER BY id")).toEqual([
+      { id: "kept", created_by: "fresh", seats: seats("fresh", null) },
+      { id: "three", created_by: "friend", seats: seats(null, null, "friend") },
+    ]);
+    expect(await all("SELECT id, status, created_by FROM game_master_matches ORDER BY id")).toEqual([
+      { id: "m-live", status: "finished", created_by: "fresh" },
+      { id: "m-other", status: "active", created_by: "fresh" },
+      { id: "m-three", status: "finished", created_by: "friend" },
+    ]);
+    expect(await all("SELECT target_id, action, details FROM game_master_admin_audit ORDER BY target_id")).toEqual([
+      { target_id: "u1", action: "user.delete", details: null },
+      { target_id: "u2", action: "user.delete", details: null },
+    ]);
+  });
+});
+
+describe("POST /api/admin/users/bulk-delete", () => {
+  const bulk = (token: string, body: unknown) => call("POST", "/api/admin/users/bulk-delete", token, body);
+
+  it("kiểm từng tài khoản như thao tác đơn; lỗi của một tài khoản không chặn tài khoản khác", async () => {
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    await makeUser("boss2", "Sếp hai", "second@example.com");
+    for (const id of ["u1", "u2", "fresh", "free"]) await makeUser(id, id, `${id}@example.com`);
+    for (const id of ["boss2", "u1", "u2"]) await ban(id);
+    await ban("fresh", "boss", Date.now() - 29 * DAY);
+    const ids = ["u1", "boss", "boss2", "ghost", "fresh", "free", "u2"];
+
+    const res = await bulk(boss, { ids, confirm: ids.length });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      results: [
+        { id: "u1", ok: true },
+        { id: "boss", ok: false, error: "cannot_delete_self" },
+        { id: "boss2", ok: false, error: "cannot_delete_admin" },
+        { id: "ghost", ok: false, error: "not_found" },
+        { id: "fresh", ok: false, error: "ban_too_recent" },
+        { id: "free", ok: false, error: "not_banned" },
+        { id: "u2", ok: true },
+      ],
+    });
+    expect((await all<{ id: string }>("SELECT id FROM game_master_users ORDER BY id")).map((r) => r.id)).toEqual(["boss", "boss2", "free", "fresh"]);
+  });
+
+  it("confirm phải bằng số id; danh sách sai thì từ chối, không xoá gì", async () => {
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    await makeUser("u1", "An", "an@example.com");
+    await ban("u1");
+    const mismatch = await bulk(boss, { ids: ["u1"], confirm: 2 });
+    expect(mismatch.status).toBe(422);
+    expect(await code(mismatch)).toBe("confirm_mismatch");
+    for (const body of [{ ids: ["u1"] }, { ids: ["u1"], confirm: "1" }, { ids: ["u1", "u1"], confirm: 2 }, { ids: [], confirm: 0 }, { ids: Array.from({ length: 11 }, (_, i) => `u${i}`), confirm: 11 }]) {
+      expect((await bulk(boss, body)).status, JSON.stringify(body)).toBe(400);
+    }
+    expect(await all("SELECT id FROM game_master_users ORDER BY id")).toEqual([{ id: "boss" }, { id: "u1" }]);
+  });
+
+  it("10 tài khoản vẫn dưới 50 truy vấn D1 (giới hạn mỗi request của gói miễn phí, đếm từng câu trong batch)", async () => {
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    // Phiên cần gia hạn: tính cả lần ghi gia hạn.
+    await run("UPDATE game_master_sessions SET expires_at = ?", Date.now() + DAY);
+    const ids = Array.from({ length: 10 }, (_, i) => `u${i}`);
+    for (const id of ids) await makeUser(id, id, `${id}@example.com`);
+    let queries = 0;
+    const counting = new Proxy(env.DB, {
+      get(target, key) {
+        const value = Reflect.get(target, key) as unknown;
+        if (typeof value !== "function") return value;
+        return (...args: unknown[]) => {
+          // Mỗi câu lệnh được chuẩn bị đúng một lần rồi chạy đúng một lần.
+          if (key === "prepare") queries++;
+          return (value as (...a: unknown[]) => unknown).apply(target, args);
+        };
+      },
+    });
+    const send = async (path: string, body: unknown) => {
+      queries = 0;
+      const headers = { Origin: ORIGIN, "Content-Type": "application/json", Cookie: `gm_session=${boss}` };
+      const res = await app.fetch(new Request(`${ORIGIN}${path}`, { method: "POST", headers, body: JSON.stringify(body) }), {
+        ...env,
+        DB: counting,
+        ADMIN_EMAILS: "boss@example.com",
+      });
+      const { results } = (await res.json()) as { results: { ok: boolean }[] };
+      expect(results.filter((r) => r.ok)).toHaveLength(10);
+      return queries;
+    };
+    expect(await send("/api/admin/users/bulk-ban", { ids })).toBeLessThan(50);
+    await run("UPDATE game_master_user_bans SET created_at = 0");
+    await run("UPDATE game_master_sessions SET expires_at = ?", Date.now() + DAY);
+    const used = await send("/api/admin/users/bulk-delete", { ids, confirm: 10 });
+    expect(used).toBeGreaterThan(30); // bộ đếm có thật sự đếm
+    expect(used).toBeLessThan(50);
+  });
+});
+
 describe("DELETE /api/admin/users/:id", () => {
+  it("phải khoá đủ 30 ngày liên tục; mở khoá rồi khoá lại thì tính lại", async () => {
+    const boss = await makeUser("boss", "Sếp", "boss@example.com");
+    await makeUser("u1", "An", "an@example.com");
+    const del = () => call("DELETE", "/api/admin/users/u1", boss, { confirm: "An" });
+    await ban("u1", "boss", Date.now() - 30 * DAY + 60_000);
+    const early = await del();
+    expect(early.status).toBe(409);
+    expect(await code(early)).toBe("ban_too_recent");
+
+    await run("UPDATE game_master_user_bans SET created_at = ?", Date.now() - 40 * DAY);
+    // Khoá chồng lên không đổi mốc; mở rồi khoá lại thì đổi.
+    expect((await call("POST", "/api/admin/users/u1/ban", boss, {})).status).toBe(409);
+    expect((await call("POST", "/api/admin/users/u1/unban", boss)).status).toBe(200);
+    expect((await call("POST", "/api/admin/users/u1/ban", boss, {})).status).toBe(200);
+    expect(await code(await del())).toBe("ban_too_recent");
+    expect(await all("SELECT id FROM game_master_users ORDER BY id")).toEqual([{ id: "boss" }, { id: "u1" }]);
+
+    await run("UPDATE game_master_user_bans SET created_at = ?", Date.now() - 30 * DAY);
+    expect((await del()).status).toBe(200);
+  });
+
   it("chỉ xoá tài khoản đã khoá, không xoá admin hay chính mình, phải gõ đúng tên", async () => {
     const boss = await makeUser("boss", "Sếp", "boss@example.com");
     await makeUser("boss2", "Sếp hai", "second@example.com");

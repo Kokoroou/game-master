@@ -1,8 +1,9 @@
 import { Hono } from "hono";
 import { z } from "zod";
-import { confirmsName, deleteAccount } from "../account-delete";
-import { isAdminUser, requireAdmin, type AdminEnv } from "../admin/access";
+import { confirmsName, deleteAccount, deleteAccounts } from "../account-delete";
+import { adminUserIds, isAdminUser, requireAdmin, type AdminEnv, type AdminIdentity } from "../admin/access";
 import { auditStmt } from "../admin/audit";
+import { BAN_DELETE_WAIT_MS } from "../admin/bans";
 import { loadObservability } from "../admin/errorLog";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
 import { loadBotDetail } from "../admin/botDetail";
@@ -12,6 +13,7 @@ import { loadBotStats } from "../admin/botStats";
 import { loadOverview } from "../admin/overview";
 import { likePattern, parseBody, parseQuery, USER_ID_RE, userIdParam } from "../admin/parse";
 import { ApiError } from "../errors";
+import type { AppEnv } from "../types";
 import { savedResult } from "../notation";
 import { SESSION_TTL_MS } from "../session";
 import { adminApiRoutes } from "./admin-api";
@@ -42,6 +44,14 @@ const AuditQuery = PageQuery.extend({
 });
 const BanBody = z.object({ reason: z.string().trim().max(500).optional() });
 const DeleteBody = z.strictObject({ confirm: z.string().max(200) });
+/** Tối đa 10 tài khoản mỗi request. Id trùng bị từ chối để `confirm` luôn đúng bằng số tài khoản. */
+const BulkIds = z
+  .array(z.string().min(1).max(64))
+  .min(1)
+  .max(10)
+  .refine((ids) => new Set(ids).size === ids.length, "id bị trùng");
+const BulkBanBody = BanBody.extend({ ids: BulkIds });
+const BulkDeleteBody = z.strictObject({ ids: BulkIds, confirm: z.number().int() });
 
 interface UserListRow {
   id: string;
@@ -156,7 +166,7 @@ function userDto(r: UserListRow, ratings: RatingRow[]) {
     gamesCount: r.games_count,
     verifiedGamesCount: r.verified_games_count,
     ratings: ratings.map(ratingDto),
-    ban: r.banned_at === null ? null : { reason: r.ban_reason, at: r.banned_at },
+    ban: r.banned_at === null ? null : { reason: r.ban_reason, at: r.banned_at, deletableAt: r.banned_at + BAN_DELETE_WAIT_MS },
   };
 }
 
@@ -361,27 +371,119 @@ adminRoutes.get("/users/:id", async (c) => {
   });
 });
 
+interface BanTarget {
+  displayName: string;
+  bannedAt: number | null;
+  isAdmin: boolean;
+}
+
+/** Dữ liệu để kiểm trước khi khoá hoặc xoá; người không tồn tại thì không có trong Map. Hai truy vấn, bất kể số id. */
+async function loadBanTargets(env: AppEnv["Bindings"], ids: string[]): Promise<Map<string, BanTarget>> {
+  const { results } = await env.DB.prepare(
+    `SELECT u.id, u.display_name, b.created_at AS banned_at FROM game_master_users u
+     LEFT JOIN game_master_user_bans b ON b.user_id = u.id WHERE u.id IN (SELECT value FROM json_each(?))`,
+  )
+    .bind(JSON.stringify(ids))
+    .all<{ id: string; display_name: string; banned_at: number | null }>();
+  const admins = await adminUserIds(env, ids);
+  return new Map(results.map((r) => [r.id, { displayName: r.display_name, bannedAt: r.banned_at, isAdmin: admins.has(r.id) }]));
+}
+
+const alreadyBanned = () => new ApiError(409, "already_banned", "Tài khoản đã bị khoá.");
+
+/** Lý do không khoá được `id`, hoặc null. */
+function banError(id: string, target: BanTarget | undefined, admin: AdminIdentity): ApiError | null {
+  if (!target) return new ApiError(404, "not_found", "Không tìm thấy người dùng.");
+  if (id === admin.userId) return new ApiError(409, "cannot_ban_self", "Không thể tự khoá tài khoản của mình.");
+  if (target.isAdmin) return new ApiError(409, "cannot_ban_admin", "Không thể khoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
+  if (target.bannedAt !== null) return alreadyBanned();
+  return null;
+}
+
+/** Lý do admin không xoá được `id`, hoặc null. */
+function deleteError(id: string, target: BanTarget | undefined, admin: AdminIdentity, now: number): ApiError | null {
+  if (!target) return new ApiError(404, "not_found", "Không tìm thấy người dùng.");
+  if (id === admin.userId) return new ApiError(409, "cannot_delete_self", "Không thể tự xoá tài khoản của mình.");
+  if (target.isAdmin) return new ApiError(409, "cannot_delete_admin", "Không thể xoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
+  if (target.bannedAt === null) return new ApiError(409, "not_banned", "Chỉ xoá được tài khoản đang bị khoá.");
+  if (now < target.bannedAt + BAN_DELETE_WAIT_MS) return new ApiError(409, "ban_too_recent", "Chỉ xoá được tài khoản đã bị khoá đủ 30 ngày.");
+  return null;
+}
+
+/** Khoá và huỷ mọi phiên của các tài khoản đã qua `banError`; trả về id vừa khoá (hai admin khoá cùng lúc thì chỉ một bên có). */
+async function banUsers(db: D1Database, admin: AdminIdentity, ids: string[], reason: string | null) {
+  const now = Date.now();
+  const { results } = await db
+    .prepare(
+      `INSERT OR IGNORE INTO game_master_user_bans (user_id, reason, banned_by, created_at)
+       SELECT u.id, ?2, ?3, ?4 FROM json_each(?1) v JOIN game_master_users u ON u.id = v.value RETURNING user_id`,
+    )
+    .bind(JSON.stringify(ids), reason, admin.userId, now)
+    .all<{ user_id: string }>();
+  const banned = new Set(results.map((r) => r.user_id));
+  if (!banned.size) return { banned, revokedSessions: 0 };
+  const bannedIds = JSON.stringify([...banned]);
+  const [, del] = await db.batch([
+    db
+      .prepare(
+        `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, details, created_at)
+         SELECT ?2, ?3, 'user.ban', 'user', value, ?4, ?5 FROM json_each(?1)`,
+      )
+      .bind(bannedIds, admin.userId, admin.email, JSON.stringify({ reason }), now),
+    db.prepare("DELETE FROM game_master_sessions WHERE user_id IN (SELECT value FROM json_each(?))").bind(bannedIds),
+  ]);
+  return { banned, revokedSessions: del!.meta.changes ?? 0 };
+}
+
+/**
+ * Chạy một thao tác hàng loạt: `check` từng tài khoản như thao tác đơn, `apply` những tài khoản hợp lệ một lượt và trả về
+ * id đã xong; tài khoản đổi trạng thái giữa chừng nhận mã `lost`. Lỗi của một tài khoản không chặn tài khoản khác.
+ */
+async function runBulk(ids: string[], check: (id: string) => ApiError | null, apply: (ids: string[]) => Promise<Set<string>>, lost: string) {
+  const errors = new Map(ids.map((id) => [id, check(id)?.code]));
+  const valid = ids.filter((id) => errors.get(id) === undefined);
+  const done = valid.length ? await apply(valid) : new Set<string>();
+  return ids.map((id) => (done.has(id) ? { id, ok: true } : { id, ok: false, error: errors.get(id) ?? lost }));
+}
+
+adminRoutes.post("/users/bulk-ban", async (c) => {
+  const { ids, reason } = await parseBody(c.req.raw, BulkBanBody);
+  const admin = c.var.admin;
+  const targets = await loadBanTargets(c.env, ids);
+  const results = await runBulk(
+    ids,
+    (id) => banError(id, targets.get(id), admin),
+    async (valid) => (await banUsers(c.env.DB, admin, valid, reason || null)).banned,
+    "already_banned",
+  );
+  return c.json({ results });
+});
+
+/** `confirm` là số tài khoản sẽ xoá, phải bằng `ids.length`. */
+adminRoutes.post("/users/bulk-delete", async (c) => {
+  const { ids, confirm } = await parseBody(c.req.raw, BulkDeleteBody);
+  if (confirm !== ids.length) throw new ApiError(422, "confirm_mismatch", "Số tài khoản xác nhận không khớp.");
+  const admin = c.var.admin;
+  const targets = await loadBanTargets(c.env, ids);
+  const now = Date.now();
+  const results = await runBulk(
+    ids,
+    (id) => deleteError(id, targets.get(id), admin, now),
+    (valid) => deleteAccounts(c.env.DB, valid, admin),
+    "account_changed",
+  );
+  return c.json({ results });
+});
+
 adminRoutes.post("/users/:id/ban", async (c) => {
   const id = userIdParam(c.req.param("id"));
   const { reason } = await parseBody(c.req.raw, BanBody);
   const admin = c.var.admin;
-  const db = c.env.DB;
-  const user = await db.prepare("SELECT id FROM game_master_users WHERE id = ?").bind(id).first<{ id: string }>();
-  if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
-  if (id === admin.userId) throw new ApiError(409, "cannot_ban_self", "Không thể tự khoá tài khoản của mình.");
-  if (await isAdminUser(c.env, id)) throw new ApiError(409, "cannot_ban_admin", "Không thể khoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
-  const now = Date.now();
-  // INSERT OR IGNORE + kiểm tra số dòng: hai admin khoá cùng lúc thì chỉ một lần ghi nhật ký.
-  const ins = await db
-    .prepare("INSERT OR IGNORE INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES (?, ?, ?, ?)")
-    .bind(id, reason || null, admin.userId, now)
-    .run();
-  if (!ins.meta.changes) throw new ApiError(409, "already_banned", "Tài khoản đã bị khoá.");
-  const [, del] = await db.batch([
-    auditStmt(db, admin, "user.ban", { type: "user", id }, { reason: reason || null }, now),
-    db.prepare("DELETE FROM game_master_sessions WHERE user_id = ?").bind(id),
-  ]);
-  return c.json({ ok: true, revokedSessions: del!.meta.changes ?? 0 });
+  const error = banError(id, (await loadBanTargets(c.env, [id])).get(id), admin);
+  if (error) throw error;
+  const { banned, revokedSessions } = await banUsers(c.env.DB, admin, [id], reason || null);
+  if (!banned.has(id)) throw alreadyBanned();
+  return c.json({ ok: true, revokedSessions });
 });
 
 adminRoutes.post("/users/:id/unban", async (c) => {
@@ -395,42 +497,18 @@ adminRoutes.post("/users/:id/unban", async (c) => {
 });
 
 /**
- * Đăng xuất mọi phiên đăng nhập mà không khoá: người đó đăng nhập lại được ngay. Khoá API không bị ảnh hưởng.
- * Đăng xuất được admin khác (ví dụ khi nghi lộ phiên), nhưng không tự đăng xuất mình từ đây.
+ * Xoá hẳn một tài khoản: chỉ khi đã bị khoá đủ 30 ngày, không phải admin hay chính mình; `confirm` là tên hiển thị của
+ * người đó.
  */
-adminRoutes.post("/users/:id/sign-out", async (c) => {
-  const id = userIdParam(c.req.param("id"));
-  const admin = c.var.admin;
-  const db = c.env.DB;
-  const user = await db.prepare("SELECT id FROM game_master_users WHERE id = ?").bind(id).first<{ id: string }>();
-  if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
-  if (id === admin.userId) throw new ApiError(409, "cannot_sign_out_self", "Hãy dùng nút Đăng xuất để đăng xuất tài khoản của mình.");
-  const [, del] = await db.batch([
-    auditStmt(db, admin, "user.sign-out", { type: "user", id }, undefined, Date.now()),
-    db.prepare("DELETE FROM game_master_sessions WHERE user_id = ?").bind(id),
-  ]);
-  return c.json({ ok: true, revokedSessions: del!.meta.changes ?? 0 });
-});
-
-/** Xoá hẳn một tài khoản: chỉ khi đang bị khoá, không phải admin hay chính mình; `confirm` là tên hiển thị của người đó. */
 adminRoutes.delete("/users/:id", async (c) => {
   const id = userIdParam(c.req.param("id"));
   const { confirm } = await parseBody(c.req.raw, DeleteBody);
   const admin = c.var.admin;
-  const db = c.env.DB;
-  const user = await db
-    .prepare(
-      `SELECT u.display_name, EXISTS (SELECT 1 FROM game_master_user_bans b WHERE b.user_id = u.id) AS banned
-       FROM game_master_users u WHERE u.id = ?`,
-    )
-    .bind(id)
-    .first<{ display_name: string; banned: number }>();
-  if (!user) throw new ApiError(404, "not_found", "Không tìm thấy người dùng.");
-  if (id === admin.userId) throw new ApiError(409, "cannot_delete_self", "Không thể tự xoá tài khoản của mình.");
-  if (await isAdminUser(c.env, id)) throw new ApiError(409, "cannot_delete_admin", "Không thể xoá tài khoản admin; bỏ email khỏi ADMIN_EMAILS trước.");
-  if (!user.banned) throw new ApiError(409, "not_banned", "Chỉ xoá được tài khoản đang bị khoá.");
-  if (!confirmsName(confirm, user.display_name)) throw new ApiError(422, "confirm_mismatch", "Tên xác nhận không khớp.");
-  await deleteAccount(db, id, admin);
+  const target = (await loadBanTargets(c.env, [id])).get(id);
+  const error = deleteError(id, target, admin, Date.now());
+  if (error) throw error;
+  if (!confirmsName(confirm, target!.displayName)) throw new ApiError(422, "confirm_mismatch", "Tên xác nhận không khớp.");
+  await deleteAccount(c.env.DB, id, admin);
   return c.json({ ok: true });
 });
 

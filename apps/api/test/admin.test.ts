@@ -88,7 +88,8 @@ describe("quyền admin", () => {
       ["GET", "/api/admin/users/u2", undefined],
       ["POST", "/api/admin/users/u2/ban", "{}"],
       ["POST", "/api/admin/users/u2/unban", "{}"],
-      ["POST", "/api/admin/users/u2/sign-out", "{}"],
+      ["POST", "/api/admin/users/bulk-ban", JSON.stringify({ ids: ["u2"] })],
+      ["POST", "/api/admin/users/bulk-delete", JSON.stringify({ ids: ["u2"], confirm: 1 })],
       ["GET", "/api/admin/users?sort=active&order=asc&createdFrom=0&activeTo=1", undefined],
       ["GET", "/api/admin/audit", undefined],
       ["GET", "/api/admin/audit?actor=boss%40example.com&action=user.ban&from=0&to=1", undefined],
@@ -105,7 +106,7 @@ describe("quyền admin", () => {
     expect(left!.n).toBe(1);
     const logged = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_admin_audit").first<{ n: number }>();
     expect(logged!.n).toBe(0);
-    expect((await fetchApp("/api/admin/users/u2/sign-out", { method: "POST", body: "{}" })).status).toBe(401);
+    expect((await fetchApp("/api/admin/users/bulk-ban", { method: "POST", body: JSON.stringify({ ids: ["u2"] }) })).status).toBe(401);
   });
 
   it("ghi của admin vẫn cần Origin đúng (CSRF)", async () => {
@@ -208,10 +209,11 @@ describe("quản lý người chơi", () => {
     expect(blocked.jar.get("gm_session")).toBeUndefined();
 
     // Danh sách lọc theo trạng thái.
-    const banned = await json<{ items: { id: string; ban: { reason: string } | null }[] }>(
+    const banned = await json<{ items: { id: string; ban: { reason: string; at: number; deletableAt: number } | null }[] }>(
       await fetchApp("/api/admin/users?status=banned", { token: adminTok }),
     );
     expect(banned.items.map((u) => [u.id, u.ban?.reason])).toEqual([["u1", "spam"]]);
+    expect(banned.items[0]!.ban!.deletableAt).toBe(banned.items[0]!.ban!.at + 30 * DAY);
 
     expect((await fetchApp("/api/admin/users/u1/ban", { method: "POST", token: adminTok })).status).toBe(409);
 
@@ -242,7 +244,57 @@ describe("quản lý người chơi", () => {
   });
 });
 
-describe("sắp xếp, lọc và đăng xuất", () => {
+describe("POST /api/admin/users/bulk-ban", () => {
+  const bulk = (fetchApp: ReturnType<typeof setup>["fetchApp"], token: string, body: unknown) =>
+    fetchApp("/api/admin/users/bulk-ban", { method: "POST", token, body: JSON.stringify(body) });
+
+  it("khoá từng tài khoản hợp lệ, báo lỗi riêng tài khoản còn lại; huỷ phiên và ghi nhật ký", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    await makeUser("a2", "Phó", "second@example.com");
+    const u1 = await makeUser("u1", "An", "an@example.com");
+    const u2 = await makeUser("u2", "Bình", "binh@example.com");
+    const u4 = await makeUser("u4", "Dũng", "dung@example.com");
+    await makeUser("u3", "Chi", "chi@example.com");
+    await env.DB.prepare("INSERT INTO game_master_user_bans (user_id, reason, banned_by, created_at) VALUES ('u3', 'cũ', 'a2', 5)").run();
+
+    const res = await bulk(fetchApp, tok, { ids: ["a1", "u1", "a2", "ghost", "u3", "u2"], reason: " spam " });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      results: [
+        { id: "a1", ok: false, error: "cannot_ban_self" },
+        { id: "u1", ok: true },
+        { id: "a2", ok: false, error: "cannot_ban_admin" },
+        { id: "ghost", ok: false, error: "not_found" },
+        { id: "u3", ok: false, error: "already_banned" },
+        { id: "u2", ok: true },
+      ],
+    });
+    const { results } = await env.DB.prepare("SELECT user_id, reason, banned_by FROM game_master_user_bans ORDER BY user_id").all();
+    expect(results).toEqual([
+      { user_id: "u1", reason: "spam", banned_by: "a1" },
+      { user_id: "u2", reason: "spam", banned_by: "a1" },
+      { user_id: "u3", reason: "cũ", banned_by: "a2" },
+    ]);
+    for (const t of [u1, u2]) expect(await json<{ user: unknown }>(await fetchApp("/api/me", { token: t }))).toEqual({ user: null });
+    for (const t of [tok, u4]) expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: t }))).user).not.toBeNull();
+    const audit = await json<{ items: { targetId: string }[] }>(await fetchApp("/api/admin/audit", { token: tok }));
+    expect(audit.items.map((a) => a.targetId).sort()).toEqual(["u1", "u2"]);
+    expect(audit.items[0]).toMatchObject({ action: "user.ban", adminEmail: "boss@example.com", details: { reason: "spam" } });
+  });
+
+  it("chỉ nhận 1 đến 10 id không trùng", async () => {
+    const { fetchApp } = setup();
+    const tok = await makeUser("a1", "Sếp", "boss@example.com");
+    const many = (n: number) => Array.from({ length: n }, (_, i) => `x${i}`);
+    for (const ids of [[], many(11), ["x", "x"], [1], undefined]) {
+      expect((await bulk(fetchApp, tok, { ids })).status, JSON.stringify(ids)).toBe(400);
+    }
+    expect((await bulk(fetchApp, tok, { ids: many(10) })).status).toBe(200);
+  });
+});
+
+describe("sắp xếp, lọc", () => {
   type List = { items: { id: string; lastActiveAt: number | null }[]; total: number };
 
   it("sắp và lọc theo ngày tạo, lần hoạt động; người chưa hoạt động xếp cuối", async () => {
@@ -283,38 +335,20 @@ describe("sắp xếp, lọc và đăng xuất", () => {
     }
   });
 
-  it("đăng xuất mọi phiên mà không khoá, có ghi nhật ký; đăng nhập lại được", async () => {
+  it("không còn thao tác đăng xuất, nhưng nhật ký cũ vẫn đọc và lọc được", async () => {
     const { fetchApp } = setup();
     const tok = await makeUser("a1", "Sếp", "boss@example.com");
     const userTok = await makeUser("u1", "An", "an@example.com");
-    await insertSession("u1", "tok-u1-2", Date.now() + 30 * DAY);
-    const otherTok = await makeUser("u2", "Bình", "binh@example.com");
+    expect((await fetchApp("/api/admin/users/u1/sign-out", { method: "POST", token: tok })).status).toBe(404);
+    expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: userTok }))).user).not.toBeNull();
 
-    const res = await fetchApp("/api/admin/users/u1/sign-out", { method: "POST", token: tok });
-    expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ ok: true, revokedSessions: 2 });
-    for (const t of [userTok, "tok-u1-2"]) {
-      expect(await json<{ user: unknown }>(await fetchApp("/api/me", { token: t }))).toEqual({ user: null });
-    }
-    expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: otherTok }))).user).not.toBeNull();
-    const ban = await env.DB.prepare("SELECT COUNT(*) AS n FROM game_master_user_bans").first<{ n: number }>();
-    expect(ban!.n).toBe(0);
-    await insertSession("u1", "tok-new", Date.now() + 30 * DAY);
-    expect((await json<{ user: unknown }>(await fetchApp("/api/me", { token: "tok-new" }))).user).not.toBeNull();
-
-    const audit = await json<{ items: unknown[] }>(await fetchApp("/api/admin/audit?targetId=u1", { token: tok }));
+    await env.DB.prepare(
+      `INSERT INTO game_master_admin_audit (admin_user_id, admin_email, action, target_type, target_id, created_at)
+       VALUES ('a1', 'boss@example.com', 'user.sign-out', 'user', 'u1', 1000)`,
+    ).run();
+    const audit = await json<{ items: unknown[]; actions: string[] }>(await fetchApp("/api/admin/audit?action=user.sign-out", { token: tok }));
     expect(audit.items).toMatchObject([{ action: "user.sign-out", adminEmail: "boss@example.com", targetName: "An" }]);
-  });
-
-  it("không tự đăng xuất, đăng xuất được admin khác, 404 với người không tồn tại", async () => {
-    const { fetchApp } = setup();
-    const tok = await makeUser("a1", "Sếp", "boss@example.com");
-    await makeUser("a2", "Phó", "second@example.com");
-    const self = await fetchApp("/api/admin/users/a1/sign-out", { method: "POST", token: tok });
-    expect(self.status).toBe(409);
-    expect((await json<ErrorBody>(self)).error.code).toBe("cannot_sign_out_self");
-    expect((await fetchApp("/api/admin/users/a2/sign-out", { method: "POST", token: tok })).status).toBe(200);
-    expect((await fetchApp("/api/admin/users/ghost/sign-out", { method: "POST", token: tok })).status).toBe(404);
+    expect(audit.actions).toEqual(["user.sign-out"]);
   });
 
   it("lọc nhật ký theo người thực hiện, loại thao tác, thời gian", async () => {
