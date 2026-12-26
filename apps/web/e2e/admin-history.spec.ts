@@ -115,7 +115,7 @@ test('admin bots cho biết cấu hình đang hiệu lực và thay đổi chưa
   );
   await page.goto('/en/admin');
   await page.getByRole('tab', { name: 'Bots' }).click();
-  await page.getByRole('link', { name: /Tic-tac-toe/ }).click();
+  await page.getByRole('link', { name: /^Caro \(Gomoku\)/ }).click();
   await page.getByRole('link', { name: /Web settings$/ }).click();
   await expect(page.getByText('In effect (players get it when they reload /play): Easy 1.1, Medium 1.2, Hard off. Default: Medium.')).toBeVisible();
   await expect(page.getByText('Unsaved changes, not applied to players yet.')).toHaveCount(0);

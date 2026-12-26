@@ -2,7 +2,9 @@
  * Dữ liệu song ngữ của hai bảng viết tay trên `/developers`: hành động từng game và mã lỗi.
  * `apiGuide.test.ts` đối chiếu chúng với spec trong `games/`, danh mục và mã nguồn của API v1.
  */
+import type { GameId } from '../engine/specs';
 import type { Locale } from '../i18n';
+import { play } from '../i18n/play';
 
 type Text = Record<Locale, string>;
 
@@ -17,6 +19,7 @@ export interface GameActions {
   adr?: string;
 }
 
+const title = (id: GameId, note = ''): Text => ({ vi: play.vi.gameTitle[id] + note, en: play.en.gameTitle[id] + note });
 const GRID: Text = { vi: 'Lưới.', en: 'Grid.' };
 const DIAGONAL: Text = {
   vi: '`dir`: 0 = xuống phải, 1 = xuống trái, 2 = lên trái, 3 = lên phải.',
@@ -25,10 +28,10 @@ const DIAGONAL: Text = {
 const join = (a: Text, b: Text): Text => ({ vi: `${a.vi} ${b.vi}`, en: `${a.en} ${b.en}` });
 
 export const GAME_ACTIONS: readonly GameActions[] = [
-  { id: 'mnk', name: { vi: 'Cờ caro, tic-tac-toe', en: 'Gomoku, tic-tac-toe' }, actions: ['place {cell}'], numbering: GRID },
+  { id: 'mnk', name: title('mnk', ', tic-tac-toe'), actions: ['place {cell}'], numbering: GRID },
   {
     id: 'mnk-gravity',
-    name: { vi: 'Caro thả quân (preset `connect-4`)', en: 'Drop four (preset `connect-4`)' },
+    name: title('mnk-gravity', ' (preset `connect-4`)'),
     actions: ['place {cell}'],
     numbering: {
       vi: 'Lưới, hàng 0 trên cùng; `cell` là ô quân dừng lại.',
@@ -37,14 +40,14 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'kalah',
-    name: { vi: 'Kalah', en: 'Kalah' },
+    name: title('kalah'),
     actions: ['sow {pit}'],
     numbering: { vi: '`pit` từ 0 bên mình theo chiều rải.', en: '`pit` counts from 0 on your side, in sowing direction.' },
     adr: '0008-arrays-and-bounded-loops.md',
   },
   {
     id: 'o-an-quan',
-    name: { vi: 'Ô ăn quan', en: 'O an quan' },
+    name: title('o-an-quan'),
     actions: ['sow {cell, dir}'],
     numbering: {
       vi: '`cell` 0–4 là ô dân bên mình theo chiều tăng chỉ số ô; `dir` 1 (chiều tăng) hoặc -1 (chiều giảm).',
@@ -54,7 +57,7 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'dots-and-boxes',
-    name: { vi: 'Nối điểm tạo ô', en: 'Dots and boxes' },
+    name: title('dots-and-boxes'),
     actions: ['draw {edge}'],
     numbering: {
       vi: 'Cạnh ngang (hàng r, cột c): `edge = r × cols + c`; cạnh dọc: `edge = (rows + 1) × cols + r × (cols + 1) + c`.',
@@ -64,7 +67,7 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'nine-mens-morris',
-    name: { vi: 'Cờ Mill', en: 'Nine men’s morris' },
+    name: title('nine-mens-morris'),
     actions: ['place {cell}', 'move {from, to}', 'remove {cell}'],
     numbering: {
       vi: '24 điểm, đánh số từ trái sang phải, từ trên xuống dưới.',
@@ -72,17 +75,17 @@ export const GAME_ACTIONS: readonly GameActions[] = [
     },
     adr: '0009-board-primitives.md',
   },
-  { id: 'reversi', name: { vi: 'Cờ lật', en: 'Reversi' }, actions: ['place {cell}', 'pass'], numbering: GRID },
+  { id: 'reversi', name: title('reversi'), actions: ['place {cell}', 'pass'], numbering: GRID },
   {
     id: 'draughts',
-    name: { vi: 'Cờ đam 8×8', en: 'Checkers 8×8' },
+    name: title('draughts'),
     actions: ['step {from, dir}', 'jump {from, dir}'],
     numbering: join(GRID, DIAGONAL),
     adr: '0009-board-primitives.md',
   },
   {
     id: 'co-ganh',
-    name: { vi: 'Cờ gánh', en: 'Co ganh' },
+    name: title('co-ganh'),
     actions: ['move {from, dir}'],
     numbering: {
       vi: 'Lưới 5×5 điểm. `dir`: 0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải.',
@@ -92,14 +95,14 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'oware',
-    name: { vi: 'Oware', en: 'Oware' },
+    name: title('oware'),
     actions: ['sow {pit}'],
     numbering: { vi: '`pit` 0–5 bên mình theo chiều rải.', en: '`pit` 0–5 on your side, in sowing direction.' },
     adr: '0012-data-only-games.md',
   },
   {
     id: 'breakthrough',
-    name: { vi: 'Đột phá', en: 'Breakthrough' },
+    name: title('breakthrough'),
     actions: ['move {from, dir}'],
     numbering: {
       vi: 'Lưới. Ghế 0 (phía trên): `dir` 0 = xuống trái, 1 = xuống thẳng, 2 = xuống phải. Ghế 1: 3 = lên phải, 4 = lên thẳng, 5 = lên trái.',
@@ -109,14 +112,14 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'fox-and-hounds',
-    name: { vi: 'Cáo và chó săn', en: 'Fox and hounds' },
+    name: title('fox-and-hounds'),
     actions: ['move {from, dir}'],
     numbering: join(join(GRID, DIAGONAL), { vi: 'Chó chỉ dùng 0 và 1.', en: 'Hounds use only 0 and 1.' }),
     adr: '0012-data-only-games.md',
   },
   {
     id: 'chess',
-    name: { vi: 'Cờ vua', en: 'Chess' },
+    name: title('chess'),
     actions: ['move {from, to}', 'promote {from, to, into}', 'en_passant {from, to}', 'castle {from, to}'],
     numbering: {
       vi: 'Lưới 8×8; ghế 0 (Trắng) ở phía dưới, hàng 0 trên cùng. `into`: 0 = hậu, 1 = xe, 2 = tượng, 3 = mã.',
@@ -125,7 +128,7 @@ export const GAME_ACTIONS: readonly GameActions[] = [
   },
   {
     id: 'xiangqi',
-    name: { vi: 'Cờ tướng', en: 'Xiangqi' },
+    name: title('xiangqi'),
     actions: ['move {from, to}'],
     numbering: {
       vi: 'Lưới 10 hàng × 9 cột; ghế 0 (Đỏ) ở phía dưới, hàng 0 trên cùng.',

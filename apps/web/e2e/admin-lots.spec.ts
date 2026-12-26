@@ -34,8 +34,8 @@ test('theo dõi lô đấu và huỷ khoá', async ({ page }) => {
   await page.getByRole('tab', { name: 'Lô đấu' }).click();
   // Mọi game của kế hoạch đều có hàng, kể cả game chưa máy nào đấu.
   const jobs = page.getByRole('region', { name: 'Job theo game' });
-  await expect(jobs.getByRole('meter', { name: 'TicTacToe', exact: true })).toHaveAttribute('aria-valuetext', /^4\/[\d.]+ ván$/);
-  await expect(jobs.getByRole('row', { name: /Chess/ })).toContainText('--only chess --dispatch --upload');
+  await expect(jobs.getByRole('meter', { name: 'Tic-tac-toe 3×3', exact: true })).toHaveAttribute('aria-valuetext', /^4\/[\d.]+ ván$/);
+  await expect(jobs.getByRole('row', { name: /Cờ vua/ })).toContainText('--only chess --dispatch --upload');
   await expect(page.getByRole('img', { name: /^Tổng: 4\/[\d.]+ ván/ })).toBeVisible();
   const held = page.getByRole('region', { name: 'Lô đang giữ' });
   await expect(held.getByRole('row', { name: /#6/ })).toContainText('quá hạn');

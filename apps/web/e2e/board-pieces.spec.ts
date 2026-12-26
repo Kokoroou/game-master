@@ -125,8 +125,8 @@ test('hướng dẫn: nút Chơi mở đúng game, Cờ đam không có ô chọ
 
 test('phả hệ: ba game hiện màu', async ({ page }) => {
   await page.goto('/guide/tree');
-  // 'Cờ đam 8×8': danh mục còn có 'Cờ đam quốc tế' chưa chơi được.
-  for (const name of ['Cờ Mill', 'Cờ lật', 'Cờ đam 8×8']) {
+  // 'Cờ đam' phải khớp đúng: danh mục còn có 'Cờ đam quốc tế' chưa chơi được.
+  for (const name of ['Cờ Mill', 'Cờ lật', /Cờ đam(?! quốc tế)/]) {
     const node = page.locator('button.lt-node', { hasText: name }).first();
     await expect(node).toBeAttached();
     await expect(node).not.toHaveClass(/is-off/);

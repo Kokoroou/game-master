@@ -7,6 +7,8 @@
  * - `NODE_NOTES_EN`, `SPEC_TEXT_EN`, `VARIANT_TEXT_EN`: bản dịch văn bản tự do lấy từ `games/` (ghi chú, mô tả luật,
  *   `rule_text`, nhãn tham số, tên hành động, mô tả preset). Dữ liệu gốc trong `games/` chỉ có tiếng Việt.
  */
+import { GAME_IDS } from '../engine/specs';
+import { play } from './play';
 import { defineDict, type Locale } from './index';
 
 export const lineageUi = defineDict({
@@ -386,13 +388,11 @@ export const THUMB_TEXT: Record<Locale, { lose: string }> = { vi: { lose: 'thua'
 
 /** Tên hiển thị theo id nút. `vi` chỉ ghi khi muốn thay tên trong dữ liệu bằng tên thông dụng hơn. */
 export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
-  harvest: { en: 'Harvest' },
   'harvest-calm': { en: 'Harvest without storms' },
   'harvest-catchup': { en: 'Harvest with catch-up' },
   'harvest/dai': { en: 'Long game: 15 points, up to 6 buildings of each type' },
   'harvest/nhanh': { en: 'Quick game: 7 points, trade 2 for 1' },
-  ludo: { en: 'Vietnamese Ludo' },
-  'ludo-classic': { en: 'Ludo' },
+  'ludo-classic': { vi: 'Ludo (bản quốc tế)', en: 'Ludo (international)' },
   'ludo-first-home': { en: 'Ludo: first horse home wins' },
   'ludo-no-capture': { en: 'Ludo without captures' },
   'ludo-retreat': { en: 'Ludo with one-step retreat' },
@@ -400,10 +400,8 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'ludo/nhay-qua-o-an-toan': { en: 'Jump over horses, safe squares, extra roll on capture' },
   'ludo/ra-quan-1-6': { vi: 'Tung 1 hoặc 6 đều được ra quân', en: 'A 1 or a 6 brings a horse out' },
   'ludo/ve-dich-tu-do': { vi: 'Dư bước vẫn vào đích', en: 'Overshooting still reaches home' },
-  mnk: { vi: 'Cờ caro', en: 'Caro (Gomoku)' },
   'mnk-center-first': { en: 'Caro: centre opening' },
   'mnk-exact': { en: 'Caro: exactly k in a row' },
-  'mnk-gravity': { en: 'Gravity caro (drop pieces)' },
   'mnk-misere': { en: 'Misère caro (a line loses)' },
   'mnk-no-diagonal': { en: 'Caro: rows and columns only' },
   'mnk/caro-19': { en: 'Caro 19×19, five or more in a row' },
@@ -411,19 +409,14 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'mnk/tictactoe': { en: 'Tic-tac-toe 3×3, three in a row' },
   'n-in-a-row': { en: 'N-in-a-row games' },
   pachisi: { en: 'Pachisi / Chaupar' },
-  reversi: { en: 'Reversi' },
   'reversi/6x6': { en: '6×6 board, short game' },
   'reversi/10x10': { en: '10×10 board, long game' },
-  'dots-and-boxes': { en: 'Dots and Boxes' },
   'dots-and-boxes/2x2': { en: '2×2 boxes (3×3 dots), very short game' },
   'dots-and-boxes/5x5': { en: '5×5 boxes (6×6 dots)' },
   mancala: { en: 'Mancala' },
-  kalah: { en: 'Kalah' },
   'kalah/3-hat': { en: '6 pits, 3 seeds each (short game)' },
   'kalah/6-hat': { en: '6 pits, 6 seeds each (long game)' },
-  'o-an-quan': { en: 'O an quan (Vietnamese mancala)' },
   'o-an-quan/khong-quan-non': { en: 'No young-mandarin rule: a mandarin square can be captured at any time' },
-  draughts: { en: 'Checkers (English/American draughts, 8×8)' },
   backgammon: { en: 'Backgammon' },
   battleship: { en: 'Battleship' },
   catan: { en: 'Catan' },
@@ -431,19 +424,14 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   stratego: { en: 'Stratego' },
   cluedo: { en: 'Cluedo / Clue' },
   chaturanga: { en: 'Chaturanga' },
-  chess: { en: 'Chess' },
-  xiangqi: { en: 'Xiangqi (Chinese chess)' },
   shogi: { en: 'Shogi (Japanese chess)' },
-  'nine-mens-morris': { en: "Nine Men's Morris" },
   'nine-mens-morris/khong-bay': { en: 'No flying: with 3 pieces left you still move only to a neighbouring point' },
   go: { en: 'Go' },
-  'co-ganh': { en: 'Co ganh (Vietnamese carrying game)' },
   'co-ganh/khong-mo': { en: 'No opening rule: you may always choose any move' },
-  oware: { en: 'Oware (Abapa)' },
   'oware/an-sach': { en: 'Capturing all of the opponent’s seeds is allowed' },
-  breakthrough: { en: 'Breakthrough' },
   'breakthrough-6x6': { en: 'Breakthrough 6×6' },
-  'fox-and-hounds': { en: 'Fox and Hounds' },
+  // Game chơi được trên web: cùng tên với trang chơi.
+  ...Object.fromEntries(GAME_IDS.map((id) => [id, { vi: play.vi.gameTitle[id], en: play.en.gameTitle[id] }])),
 };
 
 /** Khoá của ghi chú cạnh `related` (không phụ thuộc chiều). */

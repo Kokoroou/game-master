@@ -179,7 +179,7 @@ describe('chi tiết nút và cạnh với dữ liệu thật', () => {
 
   it('biến thể cấu trúc: nút chơi xám (không có href), có rule_text và hình của game gốc kèm dấu hiệu', () => {
     const d = view.nodes['mnk-gravity']!;
-    expect(d.play).toEqual({ label: 'Caro thả quân (trọng lực)' });
+    expect(d.play).toEqual({ label: 'Thả 4 quân' });
     expect(d.ruleText).toMatch(/trọng lực/);
     expect(d.thumb).toMatchObject({ kind: 'grid', mark: 'gravity' });
   });

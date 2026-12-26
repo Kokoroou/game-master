@@ -30,12 +30,12 @@ test('hành trình: chọn game, xem biểu đồ, chỉnh web, rồi tới API'
 
   await expect(page).toHaveURL(/#bots\/chess\/stats$/);
   await expect(page.getByRole('heading', { name: 'Cờ vua' })).toBeFocused();
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
+  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
   await expect(chess.getByRole('row', { name: /Chess GM Bot 0\.1 Released/ })).toContainText('Ngẫu nhiên');
   await expect(page.getByText('Máy chủ chưa có số liệu.')).toBeVisible();
   // Lệnh của một job đấu đúng game này.
   const jobs = page.getByRole('region', { name: 'Job theo game' });
-  await expect(jobs.getByRole('row', { name: /Chess/ })).toContainText('--only chess --dispatch --upload');
+  await expect(jobs.getByRole('row', { name: /Cờ vua/ })).toContainText('--only chess --dispatch --upload');
 
   await page.getByRole('link', { name: 'Tiếp: Cấu hình web →' }).click();
   await expect(page).toHaveURL(/#bots\/chess\/web$/);
@@ -60,8 +60,8 @@ test('địa chỉ cũ vẫn mở đúng game; game nhiều thang chọn bằng 
   await page.reload();
   const tables = page.getByRole('region', { name: /^Bảng xếp hạng/ });
   await expect(tables).toHaveCount(1);
-  await page.getByRole('button', { name: 'Gomoku', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Gomoku', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cờ caro 15×15', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Cờ caro 15×15', exact: true })).toBeVisible();
 });
 
 test('lưu ở trang một game vẫn gửi mọi thay đổi và nói rõ; điền gốc chỉ game đang mở', async ({ page }) => {
@@ -69,7 +69,7 @@ test('lưu ở trang một game vẫn gửi mọi thay đổi và nói rõ; đi�
   await page.getByLabel('Phiên bản bot mức Khó cho Cờ vua').selectOption('2.2');
   await page.getByRole('link', { name: '← Tất cả game' }).click();
   await expect(page.getByRole('link', { name: /Cờ vua/ })).toContainText('chưa lưu');
-  await page.getByRole('link', { name: /Cờ caro/ }).click();
+  await page.getByRole('link', { name: /Cờ caro(?! đúng)/ }).click();
   await page.getByRole('link', { name: /Cấu hình web$/ }).click();
   await expect(page.getByText('Lưu cấu hình sẽ lưu cả thay đổi chưa lưu của: Cờ vua.')).toBeVisible();
   await page.getByLabel('Phiên bản bot mức Dễ cho Cờ caro').selectOption('1.2');
@@ -98,7 +98,7 @@ test('số liệu lấy từ bản admin tải lên; phần thiếu là chưa đ
   const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'at_least', elo: 2222, ci95: [2222, null], games: 60, openskill }];
   await fakeAdmin(page, { uploadedAt: Date.UTC(2026, 11, 22), data: { scales: [{ id: 'chess', bots }] } });
   await expect(page.getByText(/bản tải lên lúc/)).toBeVisible();
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
+  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
   await expect(chess.getByRole('row', { name: /2\.3 Hard/ })).toContainText('26.1 (31.5 ± 1.8)');
   await expect(chess.getByRole('row', { name: /2\.1 Easy/ })).toContainText('—');
   await expect(page.getByRole('columnheader', { name: 'Elo' })).toHaveCount(0);
@@ -115,7 +115,7 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
     timing: [{ bot: 'guided:5000', bins: Array.from({ length: 48 }, (_, i) => (i === 30 ? 9 : 0)) }],
   };
   await fakeAdmin(page, { uploadedAt: 1, data: { scales: [scale] } });
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Chess' });
+  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
   const row = chess.getByRole('row', { name: /2\.3 Hard/ });
   await expect(row).toContainText('26.1 (31.5 ± 1.8)');
   await expect(row).toContainText('đã xếp hạng');
@@ -165,8 +165,8 @@ test('đấu sức: mỗi game một trang biểu đồ vẽ từ ván đã tả
   // Thang chưa có số: không vẽ hình nào, bảng vẫn còn.
   await page.getByRole('link', { name: 'Cờ caro', exact: true }).click();
   await expect(page).toHaveURL(/#bots\/mnk\/stats$/);
-  await page.getByRole('button', { name: 'Gomoku', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Gomoku', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Cờ caro 15×15', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Cờ caro 15×15', exact: true })).toBeVisible();
   await expect(page.getByRole('figure')).toHaveCount(0);
 });
 

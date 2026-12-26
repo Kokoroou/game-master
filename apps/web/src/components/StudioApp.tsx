@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { fmt, INTL_TAG, localePath, type Locale } from '../i18n';
+import { isGameId } from '../engine/specs';
 import { account } from '../i18n/account';
+import { gameName } from '../i18n/gameNames';
 import { studio } from '../i18n/studio';
 import { loginHref } from '../lib/auth';
 import * as api from '../lib/studio';
@@ -254,7 +256,7 @@ export default function StudioApp({ locale = 'vi' }: { locale?: Locale }) {
                     <div className="field">
                       <label htmlFor={`${id}-base`}>{t.baseLabel}</label>
                       <select id={`${id}-base`} value={base} onChange={(e) => setBase(e.target.value)}>
-                        {data.bases.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+                        {data.bases.map((b) => <option key={b.id} value={b.id}>{isGameId(b.id) ? gameName(b.id, locale) : b.name}</option>)}
                       </select>
                     </div>
                   )}

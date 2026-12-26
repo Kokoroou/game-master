@@ -1,3 +1,4 @@
+import { gameName, scaleName } from './gameNames';
 import { defineDict } from './index';
 
 type Limits = Record<'calls' | 'credits' | 'sessions' | 'hours' | 'bodyKiB' | 'cells', string | number>;
@@ -56,7 +57,7 @@ export const developers = defineDict({
     colBoard: 'Giới hạn',
     transcriptMoves: 'Số nước trong `transcript` khi tạo phiên',
     batchMoves: 'Số nước mới trong một request',
-    boards: ['Caro 15×15', 'Caro 19×19', 'Cờ vua'],
+    boards: [scaleName('gomoku', 'vi'), scaleName('caro-19', 'vi'), gameName('chess', 'vi')],
     auth: 'Xác thực',
     params: 'Tham số',
     body: 'Body (JSON)',
@@ -137,7 +138,7 @@ export const developers = defineDict({
     colBoard: 'Limit',
     transcriptMoves: 'Moves in `transcript` when creating a session',
     batchMoves: 'New moves in one request',
-    boards: ['Gomoku 15×15', 'Gomoku 19×19', 'Chess'],
+    boards: [scaleName('gomoku', 'en'), scaleName('caro-19', 'en'), gameName('chess', 'en')],
     auth: 'Authentication',
     params: 'Parameters',
     body: 'Body (JSON)',

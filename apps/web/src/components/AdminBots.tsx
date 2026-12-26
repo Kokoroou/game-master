@@ -8,6 +8,7 @@ import { botJobs } from '../i18n/botJobs';
 import { adminHistory } from '../i18n/adminHistory';
 import { AdminApiError, adminFetch, formatTime, type BotConfig, type BotsResponse, type GameBotConfig, type LotBoard } from '../lib/admin';
 import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotTag, type ScaleTable } from '../lib/botRatings';
+import { gameName, scaleName } from '../i18n/gameNames';
 import { FAMILIES } from '../lib/families';
 import { scaleJob } from '../lib/jobs';
 import { PLANNED } from '../lib/plan';
@@ -229,7 +230,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
   const uploaded = data?.ratings ?? null;
   const rows = useMemo(() => botRows(REGISTRY, uploaded?.data), [uploaded]);
   const errorText = (e: unknown) => (e instanceof AdminApiError ? e.message : t.adminGenericError);
-  const gameName = (id: string) => t.games[id] ?? id;
+  const titleOf = (id: string) => gameName(id, locale);
   const level = (l: string) => t.levels[l] ?? l;
 
   useEffect(() => {
@@ -326,7 +327,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     );
   }
 
-  const tables = scaleTables(rows, 'skill', uploaded?.data);
+  const tables = scaleTables(rows, 'skill', uploaded?.data).map((x) => ({ ...x, name: scaleName(x.id, locale) }));
   const uploadedLine = <p className="muted">{uploaded ? fmt(t.ratingsUploaded, { time: formatTime(uploaded.uploadedAt, locale) }) : t.ratingsNone}</p>;
 
   /** Lưu gửi cả bản nháp của mọi game, nên nút nằm kèm lời báo game nào khác đang đổi. */
@@ -334,7 +335,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     const others = dirty.filter((id) => id !== one);
     return (
       <>
-        {one && others.length > 0 && <p className="muted">{fmt(b.alsoSaves, { games: others.map(gameName).join(', ') })}</p>}
+        {one && others.length > 0 && <p className="muted">{fmt(b.alsoSaves, { games: others.map(titleOf).join(', ') })}</p>}
         {error && <p className="error" role="alert">{error}</p>}
         <p role="status" className="admin-notice">{notice}</p>
         <div className="btn-row">
@@ -358,7 +359,6 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
 
   /** Game trong danh sách: game chơi trên web theo cấu hình, rồi tới thang chỉ để đánh giá. */
   const gameIds = () => [...new Set([...Object.keys(draft!.games), ...tables.map((x) => x.gameId)])];
-  const titleOf = (id: string) => (isWebGame(id) ? gameName(id) : (tables.find((x) => x.gameId === id)?.name ?? id));
   const scalesOf = (id: string) => tables.filter((x) => x.gameId === id);
   const progressOf = (id: string) => {
     const all = scalesOf(id).filter((x) => PLANNED.has(x.id)).map((x) => scaleJob(x.id, lots, uploaded?.data));
@@ -486,7 +486,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         )}
         <form className="card card-pad" onSubmit={save}>
           {isDirty(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: gameName(id) })}>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: titleOf(id) })}>
             <table className="data-table admin-table admin-levels">
               <thead>
                 <tr>
@@ -511,7 +511,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                         <input
                           type="checkbox"
                           checked={lv.enabled}
-                          aria-label={fmt(t.enableLevel, { level: level(l), game: gameName(id) })}
+                          aria-label={fmt(t.enableLevel, { level: level(l), game: titleOf(id) })}
                           onChange={(e) => update(id, (x) => void (x.levels[l].enabled = e.target.checked))}
                         />
                       </td>
@@ -521,7 +521,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                           name={`default-${id}`}
                           checked={g.defaultLevel === l}
                           disabled={!lv.enabled}
-                          aria-label={fmt(t.defaultLevel, { game: gameName(id), level: level(l) })}
+                          aria-label={fmt(t.defaultLevel, { game: titleOf(id), level: level(l) })}
                           onChange={() => update(id, (x) => void (x.defaultLevel = l))}
                         />
                       </td>
@@ -530,7 +530,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                           {picked && <BotMark bot={picked} label={null} />}
                           <select
                             value={lv.version}
-                            aria-label={fmt(t.versionLevel, { level: level(l), game: gameName(id) })}
+                            aria-label={fmt(t.versionLevel, { level: level(l), game: titleOf(id) })}
                             onChange={(e) => update(id, (x) => void (x.levels[l].version = e.target.value))}
                           >
                             {versions.map((r) => (
