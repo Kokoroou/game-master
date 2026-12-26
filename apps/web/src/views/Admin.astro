@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import AdminApp from '../components/AdminApp';
+import PageBar from '../components/ui/PageBar.astro';
 import type { Locale } from '../i18n';
 import { account } from '../i18n/account';
 import '../styles/admin.css';
@@ -12,12 +13,11 @@ const t = account[locale];
 ---
 
 <Base title={t.titleAdmin} description={t.descAdmin}>
-  <div class="wrap admin">
-    <header class="page-head">
-      <h1>{t.adminHeading}</h1>
-      <p>{t.adminIntro}</p>
-    </header>
-    <noscript><p class="error">{t.noscriptAdmin}</p></noscript>
-    <AdminApp client:only="react" locale={locale} />
-  </div>
+  <AdminApp client:only="react" locale={locale}>
+    {/* Thanh tiêu đề tĩnh, tới khi React vẽ thanh có tab và email. */}
+    <Fragment slot="fallback">
+      <PageBar title={t.adminHeading} />
+      <noscript><p class="wrap error">{t.noscriptAdmin}</p></noscript>
+    </Fragment>
+  </AdminApp>
 </Base>

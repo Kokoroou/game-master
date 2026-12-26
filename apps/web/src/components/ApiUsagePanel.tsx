@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { apiKeys } from '../i18n/apiKeys';
 import { deleteApiSession, getApiUsage, keyErrorText, listApiSessions, type ApiSession, type ApiSessions, type ApiUsage } from '../lib/apiKeys';
+import Donut from './ui/Donut';
+import IconButton from './ui/IconButton';
 
 type State = 'loading' | { error: string } | { usage: ApiUsage; open: ApiSessions };
 
@@ -71,7 +73,10 @@ export default function ApiUsagePanel({ locale, onSignedOut }: { locale: Locale;
           {stats.map(([label, n, max]) => (
             <div key={label} className="card">
               <dt className="muted">{label}</dt>
-              <dd>{fmt(t.ofMax, { n: number.format(n), max: number.format(max) })}</dd>
+              <dd className="btn-row">
+                <span aria-hidden="true"><Donut size={28} thickness={5} max={max} segments={[{ value: n, color: 'accent' }]} label={label} /></span>
+                {fmt(t.ofMax, { n: number.format(n), max: number.format(max) })}
+              </dd>
             </div>
           ))}
         </dl>
@@ -108,15 +113,14 @@ export default function ApiUsagePanel({ locale, onSignedOut }: { locale: Locale;
                     {s.terminal && ` · ${t.finished}`}
                   </span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  aria-label={fmt(t.deleteNamed, { game: s.gameId, id: s.id.slice(0, 6) })}
+                <IconButton
+                  size="sm"
+                  variant="danger"
+                  icon="trash"
+                  label={deleting === s.id ? t.deleting : fmt(t.deleteNamed, { game: s.gameId, id: s.id.slice(0, 6) })}
                   disabled={deleting !== null}
                   onClick={() => void onDelete(s)}
-                >
-                  {deleting === s.id ? t.deleting : t.delete}
-                </button>
+                />
               </li>
             ))}
           </ul>
