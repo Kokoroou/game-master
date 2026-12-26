@@ -50,7 +50,10 @@ test('mức dùng, sắp xếp, hạn mức riêng, thu hồi khoá và xoá phi
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/admin');
   await page.getByRole('tab', { name: 'API' }).click();
-  await expect(page.getByText('Hôm nay toàn hệ thống: 40 lần gọi, 7 credit; 1 phiên đang mở.')).toBeVisible();
+  const tiles = page.locator('.admin-tiles');
+  await expect(tiles).toContainText('Lần gọi hôm nay40');
+  await expect(tiles).toContainText('Credit hôm nay7');
+  await expect(tiles).toContainText('Phiên đang mở1');
   await expect(page.getByRole('cell', { name: '4.960' })).toBeVisible();
   expect(await noScroll()).toBe(true);
   await page.getByLabel('Sắp xếp').selectOption('credits-asc');
@@ -61,7 +64,7 @@ test('mức dùng, sắp xếp, hạn mức riêng, thu hồi khoá và xoá phi
   await page.getByLabel('Lần gọi mỗi ngày').fill('100');
   await page.getByRole('button', { name: 'Lưu hạn mức' }).click();
   await expect(page.getByText('Đã lưu hạn mức.')).toBeVisible();
-  await expect(page.getByText('40/100 lần gọi (còn 60)', { exact: false })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Lần gọi hôm nay: 40/100, còn 60' })).toBeVisible();
   expect(writes.at(-1)).toEqual({ method: 'PUT', path: '/api/admin/users/u1/api-quota', body: { dailyCalls: 100, dailyCredits: null } });
   expect(await noScroll()).toBe(true);
 

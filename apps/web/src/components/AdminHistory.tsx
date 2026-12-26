@@ -9,6 +9,9 @@ import { AdminApiError, adminFetch, formatTime, type AdminGame, type AdminGameDe
 import AdminPager from './AdminPager';
 import AdminReplay, { seatNames } from './AdminReplay';
 import { gameTitle } from './play/settings';
+import GameBadge from './ui/GameBadge';
+import Icon from './ui/Icon';
+import IconButton from './ui/IconButton';
 
 interface Props {
   userId: string;
@@ -80,20 +83,18 @@ export default function AdminHistory({ userId, userName, locale, onDeleted }: Pr
   }
 
   const deleteButton = (g: AdminGame) => (
-    <button type="button" className="btn btn-sm btn-danger" disabled={busy} aria-label={fmt(t.removeNamed, { name: title(g) })} onClick={() => void remove(g)}>
-      {t.remove}
-    </button>
+    <IconButton size="sm" variant="danger" icon="trash" label={fmt(t.removeNamed, { name: title(g) })} disabled={busy} onClick={() => void remove(g)} />
   );
 
   return (
-    <section aria-label={t.heading}>
-      <h3 className="section-title">{t.heading}</h3>
+    <section className="card card-pad" aria-label={t.heading}>
+      <h3>{t.heading}</h3>
       {error && <p className="error" role="alert">{error}</p>}
       <p role="status" className="admin-notice">{notice}</p>
       {open ? (
         <>
           <p className="btn-row">
-            <button type="button" className="btn btn-sm" onClick={() => setOpen(null)}>{t.back}</button>
+            <button type="button" className="btn btn-sm" onClick={() => setOpen(null)}><Icon name="arrowLeft" size={18} /> {t.back}</button>
             {deleteButton(open)}
           </p>
           <p>
@@ -110,13 +111,12 @@ export default function AdminHistory({ userId, userName, locale, onDeleted }: Pr
           <ul className="admin-games">
             {data.items.map((g) => (
               <li key={g.id}>
-                <span>
+                {isGameId(g.gameId) && <GameBadge gameId={g.gameId} size={36} />}
+                <span className="admin-grow">
                   <strong>{title(g)}</strong> · {g.seats ? seatNames(g, userName, locale).join(' · ') : t.imported} · {result(g)} · {L.nMoves(g.moveCount)}
                 </span>
                 <span className="btn-row">
-                  <button type="button" className="btn btn-sm" disabled={busy} aria-label={fmt(t.openNamed, { name: title(g) })} onClick={() => void view(g)}>
-                    {t.open}
-                  </button>
+                  <IconButton size="sm" icon="eye" label={fmt(t.openNamed, { name: title(g) })} disabled={busy} onClick={() => void view(g)} />
                   {deleteButton(g)}
                 </span>
               </li>

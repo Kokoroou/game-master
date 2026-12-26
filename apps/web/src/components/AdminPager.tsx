@@ -1,5 +1,6 @@
 import { fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
+import IconButton from './ui/IconButton';
 
 /** Nút trang trước / sau dùng chung cho các bảng của trang quản trị. */
 export default function AdminPager({ locale, page, pageSize, total, onPage }: { locale: Locale; page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
@@ -7,9 +8,9 @@ export default function AdminPager({ locale, page, pageSize, total, onPage }: { 
   const pages = Math.max(1, Math.ceil(total / pageSize));
   return (
     <nav className="admin-pager" aria-label={t.pagination}>
-      <button type="button" className="btn btn-sm" disabled={page <= 1} onClick={() => onPage(page - 1)}>{t.prevPage}</button>
+      <IconButton size="sm" icon="chevronLeft" label={t.prevPage} disabled={page <= 1} onClick={() => onPage(page - 1)} />
       <span aria-live="polite">{fmt(t.pageOf, { page, pages, total })}</span>
-      <button type="button" className="btn btn-sm" disabled={page >= pages} onClick={() => onPage(page + 1)}>{t.nextPage}</button>
+      <IconButton size="sm" icon="chevronRight" label={t.nextPage} disabled={page >= pages} onClick={() => onPage(page + 1)} />
     </nav>
   );
 }
