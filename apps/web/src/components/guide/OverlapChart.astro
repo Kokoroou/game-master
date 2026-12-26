@@ -97,7 +97,7 @@ const title = (g: (typeof catalog.games)[number]) => (vi ? g.name : (CATALOG_NAM
   .ov { border-collapse: separate; border-spacing: 0; width: 100%; font-size: var(--fs-sm); }
   .ov caption { padding: var(--s-3); text-align: left; color: var(--muted); }
   /* Chú thích đứng yên và xuống dòng theo màn hình khi bảng cuộn ngang. */
-  .ov caption span { position: sticky; left: var(--s-3); display: inline-block; max-width: calc(100vw - 5rem); }
+  .ov caption span { position: sticky; left: var(--s-3); display: inline-block; max-width: calc(100vw - var(--side-w) - 5rem); }
   .ov th, .ov td { border-bottom: 1px solid var(--line); }
   .ov tbody tr:hover > * { background: var(--accent-soft); }
   .ov thead th { vertical-align: bottom; padding-block: var(--s-2); font-weight: var(--w-strong); }

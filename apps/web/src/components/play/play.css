@@ -70,12 +70,8 @@
 /* Lựa chọn bị tắt (vd mức bot quá chậm với cỡ bàn) */
 .seg input:disabled + span { opacity: .55; cursor: not-allowed; border-style: dashed; }
 
-/* Màn hẹp: nhóm lựa chọn xuống dòng thành các ô rời (không dính viền khi tràn sang hàng sau) */
+/* Màn hẹp: hai loại đối thủ mỗi loại nửa hàng */
 @media (max-width: 30rem) {
-  .setup .seg { gap: var(--s-2); }
-  .setup .seg span,
-  .setup .seg label:first-of-type span,
-  .setup .seg label:last-of-type span { margin-left: 0; border-radius: var(--radius-sm); }
   .setup .seg-opponent { display: grid; grid-template-columns: 1fr 1fr; }
   .setup .seg-opponent span { width: 100%; justify-content: center; padding: 0 var(--s-2); }
 }

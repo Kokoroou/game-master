@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import AuthStatus from '../components/AuthStatus';
+import Icon, { type IconName } from '../components/ui/Icon';
 import { localeFromPath, localePath, otherLocale, stripLocale } from '../i18n';
 import { site } from '../i18n/site';
 
@@ -9,11 +10,13 @@ interface Props {
   description?: string;
   /** Đường dẫn của trang này ở ngôn ngữ kia (khi slug khác nhau theo ngôn ngữ). Mặc định: cùng đường dẫn, đổi tiền tố. */
   altPath?: string;
+  /** Khung điều hướng ở màn rộng: thanh bên biểu tượng (mặc định), hoặc thanh ngang có chữ cho trang giới thiệu. */
+  shell?: 'side' | 'top';
 }
 const locale = localeFromPath(Astro.url.pathname);
 const other = otherLocale(locale);
 const L = site[locale];
-const { title, description = L.description, altPath } = Astro.props;
+const { title, description = L.description, altPath, shell = 'side' } = Astro.props;
 const fullPath = Astro.url.pathname.replace(/\/$/, '') || '/';
 const path = stripLocale(fullPath);
 const home = localePath(locale, '/');
@@ -21,16 +24,18 @@ const switchHref = altPath ?? localePath(other, path);
 const alternates = { [locale]: localePath(locale, path), [other]: switchHref };
 type Current = 'page' | 'true' | undefined;
 const section = (root: string): Current => (path === root ? 'page' : path.startsWith(`${root}/`) ? 'true' : undefined);
-const nav: { href: string; label: string; current: Current }[] = (
+const nav: { href: string; label: string; short: string; icon: IconName; current: Current }[] = (
   [
-    ['/play', L.play],
-    ['/guide', L.guide],
-    ['/studio', L.studio],
-    ['/developers', L.developers],
+    ['/play', L.play, L.play, 'play'],
+    ['/guide', L.guide, L.guideShort, 'book'],
+    ['/studio', L.studio, L.studio, 'edit'],
+    ['/developers', L.developers, L.developersShort, 'code'],
   ] as const
-).map(([root, label]) => ({
+).map(([root, label, short, icon]) => ({
   href: localePath(locale, root),
   label,
+  short: shell === 'top' ? label : short,
+  icon,
   // Khoá API nằm dưới /account nhưng thuộc khu Developers (cùng thanh mục con).
   current: section(root) ?? (root === '/developers' && path === '/account/api-keys' ? ('true' as const) : undefined),
 }));
@@ -46,28 +51,32 @@ const favicon =
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f4f5f8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#101115" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#1b1530" />
     <link rel="icon" href={favicon} />
     {Object.entries(alternates).map(([l, href]) => <link rel="alternate" hreflang={l} href={new URL(href, Astro.site ?? Astro.url).href} />)}
   </head>
-  <body>
+  <body class={`shell-${shell}`}>
     <a class="skip-link" href="#main">{L.skip}</a>
-    <header class="site-header">
-      <div class="wrap">
-        <a class="brand" href={home} aria-current={path === '/' ? 'page' : undefined}>
-          <svg class="brand-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="1" y="1" width="22" height="22" rx="4" fill="none" stroke="currentColor" stroke-width="2" />
-            <path d="M9 1v22M15 1v22M1 9h22M1 15h22" stroke="currentColor" stroke-width="1" opacity=".45" />
-            <circle cx="12" cy="12" r="2.6" fill="var(--accent)" />
-          </svg>
-          <span class="brand-name" translate="no">Game Master</span>
-        </a>
-        <nav class="nav" aria-label={L.navLabel}>
-          {nav.map((n) => <a href={n.href} aria-current={n.current}>{n.label}</a>)}
-        </nav>
+    <header class="shell">
+      <a class="brand" href={home} title="Game Master" aria-current={path === '/' ? 'page' : undefined}>
+        <svg class="brand-mark" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="1" y="1" width="22" height="22" rx="5" fill="none" stroke="currentColor" stroke-width="2" />
+          <path d="M9 1v22M15 1v22M1 9h22M1 15h22" stroke="currentColor" stroke-width="1" opacity=".45" />
+          <circle cx="12" cy="12" r="3" fill="var(--nav-accent)" />
+        </svg>
+        <span class="brand-name" translate="no">Game Master</span>
+      </a>
+      <nav class="shell-nav" aria-label={L.navLabel}>
+        <div class="nav-links">
+          {nav.map((n, i) => (
+            <>
+              <a class="nav-item" href={n.href} title={n.label} aria-current={n.current}><Icon name={n.icon} size={24} /><span>{n.short}</span></a>
+              {i === 0 && <a class="nav-item nav-wide nav-saved" href={`${n.href}#saved`} title={L.saved}><Icon name="archive" size={24} /><span>{L.saved}</span></a>}
+            </>
+          ))}
+        </div>
         <AuthStatus client:load locale={locale} />
-      </div>
+      </nav>
     </header>
     <main id="main" tabindex="-1"><slot /></main>
     <footer class="site-footer">

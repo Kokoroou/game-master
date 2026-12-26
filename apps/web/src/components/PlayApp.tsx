@@ -11,7 +11,7 @@ import ReversiBoard from './ReversiBoard';
 import DraughtsBoard from './DraughtsBoard';
 import StepBoard from './StepBoard';
 import ChessLikeBoard from './ChessLikeBoard';
-import GameArchive, { type SavedRef } from './GameArchive';
+import GameArchive, { SAVED_HASH, type SavedRef } from './GameArchive';
 import GamePicker from './play/GamePicker';
 import GameSetup from './play/GameSetup';
 import MoveHistory from './play/MoveHistory';
@@ -334,6 +334,13 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  // Mục "Đã lưu" ở thanh điều hướng khi đang trong ván: mở cột lịch sử, nơi có danh sách ván đã lưu.
+  useEffect(() => {
+    const onHash = () => location.hash === SAVED_HASH && setSettings((s) => ({ ...s, showHistory: true }));
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
   function pickGame(gameId: GameId) {
@@ -739,7 +746,7 @@ function PlayGame({ user, locale }: { user: MeUser; locale: Locale }) {
     >
       <div className="dialog-head">
         <h2 id="newgame-title">{L.newGame}</h2>
-        <button type="button" className="btn btn-sm icon-btn" aria-label={L.close} onClick={closeNewGame}>
+        <button type="button" className="btn btn-sm btn-icon" aria-label={L.close} onClick={closeNewGame}>
           <StepIcon d={ICON.close} />
         </button>
       </div>

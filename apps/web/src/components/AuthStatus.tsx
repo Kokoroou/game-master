@@ -2,8 +2,12 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { localePath, stripLocale, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { initials, loginHref, logout, watchMe, type AuthState, type MeUser } from '../lib/auth';
+import Icon from './ui/Icon';
 
-/** Trạng thái đăng nhập trên header: một nút "Đăng nhập", hoặc avatar mở menu nhỏ (Tài khoản, Đăng xuất). */
+/**
+ * Cuối thanh điều hướng: mục "Đăng nhập", hoặc avatar mở menu nhỏ (Tài khoản, Đăng xuất). Quản trị viên có thêm mục
+ * "Quản trị" (màn hẹp không đủ chỗ thì nằm trong menu).
+ */
 export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) {
   const t = account[locale];
   const [state, setState] = useState<AuthState>({ status: 'loading' });
@@ -18,7 +22,7 @@ export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) 
     return (
       <div className="auth" aria-busy="true">
         {/* Chỗ giữ sẵn cho nút, chỉ trình đọc màn hình đọc chữ. */}
-        <span className="auth-placeholder" aria-hidden="true" />
+        <span className="nav-item" aria-hidden="true"><Icon name="user" size={24} /></span>
         <span className="sr-only" role="status">{t.checking}</span>
       </div>
     );
@@ -30,7 +34,7 @@ export default function AuthStatus({ locale = 'vi' }: { locale?: Locale } = {}) 
 
   return (
     <div className="auth">
-      <a className="btn btn-sm" href={loginHref(next, locale)}>{t.signIn}</a>
+      <a className="nav-item nav-signin" href={loginHref(next, locale)}><Icon name="login" size={24} /><span>{t.signIn}</span></a>
     </div>
   );
 }
@@ -86,39 +90,45 @@ function UserMenu({ user, locale, onLoggedOut }: { user: MeUser; locale: Locale;
   }
 
   return (
-    <div
-      className="auth user-menu"
-      ref={root}
-      onBlur={(e) => {
-        if (open && !root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
-      }}
-    >
-      <button
-        ref={button}
-        type="button"
-        className="btn btn-sm user-btn"
-        aria-expanded={open}
-        aria-controls={menuId}
-        onClick={() => setOpen((o) => !o)}
+    <div className="auth">
+      {user.isAdmin && (
+        <a className="nav-item nav-wide" href={localePath(locale, '/admin')} title={t.admin} aria-current={current('/admin')}>
+          <Icon name="shield" size={24} />
+          <span>{t.admin}</span>
+        </a>
+      )}
+      <div
+        className="user-menu"
+        ref={root}
+        onBlur={(e) => {
+          if (open && !root.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+        }}
       >
-        <Avatar user={user} />
-        <span className="auth-name wide-only">{user.displayName}</span>
-        <span className="sr-only">{t.accountSr}</span>
-        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-          <path d="M3 4.5l3 3 3-3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" />
-        </svg>
-      </button>
-      <div id={menuId} className="menu-panel" hidden={!open}>
-        <p className="menu-who">
-          <strong>{user.displayName}</strong>
-          {user.handle && <span className="muted">@{user.handle}</span>}
-        </p>
-        <ul className="menu-list">
-          <li><a href={localePath(locale, '/account')} aria-current={current('/account')}>{t.account}</a></li>
-          {user.isAdmin && <li><a href={localePath(locale, '/admin')} aria-current={current('/admin')}>{t.admin}</a></li>}
-          <li><button type="button" onClick={onLogout}>{t.signOut}</button></li>
-        </ul>
-        {error && <p className="error" role="alert">{error}</p>}
+        <button
+          ref={button}
+          type="button"
+          className={`nav-item user-btn${here === '/account' ? ' is-current' : ''}`}
+          aria-label={`${t.me}: ${user.displayName}`}
+          title={user.displayName}
+          aria-expanded={open}
+          aria-controls={menuId}
+          onClick={() => setOpen((o) => !o)}
+        >
+          <Avatar user={user} size={24} />
+          <span>{t.me}</span>
+        </button>
+        <div id={menuId} className="menu-panel" hidden={!open}>
+          <p className="menu-who">
+            <strong>{user.displayName}</strong>
+            {user.handle && <span className="muted">@{user.handle}</span>}
+          </p>
+          <ul className="menu-list">
+            <li><a href={localePath(locale, '/account')} aria-current={current('/account')}><Icon name="user" />{t.account}</a></li>
+            {user.isAdmin && <li className="menu-narrow"><a href={localePath(locale, '/admin')} aria-current={current('/admin')}><Icon name="shield" />{t.admin}</a></li>}
+            <li><button type="button" onClick={onLogout}><Icon name="logout" />{t.signOut}</button></li>
+          </ul>
+          {error && <p className="error" role="alert">{error}</p>}
+        </div>
       </div>
     </div>
   );

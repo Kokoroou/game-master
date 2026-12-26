@@ -72,11 +72,8 @@
   .admin-reference .admin-bot { white-space: normal; max-width: 9rem; }
 }
 
-/* Biểu đồ. Màu chuỗi đã qua kiểm tra mù màu trên nền sáng và tối; xám là điểm giữa trung tính (hoà). */
-.admin { --viz-1: #257de0; --viz-loss: #dc3c3d; --viz-warn: #fbb315; }
-@media (prefers-color-scheme: dark) {
-  .admin { --viz-1: #338ced; --viz-loss: #eb6263; }
-}
+/* Biểu đồ. Màu chuỗi (--viz-*) nằm ở tokens.css. */
+.admin { --viz-warn: #fbb315; }
 .viz { margin: 0 0 var(--s-4); min-width: 0; max-width: 40rem; }
 .viz figcaption { font-weight: var(--w-strong); font-size: var(--fs-sm); margin-bottom: var(--s-2); }
 .viz-note { margin: var(--s-1) 0 0; font-size: var(--fs-sm); color: var(--muted); }
@@ -85,7 +82,7 @@
 .viz-legend li { display: inline-flex; align-items: center; gap: var(--s-1); }
 .viz-key { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
 .viz-key-win { background: var(--viz-1); }
-.viz-key-draw { background: var(--grid); }
+.viz-key-draw { background: var(--viz-draw); }
 .viz-key-loss { background: var(--viz-loss); }
 .viz-key-median { background: var(--viz-1); border-radius: 50%; }
 .viz-key-p90 { border: 2px solid var(--viz-1); border-radius: 50%; }
@@ -144,8 +141,8 @@
 .viz-meter > span { display: block; height: 100%; background: var(--viz-1); }
 .viz-meter-near { background: color-mix(in srgb, var(--viz-warn) 25%, transparent); }
 .viz-meter-near > span { background: var(--viz-warn); }
-.viz-meter-full { background: color-mix(in srgb, var(--viz-loss) 25%, transparent); }
-.viz-meter-full > span { background: var(--viz-loss); }
+.viz-meter-full { background: color-mix(in srgb, var(--p1) 25%, transparent); }
+.viz-meter-full > span { background: var(--p1); }
 .viz-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr)); gap: var(--s-2); margin: 0 0 var(--s-3); padding: 0; }
 .viz-tiles > div { padding: var(--s-3) var(--s-4); }
 .viz-tiles dt { font-size: var(--fs-sm); color: var(--muted); line-height: var(--lh-tight); }

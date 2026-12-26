@@ -302,7 +302,7 @@ function UsersPanel() {
                       <td>{time(u.lastActiveAt)}</td>
                       <td>{fmt(t.gamesVerified, { n: u.gamesCount, v: u.verifiedGamesCount })}</td>
                       {FEATURES.ranking && <td>{u.ratings.length ? u.ratings.map((r) => `${game(r.gameId)}: ${r.score}`).join('; ') : '—'}</td>}
-                      <td>{u.ban ? <span className="badge badge-danger">{t.bannedUsers}</span> : t.statusActive}</td>
+                      <td>{u.ban ? <span className="badge tone-danger">{t.bannedUsers}</span> : t.statusActive}</td>
                       <td>
                         <button type="button" className="btn btn-sm" onClick={() => setSelected(u.id)} aria-label={fmt(t.detailsOf, { name: u.displayName })}>
                           {t.details}

@@ -12,7 +12,7 @@ export const account = defineDict({
     // Header
     checking: 'Đang kiểm tra đăng nhập…',
     signIn: 'Đăng nhập',
-    accountSr: ': tài khoản',
+    me: 'Tôi',
     account: 'Tài khoản',
     admin: 'Quản trị',
     signOut: 'Đăng xuất',
@@ -292,7 +292,7 @@ export const account = defineDict({
     descAdmin: 'Game Master admin: players, bots and audit log.',
     checking: 'Checking sign-in…',
     signIn: 'Sign in',
-    accountSr: ': account',
+    me: 'Me',
     account: 'Account',
     admin: 'Admin',
     signOut: 'Sign out',

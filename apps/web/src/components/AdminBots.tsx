@@ -142,7 +142,7 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
                     {rowTags(r, config).map((tag) => (
                       <span key={tag} className={tag === 'released' ? 'badge badge-solid' : 'badge'}>{PILL_LABEL[tag]}</span>
                     ))}
-                    {table.strongest === r.key && <span className="badge badge-strong">{t.topSkill}</span>}
+                    {table.strongest === r.key && <span className="badge tone-accent">{t.topSkill}</span>}
                   </span>
                 </th>
                 <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
@@ -360,7 +360,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                     >
                       <span className="admin-card-name">
                         {gameName(id)}
-                        {isDirty(id) && <span className="badge badge-strong">{b.unsavedBadge}</span>}
+                        {isDirty(id) && <span className="badge tone-accent">{b.unsavedBadge}</span>}
                       </span>
                       <span className="admin-note">{fmt(b.summary, { level: level(c.defaultLevel), list: list.join(', ') })}</span>
                     </a>

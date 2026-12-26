@@ -29,6 +29,9 @@ export interface SavedRef {
   thinkMs: number[];
 }
 
+/** `/play#saved` (mục "Đã lưu" ở thanh điều hướng) mở sẵn danh sách. */
+export const SAVED_HASH = '#saved';
+
 interface Props {
   userId: string;
   /** Đổi giá trị khi vừa lưu xong một ván, để tải lại danh sách đang mở. */
@@ -79,6 +82,7 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
   const [ttl, setTtl] = useState(7);
   const [msg, setMsg] = useState<{ error: boolean; text: string } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const toggle = useRef<HTMLButtonElement>(null);
 
   async function refresh() {
     try {
@@ -93,6 +97,20 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
   useEffect(() => {
     if (open) void refresh();
   }, [open, savedKey]);
+
+  useEffect(() => {
+    const onHash = () => {
+      if (location.hash !== SAVED_HASH) return;
+      // Xoá dấu đã dùng để lần gắn sau không tự mở, và bấm lại mục đó vẫn có tác dụng.
+      history.replaceState(history.state, '', location.pathname + location.search);
+      setOpen(true);
+      toggle.current?.scrollIntoView({ block: 'center' });
+      toggle.current?.focus();
+    };
+    onHash();
+    window.addEventListener('hashchange', onHash);
+    return () => window.removeEventListener('hashchange', onHash);
+  }, []);
 
   async function openArchived(g: ArchivedGame) {
     setMsg(null);
@@ -146,7 +164,7 @@ export default function GameArchive({ userId, savedKey = 0, onOpen, locale = 'vi
   return (
     <div className="archive">
       <div className="file-actions">
-        <button type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
+        <button ref={toggle} type="button" className="btn btn-sm" aria-expanded={open} onClick={() => setOpen((x) => !x)}>
           <StepIcon d={ICON.archive} />
           {L.savedGames}
           {games ? ` (${games.length})` : ''}
