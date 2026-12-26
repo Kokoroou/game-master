@@ -181,7 +181,9 @@ test('phiên còn hạn: mở lại rồi xoá ngay trong danh sách', async ({ 
 test('/developers dẫn sang playground', async ({ page }) => {
   await page.goto('/developers');
   await page.getByRole('main').getByRole('link', { name: 'Mở playground' }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Playground API' })).toBeVisible();
+  await expect(page).toHaveURL(/\/developers\/playground\/?$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Developers' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Mục Developers' }).getByRole('link', { name: 'Gọi thử' })).toHaveAttribute('aria-current', 'page');
 });
 
 test('gọi thử: không cuộn ngang ở 320px khi đã có phản hồi và nước đi', async ({ page }) => {
