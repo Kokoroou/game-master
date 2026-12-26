@@ -18,7 +18,6 @@ import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
 import { applyPlayQuery, DEFAULT_SETTINGS, gameTitle, parseSettings, playersOf, seatsOf, setupParams, variantLabel, withSeats } from '../components/play/settings';
 import { playHref } from '../lib/playLink';
-import { account } from '../i18n/account';
 
 let engine: WasmEngine;
 
@@ -66,11 +65,6 @@ describe('danh mục game', () => {
     expect(gameTitle('harvest')).toBe('Mùa vụ');
   });
 
-  it('trang admin có nhãn cho mọi game (không hiện id thô)', () => {
-    for (const locale of ['vi', 'en'] as const) {
-      for (const g of GAME_IDS) expect(account[locale].games[g], `${locale} ${g}`).toBeTruthy();
-    }
-  });
 });
 
 describe('applyDiff (biến thể cấu trúc, qua WASM)', () => {

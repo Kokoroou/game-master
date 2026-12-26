@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { apiKeys } from '../i18n/apiKeys';
+import { gameName } from '../i18n/gameNames';
 import { deleteApiSession, getApiUsage, keyErrorText, listApiSessions, type ApiSession, type ApiSessions, type ApiUsage } from '../lib/apiKeys';
 import IconButton from './ui/IconButton';
 import Meter from './ui/Meter';
@@ -59,7 +60,7 @@ export default function ApiUsagePanel({ locale, onSignedOut, children }: { local
 
   async function onDelete(s: ApiSession) {
     const id = s.id.slice(0, 6);
-    if (!window.confirm(fmt(t.confirmDelete, { game: s.gameId, id }))) return;
+    if (!window.confirm(fmt(t.confirmDelete, { game: gameName(s.gameId, locale), id }))) return;
     setDeleting(s.id);
     setMsg(null);
     const r = await deleteApiSession(s.id);
@@ -151,7 +152,7 @@ export default function ApiUsagePanel({ locale, onSignedOut, children }: { local
                 {ready.open.sessions.map((s) => (
                   <li key={s.id}>
                     <div>
-                      <span translate="no"><strong>{s.gameId}</strong> <code>{s.id.slice(0, 6)}</code></span>
+                      <span><strong>{gameName(s.gameId, locale)}</strong> <code translate="no">{s.id.slice(0, 6)}</code></span>
                       <span className="muted">
                         {fmt(t.sessionMeta, { ply: s.ply, created: time(s.createdAt), expires: time(s.expiresAt) })}
                         {s.terminal && ` · ${t.finished}`}
@@ -161,7 +162,7 @@ export default function ApiUsagePanel({ locale, onSignedOut, children }: { local
                       icon="trash"
                       size="sm"
                       variant="danger"
-                      label={deleting === s.id ? t.deleting : fmt(t.deleteNamed, { game: s.gameId, id: s.id.slice(0, 6) })}
+                      label={deleting === s.id ? t.deleting : fmt(t.deleteNamed, { game: gameName(s.gameId, locale), id: s.id.slice(0, 6) })}
                       disabled={deleting !== null}
                       onClick={() => void onDelete(s)}
                     />

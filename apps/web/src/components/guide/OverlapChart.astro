@@ -5,6 +5,7 @@ import { getCollection } from 'astro:content';
 import catalog from '../../../../../games/catalog.json';
 import { fmt, localePath, type Locale } from '../../i18n';
 import { CATALOG_NAMES_EN } from '../../i18n/catalogEn';
+import { catalogGameId, gameName } from '../../i18n/gameNames';
 import { MECHANICS_EN, overlapUi } from '../../i18n/overlap';
 import { pickGuides, type GuideEntry } from '../../lib/lineageDetails';
 import { buildOverlap, guideSlug } from '../../lib/overlap';
@@ -23,7 +24,11 @@ const name = (id: string) => mechanic.get(id)!.name;
 
 const { columns, rows } = buildOverlap(catalog.games);
 const largest = Math.max(...rows.map((r) => r.games.length));
-const title = (g: (typeof catalog.games)[number]) => (vi ? g.name : (CATALOG_NAMES_EN[g.id] ?? enTitles.get(g.id) ?? g.name));
+const title = (g: (typeof catalog.games)[number]) => {
+  const web = catalogGameId(g);
+  if (web) return gameName(web, locale);
+  return vi ? g.name : (CATALOG_NAMES_EN[g.id] ?? enTitles.get(g.id) ?? g.name);
+};
 ---
 
 <div class="ov-scroll" role="region" aria-label={T.tableLabel} tabindex="0">

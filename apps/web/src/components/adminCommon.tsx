@@ -4,6 +4,7 @@ import { isGameId } from '../engine/specs';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminApi } from '../i18n/adminApi';
+import { gameName } from '../i18n/gameNames';
 import { adminHistory } from '../i18n/adminHistory';
 import { AdminApiError, adminFetch, banWait, formatTime, type Ban } from '../lib/admin';
 import Donut, { type VizColor } from './ui/Donut';
@@ -22,7 +23,7 @@ export function useAdminL(locale: Locale) {
       api: <T,>(path: string, init: { method?: string; body?: unknown } = {}) => adminFetch<T>(path, { ...init, locale }),
       num: (n: number) => nf.format(n),
       time: (ms: number | null | undefined) => formatTime(ms, locale),
-      game: (id: string) => t.games[id] ?? id,
+      game: (id: string) => gameName(id, locale),
       action: (a: string) => t.actions[a] ?? adminApi[locale].actions[a] ?? (a === 'game.delete' ? adminHistory[locale].action : a),
       errorText,
       /** Lỗi của thao tác khoá / xoá: máy chủ chỉ trả tiếng Việt nên dịch theo mã. */

@@ -6,6 +6,7 @@ import GameBadge from '../components/ui/GameBadge';
 import Icon from '../components/ui/Icon';
 import IconButton from '../components/ui/IconButton';
 import { fmt, localePath, type Locale } from '../i18n';
+import { gameName } from '../i18n/gameNames';
 import { home } from '../i18n/home';
 import { FAMILIES } from '../lib/families';
 import { gameKey, guideSlug, type GuideEntryLike } from '../lib/gameList';
@@ -26,7 +27,7 @@ const families = FAMILIES.map((f) => ({
   about: f.about[locale],
   games: f.games.flatMap((key) => {
     const e = entries.get(key);
-    return e ? [{ key, title: e.data.title, guide: localePath(locale, `/guide/${guideSlug(e)}`), play: playHref(locale, { game: key }) }] : [];
+    return e ? [{ key, title: gameName(key, locale), guide: localePath(locale, `/guide/${guideSlug(e)}`), play: playHref(locale, { game: key }) }] : [];
   }),
 }));
 

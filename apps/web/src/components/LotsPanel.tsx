@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fmt, type Locale } from '../i18n';
 import { adminCharts } from '../i18n/adminCharts';
+import { scaleName } from '../i18n/gameNames';
 import { REGISTRY } from '../lib/botRatings';
 import type { BotsResponse, Lot, LotBoard } from '../lib/admin';
 import type { Ratings } from '../lib/botRatings';
@@ -34,7 +35,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
   const [busy, setBusy] = useState(false);
   const [ratings, setRatings] = useState<Ratings>();
   const scale = (id: string) => REGISTRY.games.find((g) => g.id === id);
-  const scaleName = (id: string) => scale(id)?.name ?? id;
+  const nameOf = (id: string) => scaleName(id, locale);
 
   const load = useCallback(() => {
     api<LotBoard>('/api/admin/lots')
@@ -90,7 +91,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
           {lots.map((l) => (
             <tr key={l.id}>
               <th scope="row">#{l.id}</th>
-              <td><GameName id={scale(l.scale)?.game ?? l.scale} name={scaleName(l.scale)} /></td>
+              <td><GameName id={scale(l.scale)?.game ?? l.scale} name={nameOf(l.scale)} /></td>
               <td>
                 <span className="admin-pair">
                   <Bot name={l.botA} /> – <Bot name={l.botB} />
@@ -119,7 +120,7 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
     </div>
   );
 
-  const scales = [...PLANNED.keys()].map((id) => ({ id, name: scaleName(id) }));
+  const scales = [...PLANNED.keys()].map((id) => ({ id, name: nameOf(id) }));
   const jobs = scales.map((x) => scaleJob(x.id, data, ratings));
   const done = jobs.reduce((n, j) => n + j.done, 0);
   const total = jobs.reduce((n, j) => n + j.total, 0);

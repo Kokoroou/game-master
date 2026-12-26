@@ -138,7 +138,7 @@ test('hướng dẫn: nút Chơi mở đúng game; phả hệ hiện màu', asyn
     await expect(page.getByRole('combobox', { name: 'Luật' })).toHaveCount(rules);
   }
   await page.goto('/guide/tree');
-  for (const name of ['Cờ gánh', 'Đột phá (Breakthrough)', 'Cáo và chó săn']) {
+  for (const name of ['Cờ gánh', 'Đột phá', 'Cáo và chó săn']) {
     const node = page.locator('button.lt-node', { hasText: name }).first();
     await expect(node).toBeAttached();
     await expect(node).not.toHaveClass(/is-off/);

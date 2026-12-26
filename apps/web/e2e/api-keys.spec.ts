@@ -159,7 +159,7 @@ test('mức dùng, phiên ván và xoá phiên; không cuộn ngang ở 320px', 
   await page.getByRole('button', { name: `Rename key ${'x'.repeat(40)}` }).click();
   expect(await noScroll()).toBe(0);
 
-  const remove = page.getByRole('button', { name: 'Delete session nine-mens-morris abcdef' });
+  const remove = page.getByRole('button', { name: "Delete session Nine Men's Morris abcdef" });
   page.once('dialog', (d) => void d.dismiss());
   await remove.click();
   expect(deleted).toEqual([]);
