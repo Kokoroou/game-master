@@ -109,12 +109,14 @@ test('admin bots cho biết cấu hình đang hiệu lực và thay đổi chưa
   const config = { games: { mnk: { defaultLevel: 'medium', levels: { easy: level('1.1'), medium: level('1.2'), hard: level('1.3', false) } } } };
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
+  await page.route('**/api/admin/lots', (r) => r.fulfill({ json: { now: 0, campaigns: [], scales: [], open: [], recent: [] } }));
   await page.route('**/api/admin/bots', (r) =>
     r.fulfill({ json: { config, updatedAt: null, defaults: config, stats: {}, sampledGames: 0, unverifiedGames: 0, ratings: null } }),
   );
   await page.goto('/en/admin');
   await page.getByRole('tab', { name: 'Bots' }).click();
   await page.getByRole('link', { name: /Tic-tac-toe/ }).click();
+  await page.getByRole('link', { name: /Web settings$/ }).click();
   await expect(page.getByText('In effect (players get it when they reload /play): Easy 1.1, Medium 1.2, Hard off. Default: Medium.')).toBeVisible();
   await expect(page.getByText('Unsaved changes, not applied to players yet.')).toHaveCount(0);
   await page.getByLabel(/Easy.*/).first().uncheck();

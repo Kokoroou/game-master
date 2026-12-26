@@ -233,7 +233,7 @@ export interface Lot {
 export interface LotBoard {
   now: number;
   campaigns: { seed: number; build: string; createdAt: number }[];
-  scales: { seed: number; scale: string; done: number; total: number }[];
+  scales: { seed: number; scale: string; done: number; total: number; msLeft?: number; unmeasured?: number }[];
   open: Lot[];
   recent: Lot[];
 }

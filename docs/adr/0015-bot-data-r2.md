@@ -9,6 +9,7 @@ một dòng. Cả hai chỉ lớn lên, nằm trong database D1 dùng chung vớ
 
 ## Quyết định
 
+- **Vị trí:** bucket `game-master`, thư mục `bot-data/`.
 - **D1 giữ:** điểm (Elo, OpenSkill) và tốc độ đi nước của từng bot theo bản tải lên, tổng thắng/hoà/thua của từng cặp, khoá
   R2 kèm SHA-256, và bảng chia việc (campaigns, pairs, lots). Kết quả ván của người chơi không đổi.
 - **R2 giữ:** JSON tải lên nguyên văn, chuỗi kết quả từng ván (một object mỗi seed + thang + bộ luật), biểu đồ thời gian
@@ -26,6 +27,7 @@ một dòng. Cả hai chỉ lớn lên, nằm trong database D1 dùng chung vớ
 
 ## Hệ quả
 
+- Trang quản trị ghép xếp hạng theo từng thang (bản tải lên mới nhất có ván của thang đó), nên mỗi máy đấu một game được.
 - Mỗi lô nộp tạo phiên bản object mới; bản cũ không bị xoá tự động.
 - `game_master_bot_pairs.results` (bảng chia việc) vẫn ở D1: đó là trạng thái đang chạy, một dòng mỗi cặp.
 - Sau khi dọn, lùi về Worker cũ sẽ không thấy dữ liệu đã chuyển cho tới khi khôi phục.

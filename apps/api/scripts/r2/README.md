@@ -17,11 +17,12 @@ Mọi script bắt buộc chọn `--local` hoặc `--remote`, và **mặc địn
 
 1. **Cloudflare.** Bật R2 cho tài khoản (dashboard → R2; Cloudflare có thể đòi phương thức thanh toán dù dùng trong hạn
    mức miễn phí). Thêm quyền **Workers R2 Storage: Edit** cho API token của GitHub Actions.
-2. **Deploy** (merge vào `main`). Bước "Ensure R2 bucket" tạo bucket `game-master-bot-data` và gắn binding. Nếu log có
+2. **Deploy** (merge vào `main`). Bước "Ensure R2 bucket" tạo bucket `game-master` (dữ liệu đấu bot nằm trong thư mục `bot-data/`) và gắn binding. Nếu log có
    cảnh báo không mở được R2: web vẫn chạy như cũ, sửa bước 1 rồi chạy lại workflow. Chưa làm bước 3 khi còn cảnh báo.
 3. **Tạm dừng máy đấu và chưa tải xếp hạng lên** cho tới khi xong bước 4. Vẫn đúng nếu có ghi chen, nhưng lần ghi đầu vào
    mỗi thang chưa chuyển phải gộp cả sổ cũ ngay trong một request, có thể vượt giới hạn CPU của gói Workers miễn phí.
-4. **Xem trước rồi chép:**
+4. **Xem trước rồi chép** (không cần máy riêng: tab Actions → `bot-data-r2` → Run workflow, chạy một lần để xem trước rồi
+   chạy lại với ô `apply`; hoặc chạy tay như dưới):
 
    ```sh
    node scripts/r2/migrate.mjs --remote

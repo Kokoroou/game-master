@@ -74,11 +74,28 @@ const submit = (r2: boolean, lot: { id: number; count: number }, worker: string,
 const merged = async () => (await (await lots(true, "results", { seed: SEED, scales: ["tictactoe"] })).json()) as any;
 
 describe("ghi và đọc qua R2", () => {
+  it.each([true, false])("mỗi máy đấu một game: bản tải lên sau không làm mất thang của bản trước (R2: %s)", async (r2) => {
+    const other = (results: string) => {
+      const file = ratings(results);
+      Object.assign(file.scales[0]!, { id: "chess", name: "Chess", game: "chess", preset: null });
+      return file;
+    };
+    await upload(r2, "aabd");
+    await post(r2, "/api/admin/bot-ratings", other("bb"));
+    // Bản sau mang thang tictactoe chưa đấu ván nào: số của bản đầu vẫn giữ.
+    const empty = other("bbb");
+    empty.scales.push(ratings("----").scales[0]!);
+    await post(r2, "/api/admin/bot-ratings", empty);
+    const { data } = (await read(r2, "/api/admin/bots")).ratings;
+    const results = Object.fromEntries(data.scales.map((x: any) => [x.id, x.pairs[0].results]));
+    expect(results).toEqual({ chess: "bbb", tictactoe: "aabd" });
+  });
+
   it("tải lên: JSON gốc, chuỗi ván và thời gian nằm ở R2, D1 chỉ giữ tổng hợp", async () => {
     const res = await upload(true, "aabd-t");
     expect(res).toMatchObject({ status: 201, body: { games: 5, recorded: 5 } });
     expect([await count("bot_ratings"), await count("bot_results"), await count("bot_timing")]).toEqual([0, 0, 0]);
-    const keys = (await bucket.list()).objects.map((o) => o.key.split("/")[2]).sort();
+    const keys = (await bucket.list()).objects.map((o) => o.key.split("/")[1]).sort();
     expect(keys).toEqual(["ledger", "timing", "uploads"]);
     expect((await read(true, "/api/admin/bots")).ratings.data).toEqual(ratings("aabd-t"));
     expect(await record()).toEqual([2, 2, 1]);
@@ -102,7 +119,7 @@ describe("ghi và đọc qua R2", () => {
 
     expect((await upload(true, "bbb-", "3c-4d")).body.recorded).toBe(1);
     expect(await record()).toEqual([2, 0, 1]);
-    const ledger = (await bucket.list({ prefix: "bot/v1/ledger/" })).objects[0]!;
+    const ledger = (await bucket.list({ prefix: "bot-data/ledger/" })).objects[0]!;
     expect(((await (await bucket.get(ledger.key))!.json()) as any).pairs[0].results).toBe("aab-");
     const timing = (await merged()).timing.map((t: any) => t.run);
     expect(timing).toEqual(["3c-4d"]);

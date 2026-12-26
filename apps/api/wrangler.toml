@@ -37,7 +37,7 @@ migrations_dir = "migrations"
 # Workflow deploy tạo bucket rồi mới nối khối sau vào cuối file; deploy tay thì tự thêm (và giữ, một khi đã chuyển dữ liệu):
 #   [[r2_buckets]]
 #   binding = "BOT_DATA"
-#   bucket_name = "game-master-bot-data"
+#   bucket_name = "game-master"
 
 # Secrets (KHÔNG commit; đặt bằng `wrangler secret put <TÊN>`; khi dev cục bộ đặt trong .dev.vars):
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET

@@ -81,21 +81,25 @@ hai bot và số thứ tự: đấu ở máy nào, theo thứ tự nào, bao nhi
 
 Không đặt `--out` thì `gm ratings` ghi `ratings.json`, `ratings.md` vào thư mục này. Hai file được `.gitignore`; đừng commit.
 
-## Chạy trên Kaggle
+## Chạy trên Kaggle, Colab hoặc máy riêng
 
-Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng notebook CPU (Accelerator: None).
+Engine và bot là Rust chạy bằng CPU, **GPU không làm nhanh hơn**: dùng notebook CPU.
 
-1. Tải [kaggle.ipynb](kaggle.ipynb) lên Kaggle, bật Internet.
-2. Tạo khoá API bằng tài khoản admin, lưu vào Add-ons → Secrets với tên `GM_API_KEY` và gắn vào notebook.
-3. Save Version → Save & Run All. Chưa xong thì **phải** thêm Output của lần trước làm Input rồi chạy lại: repo không chứa kết
-   quả, thiếu Input thì đấu lại từ đầu và bản tải lên thay bản đang có trên máy chủ.
+Mỗi job đấu một game và độc lập với các job khác: máy chủ giữ kết quả, giao việc theo lô (`--dispatch`) và nhận từng lô, nên
+không cần Output của lần chạy trước làm Input.
 
-Hết `HOURS` thì script không nhận ván mới, đợi các ván đang dở, rồi vẫn gói Output và tải lên phần đã đấu. Muốn đấu một
-game thì đặt `GAME` trong notebook (hoặc `--only caro-19`), khi đó chỉ sinh báo cáo cân bằng của game ấy.
+1. Tải [kaggle.ipynb](kaggle.ipynb) lên Kaggle hoặc Colab, bật Internet.
+2. Tạo khoá API bằng tài khoản admin, lưu vào Secrets của notebook với tên `GM_API_KEY`.
+3. Đặt `GAME` (một thang của [plan.json](plan.json)) rồi chạy. Trang quản trị (tab "Lô đấu", hoặc trang của từng game) ghi
+   sẵn lệnh, tiến độ và số job nên chạy song song.
 
-Khi máy chủ chưa có R2, mỗi ván mới ghi khoảng 2 dòng D1 (có R2 thì chỉ ghi vài dòng mỗi cặp). Gần hết hạn mức ghi trong ngày thì đấu với `UPLOAD = False` (không dùng
-`--dispatch`, vì chế độ này nộp từng lô), rồi khi hạn mức hồi (00:00 UTC) chạy một phiên `HOURS = 0`, `UPLOAD = True`, thêm
-Output của mọi phiên đấu làm Input: phiên này không đấu thêm, chỉ gộp và tải lên.
+Game nặng thì chạy cùng một `GAME` ở nhiều phiên. Máy riêng:
+
+```sh
+GM_API_KEY=... python3 research/bot-ratings/run.py --only chess --dispatch --upload --hours 10
+```
+
+Trang quản trị ghép xếp hạng theo từng thang, nên job của game này không làm mất số của game khác.
 
 Notebook gọi [run.py](run.py), chạy được trên máy bất kỳ có Rust và Python 3 (đặt khoá trong biến môi trường `GM_API_KEY`).
 Khoá không bị in ra hay ghi vào file. Máy chủ chỉ nhận khoá của tài khoản admin (`POST /api/admin/bot-ratings`).
@@ -114,17 +118,17 @@ Kết quả trong thư mục `--out` (kèm bản nén `.tar.gz`):
 
 - Ước tính cho dòng `tictactoe`: khoảng 26 giờ CPU, tức 6 tới 7 giờ trên 4 CPU nhanh; Kaggle có thể chậm hơn và cần lần chạy
   thứ hai. Phần lớn là gomoku và caro 19×19. Ván đầu của mọi cặp được đấu trước, nên dừng sớm vẫn phủ đều.
-- Dừng giữa chừng không mất ván đã đấu: file được ghi mỗi 30 giây. Riêng phiên Kaggle bị ngắt đột ngột thì không có Output,
-  nên để `HOURS` thấp hơn trần phiên.
+- Với `--dispatch`, mỗi lô xong được nộp ngay: phiên bị ngắt đột ngột chỉ mất lô đang dở. Không có `--dispatch` thì phải giữ
+  Output để chạy tiếp.
 - Tải lên lỗi không làm hỏng lần chạy; gửi lại bằng cùng lệnh với `--hours 0`.
 - Mã engine hoặc bot đổi giữa hai lần chạy thì cùng seed có thể ra ván khác. Nối tiếp bằng cùng một commit; nếu khác, ván
   đã có được giữ nguyên, chỉ ván còn thiếu được đấu bằng bản mới.
-- Dòng `classic` gồm 14 game còn lại (`LINE = 'classic'`), mỗi bot gặp ít nhất 10 đối thủ. Chưa đo thời gian; Cờ vua và
+- Dòng `classic` gồm 14 game còn lại (`--line classic`), mỗi bot gặp ít nhất 10 đối thủ. Chưa đo thời gian; Cờ vua và
   Cờ tướng là phần nặng nhất.
 
 ### Chia việc qua máy chủ
 
-Thêm `--dispatch` (trong notebook: `MODE = '--dispatch'`) để máy chủ giao việc theo lô, thay cho `--shard`:
+Với `--dispatch` (notebook luôn dùng) máy chủ giao việc theo lô, thay cho `--shard`:
 
 - Mỗi lô là một dải ván của một cặp bot, cỡ khoảng `--lot-seconds` giây; xong lô nào nộp lô đó. Mất phiên chỉ mất lô đang dở.
 - Lô bị khoá 20 phút và được gia hạn khi còn chạy. Muốn lấy lại sớm: nút "Huỷ khoá" ở tab "Lô đấu" của trang quản trị, hoặc

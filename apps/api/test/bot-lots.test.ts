@@ -121,7 +121,7 @@ describe("chia lô đấu bot", () => {
 
     const board = (await (await admin("lots")).json()) as { open: { id: number; state: string }[]; scales: unknown[] };
     expect(board.open).toEqual([expect.objectContaining({ id: second.id, state: "claimed", worker: "two" })]);
-    expect(board.scales).toEqual([{ seed: SEED, scale: "tictactoe", done: 0, total: 8 }]);
+    expect(board.scales).toEqual([{ seed: SEED, scale: "tictactoe", done: 0, total: 8, msLeft: 0, unmeasured: 8 }]);
     expect(await (await admin("lots/cancel", { id: second.id })).json()).toEqual({ cancelled: 1 });
     expect((await submit(second, "two")).status).toBe(409);
     await claim("three", 4);

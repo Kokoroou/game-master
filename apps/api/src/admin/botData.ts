@@ -6,7 +6,9 @@
  * Không object nào chứa dữ liệu cá nhân (không id người tải lên, không tên máy đấu).
  */
 
-export const BUCKET_NAME = "game-master-bot-data";
+export const BUCKET_NAME = "game-master";
+/** Mọi object đấu bot nằm trong một thư mục, để bucket còn chỗ cho dữ liệu khác của dự án. */
+export const PREFIX = "bot-data";
 
 export interface LedgerPair {
   bot_a: string;
@@ -54,9 +56,9 @@ export interface ObjectKey {
 export const keyId = (k: ObjectKey) => `${k.kind}|${k.seed}|${k.scale}|${k.spec_hash}`;
 
 export const objectPath = (k: ObjectKey, sha256: string) =>
-  k.kind === "ledger" ? `bot/v1/ledger/${k.scale}/${k.seed}/${k.spec_hash}/${sha256}.json` : `bot/v1/timing/${k.scale}/${k.seed}/${sha256}.json`;
+  k.kind === "ledger" ? `${PREFIX}/ledger/${k.scale}/${k.seed}/${k.spec_hash}/${sha256}.json` : `${PREFIX}/timing/${k.scale}/${k.seed}/${sha256}.json`;
 
-export const uploadPath = (sha256: string) => `bot/v1/uploads/${sha256}.json`;
+export const uploadPath = (sha256: string) => `${PREFIX}/uploads/${sha256}.json`;
 
 export async function sha256Text(text: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
