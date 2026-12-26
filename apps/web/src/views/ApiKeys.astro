@@ -4,16 +4,21 @@ import ApiKeysApp from '../components/ApiKeysApp';
 import DevNav from '../components/developers/DevNav.astro';
 import { localePath, type Locale } from '../i18n';
 import { apiKeys } from '../i18n/apiKeys';
+import { developers } from '../i18n/developers';
+import PageBar from '../components/ui/PageBar.astro';
+import Icon from '../components/ui/Icon';
+import '../styles/developers.css';
 
 const { locale } = Astro.props as { locale: Locale };
 const t = apiKeys[locale];
 ---
 
 <Base title={t.title} description={t.description}>
-  <div class="wrap auth-page">
-    <p><a class="text-link" href={localePath(locale, '/account')}>{t.back}</a></p>
-    <DevNav locale={locale} />
-    <h1>{t.heading}</h1>
+  <PageBar title={developers[locale].area}>
+    <a class="btn" href={localePath(locale, '/account')}><Icon name="arrowLeft" size={18} />{t.back}</a>
+    <DevNav slot="tabs" locale={locale} />
+  </PageBar>
+  <div class="wrap keys-page">
     <p class="muted">{t.intro}</p>
     <noscript><p class="error">{t.noscript}</p></noscript>
     <ApiKeysApp client:load locale={locale} />

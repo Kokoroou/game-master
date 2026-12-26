@@ -5,6 +5,9 @@ import '../styles/catalog.css';
 import '../styles/developers.css';
 import DevNav from '../components/developers/DevNav.astro';
 import Playground from '../components/developers/Playground';
+import PageBar from '../components/ui/PageBar.astro';
+import Icon from '../components/ui/Icon';
+import { developers } from '../i18n/developers';
 import { tryApi } from '../i18n/tryApi';
 
 interface Props {
@@ -15,16 +18,11 @@ const t = tryApi[locale];
 ---
 
 <Base title={t.title} description={t.description}>
+  <PageBar title={developers[locale].area}>
+    <a class="btn" href={localePath(locale, '/account/api-keys')}><Icon name="key" size={18} />{t.getKey}</a>
+    <DevNav slot="tabs" locale={locale} />
+  </PageBar>
   <div class="wrap">
-    <div class="page-head">
-      <DevNav locale={locale} />
-      <h1>{t.heading}</h1>
-      <p>{t.intro} {t.quota}</p>
-      <p class="muted">{t.expiry} {t.safety}</p>
-      <div class="actions">
-        <a class="btn" href={localePath(locale, '/account/api-keys')}>{t.getKey}</a>
-      </div>
-    </div>
     <noscript><p class="error">{t.noscript}</p></noscript>
     <Playground client:load locale={locale} />
   </div>

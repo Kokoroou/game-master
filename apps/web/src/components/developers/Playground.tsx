@@ -15,6 +15,7 @@ import {
   type TryResult,
   type TrySession,
 } from '../../lib/tryApi';
+import Icon from '../ui/Icon';
 
 /** Game chọn sẵn trước khi tải danh mục, để tạo phiên được ngay mà không tốn thêm một lần gọi. */
 const STARTER: TryGame[] = [{ id: 'mnk', presets: [{ name: 'tictactoe' }] }];
@@ -115,7 +116,8 @@ export default function Playground({ locale }: { locale: Locale }) {
   return (
     <div className="playground">
       <div>
-        <section className="card panel">
+        <section className="card card-pad">
+          <p className="hint">{t.intro}</p>
           <div className="field">
             <label htmlFor={`${uid}-key`}>{t.keyLabel}</label>
             <input
@@ -141,10 +143,12 @@ export default function Playground({ locale }: { locale: Locale }) {
             <button type="button" className="btn btn-sm" disabled={off} onClick={() => void send('GET', 'sessions')}>{t.sessions}</button>
             <button type="button" className="btn btn-sm" disabled={!hasKey} onClick={forget}>{t.forget}</button>
           </div>
+          <p className="hint">{t.quota}</p>
+          <p className="hint">{t.safety}</p>
           {error && <p className="error" role="alert">{error}</p>}
         </section>
 
-        <section className="card panel" aria-labelledby={`${uid}-setup`}>
+        <section className="card card-pad" aria-labelledby={`${uid}-setup`}>
           <h2 id={`${uid}-setup`}>{t.setup}</h2>
           <div className="try-pickers">
             <div className="field">
@@ -170,15 +174,17 @@ export default function Playground({ locale }: { locale: Locale }) {
             </div>
           </div>
           {!catalog && <p className="hint">{t.catalogHint}</p>}
+          <p className="hint">{t.expiry}</p>
           <div className="form-actions">
             <button type="button" className="btn btn-sm btn-primary" disabled={off} onClick={() => void send('POST', 'sessions', { game, ...(preset ? { preset } : {}) })}>
+              <Icon name="plus" size={18} />
               {t.create}
             </button>
           </div>
         </section>
 
         {sessions && (
-          <section className="card panel" aria-labelledby={`${uid}-list`}>
+          <section className="card card-pad" aria-labelledby={`${uid}-list`}>
             <h2 id={`${uid}-list`}>{t.yours}</h2>
             {sessions.length === 0 ? (
               <p className="hint">{t.none}</p>
@@ -202,7 +208,7 @@ export default function Playground({ locale }: { locale: Locale }) {
           </section>
         )}
 
-        <section className="card panel" aria-labelledby={`${uid}-position`}>
+        <section className="card card-pad" aria-labelledby={`${uid}-position`}>
           <h2 id={`${uid}-position`}>{t.position}</h2>
           {!position ? (
             <p className="hint">{t.empty}</p>
@@ -273,7 +279,7 @@ export default function Playground({ locale }: { locale: Locale }) {
       </div>
 
       <div>
-        <section className="card panel" aria-labelledby={`${uid}-traffic`}>
+        <section className="card card-pad" aria-labelledby={`${uid}-traffic`}>
           <h2 id={`${uid}-traffic`}>{t.traffic}</h2>
           <p className="hint try-status" role="status">
             {busy ? t.sending : result && result.status !== 0 ? <span translate="no">{`${result.method} ${result.path} → ${result.status}`}</span> : ''}
@@ -292,7 +298,10 @@ export default function Playground({ locale }: { locale: Locale }) {
           )}
           {result && result.text && (
             <>
-              <h3>{t.response}</h3>
+              <h3 className="try-response-head">
+                {t.response}
+                {result.status !== 0 && <span className={`badge ${result.status < 300 ? 'tone-ok' : 'tone-danger'}`}>{result.status}</span>}
+              </h3>
               <pre className="code" tabIndex={0} aria-label={t.response} translate="no" data-testid="try-response"><code>{result.text}</code></pre>
             </>
           )}

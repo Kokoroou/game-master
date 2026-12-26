@@ -1,19 +1,61 @@
-.studio-page { max-width: 48rem; }
-.studio-page h2 { font-size: var(--fs-lg); margin-top: var(--s-7); }
-.studio-page .field { margin-bottom: var(--s-4); }
-.studio-page .field textarea.code { font-family: ui-monospace, monospace; font-size: var(--fs-sm); }
-.studio-draft { margin-top: var(--s-4); }
-.studio-ok { color: var(--p3); font-weight: var(--w-strong); }
+/* Trang /studio. */
+.studio-page h2 { font-size: 1.0625rem; margin: 0 0 var(--s-3); overflow-wrap: anywhere; }
+.studio-page h3 { font-size: var(--fs-base); margin: var(--s-3) 0 var(--s-2); }
+.studio-page .field { margin-bottom: var(--s-3); }
+.studio-gate { max-width: 30rem; }
+.studio-credits { white-space: nowrap; }
+
+/* Viết luật: bản nháp | luật bằng lời | Rule Spec; bàn chơi thử nằm hàng dưới, rộng cả lưới. */
+.studio-grid, .studio-balance { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); align-items: start; }
+.studio-grid > *, .studio-balance > * { min-width: 0; }
+@media (min-width: 56rem) {
+  .studio-grid { grid-template-columns: 15rem minmax(0, 1fr); }
+  .studio-draft, .studio-wide { grid-column: 1 / -1; }
+  .studio-balance { grid-template-columns: 18rem minmax(0, 1fr); }
+}
+@media (min-width: 76rem) {
+  .studio-grid { grid-template-columns: 15rem minmax(0, 1fr) 24rem; }
+  .studio-draft { grid-column: auto; }
+}
+
+.studio-list { list-style: none; margin: 0; padding: 0; }
+.studio-list li { display: flex; align-items: center; gap: var(--s-2); padding: var(--s-1) 0; border-bottom: 1px solid var(--line); }
+.studio-item {
+  flex: 1; min-width: 0; min-height: var(--control-h); display: flex; flex-direction: column; justify-content: center; padding: var(--s-1) var(--s-2);
+  border: 0; border-radius: var(--radius-sm); background: none; color: var(--ink); font: inherit; font-size: var(--fs-sm); text-align: left; overflow-wrap: anywhere; cursor: pointer;
+}
+.studio-item:hover:not(:disabled) { background: var(--neutral-soft); }
+.studio-item[aria-current] { background: var(--accent-soft); font-weight: var(--w-strong); }
+.studio-job { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: var(--fs-sm); overflow-wrap: anywhere; }
+.studio-job .error { margin: 0; }
+.studio-head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-2); }
+
+.studio-file { position: relative; max-width: 100%; margin-bottom: var(--s-3); white-space: normal; text-align: center; }
+.studio-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.studio-pickers { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr)); gap: 0 var(--s-3); }
+.studio-pickers .field { margin-bottom: var(--s-3); min-width: 0; }
+.studio-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s-2); margin-top: var(--s-3); }
+.studio-actions .btn:not(.btn-icon) { padding-block: var(--s-1); }
+.studio-issues { overflow-wrap: anywhere; font-size: var(--fs-sm); }
+/* Khung mã: tối ở cả hai chế độ màu, cùng màu với khung điều hướng. */
+.studio-page .field textarea.studio-code { background: var(--nav-bg); color: var(--on-nav); font-family: ui-monospace, monospace; font-size: var(--fs-xs); white-space: pre; }
 
 /* Chơi thử bản nháp: bàn rộng hơn khung thì cuộn trong khung bàn, không cuộn cả trang. */
-.studio-play { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 1px solid var(--line); }
 .studio-play-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
 .studio-play-bar select { max-width: 100%; min-width: 0; min-height: var(--control-h); font: inherit; }
 .studio-table { margin-top: var(--s-4); display: flex; flex-direction: column; align-items: center; gap: var(--s-2); min-width: 0; }
 .studio-table > * { max-width: 100%; }
-.studio-table :is(.board-wrap, .rv) { width: 100%; }
+.studio-table :is(.board-wrap, .rv) { width: 100%; max-width: 36rem; }
 
-/* Báo cáo: cột ngang 0–100%, một màu; phần hoà màu trung tính. */
+/* Báo cáo: thẻ có vòng tỉ lệ; phần số liệu chi tiết là cột ngang 0–100%, phần hoà màu trung tính. */
+.report-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(11.5rem, 100%), 1fr)); gap: var(--s-4); margin-bottom: var(--s-4); }
+.report-card { display: flex; flex-direction: column; align-items: center; gap: var(--s-2); text-align: center; }
+.report-card .legend { justify-content: center; }
+.report-card p { margin: 0; }
+.report-stat { justify-content: center; color: var(--accent); }
+.report-stat strong { font-size: var(--fs-xl); line-height: 1; color: var(--ink); }
+.report-stat p { color: var(--muted); }
+.studio-report summary { cursor: pointer; font-weight: var(--w-strong); min-height: 2.25rem; }
 .rate-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-2); }
 .rate-row { display: grid; grid-template-columns: 8rem minmax(0, 1fr) 11rem; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); }
 .rate-track { position: relative; height: 16px; border-left: 1px solid var(--grid); }
@@ -26,3 +68,4 @@
   .rate-row { grid-template-columns: minmax(0, 1fr) auto; }
   .rate-track { grid-column: 1 / -1; order: 3; }
 }
+.report-card .legend-key { flex: none; }

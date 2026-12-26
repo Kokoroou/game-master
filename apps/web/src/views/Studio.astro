@@ -12,10 +12,6 @@ const t = studio[locale];
 ---
 
 <Base title={t.title} description={t.description}>
-  <div class="wrap auth-page studio-page">
-    <h1>{t.heading}</h1>
-    <p class="muted">{t.intro}</p>
-    <noscript><p class="error">{t.noscript}</p></noscript>
-    <StudioApp client:load locale={locale} />
-  </div>
+  <noscript><div class="wrap"><h1>{t.heading}</h1><p class="error">{t.noscript}</p></div></noscript>
+  <StudioApp client:load locale={locale} />
 </Base>
