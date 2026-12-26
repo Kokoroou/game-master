@@ -142,3 +142,10 @@ describe("chia lô đấu bot", () => {
     expect(await results()).toEqual(["ab--"]);
   });
 });
+
+it("đọc các lô đang giữ qua index riêng, không quét lô đã xong", async () => {
+  const { results } = await env.DB.prepare(
+    "EXPLAIN QUERY PLAN SELECT * FROM game_master_bot_lots WHERE state = 'claimed' ORDER BY id LIMIT 500",
+  ).all<{ detail: string }>();
+  expect(results.map((r) => r.detail).join()).toContain("game_master_bot_lots_claimed");
+});
