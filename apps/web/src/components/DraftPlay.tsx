@@ -26,6 +26,7 @@ import type { SeatKind } from '../engine/bots';
 import { fmt, type Locale } from '../i18n';
 import { play } from '../i18n/play';
 import { studio } from '../i18n/studio';
+import Icon from './ui/Icon';
 
 type Opponent = 'human' | 'random' | 'simple';
 /** Bot "đơn giản": tìm kiếm rất nông, đủ nhanh cho spec lạ. */
@@ -147,7 +148,7 @@ export default function DraftPlay({ spec, base, locale }: { spec: string; base: 
 
   return (
     <section className="studio-play" aria-labelledby={`${id}-play`}>
-      <h4 id={`${id}-play`}>{t.playHeading}</h4>
+      <h2 id={`${id}-play`}>{t.playHeading}</h2>
       <p className="hint">{t.playNote}</p>
       <div className="studio-play-bar">
         <label htmlFor={`${id}-opponent`}>{t.opponentLabel}</label>
@@ -157,6 +158,7 @@ export default function DraftPlay({ spec, base, locale }: { spec: string; base: 
           <option value="simple">{t.opponentSimple}</option>
         </select>
         <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void start(family)}>
+          <Icon name={game ? 'refresh' : 'play'} size={18} />
           {game ? t.playAgain : t.playStart}
         </button>
       </div>
