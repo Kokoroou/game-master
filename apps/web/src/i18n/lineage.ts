@@ -484,6 +484,8 @@ export const NODE_NOTES_EN: Record<string, string> = {
   "shogi": "Captured pieces can be dropped back as your own. Usually said to descend from chaturanga through Asia; the route it took is still debated",
   "stratego": "Both sides hide the ranks of their pieces and attack to capture the enemy flag; usually said to have developed from the French game L’Attaque of the early 20th century",
   "xiangqi": "Chinese chess, very popular in Vietnam: pieces sit on intersections, with a river and palaces. Usually said to share an origin with chaturanga, though this is debated",
+  "shatranj": "Descends from the Indian chaturanga; it went from Persia and the Arab world to Europe, where it grew into chess",
+  "makruk": "The most popular form of chess in Thailand; believed to come from chaturanga or a close relative of it, though its origin is debated",
   "co-ganh": "A Vietnamese folk game linked with the Quang Nam – Da Nang area: move pieces on 25 points and turn the opponent’s pieces to your colour by carrying or trapping them. There are many local versions; this spec states the rule set the project chose",
   "oware": "A two-row mancala from West Africa and the Caribbean, also called awari or awalé. Unlike Kalah there is no store on the sowing track, you capture houses holding 2 or 3 seeds on the opponent’s side, and you must feed the opponent",
   "breakthrough": "A race across the board: advance straight or diagonally, capture diagonally, and the first to touch the far row wins. Designed by Dan Troyka in 2000; playable on many board sizes",
@@ -711,6 +713,20 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
     params: { quiet_limit: 'Moves in a row (both sides together) without a capture that make a draw' },
     pieces: { general: 'general', advisor: 'advisor', elephant: 'elephant', horse: 'horse', chariot: 'chariot', cannon: 'cannon', soldier: 'soldier' },
     actions: { move: 'Move the piece on point `from` to point `to` in its own way, capturing an opposing piece there' },
+  },
+  shatranj: {
+    description:
+      'A two-player game on an 8×8 board, the forerunner of chess in Persia and the Arab world (rules paraphrased). Seat 0 is White, moves first and sits at the bottom. Each side has a king, one counsellor (firz), two elephants (alfil), two knights, two rooks and eight pawns; the kings stand on the same file. The king moves one square in any direction; the counsellor exactly one square diagonally; the elephant leaps exactly two squares diagonally, over any piece between; knights and rooks move as in chess; pawns move one square forward and capture one square diagonally forward. There is no double pawn step, en passant or castling. A pawn reaching the last row becomes a counsellor at once. Moving onto an opposing piece captures it; you may not make a move that leaves your own king attacked. A player with no legal move on their turn loses, in check or not. A side left with only its king loses (bare king), unless on the very next move that king captures the opponent’s last piece, which makes a draw. The game is also drawn when a position occurs for the third time, or after a limit of moves in a row without a capture or a pawn move (140 by default, 70 per side). Historical rules varied by region and period; the last two draws are our choice, so that every game ends.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture or a pawn move that make a draw' },
+    pieces: { king: 'king', firz: 'counsellor (firz)', rook: 'rook', alfil: 'elephant (alfil)', knight: 'knight', pawn: 'pawn' },
+    actions: { move: 'Move the piece on square `from` to square `to` in its own way, capturing an opposing piece there. A pawn reaching the last row becomes a counsellor by itself' },
+  },
+  makruk: {
+    description:
+      'Thailand’s two-player checkmating game on an 8×8 board (rules paraphrased). Seat 0 is White, moves first and sits at the bottom. Each side has a king (khun), one met, two khons, two horses, two boats and eight pawns; pawns start on the third rank and each king faces the opposing met. The king moves one square in any direction; the met one square diagonally; the khon one square diagonally or straight forward; horses and boats move like chess knights and rooks; pawns move one square forward and capture one square diagonally forward. There is no double pawn step, en passant or castling. A pawn reaching its sixth rank becomes a met at once. You may not make a move that leaves your own king attacked. In check with no legal move is checkmate and loses; no legal move without being in check is a draw. Counting is automatic: when no pawns are left and both sides still have something besides the king, the side to move starts counting its own moves from 1, and passing 64 is a draw. When one side has only its king and no pawns are left, the count restarts on that side’s moves, the first number being the pieces on the board plus 1; passing the limit is a draw. The limit is chosen once, from the stronger side’s pieces when that count starts: two boats 8, one boat 16, two khons 22, two horses 32, one khon 44, anything else 64. The game is also drawn when only the two kings are left, when a position occurs for the third time, or after a limit of moves in a row without a capture or a pawn move (200 by default, 100 per side; our choice, so that every game ends). Unlike tournament rules, counting starts by itself without a claim, and cannot be stopped or restarted.',
+    params: { quiet_limit: 'Moves in a row (both sides together) without a capture or a pawn move that make a draw' },
+    pieces: { king: 'king (khun)', met: 'met', rook: 'boat (rook)', khon: 'khon', knight: 'horse', pawn: 'pawn' },
+    actions: { move: 'Move the piece on square `from` to square `to` in its own way, capturing an opposing piece there. A pawn reaching its sixth rank becomes a met by itself' },
   },
 };
 

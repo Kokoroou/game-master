@@ -1,5 +1,6 @@
 ---
 title: "Makruk (Thai chess)"
+game: makruk
 summary: "Thai 8×8 checkmating chess with short-range pieces and endgame counting."
 order: 122
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 8
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. This page follows the standard rules without the informal opening moves. Counting is read in several ways; what follows is our choice.
+> The rules are written in our own words and describe exactly what the Game Master engine runs. This page follows the standard rules without the informal opening moves. Counting is read in several ways; what follows is our choice.
 
 ## Rules
 
@@ -40,9 +41,21 @@ Checkmate wins. Stalemate is a draw.
 
 ### Counting
 
-- With no pawns left, the weaker side may count: if it survives 64 of its own moves the game is drawn.
-- Once the weaker side has only its king, the count restarts according to the stronger side's material: 2 boats: 8; 1 boat: 16; no boat, 2 khon: 22; 2 horses: 32; 1 khon: 44; otherwise (1 horse, or mets only): 64. The count starts at the number of pieces on the board plus 1.
-- The stronger side must mate before the count reaches the limit.
+In tournaments the weaker side has to claim the count. Here counting **starts by itself** and cannot be stopped or restarted.
+
+- When no pawns are left and both sides still have something besides the king: the moves of the side to move are counted from 1. Passing 64 without a mate is a draw.
+- Once a side has only its king and no pawns are left, the count restarts on that side's moves, with a limit set by the stronger side's pieces when the count starts: 2 boats: 8; 1 boat: 16; no boat, 2 khon: 22; 2 horses: 32; 1 khon: 44; otherwise (1 horse, or mets only): 64. The first number is the pieces on the board plus 1; the limit does not change if more pieces are lost later.
+- The stronger side must mate before the count passes the limit, or the game is drawn.
+
+Example: the stronger side has a king, two boats and a horse against a lone king. With 5 pieces on the board the count starts at 6 and the limit is 8, so there are three moves to give mate.
+
+### Other draws
+
+The game is also drawn when only the two kings are left, when a position occurs for the third time, or after 200 moves in a row (100 per side) without a capture or a pawn move. The number 200 is our choice, so that every game ends.
+
+### On the play page
+
+Play a bot, or two people taking turns on one device. Press a piece with a purple outline, then a marked square. A pawn reaching its sixth rank turns into a met by itself. Once counting has started, the line above the board shows the count and its limit.
 
 ## Playing well
 

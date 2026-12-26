@@ -604,23 +604,12 @@
       "name": "Shatranj",
       "family": "chess-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Shatranj", "langlinks": 38 },
-      "note": "Dạng cờ vua cổ ở Ba Tư thời Sasan",
-      "relations": [
-        {
-          "kind": "variant_of",
-          "to": "chaturanga",
-          "note": "Bắt nguồn từ chaturanga của Ấn Độ",
-          "source": "https://en.wikipedia.org/wiki/Shatranj"
-        }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Shatranj"],
-      "needs": []
+      "note": "Dạng cờ vua cổ ở Ba Tư thời Sasan"
     },
     {
       "id": "xiangqi",
@@ -699,23 +688,11 @@
       "name": "Cờ Thái (Makruk)",
       "family": "chess-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
-      "popularity": { "article": "https://en.wikipedia.org/wiki/Makruk", "langlinks": 25 },
-      "relations": [
-        {
-          "kind": "variant_of",
-          "to": "chaturanga",
-          "note": "Được cho là xuất phát từ chaturanga hoặc một game họ hàng gần của nó",
-          "source": "https://en.wikipedia.org/wiki/Makruk",
-          "disputed": true
-        }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Makruk"],
-      "needs": []
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Makruk", "langlinks": 25 }
     },
     {
       "id": "jungle",

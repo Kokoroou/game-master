@@ -15,16 +15,16 @@ beforeAll(async () => {
   engine = new WasmEngine(new DirectTransport(new WasmCore(wasm, specStrings(wasm))));
 });
 
-async function shorts(game: 'chess' | 'xiangqi', moves: Move[]): Promise<string[]> {
+async function shorts(game: 'chess' | 'xiangqi' | 'shatranj' | 'makruk', moves: Move[]): Promise<string[]> {
   const states: GameState[] = [await engine.newGame(game, {}, 1, 2)];
   for (const m of moves) states.push(await engine.apply(states[states.length - 1]!, m));
   return buildTurns(game, states).map((t) => t.short);
 }
 
 const sq = (name: string) => (8 - Number(name[1])) * 8 + 'abcdefgh'.indexOf(name[0]!);
-const chess = (line: string) =>
+const chess = (line: string, game: 'chess' | 'shatranj' | 'makruk' = 'chess') =>
   shorts(
-    'chess',
+    game,
     line.split(' ').map((token) => {
       const [action, path] = token.includes(':') ? token.split(':') : ['move', token];
       return { action: action!, args: { from: sq(path!.slice(0, 2)), to: sq(path!.slice(2, 4)) } };
@@ -41,6 +41,17 @@ describe('SAN cho Cờ vua', () => {
   it('nhập thành và bắt tốt', async () => {
     expect((await chess('g1f3 a7a6 g2g3 a6a5 f1g2 a5a4 castle:e1g1')).at(-1)).toBe('O-O');
     expect((await chess('e2e4 a7a6 e4e5 d7d5 en_passant:e5d6')).at(-1)).toBe('exd6');
+  });
+});
+
+describe('SAN cho Shatranj và Makruk', () => {
+  it('chữ quân riêng, tốt tự phong', async () => {
+    expect(await chess('c1e3 b7b6 e3g5 b6b5 b1c3 b5b4 a2a3 b4a3 d2d3 a3b2 d3d4 b2a1', 'shatranj')).toEqual(
+      ['Ee3', 'b6', 'Eg5', 'b5', 'Nc3', 'b4', 'a3', 'bxa3', 'd3', 'axb2', 'd4', 'bxa1=F'],
+    );
+    expect(await chess('c1c2 b6b5 e1d2 b5b4 a3b4 a6a5 b4a5 h6h5 a5a6', 'makruk')).toEqual(
+      ['Sc2', 'b5', 'Md2', 'b4', 'axb4', 'a5', 'bxa5', 'h5', 'a6=M'],
+    );
   });
 });
 

@@ -6,7 +6,7 @@
 import type { Snapshot } from './WasmEngine';
 
 /** Quân phải giữ của từng game (tên trong spec). */
-export const ROYAL: Readonly<Record<string, string>> = { chess: 'king', xiangqi: 'general' };
+export const ROYAL: Readonly<Record<string, string>> = { chess: 'king', xiangqi: 'general', shatranj: 'king', makruk: 'king' };
 
 export interface RoyalStatus {
   /** Ô của vua (tướng) đang bị chiếu của bên tới lượt (hoặc bên vừa thua), hoặc null. */

@@ -4,7 +4,7 @@
  * hình: tệp ván vẫn là GMN1 của engine (ADR 0005). Luật do engine quyết định; file này chỉ gọi tên và so State.
  */
 import type { Locale } from '../i18n';
-import { movePath, takenPiece } from './chessLike';
+import { isChessLike, movePath, takenPiece } from './chessLike';
 import { dotsView, edgeAt, newBoxes } from './dots';
 import { draughtsPath } from './draughts';
 import { BUILDINGS, RESOURCES, varName } from './harvest';
@@ -25,11 +25,12 @@ const fromTop = (cell: number, cols: number) => `${letter(cell % cols)}${Math.fl
 /** "h8": cột là chữ, hàng đếm từ dưới (Cờ caro, Cờ vua). */
 const fromBottom = (cell: number, cols: number, rows: number) => `${letter(cell % cols)}${rows - Math.floor(cell / cols)}`;
 
-const SAN_PIECE: Record<string, string> = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: '' };
+/** Quân Shatranj, Makruk ghi theo cùng lối: F = firz, E = alfil, M = met, S = khon. */
+const SAN_PIECE: Record<string, string> = { king: 'K', queen: 'Q', rook: 'R', bishop: 'B', knight: 'N', pawn: '', firz: 'F', alfil: 'E', met: 'M', khon: 'S' };
 
 function checkMark(after: Snapshot): string {
   if ((after.royal?.check ?? null) === null) return '';
-  return after.terminal && after.winner !== null ? '#' : '+';
+  return after.terminal && after.winner !== null && after.royal!.stuck ? '#' : '+';
 }
 
 function san(before: Snapshot, move: Move, after: Snapshot): string {
@@ -54,7 +55,8 @@ function san(before: Snapshot, move: Move, after: Snapshot): string {
     }
   }
   text += `${capture ? 'x' : ''}${at(to)}`;
-  if (move.action === 'promote') text += `=${SAN_PIECE[after.board.cells[to]?.piece ?? ''] ?? ''}`;
+  const now = after.board.cells[to]?.piece ?? '';
+  if (now !== piece) text += `=${SAN_PIECE[now] ?? ''}`;
   return text + checkMark(after);
 }
 
@@ -157,7 +159,7 @@ function harvest(move: Move, after: Snapshot, locale: Locale): string {
 export function compactMove(game: GameId, before: Snapshot, move: Move, after: Snapshot, locale: Locale = 'vi', dots?: { rows: number; cols: number }): string {
   const { cols, rows } = before.board;
   const cell = () => Number(move.args['cell']);
-  if (game === 'chess') return san(before, move, after);
+  if (isChessLike(game) && game !== 'xiangqi') return san(before, move, after);
   if (game === 'xiangqi') return wxf(before, move, after);
   if (game === 'mnk') return fromBottom(cell(), cols, rows);
   if (game === 'mnk-gravity') return String((cell() % cols) + 1);

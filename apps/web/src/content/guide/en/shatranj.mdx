@@ -1,5 +1,6 @@
 ---
 title: "Shatranj"
+game: shatranj
 summary: "The Persian and Arab ancestor of chess: a much weaker counsellor and elephant, and you can win by stripping the enemy bare."
 order: 111
 status: available
@@ -13,13 +14,13 @@ meta:
   age: 8
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. Historical rules varied by region and period; this page follows the commonly cited form.
+> The rules are written in our own words and describe exactly what the Game Master engine runs. Historical rules varied by region and period; this page follows the commonly cited form.
 
 ## Rules
 
 ### Board and pieces
 
-An 8×8 board set up like chess: rooks, knights and elephants on the wings, king and counsellor in the middle, 8 pawns on the second rank. The kings usually face each other on the same file.
+An 8×8 board set up like chess: rooks, knights and elephants on the wings, king and counsellor in the middle, 8 pawns on the second rank. The kings face each other on the same file (here, the e-file). **White moves first.**
 
 | Piece | Movement |
 | --- | --- |
@@ -39,8 +40,13 @@ An 8×8 board set up like chess: rooks, knights and elephants on the wings, king
 ### Winning and drawing
 
 - **Checkmate** wins.
-- A player with **no legal move** (even if not in check) is usually counted as beaten.
-- **Bare king:** capturing all the opponent's pieces except the king wins, unless on their very next move they also bare yours, which draws.
+- A player with **no legal move** (even if not in check) also loses.
+- **Bare king:** capturing all the opponent's pieces except the king wins, unless on the very next move their king captures your last piece, which draws.
+- **Draw** when a position occurs for the third time, or after 140 moves in a row (70 per side) without a capture or a pawn move. These two are our choice, so that every game ends.
+
+### On the play page
+
+Play a bot, or two people taking turns on one device. Press a piece with a purple outline, then a marked square. A pawn reaching the last rank turns into a counsellor by itself.
 
 ## Playing well
 

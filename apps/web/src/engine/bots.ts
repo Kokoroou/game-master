@@ -159,9 +159,11 @@ export const BOARD_MS_PER_ITERATION: Record<BoardGameId, Record<string, number>>
   oware: { '': 0.051 },
   breakthrough: { '': 0.59 },
   'fox-and-hounds': { '': 0.16 },
-  // Hai game này đo ở `guided:5000`: cây lớn thì mỗi vòng chậm hơn (Cờ vua 1,5 ms ở 300 vòng, 2,0 ms ở 5.000 vòng).
+  // Bốn game này đo ở `guided:5000`: cây lớn thì mỗi vòng chậm hơn (Cờ vua 1,5 ms ở 300 vòng, 2,0 ms ở 5.000 vòng).
   chess: { '': 2.1 },
   xiangqi: { '': 1.3 },
+  shatranj: { '': 0.8 },
+  makruk: { '': 1.0 },
 };
 
 function boardMsPerIteration(gameId: BoardGameId, params: GameParams): number {

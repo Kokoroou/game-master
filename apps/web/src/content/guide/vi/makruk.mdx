@@ -1,5 +1,6 @@
 ---
 title: "Cờ Thái (Makruk)"
+game: makruk
 summary: "Cờ chiếu vua 8×8 của Thái Lan, quân đi ngắn và có luật đếm nước tàn cuộc."
 order: 122
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 8
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Trang này theo luật tiêu chuẩn, không dùng các nước khai cuộc dân gian. Luật đếm có nhiều cách hiểu; dưới đây là bản chúng tôi chọn.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Trang này theo luật tiêu chuẩn, không dùng các nước khai cuộc dân gian. Luật đếm có nhiều cách hiểu; dưới đây là bản chúng tôi chọn.
 
 ## Luật chơi
 
@@ -40,9 +41,21 @@ Chiếu hết thì thắng. Hết nước đi mà không bị chiếu là hoà.
 
 ### Luật đếm
 
-- Khi không còn tốt nào trên bàn, bên yếu hơn được đếm: quá 64 nước của mình mà chưa bị chiếu hết thì hoà.
-- Khi bên yếu chỉ còn vua, đếm lại theo lực của bên mạnh: 2 xe: 8; 1 xe: 16; không xe, 2 khon: 22; 2 mã: 32; 1 khon: 44; còn lại (1 mã, hoặc chỉ met): 64. Số đếm bắt đầu từ tổng số quân đang trên bàn cộng 1.
-- Bên mạnh phải chiếu hết trước khi bên yếu đếm tới giới hạn.
+Khi thi đấu, bên yếu hơn phải tự yêu cầu đếm. Ở đây việc đếm **tự bắt đầu** và không dừng hay đếm lại được.
+
+- Khi trên bàn không còn tốt và hai bên đều còn quân khác ngoài vua: đếm nước của bên tới lượt, bắt đầu từ 1. Quá 64 mà chưa ai chiếu hết thì hoà.
+- Khi một bên chỉ còn vua và trên bàn không còn tốt, đếm lại theo nước của bên đó, giới hạn tuỳ quân của bên mạnh lúc bắt đầu đếm: 2 xe: 8; 1 xe: 16; không xe, 2 khon: 22; 2 mã: 32; 1 khon: 44; còn lại (1 mã, hoặc chỉ met): 64. Số đầu tiên là tổng số quân đang trên bàn cộng 1; giới hạn không đổi dù sau đó mất thêm quân.
+- Bên mạnh phải chiếu hết trước khi số đếm vượt giới hạn, nếu không thì hoà.
+
+Ví dụ: bên mạnh còn vua, hai xe và một mã, bên kia còn vua. Trên bàn có 5 quân nên đếm từ 6, giới hạn 8: bên mạnh có ba nước để chiếu hết.
+
+### Các kiểu hoà khác
+
+Ván cũng hoà khi chỉ còn hai vua, khi một thế cờ xuất hiện lần thứ ba, hoặc khi hai bên đã đi 200 nước liền (100 nước mỗi bên) mà không ai bắt quân và không tốt nào di chuyển. Con số 200 là lựa chọn của chúng tôi để ván luôn kết thúc.
+
+### Trên trang chơi
+
+Chơi với bot, hoặc hai người thay lượt trên cùng một thiết bị. Bấm quân có viền tím rồi bấm ô có dấu. Tốt tới hàng thứ sáu tự đổi thành met. Khi đã bắt đầu đếm, dòng chữ trên bàn ghi số đang đếm và giới hạn.
 
 ## Chơi sao cho tốt
 

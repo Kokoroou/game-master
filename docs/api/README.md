@@ -126,6 +126,8 @@ Lúc mở chỉ có `random`. Khi có bot, `share` là phần lượt tìm kiế
 | `oware` | Oware | 2 | `sow {pit}`, `pit` 0–5 bên mình theo chiều rải | [ADR 0012](../adr/0012-data-only-games.md) |
 | `breakthrough` | Đột phá | 2 | `move {from, dir}`, ghế 0 dùng `dir` 0–2, ghế 1 dùng 3–5 | [ADR 0012](../adr/0012-data-only-games.md) |
 | `fox-and-hounds` | Cáo và chó săn | 2 | `move {from, dir}`, `dir` 0–3, chó chỉ dùng 0 và 1 | [ADR 0012](../adr/0012-data-only-games.md) |
+| `shatranj` | Shatranj | 2 | `move {from, to}` | lưới 8×8, ghế 0 ở dưới |
+| `makruk` | Cờ Thái (Makruk) | 2 | `move {from, to}` | lưới 8×8, ghế 0 ở dưới |
 
 Danh mục đang mở rộng; `GET /api/v1/games` trả danh sách mới nhất kèm tham số và preset.
 

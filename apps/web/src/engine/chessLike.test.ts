@@ -1,11 +1,15 @@
 /**
- * Cờ vua, Cờ tướng trên web: ánh xạ nước đi, câu hỏi "bị chiếu / hết nước" gửi cho engine, câu mô tả và thiết lập ván.
+ * Cờ vua, Cờ tướng, Shatranj, Makruk trên web: ánh xạ nước đi, câu hỏi "bị chiếu / hết nước" gửi cho engine, câu mô tả và thiết lập ván.
  * Engine WASM chạy thật trong Node; mọi khẳng định về luật đều đối chiếu với `.ref.json` hoặc kết quả của engine.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
 import chessRef from '../../../../games/chess/chess.ref.json';
 import chessSpec from '../../../../games/chess/spec.json';
+import makrukRef from '../../../../games/makruk/makruk.ref.json';
+import makrukSpec from '../../../../games/makruk/spec.json';
+import shatranjRef from '../../../../games/shatranj/shatranj.ref.json';
+import shatranjSpec from '../../../../games/shatranj/spec.json';
 import xiangqiRef from '../../../../games/xiangqi/xiangqi.ref.json';
 import xiangqiSpec from '../../../../games/xiangqi/spec.json';
 import type { GameState, Move } from './EngineClient';
@@ -17,6 +21,8 @@ import { buildTurns, turnSentence, whoName } from './turns';
 import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
 import { applyPlayQuery, DEFAULT_SETTINGS, parseSettings, seatsOf, setupParams, variantLabel } from '../components/play/settings';
+
+const SPEC_OF = { chess: chessSpec, xiangqi: xiangqiSpec, shatranj: shatranjSpec, makruk: makrukSpec };
 
 let engine: WasmEngine;
 
@@ -30,8 +36,8 @@ beforeAll(async () => {
 const sq = (name: string) => (8 - Number(name[1])) * 8 + 'abcdefgh'.indexOf(name[0]!);
 
 /** Đi các nước "e2e4"; nước không phải `move` ghi "castle:e1g1", "promote:a7a8=0"… */
-async function line(moves: string): Promise<GameState[]> {
-  const states = [await engine.newGame('chess', {}, 1, 2)];
+async function line(moves: string, game: ChessLikeId = 'chess'): Promise<GameState[]> {
+  const states = [await engine.newGame(game, {}, 1, 2)];
   for (const token of moves.split(' ')) {
     const [action, path] = token.includes(':') ? token.split(':') : ['move', token];
     const into = path!.split('=')[1];
@@ -41,9 +47,9 @@ async function line(moves: string): Promise<GameState[]> {
   return states;
 }
 
-const lastText = (states: GameState[], locale: 'vi' | 'en' = 'vi') => {
+const lastText = (states: GameState[], locale: 'vi' | 'en' = 'vi', game: ChessLikeId = 'chess') => {
   const [b, a] = states.slice(-2) as [GameState, GameState];
-  return describeChessLikeMove('chess', snapshotOf(b), a.moves[a.moves.length - 1]!, snapshotOf(a), locale);
+  return describeChessLikeMove(game, snapshotOf(b), a.moves[a.moves.length - 1]!, snapshotOf(a), locale);
 };
 
 describe('tên và ô', () => {
@@ -53,7 +59,12 @@ describe('tên và ô', () => {
       expect(pieceName('xiangqi', id), id).not.toBe(id);
       expect(XIANGQI_CHAR[id], id).toHaveLength(2);
     }
-    for (const g of CHESS_LIKE_IDS) expect((g === 'chess' ? chessSpec : xiangqiSpec).components.pieces.map((p) => p.id)).toContain(ROYAL[g]);
+    for (const g of CHESS_LIKE_IDS) {
+      const ids = SPEC_OF[g].components.pieces.map((p) => p.id);
+      expect(ids).toContain(ROYAL[g]);
+      // "met" và "khon" giữ tên Thái.
+      for (const id of ids) if (id !== 'met' && id !== 'khon') expect(pieceName(g, id), `${g} ${id}`).not.toBe(id);
+    }
   });
 
   it('tên ô và bên', () => {
@@ -89,8 +100,10 @@ describe('ván ngẫu nhiên', () => {
           expect(after.board.cells[check]).toEqual({ piece: ROYAL[g], owner: loser });
         }
         if (!after.terminal) expect(stuck).toBe(false);
-        // Cờ vua chỉ thắng bằng chiếu hết; ở cả hai game thắng là đối thủ hết nước.
-        if (after.winner !== null) expect({ stuck, check: g === 'chess' ? check !== null : true }).toEqual({ stuck: true, check: true });
+        // Cờ vua, Makruk chỉ thắng bằng chiếu hết; Cờ tướng thắng khi đối thủ hết nước; Shatranj thêm cách trơ vua.
+        const mateOnly = g === 'chess' || g === 'makruk';
+        const bared = g === 'shatranj' && after.winner !== null && pieceCount(after, 1 - after.winner) === 1;
+        if (after.winner !== null) expect({ stuck: stuck || bared, check: mateOnly ? check !== null : true }).toEqual({ stuck: true, check: true });
       }
     }
     expect(checks).toBeGreaterThan(0);
@@ -100,7 +113,7 @@ describe('ván ngẫu nhiên', () => {
 describe('kết thúc theo bộ test tham chiếu', () => {
   it('mọi ca kết thúc: thắng thì bên thua hết nước, hoà vì hết nước khác hoà vì thiếu quân', async () => {
     const kinds = new Set<string>();
-    for (const [g, ref] of [['chess', chessRef], ['xiangqi', xiangqiRef]] as const) {
+    for (const [g, ref] of [['chess', chessRef], ['xiangqi', xiangqiRef], ['shatranj', shatranjRef], ['makruk', makrukRef]] as const) {
       for (const c of ref.cases as unknown as { name: string; params?: Record<string, number>; moves: Move[]; expect: { terminal?: boolean; winner?: number | null } }[]) {
         if (c.params || !(c.expect.terminal || 'winner' in c.expect)) continue;
         let s = await engine.newGame(g, {}, 1, 2);
@@ -108,10 +121,10 @@ describe('kết thúc theo bộ test tham chiếu', () => {
         const snap = snapshotOf(s);
         if (!snap.terminal) continue;
         kinds.add(`${g} ${snap.winner === null ? 'draw' : 'win'} ${snap.royal!.stuck}`);
-        if (snap.winner !== null) expect(snap.royal!.stuck, c.name).toBe(true);
+        if (snap.winner !== null) expect(snap.royal!.stuck || (g === 'shatranj' && pieceCount(snap, 1 - snap.winner) === 1), c.name).toBe(true);
       }
     }
-    expect([...kinds]).toContain('chess win true');
+    for (const kind of ['chess win true', 'shatranj win true', 'shatranj draw false', 'makruk win true', 'makruk draw true', 'makruk draw false']) expect([...kinds]).toContain(kind);
   }, 60000);
 });
 
@@ -143,6 +156,19 @@ describe('câu mô tả', () => {
     const promo = await line('a2a4 b7b5 a4b5 a7a6 b5a6 c8b7 a6b7 b8c6 promote:b7a8=3');
     expect(lastText(promo)).toBe('đi tốt từ b7 tới a8, ăn xe, phong mã');
     expect(lastText(promo, 'en')).toBe('moved the pawn from b7 to a8, capturing a rook, promoting to a knight');
+  });
+
+  it('Shatranj, Makruk: tốt tự phong; Shatranj: trơ vua', async () => {
+    const firz = await line('a2a3 b7b6 a3a4 b6b5 a4b5 a7a6 b5a6 h7h6 a6a7 h6h5 a7b8', 'shatranj');
+    expect(lastText(firz, 'vi', 'shatranj')).toBe('đi tốt từ a7 tới b8, ăn mã, phong tướng phụ');
+    expect(lastText(firz, 'en', 'shatranj')).toBe('moved the pawn from a7 to b8, capturing a knight, promoting to a counsellor');
+    const met = await line('a3a4 b6b5 a4b5 h6h5 b5a6', 'makruk');
+    expect(lastText(met, 'vi', 'makruk')).toBe('đi tốt từ b5 tới a6, ăn tốt, phong met');
+    const bare = shatranjRef.cases.find((c) => c.name.startsWith('Ăn hết quân'))!;
+    const states = [await engine.newGame('shatranj', {}, 1, 2)];
+    for (const m of bare.moves) states.push(await engine.apply(states.at(-1)!, m as Move));
+    expect(lastText(states, 'vi', 'shatranj')).toMatch(/ăn .+, đối thủ chỉ còn vua$/);
+    expect(lastText(states, 'en', 'shatranj')).toMatch(/baring the king$/);
   });
 
   it('hoà vì hết nước: không bị chiếu, engine báo hết nước', async () => {

@@ -74,7 +74,7 @@ fn edited(g: &Game, edit: impl Fn(&mut Value)) -> State {
 
 #[test]
 fn every_bot_file_loads_for_every_preset_and_parameter_bound() {
-    assert_eq!(BUILTIN_BOTS.len(), 12);
+    assert_eq!(BUILTIN_BOTS.len(), 14);
     for (id, json) in BUILTIN_BOTS {
         let file: BotFile = serde_json::from_str(json).unwrap();
         assert_eq!(file.game, *id);
@@ -455,6 +455,40 @@ fn chess_takes_a_free_queen_and_stops_a_mate_in_one() {
         assert_eq!(m, mv("move", &[("from", 7), ("to", 15)]));
         let m = easy.build(seed).choose(&mate);
         assert!(!mated(&m), "{m}");
+    }
+}
+
+#[test]
+fn shatranj_and_makruk_take_a_free_rook() {
+    // White opens the a-file and gives the rook away for a pawn.
+    for (id, moves, take) in [
+        (
+            "shatranj",
+            &[
+                (48, 40),
+                (9, 17),
+                (40, 32),
+                (17, 25),
+                (32, 25),
+                (15, 23),
+                (56, 8),
+            ][..],
+            &[0][..],
+        ),
+        (
+            "makruk",
+            &[(40, 32), (17, 25), (32, 25), (23, 31), (56, 16)][..],
+            &[0, 1][..],
+        ),
+    ] {
+        let g = game(id, &Variant::default());
+        let s = line(&g, moves);
+        let to = moves.last().unwrap().1;
+        for seed in 0..4 {
+            let m = Level::Easy.spec_for(&g).build(seed).choose(&s);
+            assert_eq!(m.arg("to"), Some(to), "{id}: {m}");
+            assert!(take.contains(&m.arg("from").unwrap()), "{id}: {m}");
+        }
     }
 }
 

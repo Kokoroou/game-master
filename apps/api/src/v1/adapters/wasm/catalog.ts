@@ -18,6 +18,8 @@ import oAnQuan from "../../../../../../games/o-an-quan/spec.json";
 import oware from "../../../../../../games/oware/spec.json";
 import reversi from "../../../../../../games/reversi/spec.json";
 import xiangqi from "../../../../../../games/xiangqi/spec.json";
+import shatranj from "../../../../../../games/shatranj/spec.json";
+import makruk from "../../../../../../games/makruk/spec.json";
 
 /** Spec đầy đủ, hoặc biến thể cấu trúc (ADR 0006) dựng từ spec gốc và diff. */
 export type SpecSource = object | { base: object; diff: object };
@@ -43,4 +45,6 @@ export const CATALOG: ReadonlyMap<string, readonly [SpecSource, ...SpecSource[]]
   ["fox-and-hounds", [foxAndHounds]],
   ["chess", [chess]],
   ["xiangqi", [xiangqi]],
+  ["shatranj", [shatranj]],
+  ["makruk", [makruk]],
 ] satisfies [string, [SpecSource]][]);

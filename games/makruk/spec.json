@@ -1,0 +1,251 @@
+{
+  "spec_version": "0",
+  "id": "makruk",
+  "name": "Cờ Thái (Makruk)",
+  "description": "Game chiếu vua hai người của Thái Lan trên bàn 8×8 (luật diễn đạt lại). Ghế 0 là Trắng, đi trước, ở phía dưới. Mỗi bên có vua (khun), một met, hai khon, hai mã, hai xe (thuyền) và tám tốt; tốt đứng ở hàng thứ ba, vua mỗi bên đối diện met của đối thủ. Vua đi một ô mọi hướng; met đi chéo một ô; khon đi chéo một ô hoặc tiến thẳng một ô; mã và xe đi như cờ vua; tốt tiến một ô, ăn chéo về phía trước một ô. Không có nước tốt hai ô, bắt qua đường hay nhập thành. Tốt tới hàng thứ sáu tính từ phía mình thì thành met ngay. Không được đi nước nào khiến vua mình bị tấn công. Bị chiếu mà không còn nước hợp lệ là chiếu hết và thua; không bị chiếu mà hết nước hợp lệ thì hoà. Luật đếm, tính tự động: khi trên bàn không còn tốt và hai bên đều còn quân khác ngoài vua, bên tới lượt bắt đầu đếm nước của mình từ 1, quá 64 thì hoà. Khi một bên chỉ còn vua và trên bàn không còn tốt, đếm lại theo nước của bên đó, số đầu tiên là tổng số quân đang trên bàn cộng 1; quá giới hạn thì hoà. Giới hạn chọn một lần theo quân của bên mạnh lúc bắt đầu đếm: hai xe 8, một xe 16, hai khon 22, hai mã 32, một khon 44, còn lại 64. Ván cũng hoà khi chỉ còn hai vua, khi một thế cờ xuất hiện lần thứ ba, hoặc khi đủ số nước giới hạn không bắt quân và không đi tốt (mặc định 200 nước, tức 100 nước mỗi bên; đây là lựa chọn của dự án để ván luôn kết thúc). Khác với luật thi đấu: việc đếm tự bắt đầu, không cần người chơi yêu cầu, và không dừng hay đếm lại được.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không bắt quân và không đi tốt thì hoà",
+      "type": "int",
+      "default": 200,
+      "min": 10,
+      "max": 400
+    }
+  ],
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 8,
+        "cols": 8,
+        "directions": [
+          {"name": "doc", "dr": 1, "dc": 0},
+          {"name": "ngang", "dr": 0, "dc": 1},
+          {"name": "cheo_xuoi", "dr": 1, "dc": 1},
+          {"name": "cheo_nguoc", "dr": 1, "dc": -1}
+        ],
+        "tags": {"promotion_rows": [16, 17, 18, 19, 20, 21, 22, 23, 40, 41, 42, 43, 44, 45, 46, 47]}
+      }
+    },
+    "pieces": [
+      {
+        "id": "king",
+        "description": "Vua: đi một ô theo mọi hướng; không được đi vào ô bị tấn công",
+        "moves": [{"slide": [0, 1, 2, 3, 4, 5, 6, 7], "max": 1}]
+      },
+      {"id": "met", "description": "Met: đi chéo đúng một ô", "moves": [{"leap": [[2], [3], [6], [7]]}]},
+      {
+        "id": "rook",
+        "description": "Xe: đi thẳng theo hàng hoặc cột, bao xa cũng được",
+        "moves": [{"slide": [0, 1, 4, 5]}]
+      },
+      {
+        "id": "khon",
+        "description": "Khon: đi chéo một ô hoặc tiến thẳng một ô",
+        "moves": [{"leap": [[2], [3], [6], [7]]}, {"leap": [[4]], "seat": 0}, {"leap": [[0]], "seat": 1}]
+      },
+      {
+        "id": "knight",
+        "description": "Mã: đi hình chữ L (hai ô thẳng, một ô ngang), nhảy qua được quân khác",
+        "moves": [{"leap": [[4, 6], [4, 7], [5, 6], [1, 7], [5, 3], [1, 2], [0, 3], [0, 2]]}]
+      },
+      {
+        "id": "pawn",
+        "description": "Tốt: tiến một ô; ăn chéo về phía trước một ô; tới hàng thứ sáu tính từ phía mình thì thành met",
+        "moves": [
+          {"slide": [4], "max": 1, "landing": "empty", "seat": 0},
+          {"leap": [[6], [7]], "landing": "capture", "seat": 0},
+          {"slide": [0], "max": 1, "landing": "empty", "seat": 1},
+          {"leap": [[2], [3]], "landing": "capture", "seat": 1}
+        ]
+      }
+    ],
+    "setup": [
+      {"piece": "rook", "owner": 0, "cells": [56, 63]},
+      {"piece": "knight", "owner": 0, "cells": [57, 62]},
+      {"piece": "khon", "owner": 0, "cells": [58, 61]},
+      {"piece": "king", "owner": 0, "cells": [59]},
+      {"piece": "met", "owner": 0, "cells": [60]},
+      {"piece": "pawn", "owner": 0, "cells": [40, 41, 42, 43, 44, 45, 46, 47]},
+      {"piece": "rook", "owner": 1, "cells": [0, 7]},
+      {"piece": "knight", "owner": 1, "cells": [1, 6]},
+      {"piece": "khon", "owner": 1, "cells": [2, 5]},
+      {"piece": "met", "owner": 1, "cells": [3]},
+      {"piece": "king", "owner": 1, "cells": [4]},
+      {"piece": "pawn", "owner": 1, "cells": [16, 17, 18, 19, 20, 21, 22, 23]}
+    ]
+  },
+  "state": {
+    "fields": [
+      {"name": "quiet", "scope": "global", "init": 0},
+      {"name": "counting", "scope": "global", "init": 0},
+      {"name": "counter", "scope": "global", "init": -1},
+      {"name": "count", "scope": "global", "init": 0},
+      {"name": "count_limit", "scope": "global", "init": 0}
+    ]
+  },
+  "turn": {"order": "round_robin", "phases": [{"id": "main", "actions": ["move"]}], "no_moves": "draw"},
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đi quân ở ô `from` tới ô `to` theo cách đi của quân đó, ăn quân đối thủ đứng ở `to` nếu có. Tốt tới hàng thứ sáu tự thành met",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "to", "domain": {"reach": {"from": {"arg": "from"}}}}],
+      "precondition": [{"cell_owner": {"cell": {"arg": "from"}, "player": "current"}}],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "any": [{"cell_piece": {"cell": {"arg": "from"}, "piece": "pawn"}}, {"not": {"cell_empty": {"arg": "to"}}}]
+            },
+            "then": [{"set_var": {"var": "quiet", "value": 0}}, "clear_history"],
+            "else": [{"add_var": {"var": "quiet", "value": 1}}]
+          }
+        },
+        {"clear_cell": {"arg": "to"}},
+        {"move_cell": {"from": {"arg": "from"}, "to": {"arg": "to"}}},
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {"cell_piece": {"cell": {"arg": "to"}, "piece": "pawn"}},
+                {"cell_tagged": {"cell": {"arg": "to"}, "tag": "promotion_rows"}}
+              ]
+            },
+            "then": [{"clear_cell": {"arg": "to"}}, {"place": {"cell": {"arg": "to"}, "piece": "met", "owner": "current"}}]
+          }
+        },
+        "end_turn",
+        {
+          "if": {
+            "cond": {"compare": {"left": "last_mover", "op": "eq", "right": {"var": "counter"}}},
+            "then": [{"add_var": {"var": "count", "value": 1}}]
+          }
+        },
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {"compare": {"left": {"var": "counting"}, "op": "lt", "right": 2}},
+                {"compare": {"left": {"count_cells": {"piece": "pawn"}}, "op": "eq", "right": 0}}
+              ]
+            },
+            "then": [
+              {
+                "if": {
+                  "cond": {
+                    "any": [
+                      {"compare": {"left": {"count_cells": {"owner": "current"}}, "op": "eq", "right": 1}},
+                      {"compare": {"left": {"count_cells": {"owner": "last_mover"}}, "op": "eq", "right": 1}}
+                    ]
+                  },
+                  "then": [
+                    {"set_var": {"var": "counting", "value": 2}},
+                    {
+                      "if": {
+                        "cond": {"compare": {"left": {"count_cells": {"owner": "current"}}, "op": "eq", "right": 1}},
+                        "then": [{"set_var": {"var": "counter", "value": "current_player"}}],
+                        "else": [{"set_var": {"var": "counter", "value": "last_mover"}}]
+                      }
+                    },
+                    {"set_var": {"var": "count", "value": {"count_cells": {}}}},
+                    {
+                      "if": {
+                        "cond": {"compare": {"left": {"count_cells": {"piece": "rook"}}, "op": "ge", "right": 2}},
+                        "then": [{"set_var": {"var": "count_limit", "value": 8}}],
+                        "else": [
+                          {
+                            "if": {
+                              "cond": {"compare": {"left": {"count_cells": {"piece": "rook"}}, "op": "eq", "right": 1}},
+                              "then": [{"set_var": {"var": "count_limit", "value": 16}}],
+                              "else": [
+                                {
+                                  "if": {
+                                    "cond": {"compare": {"left": {"count_cells": {"piece": "khon"}}, "op": "ge", "right": 2}},
+                                    "then": [{"set_var": {"var": "count_limit", "value": 22}}],
+                                    "else": [
+                                      {
+                                        "if": {
+                                          "cond": {
+                                            "compare": {"left": {"count_cells": {"piece": "knight"}}, "op": "ge", "right": 2}
+                                          },
+                                          "then": [{"set_var": {"var": "count_limit", "value": 32}}],
+                                          "else": [
+                                            {
+                                              "if": {
+                                                "cond": {
+                                                  "compare": {"left": {"count_cells": {"piece": "khon"}}, "op": "eq", "right": 1}
+                                                },
+                                                "then": [{"set_var": {"var": "count_limit", "value": 44}}],
+                                                "else": [{"set_var": {"var": "count_limit", "value": 64}}]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ],
+                  "else": [
+                    {
+                      "if": {
+                        "cond": {"compare": {"left": {"var": "counting"}, "op": "eq", "right": 0}},
+                        "then": [
+                          {"set_var": {"var": "counting", "value": 1}},
+                          {"set_var": {"var": "counter", "value": "current_player"}},
+                          {"set_var": {"var": "count", "value": 0}},
+                          {"set_var": {"var": "count_limit", "value": 64}}
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "postcondition": [{"not": {"attacked": {"cell": {"find_piece": {"piece": "king", "owner": "last_mover"}}, "by": "current"}}}]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {
+          "all": [
+            {"attacked": {"cell": {"find_piece": {"piece": "king", "owner": "current"}}, "by": "last_mover"}},
+            {"not": {"has_moves": {}}}
+          ]
+        },
+        "outcome": {"winner": "last_mover"}
+      },
+      {"when": {"compare": {"left": {"count_cells": {}}, "op": "eq", "right": 2}}, "outcome": "draw"},
+      {
+        "when": {
+          "all": [
+            {"compare": {"left": {"var": "counting"}, "op": "ge", "right": 1}},
+            {"compare": {"left": {"var": "count"}, "op": "gt", "right": {"var": "count_limit"}}}
+          ]
+        },
+        "outcome": "draw"
+      },
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "variant_of": "chaturanga",
+    "relation_note": "Cờ chiếu vua phổ biến nhất ở Thái Lan; được cho là xuất phát từ chaturanga hoặc một game họ hàng gần của nó, nhưng nguồn gốc còn tranh luận"
+  }
+}

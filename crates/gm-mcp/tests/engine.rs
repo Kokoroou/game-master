@@ -84,7 +84,9 @@ fn list_games_has_mnk_and_ludo() {
             "breakthrough",
             "fox-and-hounds",
             "chess",
-            "xiangqi"
+            "xiangqi",
+            "shatranj",
+            "makruk"
         ]
     );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
@@ -534,6 +536,8 @@ fn agent_plays_board_games_with_directions_and_piece_kinds() {
         "draughts",
         "chess",
         "xiangqi",
+        "shatranj",
+        "makruk",
     ] {
         let mut e = Engine::new();
         let v = new(&mut e, game, None, 2, 3);

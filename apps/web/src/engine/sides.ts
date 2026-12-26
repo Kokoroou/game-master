@@ -16,6 +16,8 @@ const SIDES: Partial<Record<GameId, readonly [Side, Side]>> = {
   'fox-and-hounds': ['fox', 'hound'],
   chess: ['white', 'black'],
   xiangqi: ['red', 'black'],
+  shatranj: ['white', 'black'],
+  makruk: ['white', 'black'],
 };
 
 /** Quân của ghế, hoặc null nếu game phân biệt hai bên bằng màu ghế. */

@@ -51,6 +51,7 @@ import { kalahTargets, kalahView } from '../engine/kalah';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
 import { dotsTargets, dotsView } from '../engine/dots';
 import { chessLikeTargets, isChessLike, pieceCount } from '../engine/chessLike';
+import { sideName, sideOf } from '../engine/sides';
 import { DRAUGHTS_SIZE, draughtsTargets, draughtsView } from '../engine/draughts';
 import { morrisTargets, morrisView } from '../engine/morris';
 import { reversiTargets, reversiView } from '../engine/reversi';
@@ -153,6 +154,8 @@ function boardDrawText(gameId: GameId, params: GameParams, snap: Snapshot, L: Pl
   if (gameId === 'co-ganh' && snap.move_count >= effectiveParams('co-ganh', {})['max_moves']!) return L.drawMaxMoves(snap.move_count);
   if (seen.filter((k) => k === now).length >= 3) return L.drawRepetition;
   const quiet = snap.vars.global['quiet'] ?? 0;
+  const { counting, count, count_limit: limit } = snap.vars.global;
+  if (gameId === 'makruk' && counting && count! > limit! && !snap.royal?.stuck && pieceCount(snap, 0) + pieceCount(snap, 1) > 2) return L.drawCount(limit!);
   if (isChessLike(gameId) && quiet < effectiveParams(gameId, params)['quiet_limit']!) return snap.royal?.stuck ? L.drawStalemate : L.drawMaterial;
   return L.drawQuiet(quiet);
 }
@@ -175,7 +178,13 @@ function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], w
   if (gameId === 'oware') return mustFeed(snap) ? { text: L.owareFeed(who), must: true } : { text: L.kalahTurn(who), must: false };
   if (gameId === 'co-ganh' && snap.phase === 'forced') return { text: L.ganhForced(who), must: true };
   if (isStepGame(gameId)) return { text: L.draughtsTurn(who), must: false };
-  if (isChessLike(gameId)) return (snap.royal?.check ?? null) !== null ? { text: L.turnInCheck(who), must: true } : { text: L.draughtsTurn(who), must: false };
+  if (isChessLike(gameId)) {
+    const inCheck = (snap.royal?.check ?? null) !== null;
+    // Makruk: số đang đếm là một phần của thế cờ nên luôn hiện khi đã bắt đầu.
+    const v = snap.vars.global;
+    const count = gameId === 'makruk' && v['counting'] ? ` · ${L.makrukCount(sideName(sideOf(gameId, v['counter']!)!, locale), v['count']!, v['count_limit']!)}` : '';
+    return { text: (inCheck ? L.turnInCheck(who) : L.draughtsTurn(who)) + count, must: inCheck };
+  }
   return null;
 }
 
@@ -938,6 +947,8 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     'fox-and-hounds': L.hintFox,
     chess: L.hintChess,
     xiangqi: L.hintXiangqi,
+    shatranj: L.hintShatranj,
+    makruk: L.hintMakruk,
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.

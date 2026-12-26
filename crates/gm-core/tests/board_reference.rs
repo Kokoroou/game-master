@@ -681,7 +681,13 @@ fn position_history_only_for_games_that_use_repetition() {
         let json = State::new(&g, 0, lo).unwrap().to_json();
         let uses = matches!(
             *id,
-            "nine-mens-morris" | "draughts" | "co-ganh" | "chess" | "xiangqi"
+            "nine-mens-morris"
+                | "draughts"
+                | "co-ganh"
+                | "chess"
+                | "xiangqi"
+                | "shatranj"
+                | "makruk"
         );
         assert_eq!(json.contains("\"history\""), uses, "{id}");
     }

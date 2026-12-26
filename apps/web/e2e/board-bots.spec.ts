@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from './fixtures';
 
 /**
- * Mười hai game bàn cờ chơi với bot.
+ * Các game bàn cờ chơi với bot.
  */
 
 const GAMES = [
@@ -18,6 +18,8 @@ const GAMES = [
   ['fox-and-hounds', 'Cáo và chó săn', 'cáo', 'chó săn'],
   ['chess', 'Cờ vua', 'trắng', 'đen'],
   ['xiangqi', 'Cờ tướng', 'đỏ', 'đen'],
+  ['shatranj', 'Shatranj', 'trắng', 'đen'],
+  ['makruk', 'Cờ Thái (Makruk)', 'trắng', 'đen'],
 ] as const;
 
 const turnText = (page: Page) => page.locator('.turn-text');

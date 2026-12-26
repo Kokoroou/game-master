@@ -135,6 +135,24 @@ export const GAME_ACTIONS: readonly GameActions[] = [
       en: 'Grid of 10 rows × 9 columns; seat 0 (Red) is at the bottom, row 0 at the top.',
     },
   },
+  {
+    id: 'shatranj',
+    name: { vi: 'Shatranj', en: 'Shatranj' },
+    actions: ['move {from, to}'],
+    numbering: {
+      vi: 'Lưới 8×8; ghế 0 (Trắng) ở phía dưới, hàng 0 trên cùng. Tốt tới hàng cuối tự thành tướng phụ (`firz`).',
+      en: '8×8 grid; seat 0 (White) is at the bottom, row 0 at the top. A pawn reaching the last row becomes a counsellor (`firz`) by itself.',
+    },
+  },
+  {
+    id: 'makruk',
+    name: { vi: 'Cờ Thái (Makruk)', en: 'Makruk (Thai chess)' },
+    actions: ['move {from, to}'],
+    numbering: {
+      vi: 'Lưới 8×8; ghế 0 (Trắng) ở phía dưới, hàng 0 trên cùng. Tốt tới hàng thứ sáu tự thành `met`. Biến `count`, `count_limit`: số đang đếm và giới hạn khi `counting` khác 0.',
+      en: '8×8 grid; seat 0 (White) is at the bottom, row 0 at the top. A pawn reaching its sixth rank becomes a `met` by itself. Variables `count`, `count_limit`: the running count and its limit while `counting` is not 0.',
+    },
+  },
 ];
 
 export interface ApiError {
