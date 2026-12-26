@@ -999,14 +999,12 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
         </div>
       </PlayBar>
       <div className={`wrap play-layout${showSettings || showMoves ? ' has-side' : ''}`}>
-        <div className="stage stage-split" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
-          <div className="stage-info">
+        <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={starting || undefined} aria-describedby="board-hint">
           <SeatCards gameId={sg} active={activeSeat} seats={shownSeats.map((_, p) => ({ name: seatName(p), score: seatScore(p) }))} />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
 
           {session.terminal && isLatest && (
-            <div className="stage-result">
-              <div className="result-actions">
+            <div className="result-actions">
               <button type="button" className="btn btn-primary" onClick={() => void startGame(sg, session.params, session.players, session.seats)}>
                 <Icon name="refresh" />
                 {L.playAgain}
@@ -1016,6 +1014,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
                 {L.changeSetup}
               </button>
             </div>
+          )}
 
           {session.terminal && isLatest && saveStatus?.id === session.saveId && (
             <p className={saveStatus.state === 'error' ? 'error' : 'hint'} role="status">
@@ -1033,8 +1032,6 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
                 </>
               )}
             </p>
-          )}
-            </div>
           )}
 
           {sg === 'ludo' && (
@@ -1056,18 +1053,6 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
             </div>
           )}
 
-          {!session.terminal && hasBot && (thinkingLong || paused || shownSeats.every((k) => k !== 'human')) && (
-            <div className="stage-actions">
-              <button type="button" className="btn btn-sm" onClick={togglePause}>
-                <Icon name={paused ? 'play' : 'pause'} size={18} />
-                {paused ? L.resume : thinkingLong ? L.stopBot : L.pause}
-              </button>
-              {thinkingLong && <span className="hint" role="progressbar" aria-label={L.botThinking}>{L.botThinking}</span>}
-            </div>
-          )}
-          {error && <p className="error" role="alert">{error}</p>}
-          </div>
-          <div className="stage-board">
           {mnkView && (
             <Board
               rows={mnkView.rows}
@@ -1192,7 +1177,16 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
             />
           )}
           <p id="board-hint" className="sr-only">{boardHint}</p>
-          </div>
+          {!session.terminal && hasBot && (thinkingLong || paused || shownSeats.every((k) => k !== 'human')) && (
+            <div className="stage-actions">
+              <button type="button" className="btn btn-sm" onClick={togglePause}>
+                <Icon name={paused ? 'play' : 'pause'} size={18} />
+                {paused ? L.resume : thinkingLong ? L.stopBot : L.pause}
+              </button>
+              {thinkingLong && <span className="hint" role="progressbar" aria-label={L.botThinking}>{L.botThinking}</span>}
+            </div>
+          )}
+          {error && <p className="error" role="alert">{error}</p>}
         </div>
 
         {(showSettings || showMoves) && (

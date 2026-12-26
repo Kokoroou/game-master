@@ -437,8 +437,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
         </div>
       </PlayBar>
       <div className={`wrap play-layout${showHistory ? ' has-side' : ''}`}>
-        <div className="stage stage-split" ref={stageRef} tabIndex={-1} aria-busy={pending !== null || undefined} aria-describedby="online-board-hint">
-          <div className="stage-info">
+        <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={pending !== null || undefined} aria-describedby="online-board-hint">
           <SeatCards
             gameId={g}
             active={activeSeat}
@@ -469,7 +468,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
           )}
 
           {finished && isLatest && (
-            <div className="stage-result result-actions">
+            <div className="result-actions">
               {ranked && <p className="hint">{T.ranked}</p>}
               {match.seed && <p className="hint">{fmt(T.seedRevealed, { seed: match.seed })}</p>}
               <button type="button" className="btn btn-primary" onClick={onLeave}><Icon name="plus" />{T.newOnline}</button>
@@ -504,8 +503,6 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
             </div>
           )}
 
-          </div>
-          <div className="stage-board">
           {mnkView && (
             <Board
               rows={mnkView.rows}
@@ -534,7 +531,6 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
           {!finished && !stopped && (
             <p className="hint online-sync" aria-hidden="true">{visible ? T.lastUpdate : T.paused}</p>
           )}
-          </div>
         </div>
 
         {showHistory && (
