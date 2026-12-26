@@ -14,6 +14,7 @@ import { LevelBars } from '../ui/Meter';
 import IconChoice from './IconChoice';
 import { GridIcon, seatSymbol } from './icons';
 import {
+  boardPlayerOptions,
   boardPresetDesc,
   boardPresetLabel,
   describeSeats,
@@ -186,6 +187,16 @@ export default function GameSetup({ value: s, onChange, onStart, onChangeGame, f
             </div>
           </>
         ) : isBoardGame(g) && Object.keys(SPECS[g].presets).length > 0 ? (
+          <>
+          {boardPlayerOptions(g).length > 1 && (
+            <IconChoice
+              legend={L.playersLegend}
+              name={`${uid}-players`}
+              value={players}
+              onChange={(n) => update({ boardPlayers: { ...s.boardPlayers, [g]: n } })}
+              options={boardPlayerOptions(g).map((n) => ({ value: n, label: L.nPlayers(n), icon: <span className="opt-num">{n}</span> }))}
+            />
+          )}
           <div className="field setup-block setup-select">
             <label htmlFor={`${uid}-variant`}>{L.rules}</label>
             <select
@@ -202,6 +213,7 @@ export default function GameSetup({ value: s, onChange, onStart, onChangeGame, f
             </select>
             <p id={`${uid}-variant-desc`} className="hint">{boardPresetDesc(g, s.boardPresets[g], locale)}</p>
           </div>
+          </>
         ) : null}
 
         {!bots && <p className="hint setup-local">{L.localOnly}</p>}

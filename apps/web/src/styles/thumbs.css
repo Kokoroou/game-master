@@ -58,6 +58,9 @@
 .th-fill-grid { fill: var(--grid); opacity: .35; }
 .th-line { fill: none; stroke: var(--grid); stroke-width: 1; }
 .th-line-bold { fill: none; stroke: var(--ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.th-snake { fill: none; stroke: var(--p1); stroke-width: 4; stroke-linecap: round; }
+.th-star-line { stroke: var(--accent); stroke-width: 1.4; stroke-linecap: round; }
+.th-spiral { fill: none; stroke: var(--grid); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; opacity: .5; }
 .th-glyph-text { fill: var(--ink); font: 700 9px var(--font); }
 
 /* Họ game: đơn sắc để phân biệt với game có luật đầy đủ. */

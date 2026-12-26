@@ -1,5 +1,6 @@
 ---
 title: "Trò chơi hoàng gia Ur"
+game: royal-game-of-ur
 summary: "Game đua quân hơn 4.000 năm tuổi: gieo bốn xúc xắc tứ diện để đưa bảy quân qua bàn 20 ô."
 order: 114
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 8
 ---
 
-> Trang này chỉ có luật: Game Master chưa chạy game này. Luật được diễn đạt lại bằng lời của chúng tôi. Bàn cờ được khai quật nhưng luật ngày nay là **bản phục dựng**; trang này theo cách chơi phổ biến dựa trên nghiên cứu của Irving Finkel.
+> Luật được diễn đạt lại bằng lời của chúng tôi và mô tả đúng cách engine của Game Master đang chạy. Bàn cờ được khai quật nhưng luật ngày nay là **bản phục dựng**; trang này theo cách chơi phổ biến dựa trên nghiên cứu của Irving Finkel.
 
 ## Luật chơi
 
@@ -32,12 +33,24 @@ Mỗi người đi 14 ô: **4 ô riêng** đầu tiên ở hàng mình, **8 ô c
 - Đi **một quân** đúng số bước, hoặc đưa một quân mới vào. Có nước đi thì phải đi; gieo 0 hoặc không đi được thì mất lượt.
 - Không được dừng ở ô đã có quân mình.
 - Dừng ở ô chung có quân đối phương thì đưa quân đó ra ngoài.
-- **Ô hoa thị** (5 ô): dừng ở đó được gieo thêm; quân đứng trên hoa thị ở hàng giữa không bị bắt.
+- **Ô hoa thị** (5 ô): dừng ở đó được gieo thêm; quân đứng trên hoa thị ở hàng giữa không bị bắt, nên không ai dừng vào ô đó được khi nó đang có quân đối phương.
 - Ra khỏi bàn cần **đúng số**.
 
 ### Thắng
 
 Đưa đủ 7 quân ra khỏi bàn trước.
+
+### Cấu hình
+
+| Cấu hình | Số quân mỗi người | Hoa thị giữa bàn |
+| --- | --- | --- |
+| Luật chuẩn | 7 | An toàn |
+| Ván ngắn | 4 | An toàn |
+| Không có ô an toàn | 7 | Quân đứng đó vẫn bị bắt |
+
+### Trên trang chơi
+
+Người chơi đỏ giữ hàng dưới, người chơi xanh giữ hàng trên. Bấm **Gieo xúc xắc**, rồi bấm vào quân có vòng nét đứt; ô mà quân đó sẽ tới được viền khi bạn trỏ vào. Không đi được thì lượt tự chuyển. Bàn phím: mũi tên để đổi quân, Enter hoặc phím cách để đi.
 
 ## Chơi sao cho tốt
 

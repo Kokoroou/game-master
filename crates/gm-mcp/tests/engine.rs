@@ -57,7 +57,7 @@ fn play_out(e: &mut Engine, mut v: GameView, suggest: bool) -> GameView {
         assert!(
             v.chance
                 .iter()
-                .all(|c| c.event == "d6" || c.event == "season")
+                .all(|c| ["d6", "season", "dice", "first", "second"].contains(&c.event.as_str()))
         );
     }
     v
@@ -86,7 +86,12 @@ fn list_games_has_mnk_and_ludo() {
             "chess",
             "xiangqi",
             "shatranj",
-            "makruk"
+            "makruk",
+            "nim",
+            "congkak",
+            "snakes-and-ladders",
+            "royal-game-of-ur",
+            "game-of-the-goose"
         ]
     );
     assert!(g[0].presets.iter().any(|p| p.name == "tictactoe"));
@@ -611,6 +616,11 @@ fn data_only_games_play_and_explain_their_rules() {
         ("oware", &["`board`[", "`score`"][..]),
         ("breakthrough", &["Bàn", "`man`"][..]),
         ("fox-and-hounds", &["`fox`", "`hound`", "thì thua"][..]),
+        ("nim", &["`heaps`[", "thì thua"][..]),
+        ("congkak", &["`board`[", "kho"][..]),
+        ("snakes-and-ladders", &["Hướng `thang`", "`token`"][..]),
+        ("royal-game-of-ur", &["`piece`", "Nhóm ô `rosette`"][..]),
+        ("game-of-the-goose", &["`token`", "Nhóm ô `goose`"][..]),
     ] {
         let mut e = Engine::new();
         let v = new(&mut e, game, None, 2, 3);

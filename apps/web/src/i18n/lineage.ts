@@ -430,6 +430,17 @@ export const NODE_NAMES: Record<string, { vi?: string; en: string }> = {
   'co-ganh/khong-mo': { en: 'No opening rule: you may always choose any move' },
   'oware/an-sach': { en: 'Capturing all of the opponent’s seeds is allowed' },
   'breakthrough-6x6': { en: 'Breakthrough 6×6' },
+  'nim/nguoc': { en: 'Misère: three heaps of 3, 5, 7' },
+  'nim/bon-dong': { en: 'Four heaps of 1, 3, 5, 7' },
+  'nim/bon-dong-nguoc': { en: 'Misère: four heaps of 1, 3, 5, 7' },
+  'congkak/4-hat': { en: '7 holes, 4 seeds each (short game)' },
+  'congkak/5-ho': { en: '5 holes, 5 seeds each (small board)' },
+  'snakes-and-ladders/lui-lai': { en: 'Rolling too much goes to 100 and back by the surplus' },
+  'snakes-and-ladders/ve-dich-tu-do': { en: 'Reaching or passing square 100 wins' },
+  'snakes-and-ladders/gieo-them': { en: 'A 6 rolls again; square 100 needs the exact number' },
+  'royal-game-of-ur/4-quan': { en: '4 pieces each (short game)' },
+  'royal-game-of-ur/khong-an-toan': { en: '7 pieces, the central rosette gives no protection' },
+  'game-of-the-goose/bay-nhe': { en: 'The well and prison cost only 1 turn' },
   // Game chơi được trên web: cùng tên với trang chơi.
   ...Object.fromEntries(GAME_IDS.map((id) => [id, { vi: play.vi.gameTitle[id], en: play.en.gameTitle[id] }])),
 };
@@ -491,6 +502,11 @@ export const NODE_NOTES_EN: Record<string, string> = {
   "breakthrough": "A race across the board: advance straight or diagonally, capture diagonally, and the first to touch the far row wins. Designed by Dan Troyka in 2000; playable on many board sizes",
   "breakthrough-6x6": "Shrinks the board to 6×6 with 12 pieces per side",
   "fox-and-hounds": "One of the hunt games with unequal sides: a lone fox looks for a way through while four hounds work together to pin it down. Fox and Geese belongs to the same group; it can be played with a draughts board and pieces",
+  nim: 'A very old stone-taking game of unclear origin; Charles L. Bouton published the winning strategy and gave it the name Nim in 1901',
+  congkak: 'The mancala of Southeast Asia; also called congklak, dakon or sungka',
+  'snakes-and-ladders': 'Grew out of ancient Indian race boards that taught morality; it reached England in the late 19th century',
+  'royal-game-of-ur': 'Boards were excavated at Ur, from the early 3rd millennium BC; today’s rules are a reconstruction',
+  'game-of-the-goose': 'A spiral race board printed in Italy since the 16th century, one of the first board games to be sold widely',
 };
 
 export interface SpecTextEn {
@@ -693,6 +709,76 @@ export const SPEC_TEXT_EN: Record<string, SpecTextEn> = {
     pieces: { fox: 'fox', hound: 'hound' },
     actions: {
       move: 'Move the piece on square `from` to the empty diagonal neighbour in direction `dir` (0 = down-right, 1 = down-left, 2 = up-left, 3 = up-right); hounds may only use 0 and 1',
+    },
+  },
+  nim: {
+    description:
+      'Two players take turns removing stones from several heaps (rules paraphrased). On your turn choose a heap that still has stones and take at least one, as many as you like, up to the whole heap; only one heap per turn. Normal play: whoever takes the last stone wins. Misère play: whoever takes the last stone loses. By default there are three heaps of 3, 5 and 7. There are no draws.',
+    params: {
+      heap1: 'Stones in heap 1 at the start (0 = no such heap)',
+      heap2: 'Stones in heap 2 at the start (0 = no such heap)',
+      heap3: 'Stones in heap 3 at the start (0 = no such heap)',
+      heap4: 'Stones in heap 4 at the start (0 = no such heap)',
+      heap5: 'Stones in heap 5 at the start (0 = no such heap)',
+      misere: '1: misère play, whoever takes the last stone loses',
+    },
+    actions: { take: 'Take `count` stones from heap `heap` (numbered from 0)' },
+    presets: {
+      chuan: 'Three heaps of 3, 5, 7',
+      nguoc: 'Misère: three heaps of 3, 5, 7',
+      'bon-dong': 'Four heaps of 1, 3, 5, 7',
+      'bon-dong-nguoc': 'Misère: four heaps of 1, 3, 5, 7',
+    },
+  },
+  congkak: {
+    description:
+      'A two-player seed-sowing game from Southeast Asia, in the mancala family (rules paraphrased). Each player has a row of 7 holes and a store at the left end of that row; every hole starts with 7 seeds. On your turn take all the seeds from one of your holes and sow them one by one clockwise, including your own store but skipping your opponent’s. If the last seed lands in a hole that already has seeds, on either side, pick up that whole hole and keep sowing. If it lands in your store, choose another hole and move again. If it lands in an empty hole on your side, put it and every seed in the opposite hole into your store, and your turn ends (if the opposite hole is empty, only the last seed is stored). If it lands in an empty hole on the other side, your turn ends and the seed stays there. When one side has no seeds left in its holes, the remaining seeds go to the player on whose side they are and the game ends; the bigger store wins, equal stores are a draw. One game here is one round, and players alternate from the very first move.',
+    params: { pits: 'Holes per side', seeds: 'Seeds in each hole at the start' },
+    actions: {
+      sow: 'Take every seed from your hole `pit` (0 = the first in sowing order) and sow, picking up and sowing on until the last seed lands in the store or an empty hole',
+    },
+    presets: { chuan: '7 holes, 7 seeds each', '4-hat': '7 holes, 4 seeds each (short game)', '5-ho': '5 holes, 5 seeds each (small board)' },
+  },
+  'snakes-and-ladders': {
+    description:
+      'A pure-luck race for 2 to 4 players (rules paraphrased, with this project’s own layout of snakes and ladders). The board has 100 squares numbered back and forth from the bottom; each player has one token, starting off the board. On your turn roll one die and advance that many squares. Stop at the foot of a ladder and climb to its top; stop on a snake’s head and slide to its tail. Tokens may share a square. Whoever reaches square 100 first wins. By default square 100 needs the exact number, and a roll that is too high leaves you where you are. Players choose nothing beyond rolling.',
+    params: {
+      overshoot: 'Rolling past square 100: 0 = still finishes, 1 = stay put, 2 = go to 100 and back by the surplus',
+      six_again: '1: a 6 grants another roll',
+    },
+    pieces: { token: 'token' },
+    actions: { roll: 'Roll the die and advance that many squares' },
+    presets: {
+      chuan: 'Square 100 needs the exact number; roll too much and stay put',
+      'lui-lai': 'Rolling too much goes to 100 and back by the surplus',
+      've-dich-tu-do': 'Reaching or passing square 100 wins',
+      'gieo-them': 'A 6 rolls again; square 100 needs the exact number',
+    },
+  },
+  'royal-game-of-ur': {
+    description:
+      'A two-player race on the ancient 20-square board (rules paraphrased from the popular reconstruction based on Irving Finkel’s work). Each player has 7 pieces, starting off the board. On your turn throw four tetrahedral dice, each giving 0 or 1, then move one piece by the total (0 to 4) or enter a new one. The route has 14 squares: 4 private, 8 shared in the middle row, then 2 private. You must move if you can; a 0 or no legal move loses the turn. You may not stop on your own piece. Stopping on an opposing piece in the shared row sends it off the board. Stopping on a rosette (squares 4, 8 and 14 of the route) grants another throw; a piece on the central rosette cannot be captured, so nobody can stop there. Leaving the board needs the exact number. Whoever takes every piece off first wins.',
+    params: { pieces: 'Pieces per player', safe_center: '1: a piece on the central rosette cannot be captured' },
+    pieces: { piece: 'piece' },
+    actions: {
+      roll: 'Throw the four dice',
+      move: 'Move piece `piece` by the throw, or enter it if it is still off the board (only the lowest-numbered waiting piece)',
+    },
+    presets: {
+      chuan: '7 pieces, the central rosette is safe',
+      '4-quan': '4 pieces each (short game)',
+      'khong-an-toan': '7 pieces, the central rosette gives no protection',
+    },
+  },
+  'game-of-the-goose': {
+    description:
+      'A pure-luck race for 2 to 4 players along a 63-square spiral (rules paraphrased). On your turn roll two dice and advance by the total. Goose squares (5, 9, 14, 18, 23, 27, 32, 36, 41, 45, 50, 54, 59): move again by the same total. Square 6 (bridge): jump to 12. Square 19 (inn): miss 1 turn. Square 31 (well) and square 52 (prison): stuck until another token lands there, or free again after missing 3 turns, so the game always moves on. Square 42 (maze): go back to 30. Square 58 (skull): back to the start. A 9 rolled from the start goes to square 26 with a 6 and a 3, or to 53 with a 5 and a 4. If you stop on an occupied square, that token goes to the square you just left. You must reach 63 exactly: any surplus is counted backwards, and landing on a goose while going back moves you back again. Whoever reaches 63 first wins.',
+    params: { trap_turns: 'Most turns missed in the well or prison when nobody takes your place' },
+    pieces: { token: 'token' },
+    actions: { roll: 'Roll two dice and move by the total' },
+    presets: {
+      chuan: 'Stuck in the well or prison until another token arrives, 3 turns at most',
+      'bay-nhe': 'The well and prison cost only 1 turn',
     },
   },
   chess: {

@@ -9,7 +9,7 @@ import { defineDict } from './index';
 export const play = defineDict({
   vi: {
     pageTitle: 'Chơi · Game Master',
-    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng ngay trên trình duyệt.',
+    pageDescription: 'Chơi cờ caro, thả 4 quân, cờ cá ngựa, Mùa vụ, Kalah, Ô ăn quan, Nối điểm tạo ô, Cờ Mill, Cờ lật, Cờ đam, Cờ gánh, Oware, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng, Nim, Congkak, Rắn và thang, Trò chơi hoàng gia Ur, Trò con ngỗng ngay trên trình duyệt.',
     noscript: 'Trang chơi cần bật JavaScript.',
 
     // Cổng đăng nhập
@@ -25,7 +25,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng', shatranj: 'Shatranj', makruk: 'Cờ Thái (Makruk)' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng', shatranj: 'Shatranj', makruk: 'Cờ Thái (Makruk)', nim: 'Nim (bốc sỏi)', congkak: 'Congkak', 'snakes-and-ladders': 'Rắn và thang', 'royal-game-of-ur': 'Trò chơi hoàng gia Ur', 'game-of-the-goose': 'Trò con ngỗng' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -58,9 +58,14 @@ export const play = defineDict({
       xiangqi: {},
       shatranj: {},
       makruk: {},
+      nim: { chuan: '3-5-7, lấy viên cuối thì thắng', nguoc: '3-5-7, lấy viên cuối thì thua', 'bon-dong': '1-3-5-7, lấy viên cuối thì thắng', 'bon-dong-nguoc': '1-3-5-7, lấy viên cuối thì thua' },
+      congkak: { chuan: 'Luật chuẩn (7 hố, 7 hạt)', '4-hat': 'Ván ngắn (7 hố, 4 hạt)', '5-ho': 'Bàn nhỏ (5 hố, 5 hạt)' },
+      'snakes-and-ladders': { chuan: 'Gieo đúng số để về đích', 'lui-lai': 'Gieo quá thì lùi lại', 've-dich-tu-do': 'Về đích tự do', 'gieo-them': 'Ra 6 được gieo thêm' },
+      'royal-game-of-ur': { chuan: 'Luật chuẩn (7 quân)', '4-quan': 'Ván ngắn (4 quân)', 'khong-an-toan': 'Hoa thị giữa không an toàn' },
+      'game-of-the-goose': { chuan: 'Luật chuẩn', 'bay-nhe': 'Bẫy nhẹ' },
     } as Record<BoardGameId, Record<string, string>>,
     /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
-    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {}, chess: {}, xiangqi: {}, shatranj: {}, makruk: {} } as Record<BoardGameId, Record<string, string>>,
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {}, chess: {}, xiangqi: {}, shatranj: {}, makruk: {}, nim: {}, congkak: {}, 'snakes-and-ladders': {}, 'royal-game-of-ur': {}, 'game-of-the-goose': {} } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -278,6 +283,28 @@ export const play = defineDict({
       'Chọn quân có viền rồi chọn ô có dấu. Chiếu hết vua đối thủ thì thắng. Met đi chéo một ô; khon đi chéo hoặc tiến một ô; tốt tới hàng thứ sáu thành met. Hết tốt trên bàn thì bắt đầu đếm nước. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
     makrukCount: (who: string, n: number, limit: number) => `đếm nước của ${who}: ${n}/${limit}`,
     drawCount: (limit: number) => `Hoà: đếm quá giới hạn ${limit} nước.`,
+    // Bốc sỏi, Congkak, các game đua xúc xắc
+    nimTurn: (who: string) => `Lượt của ${who}: lấy sỏi ở một đống`,
+    nimBoard: (n: number) => `Bàn Nim, ${n} đống`,
+    nimHeap: (n: number, stones: number) => `Đống ${n}, còn ${stones} viên`,
+    nimStone: (heap: number, take: number, left: number) => `Lấy ${take} viên ở đống ${heap}, còn lại ${left}`,
+    nimRule: (misere: boolean) => (misere ? 'Lấy viên cuối cùng thì thua' : 'Lấy viên cuối cùng thì thắng'),
+    hintNim:
+      'Bấm vào một viên để lấy viên đó và mọi viên nằm bên phải nó trong đống. Bàn phím: mũi tên để chọn viên, Enter hoặc phím cách để lấy.',
+    congkakBoard: (pits: number) => `Bàn Congkak, mỗi bên ${pits} hố`,
+    hintCongkak:
+      'Bấm một hố còn hạt bên mình để bốc hết và rải theo chiều kim đồng hồ; hạt cuối rơi vào hố có hạt thì tự bốc rải tiếp. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.',
+    raceChoose: (who: string, n: number) => `${who} gieo được ${n}: chọn quân`,
+    raceSquare: (n: number) => `Ô ${n}`,
+    raceOff: 'Chưa vào bàn',
+    raceWait: (n: number) => `nghỉ ${n} lượt`,
+    snakesBoard: 'Bàn Rắn và thang 100 ô',
+    gooseBoard: 'Bàn Trò con ngỗng, đường xoắn ốc 63 ô',
+    urBoard: 'Bàn Trò chơi hoàng gia Ur, 20 ô',
+    urHome: (n: number, all: number) => `${n}/${all} về đích`,
+    hintSnakes: 'Bấm “Gieo xúc xắc” để đi. Thang đưa lên, rắn kéo xuống; không có lựa chọn nào khác.',
+    hintGoose: 'Bấm “Gieo xúc xắc” để đi theo tổng hai xúc xắc. Ô có hình ngỗng cho đi tiếp; phải tới đúng ô 63.',
+    hintUr: 'Gieo xúc xắc rồi chọn quân có viền. Dừng ở hoa thị thì gieo thêm. Bàn phím: Tab tới quân, mũi tên đổi quân, Enter hoặc phím cách để đi.',
     drawStalemate: 'Hoà: hết nước đi mà không bị chiếu.',
     drawMaterial: 'Hoà: không bên nào còn đủ quân để thắng.',
     drawMaxMoves: (n: number) => `Hoà: ván đã đủ ${n} nước.`,
@@ -339,7 +366,7 @@ export const play = defineDict({
   },
   en: {
     pageTitle: 'Play · Game Master',
-    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi, Checkers, Co ganh, Oware, Breakthrough, Fox and Hounds, Chess and Xiangqi right in your browser.',
+    pageDescription: 'Play Caro (Gomoku), Gravity Four, Ludo, Harvest, Kalah, O an quan, Dots and Boxes, Nine Men’s Morris, Reversi, Checkers, Co ganh, Oware, Breakthrough, Fox and Hounds, Chess, Xiangqi, Nim, Congkak, Snakes and Ladders, the Royal Game of Ur and the Game of the Goose right in your browser.',
     noscript: 'The play page needs JavaScript.',
 
     play: 'Play',
@@ -360,7 +387,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Ludo, Reversi, O an quan and more against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi (Chinese chess)', shatranj: 'Shatranj', makruk: 'Makruk (Thai chess)' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi (Chinese chess)', shatranj: 'Shatranj', makruk: 'Makruk (Thai chess)', nim: 'Nim', congkak: 'Congkak', 'snakes-and-ladders': 'Snakes and Ladders', 'royal-game-of-ur': 'Royal Game of Ur', 'game-of-the-goose': 'Game of the Goose' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -401,6 +428,11 @@ export const play = defineDict({
       xiangqi: {},
       shatranj: {},
       makruk: {},
+      nim: { chuan: '3-5-7, last one wins', nguoc: '3-5-7, last one loses', 'bon-dong': '1-3-5-7, last one wins', 'bon-dong-nguoc': '1-3-5-7, last one loses' },
+      congkak: { chuan: 'Standard (7 holes, 7 seeds)', '4-hat': 'Short game (7 holes, 4 seeds)', '5-ho': 'Small board (5 holes, 5 seeds)' },
+      'snakes-and-ladders': { chuan: 'Exact roll to finish', 'lui-lai': 'Bounce back', 've-dich-tu-do': 'Free finish', 'gieo-them': 'Roll again on a 6' },
+      'royal-game-of-ur': { chuan: 'Standard (7 pieces)', '4-quan': 'Short game (4 pieces)', 'khong-an-toan': 'Central rosette not safe' },
+      'game-of-the-goose': { chuan: 'Standard', 'bay-nhe': 'Mild traps' },
     } as Record<BoardGameId, Record<string, string>>,
     boardPresetDesc: {
       kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
@@ -420,6 +452,11 @@ export const play = defineDict({
       xiangqi: {},
       shatranj: {},
       makruk: {},
+      nim: { chuan: 'Three heaps of 3, 5 and 7; whoever takes the last one wins', nguoc: 'Three heaps of 3, 5 and 7; whoever takes the last one loses', 'bon-dong': 'Four heaps of 1, 3, 5 and 7; whoever takes the last one wins', 'bon-dong-nguoc': 'Four heaps of 1, 3, 5 and 7; whoever takes the last one loses' },
+      congkak: { chuan: '7 holes per side, 7 seeds in each', '4-hat': '7 holes per side, 4 seeds in each (short game)', '5-ho': '5 holes per side, 5 seeds in each (small board)' },
+      'snakes-and-ladders': { chuan: 'You need the exact number to reach square 100; otherwise you stay put', 'lui-lai': 'Rolling too high takes you to 100 and then back by the surplus', 've-dich-tu-do': 'Reaching or passing square 100 wins', 'gieo-them': 'A 6 earns another roll; the exact number is needed to reach square 100' },
+      'royal-game-of-ur': { chuan: '7 pieces each; the central rosette is safe', '4-quan': '4 pieces each (short game)', 'khong-an-toan': '7 pieces each; pieces on the central rosette can be captured' },
+      'game-of-the-goose': { chuan: 'In the well or prison you wait to be relieved, for at most 3 turns', 'bay-nhe': 'The well and the prison cost only 1 turn' },
     } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
@@ -635,6 +672,27 @@ export const play = defineDict({
       'Select an outlined piece, then a marked square. Checkmate the opposing king to win. The met moves one square diagonally; the khon one square diagonally or forward; a pawn on its sixth rank becomes a met. Counting starts once no pawns are left. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
     makrukCount: (who: string, n: number, limit: number) => `counting moves of ${who}: ${n}/${limit}`,
     drawCount: (limit: number) => `Draw: the count passed its limit of ${limit} moves.`,
+    // Nim, Congkak, dice races
+    nimTurn: (who: string) => `Turn: ${who}, take stones from one heap`,
+    nimBoard: (n: number) => `Nim board, ${n} heaps`,
+    nimHeap: (n: number, stones: number) => `Heap ${n}, ${stones} left`,
+    nimStone: (heap: number, take: number, left: number) => `Take ${take} from heap ${heap}, leaving ${left}`,
+    nimRule: (misere: boolean) => (misere ? 'Taking the last stone loses' : 'Taking the last stone wins'),
+    hintNim: 'Click a stone to take it and every stone to its right in that heap. Keyboard: arrows to pick a stone, Enter or Space to take.',
+    congkakBoard: (pits: number) => `Congkak board, ${pits} holes per side`,
+    hintCongkak:
+      'Click a hole on your side that has seeds to take them all and sow clockwise; when the last seed lands in a filled hole, sowing goes on by itself. Keyboard: arrows to pick a hole, Enter or Space to sow.',
+    raceChoose: (who: string, n: number) => `${who} rolled ${n}: choose a piece`,
+    raceSquare: (n: number) => `Square ${n}`,
+    raceOff: 'Not on the board yet',
+    raceWait: (n: number) => (n === 1 ? 'misses 1 turn' : `misses ${n} turns`),
+    snakesBoard: 'Snakes and Ladders board, 100 squares',
+    gooseBoard: 'Game of the Goose board, a spiral of 63 squares',
+    urBoard: 'Royal Game of Ur board, 20 squares',
+    urHome: (n: number, all: number) => `${n}/${all} home`,
+    hintSnakes: 'Press “Roll” to move. Ladders take you up, snakes pull you down; there is nothing else to choose.',
+    hintGoose: 'Press “Roll” to move by the sum of both dice. Goose squares move you on again; you must land exactly on 63.',
+    hintUr: 'Roll, then choose an outlined piece. Landing on a rosette rolls again. Keyboard: Tab to a piece, arrows to switch pieces, Enter or Space to move.',
     drawStalemate: 'Draw: no legal move, but not in check.',
     drawMaterial: 'Draw: neither side has enough pieces left to win.',
     drawMaxMoves: (n: number) => `Draw: the game reached ${n} moves.`,

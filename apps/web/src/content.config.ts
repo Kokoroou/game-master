@@ -6,8 +6,8 @@ const scale = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z
 
 const schema = z.object({
   title: z.string(),
-  /** Id game trong engine (`mnk`, `mnk-gravity`, `ludo`, `harvest`, `kalah`, `o-an-quan`, `dots-and-boxes`, `nine-mens-morris`, `reversi`, `draughts`, `co-ganh`, `oware`, `breakthrough`, `fox-and-hounds`, `chess`, `xiangqi`, `shatranj`, `makruk`), khác với slug của trang hướng dẫn (`caro`, `ludo`…). */
-  game: z.enum(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk']).optional(),
+  /** Id game trong engine (`mnk`, `mnk-gravity`, `ludo`, `harvest`, `kalah`, `o-an-quan`, `dots-and-boxes`, `nine-mens-morris`, `reversi`, `draughts`, `co-ganh`, `oware`, `breakthrough`, `fox-and-hounds`, `chess`, `xiangqi`, `shatranj`, `makruk`, `nim`, `congkak`, `snakes-and-ladders`, `royal-game-of-ur`, `game-of-the-goose`), khác với slug của trang hướng dẫn (`caro`, `ludo`…). */
+  game: z.enum(['mnk', 'mnk-gravity', 'ludo', 'harvest', 'kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk', 'nim', 'congkak', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose']).optional(),
   summary: z.string(),
   order: z.number(),
   status: z.enum(['available', 'soon']).default('available'),

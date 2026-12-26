@@ -42,7 +42,7 @@ async function playUntil(gameId: string, seed: number, stop: (before: GameState,
 
 describe('danh mục game bàn cờ', () => {
   it('có trong GAME_IDS, bật bot, không chơi trực tuyến', () => {
-    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk']);
+    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk', 'nim', 'congkak', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose']);
     for (const g of BOARD_GAME_IDS) {
       expect(GAME_IDS).toContain(g);
       expect(isBoardGame(g)).toBe(true);
@@ -265,7 +265,8 @@ describe('thiết lập ván', () => {
   it('ghế bot theo thiết lập đã lưu và theo link; mức quá chậm bị hạ', () => {
     for (const g of BOARD_GAME_IDS.filter(hasBots)) {
       const s = withSeats({ ...DEFAULT_SETTINGS, gameId: g }, ['human', 'hard']);
-      expect(s.boardSeats[g]).toEqual(['human', 'hard']);
+      // Game cho hơn hai người giữ nguyên các ghế chưa dùng tới.
+      expect(s.boardSeats[g].slice(0, 2)).toEqual(['human', 'hard']);
       const hard = levelAllowed('hard', g, setupParams(s), 2) ? 'hard' : 'medium';
       expect(seatsOf(s)).toEqual(['human', hard]);
       expect(seatsOf({ ...DEFAULT_SETTINGS, gameId: g })).toEqual(['human', 'medium']);

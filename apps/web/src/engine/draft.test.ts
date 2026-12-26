@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
 import { draftFamily, draftFits } from './draft';
+import { isRaceGame } from './race';
 import { BOARD_GAME_IDS, specStrings, type GameId } from './specs';
 import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
@@ -22,7 +23,11 @@ const edit = (id: GameId, change: (s: any) => void) => {
 
 describe('draftFamily', () => {
   it('biến thể giữ nguyên hình của game gốc dùng bàn của game gốc', () => {
-    for (const game of BOARD_GAME_IDS) expect(draftFamily(specs[game], game), game).toMatchObject({ kind: 'base', game });
+    // Game có xúc xắc không chơi thử được ở trang nháp.
+    const dice = BOARD_GAME_IDS.filter(isRaceGame);
+    expect(dice).toHaveLength(3);
+    for (const game of dice) expect(draftFamily(specs[game], game), game).toBeNull();
+    for (const game of BOARD_GAME_IDS.filter((g) => !isRaceGame(g))) expect(draftFamily(specs[game], game), game).toMatchObject({ kind: 'base', game });
   });
   it('game đặt quân trên lưới dùng bàn X/O', () => {
     expect(draftFamily(specs.mnk, null)).toEqual({ kind: 'grid', action: 'place', arg: 'cell' });

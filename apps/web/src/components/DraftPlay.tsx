@@ -5,6 +5,7 @@ import DotsBoard from './DotsBoard';
 import DraughtsBoard from './DraughtsBoard';
 import KalahBoard from './KalahBoard';
 import MorrisBoard from './MorrisBoard';
+import NimBoard from './NimBoard';
 import OAnQuanBoard from './OAnQuanBoard';
 import ReversiBoard from './ReversiBoard';
 import StepBoard from './StepBoard';
@@ -17,6 +18,7 @@ import { kalahTargets, kalahView } from '../engine/kalah';
 import { capitalize } from '../engine/ludo';
 import { boardOf } from '../engine/mnk';
 import { morrisTargets } from '../engine/morris';
+import { nimStart } from '../engine/nim';
 import { oAnQuanTargets } from '../engine/oAnQuan';
 import { owareView } from '../engine/oware';
 import { reversiTargets } from '../engine/reversi';
@@ -221,7 +223,10 @@ function Table({ family, game, legal, onMove, locale }: { family: DraftFamily; g
             ))}
         </>
       )}
-      {(g === 'kalah' || g === 'oware') && family.kind === 'base' && (
+      {g === 'nim' && family.kind === 'base' && (
+        <NimBoard {...props} start={nimStart(family.params)} misere={family.params['misere'] === 1} legal={legal} />
+      )}
+      {(g === 'kalah' || g === 'oware' || g === 'congkak') && family.kind === 'base' && (
         <KalahBoard {...props} game={g} owners={owners} targets={legal ? kalahTargets(legal, seat, (g === 'oware' ? owareView : kalahView)(snap).pits) : null} />
       )}
       {g === 'o-an-quan' && <OAnQuanBoard {...props} names={names} owners={owners} targets={legal ? oAnQuanTargets(legal, seat) : null} />}

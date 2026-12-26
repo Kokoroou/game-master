@@ -4,7 +4,11 @@ import Dice from './Dice';
 import HarvestBoard, { type HarvestChoices, type HarvestOption } from './HarvestBoard';
 import LudoBoard, { type PieceOption } from './LudoBoard';
 import KalahBoard from './KalahBoard';
+import NimBoard from './NimBoard';
 import OAnQuanBoard from './OAnQuanBoard';
+import RaceDice from './RaceDice';
+import SquareRaceBoard from './SquareRaceBoard';
+import UrBoard from './UrBoard';
 import DotsBoard from './DotsBoard';
 import MorrisBoard from './MorrisBoard';
 import ReversiBoard from './ReversiBoard';
@@ -48,6 +52,8 @@ import { boardOf, cellText, winLineOf } from '../engine/mnk';
 import { buildRecord, parseRecord } from '../engine/record';
 import { effectiveParams, isBoardGame, isGameId, isGridGame, type GameId } from '../engine/specs';
 import { kalahTargets, kalahView } from '../engine/kalah';
+import { nimStart } from '../engine/nim';
+import { isRaceGame, progressOf, rollOf, rollTotal, urHomeCount, waitOf } from '../engine/race';
 import { oAnQuanTargets, oAnQuanView } from '../engine/oAnQuan';
 import { dotsTargets, dotsView } from '../engine/dots';
 import { chessLikeTargets, isChessLike, pieceCount } from '../engine/chessLike';
@@ -175,6 +181,9 @@ function pieceTurnText(gameId: GameId, snap: Snapshot, legal: readonly Move[], w
     if (chain !== null) return { text: capitalize(L.draughtsChain(who, cellText(chain, DRAUGHTS_SIZE, locale))), must: true };
     return draughtsTargets(legal).mustCapture ? { text: L.draughtsMust(who), must: true } : { text: L.draughtsTurn(who), must: false };
   }
+  if (gameId === 'nim') return { text: L.nimTurn(who), must: false };
+  if (gameId === 'congkak') return { text: L.kalahTurn(who), must: false };
+  if (gameId === 'royal-game-of-ur') return snap.phase === 'move' ? { text: capitalize(L.raceChoose(who, snap.vars.global['roll'] ?? 0)), must: true } : null;
   if (gameId === 'oware') return mustFeed(snap) ? { text: L.owareFeed(who), must: true } : { text: L.kalahTurn(who), must: false };
   if (gameId === 'co-ganh' && snap.phase === 'forced') return { text: L.ganhForced(who), must: true };
   if (isStepGame(gameId)) return { text: L.draughtsTurn(who), must: false };
@@ -579,8 +588,31 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       }
       const legal = await engine.legalMoves(st);
       if (!ok()) return;
+      /** Chờ người chơi gieo xúc xắc; đưa focus tới nút gieo nếu đang ở trong bàn. */
+      const waitForRoll = (move: Move) => {
+        setHuman({ kind: 'roll', move });
+        const active = document.activeElement;
+        if (!active || active === document.body || stageRef.current?.contains(active)) {
+          requestAnimationFrame(() => rollBtn.current?.focus());
+        }
+      };
+      /** Không đi được: báo, chờ một nhịp rồi tự bỏ lượt. */
+      const passTurn = async (move: Move, rolled: number | string) => {
+        setHuman({ kind: 'pass' });
+        setStatus(L.passStatus(capitalize(whoName(session.gameId, seat, session.seats, locale)), rolled));
+        await sleep(delays.pass);
+        if (ok()) await push(move, my);
+      };
       if (session.gameId === 'mnk-gravity') {
         setHuman({ kind: 'drop', targets: dropTargets(legal, snap.board.cols) });
+        return;
+      }
+      if (isRaceGame(session.gameId) && legal.length === 1 && legal[0]!.action === 'roll') {
+        waitForRoll(legal[0]!);
+        return;
+      }
+      if (isRaceGame(session.gameId) && legal.length === 1 && legal[0]!.action === 'pass') {
+        await passTurn(legal[0]!, snap.vars.global['roll'] ?? '');
         return;
       }
       if (isBoardGame(session.gameId)) {
@@ -618,18 +650,11 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       const lastMove = st.moves[st.moves.length - 1];
       const face = lastMove ? dieFace(lastMove) : null;
       if (legal.length === 1 && legal[0]!.action === 'roll') {
-        setHuman({ kind: 'roll', move: legal[0]! });
-        const active = document.activeElement;
-        if (!active || active === document.body || stageRef.current?.contains(active)) {
-          requestAnimationFrame(() => rollBtn.current?.focus());
-        }
+        waitForRoll(legal[0]!);
         return;
       }
       if (legal.length === 1 && legal[0]!.action === 'pass') {
-        setHuman({ kind: 'pass' });
-        setStatus(L.passStatus(who, face ?? snap.vars.global['roll'] ?? ''));
-        await sleep(delays.pass);
-        if (ok()) await push(legal[0]!, my);
+        await passTurn(legal[0]!, face ?? snap.vars.global['roll'] ?? '');
         return;
       }
       const options: PieceOption[] = [];
@@ -927,7 +952,10 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     }
     return null;
   })();
+  const raceFaces = isRaceGame(sg) ? rollOf(sg, viewing.moves) : null;
+  const rolledTotal = raceFaces ? rollTotal(raceFaces) : ludoFace;
   const streak = snap.vars.global['streak'] ?? 0;
+  const nimParams = sg === 'nim' ? effectiveParams('nim', session.params) : null;
   const done = sg === 'ludo' ? finishedCounts(snap) : [];
   const perPlayer = sg === 'ludo' ? piecesPerPlayer(snap) : 0;
   const ludoParams = sg === 'ludo' ? effectiveParams('ludo', session.params) : null;
@@ -949,6 +977,11 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     xiangqi: L.hintXiangqi,
     shatranj: L.hintShatranj,
     makruk: L.hintMakruk,
+    nim: L.hintNim,
+    congkak: L.hintCongkak,
+    'snakes-and-ladders': L.hintSnakes,
+    'royal-game-of-ur': L.hintUr,
+    'game-of-the-goose': L.hintGoose,
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
@@ -957,7 +990,13 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   const owners = shownSeats.map((_, p) => whoName(sg, p, session.seats, locale));
   const dotsSize = sg === 'dots-and-boxes' ? effectiveParams('dots-and-boxes', session.params) : null;
   const boardScore = (p: number): string | null => {
-    if (sg === 'kalah') return L.seeds(kalahView(snap).stores[p as 0 | 1]);
+    if (sg === 'royal-game-of-ur') return L.urHome(urHomeCount(snap, p), piecesPerPlayer(snap));
+    if (isRaceGame(sg)) {
+      const at = progressOf(snap, p);
+      const wait = waitOf(snap, p);
+      return [at < 0 ? '' : L.raceSquare(at + 1), wait > 0 ? L.raceWait(wait) : ''].filter(Boolean).join(', ') || null;
+    }
+    if (sg === 'kalah' || sg === 'congkak') return L.seeds(kalahView(snap).stores[p as 0 | 1]);
     if (sg === 'o-an-quan') {
       const o = oAnQuanView(snap);
       return snap.terminal ? L.oaqScore(o.score[p as 0 | 1]) : `${L.oaqDan(o.dan[p as 0 | 1])}, ${L.oaqQuan(o.quanWon[p as 0 | 1])}`;
@@ -1048,9 +1087,13 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
             </div>
           )}
 
-          {sg === 'ludo' && (
+          {(sg === 'ludo' || isRaceGame(sg)) && (
             <div className="dice-row">
-              <Dice face={ludoFace} rolling={rolling && isLatest} seat={activeSeat} />
+              {isRaceGame(sg) ? (
+                <RaceDice game={sg} faces={raceFaces ?? []} rolling={rolling && isLatest} seat={activeSeat} />
+              ) : (
+                <Dice face={ludoFace} rolling={rolling && isLatest} seat={activeSeat} />
+              )}
               <button
                 ref={rollBtn}
                 type="button"
@@ -1061,7 +1104,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
                 {L.roll}
               </button>
               <p className="dice-text">
-                {ludoFace !== null ? L.rolled(ludoFace) : L.notRolled}
+                {rolledTotal !== null ? L.rolled(rolledTotal) : L.notRolled}
                 {streak >= 2 && ludoFace === 6 ? L.sixStreak(streak) : ''}
               </p>
             </div>
@@ -1104,7 +1147,12 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
               locale={locale}
             />
           )}
-          {(sg === 'kalah' || sg === 'oware') && (
+          {nimParams && (
+            <NimBoard snap={snap} prev={prevSnap} start={nimStart(nimParams)} misere={nimParams['misere'] === 1} legal={boardLegal} onMove={onHumanMove} locale={locale} />
+          )}
+          {(sg === 'snakes-and-ladders' || sg === 'game-of-the-goose') && <SquareRaceBoard game={sg} snap={snap} prev={prevSnap} locale={locale} />}
+          {sg === 'royal-game-of-ur' && <UrBoard snap={snap} prev={prevSnap} legal={boardLegal} onMove={onHumanMove} locale={locale} />}
+          {(sg === 'kalah' || sg === 'oware' || sg === 'congkak') && (
             <KalahBoard
               game={sg}
               snap={snap}

@@ -215,6 +215,51 @@
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
         {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
       ]
+    },
+    {
+      "id": "nim", "name": "Nim", "game": "nim", "preset": "chuan",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "1.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "1.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "1.3", "bot": "mcts:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "congkak", "name": "Congkak", "game": "congkak", "preset": "chuan",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "snakes-and-ladders", "name": "Snakes and Ladders", "game": "snakes-and-ladders", "preset": "chuan",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "1.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "1.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "1.3", "bot": "mcts:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "royal-game-of-ur", "name": "Royal Game of Ur", "game": "royal-game-of-ur", "preset": "chuan",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "game-of-the-goose", "name": "Game of the Goose", "game": "game-of-the-goose", "preset": "chuan",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "1.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "1.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "1.3", "bot": "mcts:5000", "tags": ["hard"]}
+      ]
     }
   ]
 }

@@ -29,6 +29,11 @@ export const BOT_GAME_IDS = [
   "xiangqi",
   "shatranj",
   "makruk",
+  "nim",
+  "congkak",
+  "snakes-and-ladders",
+  "royal-game-of-ur",
+  "game-of-the-goose",
 ] as const;
 type BotGameId = (typeof BOT_GAME_IDS)[number];
 const LevelSchema = z.object({

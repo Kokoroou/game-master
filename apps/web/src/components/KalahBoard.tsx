@@ -2,7 +2,8 @@
  * Bàn Kalah: hai hàng hố và hai kho, vẽ như hình bút mực trên giấy kẻ ô. Ghế 0 (đỏ) ngồi dưới: hàng dưới là hố của
  * ghế 0 từ trái sang phải, kho ở đầu phải; ghế 1 (xanh) ở hàng trên, hố từ phải sang trái, kho ở đầu trái — rải theo
  * chiều tăng chỉ số là ngược chiều kim đồng hồ. Hố bấm được lấy từ nước hợp lệ của engine (`kalahTargets`).
- * Oware dùng chung bàn này: hai kho là chỗ để hạt ăn được, không nằm trên vòng rải.
+ * Oware dùng chung bàn này: hai kho là chỗ để hạt ăn được, không nằm trên vòng rải. Congkak rải theo chiều kim đồng hồ
+ * nên bàn được vẽ đối xứng gương: kho của mỗi người ở bên trái họ.
  */
 import { useRef, type KeyboardEvent } from 'react';
 import Seeds from './play/Seeds';
@@ -14,7 +15,7 @@ import type { Locale } from '../i18n';
 import { play } from '../i18n/play';
 
 interface Props {
-  game?: 'kalah' | 'oware';
+  game?: 'kalah' | 'oware' | 'congkak';
   snap: Snapshot;
   /** State ngay trước nước cuối của vị trí đang xem (để làm hoạt ảnh rải hạt); null ở đầu ván. */
   prev: Snapshot | null;
@@ -37,6 +38,7 @@ const PAD = 6;
 export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, owners, locale = 'vi' }: Props) {
   const L = play[locale];
   const oware = game === 'oware';
+  const mirror = game === 'congkak';
   const viewOf = oware ? owareView : kalahView;
   const v = viewOf(snap);
   const { pits, board } = v;
@@ -62,8 +64,8 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
   /** Toạ độ tâm của ô `index` (hố hoặc kho). */
   const center = (index: number) => {
     const o = ownerOf(index, pits);
-    if (o.pit < 0) return { x: PAD + (o.seat === 0 ? cols - 0.5 : 0.5) * U, y: top + U };
-    const col = o.seat === 0 ? 1 + o.pit : pits - o.pit;
+    if (o.pit < 0) return { x: PAD + ((o.seat === 0) !== mirror ? cols - 0.5 : 0.5) * U, y: top + U };
+    const col = (o.seat === 0) !== mirror ? 1 + o.pit : pits - o.pit;
     return { x: PAD + (col + 0.5) * U, y: top + (o.seat === 0 ? 1.5 : 0.5) * U };
   };
 
@@ -79,9 +81,10 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
 
   function onKey(e: KeyboardEvent<SVGGElement>, index: number) {
     const o = ownerOf(index, pits);
-    const col = o.seat === 0 ? o.pit : pits - 1 - o.pit; // cột trên màn hình, 0..pits-1
+    const flip = (n: number) => (mirror ? pits - 1 - n : n);
+    const col = flip(o.seat === 0 ? o.pit : pits - 1 - o.pit); // cột trên màn hình, 0..pits-1
     const row = o.seat === 0 ? 1 : 0;
-    const at = (r: number, c: number) => (r === 1 ? pitIndex(0, c, pits) : pitIndex(1, pits - 1 - c, pits));
+    const at = (r: number, c: number) => (r === 1 ? pitIndex(0, flip(c), pits) : pitIndex(1, pits - 1 - flip(c), pits));
     let next: number | null = null;
     switch (e.key) {
       case 'ArrowLeft': next = col > 0 ? at(row, col - 1) : null; break;
@@ -150,9 +153,9 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
         className="board sow-board kalah"
         viewBox={`0 0 ${width} ${height}`}
         width={width}
-        style={{ minWidth: cols * 40 + PAD * 2 }}
+        style={{ minWidth: cols * (mirror ? 36 : 40) + PAD * 2 }}
         role="group"
-        aria-label={(oware ? L.owareBoard : L.kalahBoard)(pits)}
+        aria-label={(oware ? L.owareBoard : mirror ? L.congkakBoard : L.kalahBoard)(pits)}
       >
         <rect className="sow-body" x={PAD} y={top} width={cols * U} height={2 * U} rx={U * 0.5} />
         <path className="sow-row-line p2-line" d={`M${PAD + U} ${top + 3}H${PAD + (cols - 1) * U}`} style={{ ['--seat' as string]: 'var(--p2)' }} />

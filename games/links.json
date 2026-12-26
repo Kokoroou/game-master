@@ -386,5 +386,40 @@
       "url": "https://en.wikipedia.org/wiki/Fox_games",
       "lang": "en"
     }
+  ],
+  "nim": [
+    {
+      "title": "Nim – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Nim",
+      "lang": "en"
+    }
+  ],
+  "congkak": [
+    {
+      "title": "Southeast Asian mancala – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Southeast_Asian_mancala",
+      "lang": "en"
+    }
+  ],
+  "snakes-and-ladders": [
+    {
+      "title": "Snakes and ladders – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Snakes_and_ladders",
+      "lang": "en"
+    }
+  ],
+  "royal-game-of-ur": [
+    {
+      "title": "Royal Game of Ur – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Royal_Game_of_Ur",
+      "lang": "en"
+    }
+  ],
+  "game-of-the-goose": [
+    {
+      "title": "Game of the Goose – Wikipedia",
+      "url": "https://en.wikipedia.org/wiki/Game_of_the_Goose",
+      "lang": "en"
+    }
   ]
 }

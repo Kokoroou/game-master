@@ -1,0 +1,1343 @@
+{
+  "ref_version": "0",
+  "variant": "royal-game-of-ur",
+  "base": "royal-game-of-ur",
+  "rule_text": "Game đua hai người trên bàn cổ 20 ô (luật diễn đạt lại theo bản phục dựng phổ biến dựa trên nghiên cứu của Irving Finkel). Mỗi người 7 quân, xuất phát ngoài bàn. Mỗi lượt gieo bốn xúc xắc tứ diện, mỗi viên cho 0 hoặc 1, rồi đi một quân đúng tổng số bước (0 đến 4), hoặc đưa một quân mới vào. Đường đi 14 ô: 4 ô riêng, 8 ô chung ở hàng giữa, rồi 2 ô riêng. Có nước thì phải đi; gieo 0 hoặc không đi được thì mất lượt. Không dừng ở ô có quân mình. Dừng ở ô chung có quân đối phương thì đưa quân đó ra ngoài bàn. Dừng ở ô hoa thị (ô 4, 8, 14 trên đường đi) thì gieo thêm; quân đứng ở hoa thị giữa bàn không bị bắt nên không ai dừng vào đó được. Ra khỏi bàn phải gieo đúng số. Ai đưa hết quân ra khỏi bàn trước thì thắng.",
+  "cases": [
+    {
+      "name": "mở đầu: chỉ có nước gieo",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {
+            "action": "roll",
+            "args": {}
+          }
+        ],
+        "legal_count": 1,
+        "terminal": false,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 0,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "gieo có 5 kết quả, từ 0 tới 4",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "legal_count": 5,
+        "terminal": false
+      }
+    },
+    {
+      "name": "gieo 2: đưa một quân vào ô 2; các quân ngoài bàn như nhau nên chỉ có một nước",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 1
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "gieo 0 thì mất lượt",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "sau khi bỏ lượt thì tới người kia",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 1,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "dừng ở hoa thị ô 4 thì gieo thêm",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "roll",
+            "args": {}
+          }
+        ],
+        "legal_count": 1,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": 3
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 0,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "không dừng ở ô có quân mình",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 1
+            }
+          }
+        ],
+        "legal_count": 1
+      }
+    },
+    {
+      "name": "đi quân trên bàn hoặc đưa quân mới vào",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          },
+          {
+            "action": "move",
+            "args": {
+              "piece": 1
+            }
+          }
+        ],
+        "legal_count": 2
+      }
+    },
+    {
+      "name": "hai quân ở ô riêng cùng số không đụng nhau",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": 1
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": 1
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "dừng ở ô chung có quân đối phương thì đưa quân đó ra ngoài",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": 4
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 0,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "quân đứng ở hoa thị giữa bàn không bị bắt",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "legal_count": 1,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": 7
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": 3
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "bỏ luật an toàn thì bắt được quân ở hoa thị giữa bàn rồi gieo thêm",
+      "preset": "khong-an-toan",
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 0,
+              "index": 6,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": 7
+            },
+            {
+              "owner": 1,
+              "index": 1,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 2,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 3,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 4,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 5,
+              "progress": -1
+            },
+            {
+              "owner": 1,
+              "index": 6,
+              "progress": -1
+            }
+          ],
+          "current_player": 1,
+          "phase": "start"
+        }
+      }
+    },
+    {
+      "name": "ra khỏi bàn phải gieo đúng số",
+      "params": {
+        "pieces": 1
+      },
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        }
+      ],
+      "expect": {
+        "legal": [
+          {
+            "action": "pass",
+            "args": {}
+          }
+        ],
+        "illegal": [
+          {
+            "action": "move",
+            "args": {
+              "piece": 0
+            }
+          }
+        ],
+        "legal_count": 1,
+        "terminal": false,
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": 13
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": -1
+            }
+          ],
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "đưa quân cuối ra khỏi bàn thì thắng",
+      "params": {
+        "pieces": 1
+      },
+      "moves": [
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 4
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 0
+          }
+        },
+        {
+          "action": "pass",
+          "args": {}
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 2
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        },
+        {
+          "action": "roll",
+          "args": {}
+        },
+        {
+          "action": "chance",
+          "args": {
+            "outcome": 1
+          }
+        },
+        {
+          "action": "move",
+          "args": {
+            "piece": 0
+          }
+        }
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [
+          1,
+          -1
+        ],
+        "state": {
+          "pieces": [
+            {
+              "owner": 0,
+              "index": 0,
+              "progress": 14
+            },
+            {
+              "owner": 1,
+              "index": 0,
+              "progress": -1
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

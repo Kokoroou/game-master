@@ -564,6 +564,67 @@ function Glyph({ id }: { id: GlyphId }) {
           <path className="th-fill-ink" d="M22 58h28v-6H22zM26 50h20l-3-18h4v-12h-5v5h-3v-5h-6v5h-3v-5h-5v12h4z" />
         </g>
       );
+    case 'nim':
+      return (
+        <g>
+          {[3, 5, 7].flatMap((n, r) =>
+            Array.from({ length: n }, (_, i) => (
+              <ellipse key={`${r}-${i}`} className={r === 1 && i > 2 ? 'th-fill-paper' : 'th-fill-ink'} cx={36 + (i - (n - 1) / 2) * 8.6} cy={18 + r * 18} rx="3.6" ry="5.8" />
+            )),
+          )}
+        </g>
+      );
+    case 'congkak':
+      // Thân thuyền, hai kho ở hai đầu, bảy hố mỗi hàng.
+      return (
+        <g>
+          <path className="th-fill-soft" d="M3 32q4-10 12-10h42q8 0 12 10q0 18-14 18H17q-14 0-14-18z" />
+          {disc(9.5, 35, 4.6, 'th-fill-paper')}
+          {disc(62.5, 35, 4.6, 'th-fill-paper')}
+          {[0, 1, 2, 3, 4, 5, 6].flatMap((i) => [30, 42].map((y) => disc(18.6 + i * 5.8, y, 2.5, 'th-fill-paper')))}
+          {[0, 2, 3, 6].map((i) => disc(18.6 + i * 5.8, 30, 1.2, 'th-fill-2'))}
+          {[1, 2, 5].map((i) => disc(18.6 + i * 5.8, 42, 1.2, 'th-fill-1'))}
+          <path className="th-mark-stroke" d="M46 58H28M32 54l-4 4 4 4" />
+        </g>
+      );
+    case 'snakes-and-ladders':
+      return (
+        <g>
+          {checker(6, 9, 9)}
+          <path className="th-line" d="M9 9h54v54H9z" />
+          <path className="th-line-bold" d="M15 58L28 22M24 61L37 25M17.5 51l9 3M21 41l9 3M24.5 31l9 3" />
+          <path className="th-snake" d="M54 16c-16 3 4 16-6 24s2 14 8 18" />
+          {disc(54, 16, 4, 'th-fill-1')}
+        </g>
+      );
+    case 'royal-game-of-ur':
+      return (
+        <g>
+          {[0, 1, 2, 3, 4, 5, 6, 7].flatMap((c) =>
+            [0, 1, 2].map((r) => {
+              if (r !== 1 && (c === 4 || c === 5)) return null;
+              const rosette = r === 1 ? c === 3 : c === 0 || c === 6;
+              return (
+                <g key={`${c}-${r}`}>
+                  <rect className={rosette ? 'th-mark-cell' : 'th-fill-paper'} x={4 + c * 8} y={20 + r * 8} width="8" height="8" />
+                  {rosette && <path className="th-star-line" d={`M${8 + c * 8} ${21.5 + r * 8}v5M${5.5 + c * 8} ${24 + r * 8}h5`} />}
+                </g>
+              );
+            }),
+          )}
+          {disc(24, 32, 2.6, 'th-fill-1')}
+          {disc(48, 32, 2.6, 'th-fill-2')}
+          <path className="th-fill-ink" d="M22 62l6.5-11 6.5 11zM39 62l6.5-11 6.5 11z" />
+        </g>
+      );
+    case 'game-of-the-goose':
+      return (
+        <g>
+          <path className="th-spiral" d="M10 62H62V12H12V50H50V24H24V38H38" />
+          <path className="th-fill-paper" d="M22 60q1-8 10-7q5 0 7-2q1-2 0-6q0-7 6-7q5 0 5 5l4 2-6 2q0 4 2 8q2 11-11 11q-14 0-17-6z" />
+          {disc(45, 43, 1.1, 'th-fill-ink')}
+        </g>
+      );
     case 'xiangqi':
       return (
         <g>

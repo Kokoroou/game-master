@@ -128,6 +128,8 @@ Lúc mở chỉ có `random`. Khi có bot, `share` là phần lượt tìm kiế
 | `fox-and-hounds` | Cáo và chó săn | 2 | `move {from, dir}`, `dir` 0–3, chó chỉ dùng 0 và 1 | [ADR 0012](../adr/0012-data-only-games.md) |
 | `shatranj` | Shatranj | 2 | `move {from, to}` | lưới 8×8, ghế 0 ở dưới |
 | `makruk` | Cờ Thái (Makruk) | 2 | `move {from, to}` | lưới 8×8, ghế 0 ở dưới |
+| `nim` | Nim (bốc sỏi) | 2 | `take {heap, count}`, `heap` từ 0, `count` là số viên lấy | mảng `heaps` |
+| `congkak` | Congkak | 2 | `sow {pit}`, `pit` từ 0 bên mình theo chiều rải | [ADR 0008](../adr/0008-arrays-and-bounded-loops.md) |
 
 Danh mục đang mở rộng; `GET /api/v1/games` trả danh sách mới nhất kèm tham số và preset.
 

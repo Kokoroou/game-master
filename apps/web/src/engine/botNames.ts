@@ -27,6 +27,11 @@ const GAME_NAME: Record<GameId, string> = {
   xiangqi: 'Xiangqi',
   shatranj: 'Shatranj',
   makruk: 'Makruk',
+  nim: 'Nim',
+  congkak: 'Congkak',
+  'snakes-and-ladders': 'Snakes and Ladders',
+  'royal-game-of-ur': 'Royal Game of Ur',
+  'game-of-the-goose': 'Game of the Goose',
 };
 
 /** Ví dụ "Chess GM Bot 1.1 (Dễ)". */

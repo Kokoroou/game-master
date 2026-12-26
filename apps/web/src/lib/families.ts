@@ -32,18 +32,24 @@ export const FAMILIES: readonly Family[] = [
     id: 'sowing',
     name: { vi: 'Rải hạt', en: 'Sowing' },
     about: { vi: 'Họ mancala: bốc, rải và gom hạt.', en: 'The mancala family: lift, sow and collect.' },
-    games: ['o-an-quan', 'kalah', 'oware'],
+    games: ['o-an-quan', 'kalah', 'oware', 'congkak'],
   },
   {
     id: 'dice',
     name: { vi: 'Xúc xắc', en: 'Dice' },
     about: { vi: 'May rủi và tính toán, 2 đến 4 người.', en: 'Luck and planning, 2 to 4 players.' },
-    games: ['ludo', 'harvest'],
+    games: ['ludo', 'harvest', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose'],
   },
   {
     id: 'paper',
     name: { vi: 'Giấy và bút', en: 'Pencil and paper' },
     about: { vi: 'Kẻ từng nét trên lưới điểm.', en: 'Draw lines on a grid of dots.' },
     games: ['dots-and-boxes'],
+  },
+  {
+    id: 'taking',
+    name: { vi: 'Lấy vật', en: 'Taking' },
+    about: { vi: 'Lấy dần tới món cuối cùng.', en: 'Take items away until none are left.' },
+    games: ['nim'],
   },
 ];

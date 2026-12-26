@@ -1,5 +1,6 @@
 ---
 title: "Congkak"
+game: congkak
 summary: "Southeast Asian mancala: sow through the holes and your own store, keep going in relays, and capture from the opposite hole."
 order: 150
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 7
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. The family goes by several names (congklak, dakon, sungka) and has many variants; this page describes the seven-hole game common in Malaysia and Indonesia.
+> The rules are written in our own words and describe exactly what Game Master's engine runs. The family goes by several names (congklak, dakon, sungka) and has many variants; this page describes the seven-hole game common in Malaysia and Indonesia.
 
 ## Rules
 
@@ -24,7 +25,7 @@ meta:
 
 ### Sowing
 
-Take all seeds from one of your holes and drop one per hole **clockwise**. Include **your own store**, skip **your opponent's**. Games usually open with both players sowing at once, then take turns.
+Take all seeds from one of your holes and drop one per hole **clockwise**. Include **your own store**, skip **your opponent's**. The first player (red) moves first and players take turns.
 
 ### Where the last seed lands
 
@@ -32,18 +33,35 @@ Take all seeds from one of your holes and drop one per hole **clockwise**. Inclu
 | --- | --- |
 | Your store | Choose another of your holes and keep playing |
 | A hole with seeds (either side) | Pick up that hole and keep sowing |
-| An empty hole on your side | Capture the opposite hole's seeds, with your last seed, into your store; your turn ends. If the opposite hole is empty, the common rule stores just the last seed |
+| An empty hole on your side | Capture the opposite hole's seeds, with your last seed, into your store; your turn ends. If the opposite hole is empty, just the last seed is stored |
 | An empty hole on the opponent's side | Your turn ends and the seed stays |
 
-### Rounds
+### End of the game
 
-A round ends when one player has no seeds in their holes; the other takes what is left. For the next round each player refills their holes, 7 seeds each, from their store. A hole that cannot be filled is **closed** and nobody sows into it. Play continues until a player can fill no holes, or concedes.
+The game ends when one player has no seeds in their holes; the seeds left belong to the player on whose side they are. The bigger store **wins**, equal stores are a **draw**. On Game Master, one game is exactly one such round.
+
+### Several rounds on a real board
+
+With a real board people often play on for several rounds (the engine does not run this part). For the next round each player refills their holes, 7 seeds each, from their store. A hole that cannot be filled is **closed** and nobody sows into it. Play continues until a player can fill no holes, or concedes.
 
 ### Common variants
 
+- Both players sow at once for the opening move, then take turns.
 - Sowing in the other direction; other hole and seed counts (such as 5 or 9 holes).
 - Captures allowed only after completing at least one lap of the board.
 - Groups differ on seeds that fall into closed holes and on who starts later rounds.
+
+### Setups
+
+| Setup | Holes per side | Seeds per hole |
+| --- | --- | --- |
+| Standard | 7 | 7 |
+| Short game | 7 | 4 |
+| Small board | 5 | 5 |
+
+### On the play page
+
+Red owns the bottom row, with the store on the left; blue owns the top row, with the store on the right. The holes you can pick on your turn have a purple outline. Each hole shows its seed count next to it. Keyboard: arrows to pick a hole, Enter or Space to sow.
 
 ## Playing well
 

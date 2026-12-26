@@ -36,6 +36,11 @@ nước đi (`postcondition`).
 | Oware | `games/oware` |
 | Đột phá (Breakthrough) | `games/breakthrough`; biến thể 6×6 |
 | Cáo và chó săn | `games/fox-and-hounds` |
+| Nim (bốc sỏi) | `games/nim`; luật thường và luật ngược |
+| Congkak | `games/congkak`, một vòng là một ván |
+| Rắn và thang | `games/snakes-and-ladders`, 2–4 người |
+| Trò chơi hoàng gia Ur | `games/royal-game-of-ur` |
+| Trò con ngỗng | `games/game-of-the-goose`, 2–4 người |
 | Cờ vua, Cờ tướng | `games/chess`, `games/xiangqi` |
 | Shatranj, Cờ Thái (Makruk) | `games/shatranj`, `games/makruk` |
 

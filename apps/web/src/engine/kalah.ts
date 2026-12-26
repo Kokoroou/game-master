@@ -104,3 +104,31 @@ export function describeKalahMove(before: Snapshot, move: Move, after: Snapshot,
   }
   return parts.join(', ');
 }
+
+/**
+ * Congkak dùng cùng cách xếp mảng với Kalah nhưng rải tiếp nhiều chặng (`laps`), ví dụ "rải hố 3 (7 hạt), bốc rải tiếp 4
+ * lần, hạt cuối vào hố trống bên mình (kho +9)".
+ */
+export function describeCongkakMove(before: Snapshot, move: Move, after: Snapshot, locale: Locale = 'vi'): string {
+  const en = locale === 'en';
+  const seat: 0 | 1 = before.current_player === 1 ? 1 : 0;
+  const b = kalahView(before);
+  const a = kalahView(after);
+  const pit = Number(move.args['pit']);
+  const seeds = b.board[pitIndex(seat, pit, b.pits)] ?? 0;
+  const gain = a.stores[seat] - b.stores[seat];
+  const relays = (after.vars.global['laps'] ?? 1) - 1;
+  const parts = [en ? `sowed hole ${pit + 1} (${seeds} ${plural(seeds, 'seed', 'seeds')})` : `rải hố ${pit + 1} (${seeds} hạt)`];
+  if (relays > 0) parts.push(en ? `picked up and sowed on ${relays} ${plural(relays, 'time', 'times')}` : `bốc rải tiếp ${relays} lần`);
+  const plus = en ? `store +${gain}` : `kho +${gain}`;
+  if (after.terminal) {
+    parts.push(en ? 'one side ran out, remaining seeds go to the stores' : 'một bên hết hạt, hạt còn lại dồn về kho');
+  } else if (a.last === storeIndex(seat, b.pits)) {
+    parts.push(en ? `last seed in the store, so another turn (${plus})` : `hạt cuối vào kho nên đi thêm lượt (${plus})`);
+  } else if (ownerOf(a.last, b.pits).seat === seat) {
+    parts.push(en ? `last seed in an empty hole of their own (${plus})` : `hạt cuối vào hố trống bên mình (${plus})`);
+  } else {
+    parts.push(en ? `last seed in an empty hole across${gain > 0 ? ` (${plus})` : ''}` : `hạt cuối vào hố trống bên kia${gain > 0 ? ` (${plus})` : ''}`);
+  }
+  return parts.join(', ');
+}
