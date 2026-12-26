@@ -100,9 +100,12 @@ html { scroll-padding-bottom: 4.5rem; }
 
 /* ---------- Chân trang ---------- */
 .site-footer { margin-top: var(--s-7); padding: var(--s-5) 0; color: var(--muted); font-size: var(--fs-sm); }
-.site-footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s-3) var(--s-6); }
-.site-footer .wrap::before { content: ''; flex-basis: 100%; border-top: 1px solid var(--line); }
+/* Vị trí liên kết chỉ phụ thuộc bề rộng màn hình, không phụ thuộc độ dài câu (hai ngôn ngữ bố cục như nhau):
+   hẹp thì liên kết nằm dưới chữ, rộng thì chữ xuống dòng trong cột của nó và liên kết ở bên phải. */
+.site-footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; gap: var(--s-3) var(--s-6); }
+.site-footer .wrap::before { content: ''; grid-column: 1 / -1; border-top: 1px solid var(--line); }
 .site-footer p { margin: 0; max-width: var(--measure); }
+@media (min-width: 64rem) { .site-footer .wrap { grid-template-columns: minmax(0, 1fr) auto; } }
 .site-footer ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-2) var(--s-5); }
 .site-footer a { color: inherit; }
 .site-footer a:hover { color: var(--ink); }

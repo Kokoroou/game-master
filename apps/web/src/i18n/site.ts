@@ -34,7 +34,7 @@ export const site = defineDict({
     saved: 'Saved',
     repo: 'Source code',
     footerNav: 'Footer',
-    footer: 'a research and entertainment project. The rules on this site are written by the project.',
+    footer: 'a research and fun project. It writes its own game rules.',
     langLabel: 'Language',
     langName: 'English',
     switchTo: 'Tiếng Việt',
