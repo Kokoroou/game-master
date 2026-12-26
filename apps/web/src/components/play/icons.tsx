@@ -30,6 +30,27 @@ export function seatSymbol(g: GameId, p: number) {
   return isGridGame(g) ? <MarkIcon value={p} /> : <SeatIcon seat={p} />;
 }
 
+/** Bàn kẻ `n`×`n` ô (cỡ bàn caro); bàn lớn chỉ vẽ tới mức còn nhìn ra ô. */
+export function GridIcon({ n }: { n: number }) {
+  const cells = Math.min(n, 8);
+  const lines = Array.from({ length: cells - 1 }, (_, i) => (3 + ((i + 1) * 18) / cells).toFixed(2));
+  return (
+    <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={cells > 4 ? 1 : 1.5} aria-hidden="true" focusable="false">
+      <path d={`M3 3h18v18H3z${lines.map((x) => `M${x} 3v18M3 ${x}h18`).join('')}`} />
+    </svg>
+  );
+}
+
+/** Một tới ba mũi tên: tốc độ bot. */
+export function SpeedIcon({ n }: { n: number }) {
+  const x0 = 12 - (n * 6 + 1) / 2;
+  return (
+    <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d={Array.from({ length: n }, (_, i) => `M${x0 + i * 6} 6l6 6-6 6`).join('')} />
+    </svg>
+  );
+}
+
 /** Biểu tượng nét đơn 20×20 (đường `d` vẽ bằng currentColor). */
 export function StepIcon({ d }: { d: string }) {
   return (
@@ -38,14 +59,3 @@ export function StepIcon({ d }: { d: string }) {
     </svg>
   );
 }
-
-export const ICON = {
-  plus: 'M10 4v12M4 10h12',
-  gear: 'M10 6.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM10 2v2.5M10 15.5V18M2 10h2.5M15.5 10H18M4.3 4.3l1.8 1.8M13.9 13.9l1.8 1.8M4.3 15.7l1.8-1.8M13.9 6.1l1.8-1.8',
-  list: 'M7 5h10M7 10h10M7 15h10M3 5h.01M3 10h.01M3 15h.01',
-  close: 'M5 5l10 10M15 5L5 15',
-  /** Hộp lưu trữ: ván đã lưu. */
-  archive: 'M3 4.5h14v3.5H3zM4.5 8v7.5h11V8M8 11h4',
-  /** Tệp có mũi tên lên: mở tệp ván. */
-  openFile: 'M11.5 2.5H5v15h10V6zM11.5 2.5V6H15M10 15v-5M7.75 12.25L10 10l2.25 2.25',
-} as const;

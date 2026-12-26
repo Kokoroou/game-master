@@ -77,7 +77,8 @@ export interface Settings {
   boardSeats: Record<BoardGameId, SeatKind[]>;
   speed: Speed;
   showSettings: boolean;
-  showHistory: boolean;
+  /** Biên bản cạnh bàn cờ, mặc định hiện (khoá cũ `showHistory` mặc định ẩn nên không đọc nữa). */
+  showMoves: boolean;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -110,7 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   speed: 'normal',
   showSettings: false,
-  showHistory: false,
+  showMoves: true,
 };
 
 export const STORAGE_KEY = 'gm.play.v2';
@@ -148,7 +149,7 @@ export function parseSettings(raw: string | null, legacy: string | null = null):
       ) as Record<BoardGameId, SeatKind[]>,
       speed: r.speed === 'normal' || r.speed === 'fast' || r.speed === 'instant' ? r.speed : DEFAULT_SETTINGS.speed,
       showSettings: r.showSettings === true,
-      showHistory: r.showHistory === true,
+      showMoves: r.showMoves !== false,
     };
   } catch {
     return DEFAULT_SETTINGS;

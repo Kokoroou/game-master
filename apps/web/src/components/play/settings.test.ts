@@ -19,8 +19,9 @@ describe('thiết lập ván', () => {
     expect(parseSettings(null)).toEqual(DEFAULT_SETTINGS);
     const s = parseSettings(null, JSON.stringify({ mnkPreset: '15x15', speed: 'fast', mnkSeats: ['hard', 'human'], ludoPlayers: 9 }));
     expect(s).toMatchObject({ mnkPreset: '15x15', speed: 'fast', mnkSeats: ['hard', 'human'], ludoPlayers: 4, gameId: 'mnk' });
-    expect(parseSettings(JSON.stringify({ gameId: 'shogi', showHistory: true })).gameId).toBe('mnk');
-    expect(parseSettings(JSON.stringify({ showHistory: true })).showHistory).toBe(true);
+    expect(parseSettings(JSON.stringify({ gameId: 'shogi', showMoves: false })).gameId).toBe('mnk');
+    expect(parseSettings(JSON.stringify({ showMoves: false })).showMoves).toBe(false);
+    expect(parseSettings(JSON.stringify({ showHistory: false })).showMoves).toBe(true);
   });
 
   it('nhận dạng chế độ đối thủ gọn', () => {

@@ -9,7 +9,6 @@ async function start(page: Page, game: string, rule?: string) {
   await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Người với người' }).check();
   if (rule) await page.getByRole('combobox', { name: 'Luật' }).selectOption({ label: rule });
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
-  await page.getByRole('button', { name: 'Lịch sử' }).click();
 }
 
 const turnText = (page: Page) => page.locator('.turn-text');

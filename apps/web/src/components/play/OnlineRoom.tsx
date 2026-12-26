@@ -3,7 +3,9 @@ import Board from '../Board';
 import Dice from '../Dice';
 import LudoBoard, { type PieceOption } from '../LudoBoard';
 import MoveHistory from './MoveHistory';
-import { ICON, seatSymbol, StepIcon } from './icons';
+import Icon from '../ui/Icon';
+import PlayBar from './PlayBar';
+import SeatCards from './SeatCards';
 import { gameTitle, variantLabel } from './settings';
 import { createEngine, snapshotOf, type GameState, type Move } from '../../engine';
 import type { SeatKind } from '../../engine/bots';
@@ -85,7 +87,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
   const [view, setView] = useState(0);
   const viewRef = useRef(0);
   viewRef.current = view;
-  const [showHistory, setShowHistory] = useState(false);
+  const [showHistory, setShowHistory] = useState(true);
   const [copied, setCopied] = useState<string | null>(null);
   const [stopped, setStopped] = useState(false);
   const [tick, setTick] = useState(0);
@@ -317,15 +319,15 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
 
   if (!synced) {
     return (
-      <div className="play-setup">
-        <h1>{T.title}</h1>
-        <div className="card auth-card setup-card" aria-busy={!loadError || undefined}>
+      <>
+        <PlayBar title={T.title} />
+        <div className="wrap"><div className="card auth-card online-card" aria-busy={!loadError || undefined}>
           {loadError ? <p className="error" role="alert">{loadError}</p> : <p className="muted" role="status">{T.loadingMatch}</p>}
-          <div className="form-actions setup-actions">
-            <button type="button" className="btn" onClick={onLeave}>{T.back}</button>
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={onLeave}><Icon name="chevronLeft" />{T.back}</button>
           </div>
-        </div>
-      </div>
+        </div></div>
+      </>
     );
   }
 
@@ -344,24 +346,24 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
   // Được mời nhưng chưa ngồi: xác nhận trước khi vào ghế.
   if (match.yourSeat === null && match.status === 'waiting') {
     return (
-      <div className="play-setup">
-        <h1>{T.invitedTitle}</h1>
-        <div className="card auth-card setup-card">
+      <>
+        <PlayBar title={T.invitedTitle} />
+        <div className="wrap"><div className="card auth-card online-card">
           <p>{fmt(T.invitedText, { game: gameTitle(g, locale), variant, host })}</p>
           <p className="hint">{fmt(T.seatedOf, { seated, players: match.players })}</p>
           {!invite && <p className="error">{T.needInvite}</p>}
           {errorBox}
-          <div className="form-actions setup-actions">
+          <div className="form-actions">
             {invite && (
               <button type="button" className="btn btn-primary btn-lg" disabled={pending !== null} onClick={() => void join()}>
                 {pending === 'join' ? T.joining : T.acceptInvite}
               </button>
             )}
-            <button type="button" className="btn" onClick={onLeave}>{T.back}</button>
+            <button type="button" className="btn" onClick={onLeave}><Icon name="chevronLeft" />{T.back}</button>
           </div>
-        </div>
+        </div></div>
         {live}
-      </div>
+      </>
     );
   }
 
@@ -422,31 +424,29 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
 
   return (
     <>
-      <div className="play-bar">
-        <h1 className="play-title">
-          {gameTitle(g, locale)} <span className="play-variant">{variant}</span>
-        </h1>
+      <PlayBar title={gameTitle(g, locale)} note={variant}>
         <div className="play-tools" role="group" aria-label={L.gameTools}>
-          <button type="button" className="btn btn-sm" aria-expanded={showHistory} aria-controls="online-history" onClick={() => setShowHistory((x) => !x)}>
-            <StepIcon d={ICON.list} />
-            <span className="tool-label">{L.history}</span>
+          <button type="button" className="btn" title={L.history} aria-expanded={showHistory} aria-controls="online-history" onClick={() => setShowHistory((x) => !x)}>
+            <Icon name="list" />
+            <span className="bar-label">{L.history}</span>
           </button>
-          <button type="button" className="btn btn-sm" onClick={onLeave}>
-            {T.back}
+          <button type="button" className="btn" title={T.back} onClick={onLeave}>
+            <Icon name="chevronLeft" />
+            <span className="bar-label">{T.back}</span>
           </button>
         </div>
-      </div>
-      <div className={`play-layout${showHistory ? ' has-side' : ''}`}>
+      </PlayBar>
+      <div className={`wrap play-layout${showHistory ? ' has-side' : ''}`}>
         <div className="stage" ref={stageRef} tabIndex={-1} aria-busy={pending !== null || undefined} aria-describedby="online-board-hint">
-          <div className="turn" aria-hidden="true">
-            {match.seats.map((s) => (
-              <span key={s.seat} className={`seat p${s.seat + 1}${activeSeat === s.seat ? ' is-active' : ''}${s.userId === null ? ' is-empty' : ''}`}>
-                {seatSymbol(g, s.seat)}
-                {s.seat === match.yourSeat ? user.displayName : (s.displayName ?? T.emptySeat)}
-                {g === 'ludo' && perPlayer > 0 && <span className="seat-done">{done[s.seat] ?? 0}/{perPlayer}</span>}
-              </span>
-            ))}
-          </div>
+          <SeatCards
+            gameId={g}
+            active={activeSeat}
+            seats={match.seats.map((s) => ({
+              name: s.seat === match.yourSeat ? user.displayName : (s.displayName ?? T.emptySeat),
+              score: g === 'ludo' && perPlayer > 0 ? `${done[s.seat] ?? 0}/${perPlayer}` : null,
+              empty: s.userId === null,
+            }))}
+          />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
           {match.yourSeat === null && <p className="hint">{T.notSeated}</p>}
 
@@ -455,9 +455,10 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
               <p>{fmt(T.waitingFor, { seated, players: match.players })}</p>
               <div className="online-join-row">
                 <input type="text" readOnly value={link} aria-label={T.inviteLink} onFocus={(e) => e.currentTarget.select()} />
-                <button type="button" className="btn btn-primary" onClick={() => void copyLink(link)}>{T.copy}</button>
+                <button type="button" className="btn btn-primary" onClick={() => void copyLink(link)}><Icon name="copy" />{T.copy}</button>
                 {canShare && (
                   <button type="button" className="btn" onClick={() => void navigator.share({ title: gameTitle(g, locale), url: link }).catch(() => {})}>
+                    <Icon name="send" />
                     {T.share}
                   </button>
                 )}
@@ -470,7 +471,7 @@ export default function OnlineRoom({ user, locale, matchId, invite, onJoined, on
             <div className="result-actions">
               {ranked && <p className="hint">{T.ranked}</p>}
               {match.seed && <p className="hint">{fmt(T.seedRevealed, { seed: match.seed })}</p>}
-              <button type="button" className="btn btn-primary" onClick={onLeave}>{T.newOnline}</button>
+              <button type="button" className="btn btn-primary" onClick={onLeave}><Icon name="plus" />{T.newOnline}</button>
             </div>
           )}
 

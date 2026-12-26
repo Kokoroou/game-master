@@ -47,10 +47,9 @@ test('cờ cá ngựa với bot Dễ: chơi vài lượt', async ({ page }) => {
   await chooseEasyBot(page);
   await page.getByRole('button', { name: 'Bắt đầu' }).click();
 
-  // Bot đi tức thì và hiện lịch sử để đếm lượt.
+  // Bot đi tức thì; biên bản hiện sẵn để đếm lượt.
   await page.getByRole('button', { name: 'Cài đặt' }).click();
   await choose(page, 'Tốc độ bot', 'Tức thì');
-  await page.getByRole('button', { name: 'Lịch sử' }).click();
 
   const board = page.getByRole('group', { name: 'Bàn cờ cá ngựa 2 người' });
   const roll = page.getByRole('button', { name: 'Gieo xúc xắc' });
@@ -76,12 +75,12 @@ test('chơi trực tuyến đang ẩn: không có lối vào, link mời cũ m�
   await expect(page.getByText(/trực tuyến/i)).toHaveCount(0);
 });
 
-test('hai bước: chọn game, nút Bắt đầu thấy ngay; Back và nút đổi game quay lại danh sách; nhớ lựa chọn', async ({ page }) => {
+test('màn hẹp, hai bước: chọn game, nút Bắt đầu thấy ngay; Back và nút đổi game quay lại danh sách; nhớ lựa chọn', async ({ page }) => {
   const list = page.getByRole('group', { name: 'Trò chơi' });
   const start = page.getByRole('button', { name: 'Bắt đầu' });
   const change = (title: string) => page.getByRole('button', { name: `Đổi trò chơi (đang chọn: ${title})` });
 
-  for (const [width, height] of [[1280, 800], [390, 844], [320, 640]] as const) {
+  for (const [width, height] of [[390, 844], [320, 640]] as const) {
     await page.setViewportSize({ width, height });
     await page.goto('/play');
     await expect(start).toHaveCount(0);
@@ -126,4 +125,40 @@ test('hai bước: chọn game, nút Bắt đầu thấy ngay; Back và nút đ�
   await change('Cờ lật').click();
   await expect(page).toHaveURL(/\/play$/);
   await expect(list).toBeVisible();
+});
+
+test('màn rộng: danh sách game, thế mở đầu và thiết lập cùng lúc; đổi game không thêm mục lịch sử', async ({ page }) => {
+  await page.goto('/guide');
+  await page.goto('/play?game=reversi');
+  const list = page.getByRole('group', { name: 'Trò chơi' });
+  const start = page.getByRole('button', { name: 'Bắt đầu' });
+  await expect(start).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.board-preview .pc-board')).toBeVisible();
+  // Thế mở đầu chỉ để nhìn: không có trong cây trợ năng.
+  await expect(page.getByRole('group', { name: /^Bàn Cờ lật/ })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+
+  await pickGame(page, 'Cờ caro');
+  await expect(page).toHaveURL(/\/play$/);
+  await expect(page.getByRole('heading', { level: 2, name: 'Cờ caro' })).toBeVisible();
+  await choose(page, 'Cỡ bàn', '15×15');
+  await expect(page.locator('.board-preview [data-cell]')).toHaveCount(225);
+  await expect(page.getByRole('main').getByRole('link', { name: 'Luật Cờ caro' })).toHaveAttribute('href', '/guide/caro');
+  await page.getByRole('button', { name: 'Đổi trò chơi (đang chọn: Cờ caro)' }).click();
+  await expect(list.getByRole('button', { name: 'Cờ caro', exact: true })).toBeFocused();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/guide$/);
+});
+
+test('trong ván: biên bản hiện sẵn, ẩn được và nhớ lựa chọn', async ({ page }) => {
+  await page.goto('/play?game=kalah&vs=pvp');
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  const moves = page.getByRole('region', { name: 'Lịch sử nước đi' });
+  await expect(moves).toBeVisible();
+  await page.getByRole('button', { name: 'Lịch sử' }).click();
+  await expect(moves).toHaveCount(0);
+  await page.goto('/play?game=kalah&vs=pvp');
+  await page.getByRole('button', { name: 'Bắt đầu' }).click();
+  await expect(page.locator('.turn-text')).toBeVisible();
+  await expect(moves).toHaveCount(0);
 });
