@@ -2,7 +2,7 @@ import { useEffect, useId, useState } from 'react';
 import { localePath, fmt, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { apiKeys } from '../i18n/apiKeys';
-import { apiErrorText, fetchMe, loginHref, logout, updateProfile, type MeUser } from '../lib/auth';
+import { apiErrorText, fetchMe, leaveAfterSignOut, loginHref, logout, updateProfile, type MeUser } from '../lib/auth';
 import AccountData from './AccountData';
 import Icon from './ui/Icon';
 import { Avatar } from './AuthStatus';
@@ -61,7 +61,7 @@ export default function AccountApp({ locale = 'vi' }: { locale?: Locale }) {
   }
 
   async function onLogout() {
-    if (await logout()) location.assign(localePath(locale, '/'));
+    if (await logout()) leaveAfterSignOut(locale);
     else setMsg({ ok: false, text: t.signOutFailed });
   }
 
