@@ -126,6 +126,13 @@ describe("ghi và đọc qua R2", () => {
     expect((await detail()).history).toHaveLength(2);
   });
 
+  it("ván đã tải lên được điền vào hàng đợi chia việc", async () => {
+    await upload(true, "aabd----");
+    await plan();
+    expect((await merged()).pairs[0].results).toBe("aabd----");
+    expect(await claim("one")).toMatchObject({ from: 4 });
+  });
+
   it("lô nộp vào R2; nộp hai lần bị từ chối; hai lô nộp cùng lúc đều được giữ", async () => {
     await plan();
     const first = await claim("one");

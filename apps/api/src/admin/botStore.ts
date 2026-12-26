@@ -97,6 +97,35 @@ const CONFLICT = "game_master_bot_objects.kind";
 const TUPLES = "SELECT value ->> 0, value ->> 1, value ->> 2, value ->> 3 FROM json_each(?1)";
 
 /**
+ * Các cặp đã có ván trong sổ kết quả của từng [thang, bộ luật]: ở R2 nếu đã có con trỏ, không thì ở bảng cũ. Sổ gồm mọi
+ * ván đã nhận, kể cả từ bản tải lên không qua chia việc.
+ */
+export async function recordedPairs(
+  db: D1Database,
+  bucket: R2Bucket | null,
+  seed: number,
+  scales: [scale: string, spec_hash: string][],
+): Promise<{ scale: string; spec_hash: string; bot_a: string; bot_b: string; results: string }[]> {
+  const wanted = JSON.stringify(scales.map(([scale, spec_hash]) => ["ledger", seed, scale, spec_hash]));
+  const found = bucket
+    ? (await db.prepare(`SELECT kind, seed, scale, spec_hash, r2_key, sha256 FROM game_master_bot_objects WHERE (kind, seed, scale, spec_hash) IN (${TUPLES})`).bind(wanted).all<Pointer>()).results
+    : [];
+  const out = [];
+  for (const p of found) {
+    const text = await readObject(bucket!, p.r2_key, p.sha256);
+    if (text === null) throw unavailable();
+    out.push(...(JSON.parse(text) as Ledger).pairs.map((x) => ({ ...x, scale: p.scale, spec_hash: p.spec_hash })));
+  }
+  const moved = new Set(found.map((p) => `${p.scale}|${p.spec_hash}`));
+  const old = scales.filter(([scale, spec]) => !moved.has(`${scale}|${spec}`)).map(([scale, spec]) => [seed, scale, spec]);
+  if (old.length) {
+    const { results } = await db.prepare(LEGACY_LEDGER).bind(JSON.stringify(old), null).all<LegacyRow>();
+    out.push(...results.map((r) => ({ ...legacyPair(r), scale: r.scale, spec_hash: r.spec_hash })));
+  }
+  return out;
+}
+
+/**
  * Gộp thay đổi vào object R2 rồi đổi con trỏ trong một batch D1. Người khác ghi chen giữa thì batch bị huỷ và làm lại.
  * `prepare` được gọi lại mỗi lần để kiểm điều kiện của yêu cầu (ví dụ lô còn được giữ).
  */

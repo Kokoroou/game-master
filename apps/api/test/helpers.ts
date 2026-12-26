@@ -26,10 +26,10 @@ export class FakeProvider implements OAuthProvider {
   }
 }
 
-export function makeApp() {
+export function makeApp(options: Pick<Parameters<typeof createApp>[0] & object, "rateLimits"> = {}) {
   const google = new FakeProvider("google");
   const providers: ProviderRegistry = () => ({ google });
-  const app = createApp({ providers });
+  const app = createApp({ ...options, providers });
   const fetchApp = (path: string, init: RequestInit = {}) => app.fetch(new Request(`${ORIGIN}${path}`, init), env);
   return { app, fetchApp, google };
 }

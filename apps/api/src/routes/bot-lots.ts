@@ -4,9 +4,9 @@ import { z } from "zod";
 import type { AdminEnv } from "../admin/access";
 import { requireAdminKey } from "../admin/apiKeyAdmin";
 import { cancelLotsStmt, claimLot, heldLots, LEASE_MS, loadPairs, MAX_LOT_GAMES, planLots, type PairRow } from "../admin/botLots";
-import { LEGACY_TIMING, type LegacyTimingRow, type Timing, type TimingEntry } from "../admin/botData";
+import { LEGACY_TIMING, mergeResults, type LegacyTimingRow, type Timing, type TimingEntry } from "../admin/botData";
 import { Bot, Id, TimingRun } from "../admin/botRatings";
-import { bucketForWrite, commit, readObject, unavailable } from "../admin/botStore";
+import { bucketForWrite, commit, readObject, recordedPairs, unavailable } from "../admin/botStore";
 import { ApiError } from "../errors";
 import type { Bindings } from "../types";
 
@@ -103,11 +103,24 @@ botLotsRoutes.post("/plan", async (c) => {
   await requireBuild(db, seed, build);
 
   const stored = new Map((await loadPairs(db, seed, [...new Set(pairs.map((p) => p.scale))])).map((p) => [`${p.scale}|${p.bot_a}|${p.bot_b}`, p]));
+  // Ván đã có trong sổ (ví dụ từ bản tải lên không qua chia việc) được điền sẵn để không giao đấu lại.
+  const scales = new Map(pairs.map((p) => [`${p.scale}|${p.spec_hash}`, [p.scale, p.spec_hash] as [string, string]]));
+  const recorded = new Map<string, string>();
+  for (const r of await recordedPairs(db, await bucketForWrite(c.env), seed, [...scales.values()])) {
+    // Sổ có thể ghi cặp theo chiều ngược lại: đổi chỗ thắng của hai bên.
+    const swapped = r.results.replace(/[ab]/g, (ch) => (ch === "a" ? "b" : "a"));
+    for (const [a, b, results] of [[r.bot_a, r.bot_b, r.results], [r.bot_b, r.bot_a, swapped]] as const) {
+      const id = `${r.scale}|${r.spec_hash}|${a}|${b}`;
+      recorded.set(id, mergeResults(recorded.get(id) ?? "", results));
+    }
+  }
   const rows = pairs.map((p, position) => {
     const old = stored.get(`${p.scale}|${p.bot_a}|${p.bot_b}`);
     const kept = old && old.spec_hash === p.spec_hash ? old.results : "";
-    const length = Math.max(kept.length, p.results.length);
-    const results = Array.from({ length }, (_, i) => (kept[i] && kept[i] !== "-" ? kept[i] : (p.results[i] ?? "-"))).join("");
+    const own = mergeResults(kept, p.results);
+    const known = recorded.get(`${p.scale}|${p.spec_hash}|${p.bot_a}|${p.bot_b}`) ?? "";
+    // Sổ không làm cặp dài quá kế hoạch.
+    const results = mergeResults(own, known.slice(0, own.length));
     return [p.scale, p.bot_a, p.bot_b, p.game, p.preset, p.spec_hash, results, position, old?.results ?? null];
   });
   // Dòng đổi giữa lúc đọc và ghi (một lô vừa nộp) được giữ nguyên.

@@ -86,6 +86,22 @@ describe("chia lô đấu bot", () => {
     expect(rows.results.map((r) => [r.game_index, r.first_seat, r.result])).toEqual([[0, "a", "a"], [1, "b", "b"], [2, "a", "d"], [3, "b", "t"]]);
   });
 
+  it("ván đã có trong sổ (tải lên không qua chia việc) không giao đấu lại", async () => {
+    const insert = (bot_a: string, bot_b: string, index: number, result: string) =>
+      env.DB.prepare(
+        `INSERT INTO game_master_bot_results (scale, game, preset, spec_hash, seed, bot_a, bot_b, game_index, first_seat, result, recorded_at)
+         VALUES ('tictactoe', 'mnk', 'tictactoe', ?1, ?2, ?3, ?4, ?5, 'a', ?6, 0)`,
+      )
+        .bind("0".repeat(64), SEED, bot_a, bot_b, index, result)
+        .run();
+    for (const i of [0, 1, 2, 3]) await insert("mcts:100", "random", i, "a");
+    await insert("mcts:10", "mcts:100", 0, "a");
+    await insert("mcts:10", "mcts:100", 5, "a"); // ngoài kế hoạch 4 ván
+    await plan([pair("random", "----"), pair("mcts:10", "----")]);
+    expect(await results()).toEqual(["aaaa", "b---"]);
+    expect((await claim("one")).lot).toMatchObject({ bot_b: "mcts:10", from: 1, count: 3 });
+  });
+
   it("cỡ lô theo thời gian đo được; hết ván trống thì báo còn bao nhiêu ván đang chờ", async () => {
     await plan([pair("random", "-".repeat(500))]);
     const first = (await claim("one")).lot!;
