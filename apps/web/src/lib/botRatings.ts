@@ -2,7 +2,7 @@
  * Bảng xếp hạng bot: phiên bản và tag lấy từ `games/bots.json`, điểm OpenSkill lấy từ kết quả `gm ratings` mà admin đã tải lên máy
  * chủ. Điểm chỉ dành cho admin: không import file kết quả nào vào web, vì file JS ai cũng tải được.
  */
-import { msPerIteration } from '../engine/bots';
+import { msPerIteration, THINK_BUDGET_MS } from '../engine/bots';
 import { algorithmOf, iterationsOf, REGISTRY, type Algorithm, type BotRegistry, type BotTag } from '../engine/botRegistry';
 import type { BotLevel } from '../engine/EngineClient';
 import { GAME_IDS, type GameId } from '../engine/specs';
@@ -24,11 +24,28 @@ export interface Balance {
   draw_rate: number;
   advantage: Advantage | null;
 }
-/** `gm ratings`; `openskill`, `balance`, `timing` không có trong file cũ. */
+/** Kết quả của một cặp bot: mỗi ván một chữ (`a`/`b` thắng, `d` hoà, `t` chạm giới hạn nước, `-` chưa đấu). */
+export interface Pair {
+  a_bot: string;
+  b_bot: string;
+  results: string;
+}
+export interface Wdl {
+  wins: number;
+  draws: number;
+  losses: number;
+}
+/** Kết quả của một bot tách theo ghế. */
+export interface SeatRecord {
+  first: Wdl;
+  second: Wdl;
+}
+/** `gm ratings`; `openskill`, `pairs`, `balance`, `timing` không có trong file cũ. */
 export interface Ratings {
   scales: {
     id: string;
     bots: { version: string; bot: string; games: number; openskill?: OpenSkill }[];
+    pairs?: Pair[];
     balance?: Balance;
     timing?: { bot: string; bins: number[] }[];
   }[];
@@ -36,6 +53,9 @@ export interface Ratings {
 export { REGISTRY, type Algorithm, type BotRegistry, type BotTag };
 /** Khi máy chủ chưa có bản nào: mọi bot là "chưa đo". */
 export const NO_RATINGS: Ratings = { scales: [] };
+
+export type Slot = '1' | '2' | '3';
+const SLOTS: readonly Slot[] = ['1', '2', '3'];
 
 export interface BotRow {
   key: string;
@@ -50,9 +70,13 @@ export interface BotRow {
   level: Exclude<BotLevel, 'random'> | null;
   algorithm: Algorithm;
   iterations: number;
+  /** Màu cố định của bot trong thang (theo thứ tự đăng ký, trừ bot ngẫu nhiên); `null` = màu trung tính. */
+  slot: Slot | null;
   games: number;
   /** `null` khi chưa đấu ván nào. */
   openskill: OpenSkill | null;
+  /** `null` khi bản tải lên không có kết quả từng ván của bot. */
+  seats: SeatRecord | null;
   /** Trung vị và p90 đo được lúc đấu (máy chuẩn, bản native). */
   measured: { median: number; p90: number } | null;
   /** Ước lượng thời gian mỗi nước trên trình duyệt (xem `msPerIteration`); `null` với thang không chơi trên web. */
@@ -82,10 +106,33 @@ function measuredTime(timing: { bot: string; bins: number[] }[], bot: string): B
   return median === null ? null : { median, p90: quantileMs(bins, 0.9)! };
 }
 
+const none = (): Wdl => ({ wins: 0, draws: 0, losses: 0 });
+export const played = (r: Wdl) => r.wins + r.draws + r.losses;
+/** Tỉ lệ điểm 0–1, hoà tính nửa điểm; chưa có ván nào → `null`. */
+export const scoreOf = (r: Wdl) => (played(r) === 0 ? null : (r.wins + r.draws / 2) / played(r));
+
+/** Tách kết quả theo ghế: hai bot đổi ghế sau mỗi ván, ván chẵn do `a` đi trước (`played` trong crates/gm-bot/src/ratings.rs). */
+export function seatRecord(pairs: readonly Pair[], bot: string): SeatRecord | null {
+  const out: SeatRecord = { first: none(), second: none() };
+  for (const p of pairs) {
+    if (p.a_bot === p.b_bot || (p.a_bot !== bot && p.b_bot !== bot)) continue;
+    const me = p.a_bot === bot ? 'a' : 'b';
+    [...p.results].forEach((c, i) => {
+      if (c === '-') return;
+      const seat = (i % 2 === 0) === (me === 'a') ? out.first : out.second;
+      if (c === 'd' || c === 't') seat.draws++;
+      else if (c === me) seat.wins++;
+      else seat.losses++;
+    });
+  }
+  return played(out.first) + played(out.second) === 0 ? null : out;
+}
+
 /** Mỗi bot đã đăng ký một dòng. Kết quả đo của cấu hình khác với cấu hình đã đăng ký thì bỏ, coi như chưa đo. */
 export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = NO_RATINGS): BotRow[] {
   return registry.games.flatMap((g) => {
     const scale = ratings.scales.find((s) => s.id === g.id);
+    const coloured = g.bots.filter((b) => algorithmOf(b.bot) !== 'random');
     return g.bots.map((b): BotRow => {
       // Ghép theo cấu hình: bản tải lên có thể đánh số phiên bản kiểu cũ.
       const r = scale?.bots.find((x) => x.bot === b.bot);
@@ -101,8 +148,10 @@ export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = NO_
         level: LEVEL_TAGS.find((t) => b.tags.includes(t)) ?? null,
         algorithm: algorithmOf(b.bot),
         iterations,
+        slot: SLOTS[coloured.indexOf(b)] ?? null,
         games: r?.games ?? 0,
         openskill: r && r.games > 0 ? (r.openskill ?? null) : null,
+        seats: seatRecord(scale?.pairs ?? [], b.bot),
         measured: measuredTime(scale?.timing ?? [], b.bot),
         msPerMove: isWebGame(g.game) ? iterations * msPerIteration(g.game, g.preset ? { preset: g.preset } : {}, 2) : null,
       };
@@ -138,15 +187,102 @@ export interface ScaleTable {
   /** `key` của bot có OpenSkill cao nhất; `null` khi ngoài bot ngẫu nhiên chưa bot nào có điểm. */
   strongest: string | null;
   balance: Balance | null;
+  /** Tỉ lệ điểm của bot hàng trước bot cột, theo `key`; cặp chưa đấu thì không có. */
+  duels: Map<string, Map<string, Wdl>>;
+}
+
+function duelsOf(rows: readonly BotRow[], pairs: readonly Pair[], registry: BotRegistry): ScaleTable['duels'] {
+  const bots = registry.games.find((g) => g.id === rows[0]?.scaleId)?.bots ?? [];
+  const keyOf = new Map(bots.map((b) => [b.bot, rows.find((r) => r.version === b.version)?.key]));
+  const out: ScaleTable['duels'] = new Map();
+  for (const p of pairs) {
+    const a = keyOf.get(p.a_bot);
+    const b = keyOf.get(p.b_bot);
+    const s = seatRecord([p], p.a_bot);
+    if (!a || !b || !s) continue;
+    // Một cặp có thể được ghi theo cả hai chiều.
+    for (const [row, col, w] of [[a, b, 1], [b, a, -1]] as const) {
+      const line = out.get(row) ?? new Map<string, Wdl>();
+      const sum = line.get(col) ?? none();
+      for (const seat of [s.first, s.second]) {
+        sum.wins += w === 1 ? seat.wins : seat.losses;
+        sum.draws += seat.draws;
+        sum.losses += w === 1 ? seat.losses : seat.wins;
+      }
+      out.set(row, line.set(col, sum));
+    }
+  }
+  return out;
 }
 
 /** Mỗi thang điểm một bảng: điểm của hai thang không so được với nhau. */
-export function scaleTables(rows: readonly BotRow[], sort: BotSort, ratings: Ratings = NO_RATINGS): ScaleTable[] {
+export function scaleTables(rows: readonly BotRow[], sort: BotSort, ratings: Ratings = NO_RATINGS, registry: BotRegistry = REGISTRY): ScaleTable[] {
   return [...new Set(rows.map((r) => r.scaleId))].map((id) => {
     const own = selectRows(rows, { scale: id, tag: '', sort });
     const scored = own.filter((r) => r.openskill).sort(bySkill);
     const strongest = scored.some((r) => r.algorithm !== 'random') ? scored[0]!.key : null;
-    const balance = ratings.scales.find((s) => s.id === id)?.balance;
-    return { id, name: own[0]!.gameName, gameId: own[0]!.gameId, rows: own, strongest, balance: balance && balance.games > 0 ? balance : null };
+    const scale = ratings.scales.find((s) => s.id === id);
+    const balance = scale?.balance;
+    return {
+      id,
+      name: own[0]!.gameName,
+      gameId: own[0]!.gameId,
+      rows: own,
+      strongest,
+      balance: balance && balance.games > 0 ? balance : null,
+      duels: duelsOf(own, scale?.pairs ?? [], registry),
+    };
   });
+}
+
+/** Tỉ lệ ván mà ghế đi trước thắng, hoà và thua, suy từ tỉ lệ điểm và tỉ lệ hoà (điểm = thắng + hoà / 2). */
+export function firstSeatShares(b: Balance): { win: number; draw: number; loss: number } {
+  const win = Math.max(0, b.first_score - b.draw_rate / 2);
+  return { win, draw: b.draw_rate, loss: Math.max(0, 1 - win - b.draw_rate) };
+}
+
+/** Vị trí của một thời gian trên thang log, từ nửa ô đo đầu tiên (0) tới ngưỡng web tự tắt mức (1). */
+export function timeShare(ms: number): number {
+  const low = FIRST_BIN_MS / 2;
+  return Math.min(1, Math.max(0, Math.log(ms / low) / Math.log(THINK_BUDGET_MS / low)));
+}
+
+export const ABILITIES = ['strength', 'speed', 'certainty', 'second', 'first'] as const;
+export type Ability = (typeof ABILITIES)[number];
+export interface AbilityRow {
+  row: BotRow;
+  values: Partial<Record<Ability, number>>;
+}
+
+/** Độ lệch chuẩn của bot chưa đấu ván nào (`SIGMA` trong crates/gm-bot/src/openskill.rs). */
+const START_SIGMA = 25 / 3;
+
+/**
+ * Năng lực 0–1 của các bot có màu, chỉ từ số đã đo. Sức mạnh là vị trí của μ − 3σ giữa bot thấp nhất và cao nhất của thang.
+ * Chỉ giữ trục mà mọi bot được vẽ đều có số, để hình của chúng so được với nhau; dưới ba trục thì không thành hình.
+ */
+export function abilities(rows: readonly BotRow[]): { axes: Ability[]; bots: AbilityRow[] } | null {
+  const scored = rows.flatMap((r) => (r.openskill ? [r.openskill.ordinal] : []));
+  const low = Math.min(...scored);
+  const span = Math.max(...scored) - low;
+  const bots = rows
+    .filter((r) => r.slot && r.openskill)
+    .sort((a, b) => Number(a.slot) - Number(b.slot))
+    .map((row): AbilityRow => {
+      const o = row.openskill!;
+      const first = row.seats && scoreOf(row.seats.first);
+      const second = row.seats && scoreOf(row.seats.second);
+      return {
+        row,
+        values: {
+          ...(span > 0 && { strength: (o.ordinal - low) / span }),
+          ...(row.measured && { speed: 1 - timeShare(row.measured.median) }),
+          certainty: Math.min(1, Math.max(0, 1 - o.sigma / START_SIGMA)),
+          ...(second !== null && { second }),
+          ...(first !== null && { first }),
+        },
+      };
+    });
+  const axes = ABILITIES.filter((a) => bots.every((b) => b.values[a] !== undefined));
+  return bots.length > 0 && axes.length >= 3 ? { axes, bots } : null;
 }
