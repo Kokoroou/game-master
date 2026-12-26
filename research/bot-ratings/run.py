@@ -13,8 +13,10 @@ Repo không chứa kết quả đấu (điểm chỉ admin xem, trên máy chủ
 `--previous` hoặc `--merge`.
 
 Với `--dispatch`, máy chủ chia việc thành lô: nhiều máy cùng chạy không đấu trùng, lô xong được nộp ngay nên mất phiên chỉ
-mất lô đang dở. `--release` huỷ khoá các lô đang giữ (chỉ của `--worker` nếu có) rồi thoát.
-Khoá API của admin đọc từ biến môi trường GM_API_KEY hoặc Kaggle Secrets cùng tên; không nhận qua tham số dòng lệnh,
+mất lô đang dở. Mỗi job một game, không cần kết quả của lần chạy trước:
+    python3 research/bot-ratings/run.py --only chess --dispatch --upload --hours 10
+Game nặng thì chạy cùng lệnh đó ở nhiều phiên. Báo cáo cân bằng không sinh ở chế độ này, trừ khi thêm `--reports`. `--release` huỷ khoá các lô đang giữ (chỉ của `--worker` nếu có) rồi thoát.
+Khoá API của admin đọc từ biến môi trường GM_API_KEY, Kaggle Secrets hoặc Colab Secrets cùng tên; không nhận qua tham số dòng lệnh,
 không in ra và không ghi vào file.
 """
 
@@ -59,6 +61,13 @@ def read_key():
 
             key = UserSecretsClient().get_secret(KEY_NAME)
         except Exception:  # không ở Kaggle, hoặc chưa gắn secret
+            key = None
+    if not key:
+        try:
+            from google.colab import userdata
+
+            key = userdata.get(KEY_NAME)
+        except Exception:  # không ở Colab, hoặc chưa cấp quyền đọc secret
             key = None
     if not key:
         sys.exit(f"Thiếu khoá API: đặt biến môi trường hoặc Kaggle Secret tên {KEY_NAME}.")
@@ -198,10 +207,21 @@ def dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline):
     subprocess.run([*base, "--no-play"], cwd=REPO, env=env, check=True)
 
 
+def has_scale_games(scale):
+    return any(c != "-" for p in scale["pairs"] for c in p["results"])
+
+
+def upload_body(path):
+    """Chỉ gửi thang đã có ván: máy chủ ghép theo thang, nên job một game không đụng số của game khác."""
+    data = json.loads(Path(path).read_text())
+    data["scales"] = [s for s in data["scales"] if has_scale_games(s)]
+    # Gửi dạng gọn: máy chủ giới hạn cỡ body.
+    return json.dumps(data, separators=(",", ":")).encode()
+
+
 def upload(path, key):
     """Trả về `None` khi tải lên được, ngược lại là lý do."""
-    # Gửi dạng gọn: máy chủ giới hạn cỡ body.
-    body = json.dumps(json.loads(Path(path).read_text()), separators=(",", ":")).encode()
+    body = upload_body(path)
     request = urllib.request.Request(
         URL,
         data=body,
@@ -258,7 +278,7 @@ def merge_args(files):
 def has_games(path):
     """File kết quả có ít nhất một ván đã đấu."""
     data = json.loads(Path(path).read_text())
-    return any(c != "-" for s in data["scales"] for p in s["pairs"] for c in p["results"])
+    return any(map(has_scale_games, data["scales"]))
 
 
 def reports(gm, scales, out, previous, env, deadline):
@@ -308,6 +328,7 @@ def main():
     p.add_argument("--plan", type=Path, default=PLAN, help="kế hoạch đấu")
     p.add_argument("--upload", action="store_true", help="tải kết quả lên sau khi đấu")
     p.add_argument("--dispatch", action="store_true", help="nhận việc theo lô từ máy chủ (không dùng --shard)")
+    p.add_argument("--reports", action="store_true", help="vẫn sinh báo cáo cân bằng khi dùng --dispatch")
     p.add_argument("--worker", help="tên máy khi nhận lô (mặc định: tên ngẫu nhiên)")
     p.add_argument("--lot-seconds", type=int, default=300, choices=range(10, 601), metavar="10..600", help="cỡ lô theo giây")
     p.add_argument("--release", action="store_true", help="huỷ khoá các lô đang giữ rồi thoát")
@@ -331,9 +352,9 @@ def main():
     out = args.out.resolve()
     ratings = out / "bot-ratings"
     merge = [*(m.resolve() for m in args.merge), *previous_files(args.previous, seed)]
-    if not merge and not ratings.with_suffix(".json").exists():
+    if not args.dispatch and not merge and not ratings.with_suffix(".json").exists():
         print("CẢNH BÁO: không thấy kết quả của lần chạy trước (--out, --previous, --merge), các ván được đấu từ đầu"
-              + (" và bản tải lên sẽ thay bản đang hiện trên trang quản trị." if args.upload else "."), flush=True)
+              + (" và bản tải lên sẽ thay số của các thang đó trên trang quản trị." if args.upload else "."), flush=True)
     # Tiến trình con không cần khoá.
     env = {k: v for k, v in os.environ.items() if k != KEY_NAME}
 
@@ -348,7 +369,7 @@ def main():
     (out / "run.txt").write_text(f"commit {commit or 'unknown'}\ncpus {os.cpu_count()}\n")
 
     deadline = time.monotonic() + args.hours * 3600
-    if scales and args.shard.split("/")[0] == "1":
+    if scales and args.shard.split("/")[0] == "1" and (args.reports or not args.dispatch):
         reports(gm, scales, out, args.previous, env, deadline)
 
     only = ",".join(bots["id"] for bots, _ in scales)
