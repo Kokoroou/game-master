@@ -189,7 +189,8 @@ describe("PvP tic-tac-toe", () => {
 describe("PvP cá ngựa 2 người, xúc xắc do máy chủ gieo", () => {
   it("chơi hết ván; client không bao giờ thấy seed hay phải gửi nước may rủi", async () => {
     await users(2);
-    const api = client();
+    // Độ dài ván tuỳ seed: ván dài vượt ngưỡng 120 nước mỗi phút. Giới hạn tần suất được thử ở rate-limit.test.ts.
+    const api = client(makeApp({ rateLimits: { moves: { limit: 2000, windowSeconds: 60 } } }));
     const created = await api.create(1, { gameId: "ludo", preset: "nhanh-2-ngua", players: 2 });
     expect(created.status).toBe(201);
     const id = created.body.match.id;
