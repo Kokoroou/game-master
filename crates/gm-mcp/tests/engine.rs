@@ -83,6 +83,11 @@ fn list_games_has_mnk_and_ludo() {
             "oware",
             "breakthrough",
             "fox-and-hounds",
+            "alquerque",
+            "fanorona",
+            "fox-and-geese",
+            "bagh-chal",
+            "tafl",
             "chess",
             "xiangqi",
             "shatranj",
@@ -621,6 +626,11 @@ fn data_only_games_play_and_explain_their_rules() {
         ("snakes-and-ladders", &["Hướng `thang`", "`token`"][..]),
         ("royal-game-of-ur", &["`piece`", "Nhóm ô `rosette`"][..]),
         ("game-of-the-goose", &["`token`", "Nhóm ô `goose`"][..]),
+        ("alquerque", &["Hướng `cheo`", "`jump`"][..]),
+        ("fanorona", &["`approach`", "`withdraw`", "`visited`["][..]),
+        ("fox-and-geese", &["`goose`", "`fox`", "thì thua"][..]),
+        ("bagh-chal", &["`goat`", "`tiger`", "`captured`"][..]),
+        ("tafl", &["`king`", "Nhóm ô `corner`"][..]),
     ] {
         let mut e = Engine::new();
         let v = new(&mut e, game, None, 2, 3);

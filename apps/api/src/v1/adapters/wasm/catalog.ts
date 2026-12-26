@@ -10,6 +10,11 @@ import dotsAndBoxes from "../../../../../../games/dots-and-boxes/spec.json";
 import draughts from "../../../../../../games/draughts/spec.json";
 import foxAndHounds from "../../../../../../games/fox-and-hounds/spec.json";
 import gameOfTheGoose from "../../../../../../games/game-of-the-goose/spec.json";
+import alquerque from "../../../../../../games/alquerque/spec.json";
+import fanorona from "../../../../../../games/fanorona/spec.json";
+import foxAndGeese from "../../../../../../games/fox-and-geese/spec.json";
+import baghChal from "../../../../../../games/bagh-chal/spec.json";
+import tafl from "../../../../../../games/tafl/spec.json";
 import harvest from "../../../../../../games/harvest/spec.json";
 import kalah from "../../../../../../games/kalah/spec.json";
 import ludo from "../../../../../../games/ludo/spec.json";
@@ -48,6 +53,11 @@ export const CATALOG: ReadonlyMap<string, readonly [SpecSource, ...SpecSource[]]
   ["oware", [oware]],
   ["breakthrough", [breakthrough]],
   ["fox-and-hounds", [foxAndHounds]],
+  ["alquerque", [alquerque]],
+  ["fanorona", [fanorona]],
+  ["fox-and-geese", [foxAndGeese]],
+  ["bagh-chal", [baghChal]],
+  ["tafl", [tafl]],
   ["chess", [chess]],
   ["xiangqi", [xiangqi]],
   ["shatranj", [shatranj]],

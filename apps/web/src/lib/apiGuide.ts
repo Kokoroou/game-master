@@ -118,6 +118,56 @@ export const GAME_ACTIONS: readonly GameActions[] = [
     adr: '0012-data-only-games.md',
   },
   {
+    id: 'alquerque',
+    name: title('alquerque'),
+    actions: ['step {from, dir}', 'jump {from, dir}'],
+    numbering: {
+      vi: 'Lưới 5×5 điểm. `dir`: 0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải.',
+      en: '5×5 grid of points. `dir`: 0 = right, 1 = down, 2 = down-right, 3 = down-left, 4 = left, 5 = up, 6 = up-left, 7 = up-right.',
+    },
+    adr: '0016-hunt-and-capture-games.md',
+  },
+  {
+    id: 'fanorona',
+    name: title('fanorona'),
+    actions: ['step {from, dir}', 'approach {from, dir}', 'withdraw {from, dir}', 'stop'],
+    numbering: {
+      vi: 'Lưới 5 hàng × 9 cột điểm; ghế 0 (Trắng) ở phía dưới. `dir` như Alquerque.',
+      en: 'Points in 5 rows × 9 columns; seat 0 (White) is at the bottom. `dir` as in Alquerque.',
+    },
+    adr: '0016-hunt-and-capture-games.md',
+  },
+  {
+    id: 'fox-and-geese',
+    name: title('fox-and-geese'),
+    actions: ['step {from, dir}', 'jump {from, dir}', 'stop'],
+    numbering: {
+      vi: 'Khung 7×7, chỉ dùng 33 điểm của hình chữ thập. `dir`: 0 = phải, 1 = xuống, 2 = trái, 3 = lên; ngỗng không dùng 3.',
+      en: '7×7 frame, using only the 33 points of the cross. `dir`: 0 = right, 1 = down, 2 = left, 3 = up; geese never use 3.',
+    },
+    adr: '0016-hunt-and-capture-games.md',
+  },
+  {
+    id: 'bagh-chal',
+    name: title('bagh-chal'),
+    actions: ['place {cell}', 'step {from, dir}', 'jump {from, dir}'],
+    numbering: {
+      vi: 'Lưới 5×5 điểm. `dir` như Alquerque.',
+      en: '5×5 grid of points. `dir` as in Alquerque.',
+    },
+    adr: '0016-hunt-and-capture-games.md',
+  },
+  {
+    id: 'tafl',
+    name: title('tafl'),
+    actions: ['move {from, to}'],
+    numbering: {
+      vi: 'Lưới 11×11; ngai ở ô 60, bốn góc là 0, 10, 110, 120.',
+      en: '11×11 grid; the throne is square 60, the corners are 0, 10, 110, 120.',
+    },
+    adr: '0016-hunt-and-capture-games.md',
+  },
+  {
     id: 'nim',
     name: title('nim'),
     actions: ['take {heap, count}'],

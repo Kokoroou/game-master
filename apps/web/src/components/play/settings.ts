@@ -101,7 +101,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ludoSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   harvestSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   // Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có preset: chuỗi rỗng = luật mặc định của spec.
-  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '', chess: '', xiangqi: '', shatranj: '', makruk: '', nim: 'chuan', congkak: 'chuan', 'snakes-and-ladders': 'chuan', 'royal-game-of-ur': 'chuan', 'game-of-the-goose': 'chuan' },
+  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '', alquerque: '', fanorona: '', 'fox-and-geese': '', 'bagh-chal': '', tafl: '', chess: '', xiangqi: '', shatranj: '', makruk: '', nim: 'chuan', congkak: 'chuan', 'snakes-and-ladders': 'chuan', 'royal-game-of-ur': 'chuan', 'game-of-the-goose': 'chuan' },
   boardPlayers: {},
   boardSeats: {
     kalah: ['human', DEFAULT_LEVEL],
@@ -114,6 +114,11 @@ export const DEFAULT_SETTINGS: Settings = {
     oware: ['human', DEFAULT_LEVEL],
     breakthrough: ['human', DEFAULT_LEVEL],
     'fox-and-hounds': ['human', DEFAULT_LEVEL],
+    alquerque: ['human', DEFAULT_LEVEL],
+    fanorona: ['human', DEFAULT_LEVEL],
+    'fox-and-geese': ['human', DEFAULT_LEVEL],
+    'bagh-chal': ['human', DEFAULT_LEVEL],
+    tafl: ['human', DEFAULT_LEVEL],
     chess: ['human', DEFAULT_LEVEL],
     xiangqi: ['human', DEFAULT_LEVEL],
     shatranj: ['human', DEFAULT_LEVEL],

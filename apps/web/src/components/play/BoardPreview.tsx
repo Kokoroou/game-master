@@ -11,6 +11,7 @@ import MorrisBoard from '../MorrisBoard';
 import OAnQuanBoard from '../OAnQuanBoard';
 import ReversiBoard from '../ReversiBoard';
 import SquareRaceBoard from '../SquareRaceBoard';
+import HuntBoard from '../HuntBoard';
 import StepBoard from '../StepBoard';
 import UrBoard from '../UrBoard';
 import { snapshotOf, type GameParams, type GameState, type WasmEngine } from '../../engine';
@@ -18,6 +19,7 @@ import { isChessLike } from '../../engine/chessLike';
 import { boardOf } from '../../engine/mnk';
 import { effectiveParams, isGameId, isGridGame, type GameId } from '../../engine/specs';
 import { nimStart } from '../../engine/nim';
+import { isHuntGame } from '../../engine/hunt';
 import { isStepGame } from '../../engine/steps';
 import type { Locale } from '../../i18n';
 
@@ -79,6 +81,7 @@ function Opening({ state, names, locale }: { state: GameState; names: readonly s
   if (g === 'reversi') return <ReversiBoard {...common} />;
   if (g === 'draughts') return <DraughtsBoard {...common} />;
   if (isStepGame(g)) return <StepBoard game={g} {...common} />;
+  if (isHuntGame(g)) return <HuntBoard game={g} {...common} />;
   if (isChessLike(g)) return <ChessLikeBoard game={g} {...common} />;
   return null;
 }

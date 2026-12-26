@@ -1,0 +1,216 @@
+{
+  "ref_version": "0",
+  "variant": "tafl",
+  "base": "tafl",
+  "rule_text": "Cờ Bắc Âu cho hai người, hai bên không đều quân, trên bàn 11×11 ô (luật diễn đạt lại; luật gốc đã thất lạc, đây là một bản phục dựng gần với luật Fetlar). Ô chính giữa là ngai; ngai và bốn ô góc chỉ vua được dừng. Ghế 1 (phe thủ) có vua ở ngai và 12 quân xếp hình thoi quanh ngai; ghế 0 (phe công) có 24 quân chia bốn nhóm ở giữa bốn cạnh và đi trước. Mọi quân, kể cả vua, đi thẳng theo hàng hoặc cột bao nhiêu ô trống cũng được, không nhảy qua quân; quân thường được đi ngang qua ngai trống nhưng không được dừng ở đó. Ăn kẹp: đi quân tới sát một quân thường đối thủ mà ngay phía bên kia quân đó, trên cùng hàng hoặc cột, là quân mình (kể cả vua), ô góc hoặc ngai trống, thì quân đó bị bắt; một nước có thể ăn tới ba quân. Tự đi vào giữa hai quân đối thủ thì không bị ăn. Vua chỉ bị bắt khi phe công vừa đi một quân tới sát vua và cả bốn phía của vua đều là quân công, hoặc ba phía là quân công và phía còn lại là ngai trống; vì vậy vua đứng sát mép bàn không bị bắt. Phe thủ thắng khi vua tới một ô góc. Phe công thắng khi bắt được vua, hoặc khi vây kín: từ mọi quân thủ còn lại, đi qua các ô trống và quân thủ kề nhau theo hàng, cột, không còn đường nào ra tới mép bàn. Ai tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "cases": [
+    {
+      "name": "mở đầu: 24 quân công, 12 quân thủ và vua; phe công đi trước, 116 nước",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {"action": "move", "args": {"from": 3, "to": 2}},
+          {"action": "move", "args": {"from": 3, "to": 1}},
+          {"action": "move", "args": {"from": 16, "to": 20}}
+        ],
+        "legal_count": 116,
+        "illegal": [
+          {"action": "move", "args": {"from": 3, "to": 0}},
+          {"action": "move", "args": {"from": 60, "to": 61}},
+          {"action": "move", "args": {"from": 33, "to": 38}},
+          {"action": "move", "args": {"from": 3, "to": 15}}
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null, null, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, null, null,
+              null, null, null, null, null, {"piece": "attacker", "owner": 0}, null, null, null, null, null,
+              null, null, null, null, null, null, null, null, null, null, null,
+              {"piece": "attacker", "owner": 0}, null, null, null, null, {"piece": "defender", "owner": 1}, null, null, null, null, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, null, null, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, null, null, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "king", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, null, null, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, null, null, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, null, null, null, null, {"piece": "defender", "owner": 1}, null, null, null, null, {"piece": "attacker", "owner": 0},
+              null, null, null, null, null, null, null, null, null, null, null,
+              null, null, null, null, null, {"piece": "attacker", "owner": 0}, null, null, null, null, null,
+              null, null, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ăn kẹp: quân thủ 38 bị kẹp giữa 37 và 39 thì rời bàn",
+      "moves": [
+        {"action": "move", "args": {"from": 33, "to": 37}},
+        {"action": "move", "args": {"from": 82, "to": 93}},
+        {"action": "move", "args": {"from": 43, "to": 39}}
+      ],
+      "expect": {
+        "state": {
+          "current_player": 1,
+          "board": {
+            "cells": [
+              null, null, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, null, null,
+              null, null, null, null, null, {"piece": "attacker", "owner": 0}, null, null, null, null, null,
+              null, null, null, null, null, null, null, null, null, null, null,
+              null, null, null, null, {"piece": "attacker", "owner": 0}, null, {"piece": "attacker", "owner": 0}, null, null, null, null,
+              {"piece": "attacker", "owner": 0}, null, null, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, null, null, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "king", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, null, null, null, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, {"piece": "defender", "owner": 1}, null, null, null, {"piece": "attacker", "owner": 0},
+              {"piece": "attacker", "owner": 0}, null, null, null, null, null, null, null, null, null, {"piece": "attacker", "owner": 0},
+              null, null, null, null, null, {"piece": "defender", "owner": 1}, null, null, null, null, null,
+              null, null, null, null, null, {"piece": "attacker", "owner": 0}, null, null, null, null, null,
+              null, null, null, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, {"piece": "attacker", "owner": 0}, null, null, null
+            ]
+          },
+          "vars": {
+            "global": {
+              "quiet": 0,
+              "taken": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "rời ngai rồi thì quân thường đi ngang qua được nhưng không dừng ở ngai",
+      "moves": [
+        {"action": "move", "args": {"from": 43, "to": 32}},
+        {"action": "move", "args": {"from": 50, "to": 39}},
+        {"action": "move", "args": {"from": 54, "to": 43}},
+        {"action": "move", "args": {"from": 49, "to": 53}},
+        {"action": "move", "args": {"from": 7, "to": 18}},
+        {"action": "move", "args": {"from": 60, "to": 49}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 61, "to": 50}},
+        {"action": "move", "args": {"from": 102, "to": 113}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "move", "args": {"from": 59, "to": 61}},
+          {"action": "move", "args": {"from": 49, "to": 60}}
+        ],
+        "illegal": [
+          {"action": "move", "args": {"from": 59, "to": 60}},
+          {"action": "move", "args": {"from": 62, "to": 60}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "vua chưa bị bắt khi mới bị vây ba phía",
+      "moves": [
+        {"action": "move", "args": {"from": 43, "to": 32}},
+        {"action": "move", "args": {"from": 50, "to": 39}},
+        {"action": "move", "args": {"from": 54, "to": 43}},
+        {"action": "move", "args": {"from": 49, "to": 53}},
+        {"action": "move", "args": {"from": 7, "to": 18}},
+        {"action": "move", "args": {"from": 60, "to": 49}},
+        {"action": "move", "args": {"from": 32, "to": 30}},
+        {"action": "move", "args": {"from": 49, "to": 51}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 51, "to": 29}},
+        {"action": "move", "args": {"from": 43, "to": 40}},
+        {"action": "move", "args": {"from": 58, "to": 47}}
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "phe công thắng: quân thứ tư đi tới sát vua",
+      "moves": [
+        {"action": "move", "args": {"from": 43, "to": 32}},
+        {"action": "move", "args": {"from": 50, "to": 39}},
+        {"action": "move", "args": {"from": 54, "to": 43}},
+        {"action": "move", "args": {"from": 49, "to": 53}},
+        {"action": "move", "args": {"from": 7, "to": 18}},
+        {"action": "move", "args": {"from": 60, "to": 49}},
+        {"action": "move", "args": {"from": 32, "to": 30}},
+        {"action": "move", "args": {"from": 49, "to": 51}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 51, "to": 29}},
+        {"action": "move", "args": {"from": 43, "to": 40}},
+        {"action": "move", "args": {"from": 58, "to": 47}},
+        {"action": "move", "args": {"from": 6, "to": 28}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [1, -1]
+      }
+    },
+    {
+      "name": "phe thủ thắng: vua tới ô góc 10",
+      "moves": [
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 50, "to": 28}},
+        {"action": "move", "args": {"from": 102, "to": 113}},
+        {"action": "move", "args": {"from": 49, "to": 53}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 60, "to": 49}},
+        {"action": "move", "args": {"from": 102, "to": 113}},
+        {"action": "move", "args": {"from": 49, "to": 51}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 51, "to": 29}},
+        {"action": "move", "args": {"from": 102, "to": 113}},
+        {"action": "move", "args": {"from": 29, "to": 32}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 32, "to": 10}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [-1, 1]
+      }
+    },
+    {
+      "name": "thế cờ lặp lần thứ ba thì hoà",
+      "moves": [
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 82, "to": 93}},
+        {"action": "move", "args": {"from": 102, "to": 113}},
+        {"action": "move", "args": {"from": 93, "to": 82}},
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 82, "to": 93}},
+        {"action": "move", "args": {"from": 102, "to": 113}},
+        {"action": "move", "args": {"from": 93, "to": 82}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [0, 0]
+      }
+    },
+    {
+      "name": "đủ số nước giới hạn mà không ăn quân thì hoà",
+      "params": {
+        "quiet_limit": 10
+      },
+      "moves": [
+        {"action": "move", "args": {"from": 113, "to": 102}},
+        {"action": "move", "args": {"from": 82, "to": 93}},
+        {"action": "move", "args": {"from": 102, "to": 101}},
+        {"action": "move", "args": {"from": 93, "to": 92}},
+        {"action": "move", "args": {"from": 101, "to": 100}},
+        {"action": "move", "args": {"from": 92, "to": 91}},
+        {"action": "move", "args": {"from": 100, "to": 101}},
+        {"action": "move", "args": {"from": 91, "to": 90}},
+        {"action": "move", "args": {"from": 101, "to": 102}},
+        {"action": "move", "args": {"from": 90, "to": 89}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [0, 0]
+      }
+    }
+  ]
+}

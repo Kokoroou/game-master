@@ -1,0 +1,30 @@
+{
+  "bot_version": "0",
+  "game": "fanorona",
+  "description": "Giá trị quân: 10 mỗi quân; cộng 12 nếu tới lượt mình mà đang có nước ăn, vì một nước thường ăn được cả dãy.",
+  "exploration_percent": 25,
+  "score": {
+    "add": [
+      {"mul": [10, {"count_cells": {"owner": "each"}}]},
+      {
+        "mul": [
+          12,
+          {
+            "count": {
+              "bind": "one",
+              "from": 0,
+              "to": 0,
+              "where": {
+                "all": [
+                  {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}},
+                  {"any": [{"has_moves": {"action": "approach"}}, {"has_moves": {"action": "withdraw"}}]}
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 40
+}

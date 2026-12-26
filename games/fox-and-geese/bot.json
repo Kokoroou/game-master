@@ -1,0 +1,97 @@
+{
+  "bot_version": "0",
+  "game": "fox-and-geese",
+  "description": "Ngỗng: 10 mỗi con còn lại. Cáo: 3 mỗi hướng đi được, 8 mỗi con ngỗng ăn được ngay khi tới lượt cáo, 3 mỗi con ngỗng cáo đã vượt qua (ngỗng không lùi lại được).",
+  "exploration_percent": 25,
+  "score": {
+    "add": [
+      {"mul": [10, {"count_cells": {"owner": "each", "piece": "goose"}}]},
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "d",
+              "from": 0,
+              "to": 3,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {
+                    "cell_empty": {
+                      "neighbor": {
+                        "cell": {"find_piece": {"piece": "fox", "owner": {"seat": 1}}},
+                        "dir": {"arg": "d"}
+                      }
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          8,
+          {
+            "count": {
+              "bind": "d",
+              "from": 0,
+              "to": 3,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {
+                    "all": [
+                      {"compare": {"left": "current_player", "op": "eq", "right": 1}},
+                      {
+                        "cell_piece": {
+                          "cell": {
+                            "neighbor": {
+                              "cell": {"find_piece": {"piece": "fox", "owner": {"seat": 1}}},
+                              "dir": {"arg": "d"}
+                            }
+                          },
+                          "piece": "goose"
+                        }
+                      },
+                      {
+                        "cell_empty": {
+                          "neighbor": {
+                            "cell": {"find_piece": {"piece": "fox", "owner": {"seat": 1}}},
+                            "dir": {"arg": "d"},
+                            "steps": 2
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "c",
+              "from": {"mul": [7, {"div": [{"find_piece": {"piece": "fox", "owner": {"seat": 1}}}, 7]}]},
+              "to": 48,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"arg": "seat"}, "op": "eq", "right": 1}},
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "goose"}}
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 20
+}

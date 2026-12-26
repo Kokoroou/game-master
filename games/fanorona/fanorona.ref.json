@@ -1,0 +1,247 @@
+{
+  "ref_version": "0",
+  "variant": "fanorona",
+  "base": "fanorona",
+  "rule_text": "Cờ Madagascar cho hai người, bản phổ biến Fanoron-Sivy trên 45 giao điểm, 5 hàng × 9 cột (luật diễn đạt lại). Mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 22 quân: hai hàng gần mình, còn hàng giữa xếp xen kẽ và để trống điểm chính giữa. Ghế 0 (Trắng) ở phía dưới và đi trước. Mỗi bước đưa một quân theo đường kẻ sang điểm trống kề bên. Ăn tiến: đi về phía quân đối thủ nằm ngay sau điểm đến trên cùng hướng đi. Ăn lùi: đi rời xa quân đối thủ đang kề ngay sau lưng trên cùng đường. Cả hai cách đều bắt luôn mọi quân đối thủ nối liền nhau trên đường đó, tới khi gặp điểm trống, quân mình hoặc mép bàn. Một bước ăn được cả hai cách thì chọn một. Có nước ăn thì bắt buộc ăn. Sau khi ăn, chính quân đó được ăn tiếp hoặc dừng tuỳ ý; khi ăn tiếp không được quay lại điểm đã đứng trong lượt này (kể cả điểm xuất phát) và không được đi cùng hướng với bước vừa rồi. Ai bắt hết quân đối thủ thì thắng; ai tới lượt mà không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi hai bên đã đi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "cases": [
+    {
+      "name": "mở đầu: 22 quân mỗi bên, trắng đi trước và phải ăn; 5 cách ăn, đều đi vào điểm giữa",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {"action": "approach", "args": {"from": 30, "dir": 7}},
+          {"action": "approach", "args": {"from": 31, "dir": 5}},
+          {"action": "approach", "args": {"from": 32, "dir": 6}},
+          {"action": "approach", "args": {"from": 21, "dir": 0}},
+          {"action": "withdraw", "args": {"from": 21, "dir": 0}}
+        ],
+        "legal_count": 5,
+        "illegal": [
+          {"action": "step", "args": {"from": 31, "dir": 5}},
+          {"action": "step", "args": {"from": 21, "dir": 0}},
+          {"action": "approach", "args": {"from": 23, "dir": 4}},
+          {"action": "stop", "args": {}}
+        ],
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ăn tiến: quân 31 đi lên điểm 22 bắt cả dãy thẳng trước mặt (13 và 4)",
+      "moves": [
+        {"action": "approach", "args": {"from": 31, "dir": 5}}
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}
+            ]
+          },
+          "vars": {
+            "global": {
+              "quiet": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "ăn lùi: quân 21 rời sang 22 bắt quân ngay sau lưng (20); quân mình ở 19 chặn dãy",
+      "moves": [
+        {"action": "withdraw", "args": {"from": 21, "dir": 0}}
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, null, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cùng một bước mà chọn ăn tiến: bắt 23, dãy dừng ở quân mình 24",
+      "moves": [
+        {"action": "approach", "args": {"from": 21, "dir": 0}}
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ăn tiếp: không được quay lại điểm xuất phát, không được đi tiếp cùng hướng, được dừng",
+      "moves": [
+        {"action": "approach", "args": {"from": 31, "dir": 5}},
+        {"action": "withdraw", "args": {"from": 14, "dir": 6}},
+        {"action": "approach", "args": {"from": 4, "dir": 1}},
+        {"action": "approach", "args": {"from": 32, "dir": 7}},
+        {"action": "approach", "args": {"from": 25, "dir": 1}},
+        {"action": "withdraw", "args": {"from": 34, "dir": 2}},
+        {"action": "approach", "args": {"from": 44, "dir": 4}},
+        {"action": "approach", "args": {"from": 33, "dir": 5}},
+        {"action": "stop", "args": {}},
+        {"action": "withdraw", "args": {"from": 17, "dir": 5}},
+        {"action": "approach", "args": {"from": 8, "dir": 3}},
+        {"action": "withdraw", "args": {"from": 29, "dir": 1}},
+        {"action": "approach", "args": {"from": 23, "dir": 4}},
+        {"action": "withdraw", "args": {"from": 22, "dir": 7}},
+        {"action": "withdraw", "args": {"from": 19, "dir": 0}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "stop", "args": {}}
+        ],
+        "illegal": [
+          {"action": "step", "args": {"from": 29, "dir": 1}}
+        ],
+        "state": {
+          "current_player": 0,
+          "phase": "chain"
+        }
+      }
+    },
+    {
+      "name": "dừng ăn thì tới lượt đối thủ",
+      "moves": [
+        {"action": "approach", "args": {"from": 31, "dir": 5}},
+        {"action": "withdraw", "args": {"from": 14, "dir": 6}},
+        {"action": "approach", "args": {"from": 4, "dir": 1}},
+        {"action": "approach", "args": {"from": 32, "dir": 7}},
+        {"action": "approach", "args": {"from": 25, "dir": 1}},
+        {"action": "withdraw", "args": {"from": 34, "dir": 2}},
+        {"action": "approach", "args": {"from": 44, "dir": 4}},
+        {"action": "approach", "args": {"from": 33, "dir": 5}},
+        {"action": "stop", "args": {}},
+        {"action": "withdraw", "args": {"from": 17, "dir": 5}},
+        {"action": "approach", "args": {"from": 8, "dir": 3}},
+        {"action": "withdraw", "args": {"from": 29, "dir": 1}},
+        {"action": "approach", "args": {"from": 23, "dir": 4}},
+        {"action": "withdraw", "args": {"from": 22, "dir": 7}},
+        {"action": "withdraw", "args": {"from": 19, "dir": 0}},
+        {"action": "stop", "args": {}}
+      ],
+      "expect": {
+        "illegal": [
+          {"action": "stop", "args": {}}
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "main"
+        }
+      }
+    },
+    {
+      "name": "trắng thắng: bắt hết quân đen",
+      "moves": [
+        {"action": "approach", "args": {"from": 21, "dir": 0}},
+        {"action": "withdraw", "args": {"from": 20, "dir": 0}},
+        {"action": "approach", "args": {"from": 30, "dir": 6}},
+        {"action": "approach", "args": {"from": 20, "dir": 4}},
+        {"action": "approach", "args": {"from": 19, "dir": 5}},
+        {"action": "stop", "args": {}},
+        {"action": "approach", "args": {"from": 9, "dir": 1}},
+        {"action": "withdraw", "args": {"from": 10, "dir": 4}},
+        {"action": "withdraw", "args": {"from": 9, "dir": 5}},
+        {"action": "approach", "args": {"from": 0, "dir": 0}},
+        {"action": "withdraw", "args": {"from": 21, "dir": 4}},
+        {"action": "withdraw", "args": {"from": 20, "dir": 7}},
+        {"action": "approach", "args": {"from": 12, "dir": 2}},
+        {"action": "withdraw", "args": {"from": 22, "dir": 5}},
+        {"action": "withdraw", "args": {"from": 24, "dir": 4}},
+        {"action": "step", "args": {"from": 13, "dir": 4}},
+        {"action": "step", "args": {"from": 23, "dir": 0}},
+        {"action": "step", "args": {"from": 12, "dir": 5}},
+        {"action": "approach", "args": {"from": 1, "dir": 0}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [1, -1],
+        "state": {
+          "board": {
+            "cells": [
+              null, null, {"piece": "man", "owner": 0}, null, null, null, null, null, null,
+              null, null, null, null, null, null, null, null, null,
+              null, null, null, null, null, null, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0},
+              null, null, {"piece": "man", "owner": 0}, null, null, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "đen thắng: bắt hết quân trắng",
+      "moves": [
+        {"action": "approach", "args": {"from": 31, "dir": 5}},
+        {"action": "withdraw", "args": {"from": 14, "dir": 6}},
+        {"action": "approach", "args": {"from": 4, "dir": 1}},
+        {"action": "approach", "args": {"from": 32, "dir": 7}},
+        {"action": "approach", "args": {"from": 25, "dir": 1}},
+        {"action": "withdraw", "args": {"from": 34, "dir": 2}},
+        {"action": "approach", "args": {"from": 44, "dir": 4}},
+        {"action": "approach", "args": {"from": 33, "dir": 5}},
+        {"action": "stop", "args": {}},
+        {"action": "withdraw", "args": {"from": 17, "dir": 5}},
+        {"action": "approach", "args": {"from": 8, "dir": 3}},
+        {"action": "withdraw", "args": {"from": 29, "dir": 1}},
+        {"action": "approach", "args": {"from": 23, "dir": 4}},
+        {"action": "withdraw", "args": {"from": 22, "dir": 7}},
+        {"action": "withdraw", "args": {"from": 19, "dir": 0}},
+        {"action": "stop", "args": {}},
+        {"action": "approach", "args": {"from": 9, "dir": 1}},
+        {"action": "stop", "args": {}},
+        {"action": "approach", "args": {"from": 28, "dir": 5}},
+        {"action": "approach", "args": {"from": 0, "dir": 2}},
+        {"action": "withdraw", "args": {"from": 10, "dir": 5}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [-1, 1],
+        "state": {
+          "board": {
+            "cells": [
+              null, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, null,
+              null, null, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}, null,
+              {"piece": "man", "owner": 1}, null, null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null, {"piece": "man", "owner": 1}, null
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

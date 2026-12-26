@@ -1,5 +1,6 @@
 ---
-title: "Tafl (Hnefatafl)"
+title: "Tafl"
+game: tafl
 summary: "An asymmetric Norse board game: the king runs for a corner while a larger army tries to surround him."
 order: 129
 status: available
@@ -13,7 +14,7 @@ meta:
   age: 8
 ---
 
-> This is a rules-only page: Game Master does not run this game yet. The rules are written in our own words. The original rules are lost; this page picks an 11×11 reconstruction close to the Fetlar rules.
+> The rules are written in our own words and describe exactly what the Game Master engine runs. The original rules are lost; this page picks an 11×11 reconstruction close to the Fetlar rules.
 
 ## Rules
 
@@ -23,16 +24,20 @@ An 11×11 board. Only the king may stop on the centre (**throne**) and the four 
 
 ### Moving and capturing
 
-- Every piece, the king included, moves like a rook and cannot jump.
-- **Custodial capture:** move so that an enemy is sandwiched between two of yours in a row or column. The corners, and the empty throne, count as hostile to the piece being sandwiched.
+- Every piece, the king included, moves like a rook and cannot jump. Ordinary pieces may pass over the empty throne but not stop there.
+- **Custodial capture:** move so that an enemy is sandwiched between two of yours in a row or column. The corners, and the empty throne, count as hostile to the piece being sandwiched. One move can take up to three pieces.
 - Moving in between two enemies is safe.
 - The king takes part in captures.
 
 ### Ending
 
 - **Defenders win** when the king reaches a corner.
-- **Attackers win** by surrounding the king on all four sides (or three, next to the throne), or by encircling every defender. A king on the board edge cannot be captured.
-- A player with no legal move loses. A position repeated a third time is a draw.
+- **Attackers win** by surrounding the king on all four sides (or three when the fourth is the empty throne), or by encircling every defender so that none has a path to the edge. A king on the board edge cannot be captured.
+- A player with no legal move loses. The game is drawn when a position occurs for the third time, or after 100 moves in a row (both sides together) without a capture.
+
+### On the play page
+
+Play against a bot, or have two players take turns on the same device: Player 1 has the attackers (black), Player 2 the defenders (white, the king wears a crown). Click a piece with a purple ring, then a square with a purple dot. Keyboard: arrows, Home and End to pick a point, Enter or Space to select and move, Esc to deselect. To play against a bot, choose **Bot** under Opponent, then its level and your side.
 
 ## Playing well
 

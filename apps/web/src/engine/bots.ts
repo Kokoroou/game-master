@@ -159,6 +159,12 @@ export const BOARD_MS_PER_ITERATION: Record<BoardGameId, Record<string, number>>
   oware: { '': 0.051 },
   breakthrough: { '': 0.59 },
   'fox-and-hounds': { '': 0.16 },
+  // Năm game này đo trên máy khác, nhân 1,7 (tỉ lệ đo lại Cờ đam trên máy đó) để cùng thước với các dòng trên.
+  alquerque: { '': 0.27 },
+  fanorona: { '': 0.72 },
+  'fox-and-geese': { '': 0.09 },
+  'bagh-chal': { '': 0.23 },
+  tafl: { '': 2.3 },
   // Bốn game này đo ở `guided:5000`: cây lớn thì mỗi vòng chậm hơn (Cờ vua 1,5 ms ở 300 vòng, 2,0 ms ở 5.000 vòng).
   chess: { '': 2.1 },
   xiangqi: { '': 1.3 },

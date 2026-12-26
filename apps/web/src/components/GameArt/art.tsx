@@ -78,9 +78,9 @@ export const ART: Record<string, Art> = {
   'ludo-classic': { thumb: { kind: 'race', seats: 4, pieces: 4, mark: 'one-home' } },
 
   alquerque: board({ w: 5, h: 5, mode: 'points', diag: 'alt', pieces: ['bbbbb', 'bbbbb', 'bb.ww', 'wwwww', 'wwwww'] }),
-  'bagh-chal': board({ w: 5, h: 5, mode: 'points', diag: 'alt', pieces: ['r...r', '..w..', '.w.w.', '..w..', 'r...r'] }),
+  'bagh-chal': board({ w: 5, h: 5, mode: 'points', diag: 'alt', pieces: ['t...t', '..d..', '.d.d.', '..d..', 't...t'] }),
   fanorona: board({ w: 9, h: 5, mode: 'points', diag: 'alt', pieces: ['bbbbbbbbb', 'bbbbbbbbb', 'bwbw.bwbw', 'wwwwwwwww', 'wwwwwwwww'] }),
-  'fox-and-geese': board({ w: 7, h: 7, mode: 'points', pieces: ['  www  ', '  www  ', 'wwwwwww', '...f...', '.......', '  ...  ', '  ...  '] }),
+  'fox-and-geese': board({ w: 7, h: 7, mode: 'points', pieces: ['  ggg  ', '  ggg  ', 'ggggggg', '...f...', '.......', '  ...  ', '  ...  '] }),
   tafl: board({
     w: 11, h: 11, mode: 'cells', marks: [[0, 0], [10, 0], [0, 10], [10, 10]],
     pieces: ['...bbbbb...', '.....b.....', '...........', 'b....w....b', 'b...www...b', 'bb.wwkww.bb', 'b...www...b', 'b....w....b', '...........', '.....b.....', '...bbbbb...'],
@@ -351,6 +351,11 @@ export const ENGINE_SLUG: Record<GameId, string> = {
   oware: 'oware',
   breakthrough: 'dot-pha',
   'fox-and-hounds': 'cao-va-cho-san',
+  alquerque: 'alquerque',
+  fanorona: 'fanorona',
+  'fox-and-geese': 'fox-and-geese',
+  'bagh-chal': 'bagh-chal',
+  tafl: 'tafl',
   chess: 'co-vua',
   xiangqi: 'co-tuong',
   shatranj: 'shatranj',

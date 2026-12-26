@@ -1,0 +1,211 @@
+{
+  "ref_version": "0",
+  "variant": "alquerque",
+  "base": "alquerque",
+  "rule_text": "Game hai người trên bàn 25 giao điểm, 5 hàng × 5 cột (luật diễn đạt lại; sách cổ ghi không đầy đủ nên đây là một bản phục dựng). Mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Mỗi người có 12 quân: hai hàng gần mình và hai điểm bên phải (nhìn từ phía mình) của hàng giữa; chỉ điểm chính giữa để trống. Ghế 0 (Đen) ở phía trên và đi trước. Đến lượt, đưa một quân theo đường kẻ sang điểm trống kề bên, hướng nào cũng được, kể cả lùi. Ăn quân bằng cách nhảy thẳng theo đường kẻ qua một quân đối thủ kề bên sang điểm trống ngay sau nó. Ăn là bắt buộc: còn nước ăn thì không được đi nước thường. Sau khi ăn, nếu chính quân đó còn ăn tiếp được thì phải ăn tiếp, được đổi hướng (mỗi lần nhảy ghi là một nước). Được chọn quân nào và hướng nào cũng được, không cần chọn chuỗi dài nhất. Ai tới lượt mà không còn quân hoặc không đi được thì thua. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi hai bên đã đi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không có quân nào bị ăn.",
+  "cases": [
+    {
+      "name": "mở đầu: 12 quân mỗi bên, chỉ điểm giữa trống, 4 quân đen đi được vào đó",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {"action": "step", "args": {"from": 6, "dir": 2}},
+          {"action": "step", "args": {"from": 7, "dir": 1}},
+          {"action": "step", "args": {"from": 8, "dir": 3}},
+          {"action": "step", "args": {"from": 11, "dir": 0}}
+        ],
+        "legal_count": 4,
+        "illegal": [
+          {"action": "step", "args": {"from": 10, "dir": 0}},
+          {"action": "step", "args": {"from": 13, "dir": 4}},
+          {"action": "jump", "args": {"from": 6, "dir": 2}}
+        ],
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "bắt buộc ăn: đen vào điểm 12, trắng chỉ còn hai nước nhảy vào điểm 6 vừa bỏ trống",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 18, "dir": 6}},
+          {"action": "jump", "args": {"from": 16, "dir": 5}}
+        ],
+        "legal_count": 2,
+        "illegal": [
+          {"action": "step", "args": {"from": 18, "dir": 6}},
+          {"action": "step", "args": {"from": 13, "dir": 4}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "nhảy qua quân kề bên thì quân đó rời bàn; đen có hai cách ăn trả",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}},
+        {"action": "jump", "args": {"from": 18, "dir": 6}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 0, "dir": 2}}
+        ],
+        "illegal": [
+          {"action": "step", "args": {"from": 7, "dir": 1}},
+          {"action": "jump", "args": {"from": 6, "dir": 2}}
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "ăn tiếp bằng chính quân vừa ăn, được đổi hướng, không được dừng",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}},
+        {"action": "jump", "args": {"from": 18, "dir": 6}},
+        {"action": "jump", "args": {"from": 8, "dir": 1}},
+        {"action": "jump", "args": {"from": 23, "dir": 5}},
+        {"action": "jump", "args": {"from": 0, "dir": 2}},
+        {"action": "jump", "args": {"from": 16, "dir": 7}},
+        {"action": "jump", "args": {"from": 8, "dir": 4}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 6, "dir": 1}}
+        ],
+        "legal_count": 1,
+        "illegal": [
+          {"action": "step", "args": {"from": 6, "dir": 1}}
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "chain"
+        }
+      }
+    },
+    {
+      "name": "ăn trọn chuỗi rồi mới tới lượt đối thủ",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}},
+        {"action": "jump", "args": {"from": 18, "dir": 6}},
+        {"action": "jump", "args": {"from": 8, "dir": 1}},
+        {"action": "jump", "args": {"from": 23, "dir": 5}},
+        {"action": "jump", "args": {"from": 0, "dir": 2}},
+        {"action": "jump", "args": {"from": 16, "dir": 7}},
+        {"action": "jump", "args": {"from": 8, "dir": 4}},
+        {"action": "jump", "args": {"from": 6, "dir": 1}}
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "current_player": 0,
+          "phase": "main"
+        }
+      }
+    },
+    {
+      "name": "đen thắng: tới lượt trắng mà trắng không còn quân nào",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}},
+        {"action": "jump", "args": {"from": 18, "dir": 6}},
+        {"action": "jump", "args": {"from": 8, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 6}},
+        {"action": "jump", "args": {"from": 11, "dir": 0}},
+        {"action": "jump", "args": {"from": 14, "dir": 4}},
+        {"action": "jump", "args": {"from": 1, "dir": 1}},
+        {"action": "jump", "args": {"from": 11, "dir": 0}},
+        {"action": "step", "args": {"from": 22, "dir": 7}},
+        {"action": "jump", "args": {"from": 10, "dir": 2}},
+        {"action": "jump", "args": {"from": 22, "dir": 7}},
+        {"action": "jump", "args": {"from": 14, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 4}},
+        {"action": "jump", "args": {"from": 22, "dir": 5}},
+        {"action": "step", "args": {"from": 20, "dir": 7}},
+        {"action": "jump", "args": {"from": 12, "dir": 3}},
+        {"action": "jump", "args": {"from": 20, "dir": 5}},
+        {"action": "step", "args": {"from": 21, "dir": 5}},
+        {"action": "jump", "args": {"from": 10, "dir": 2}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [1, -1],
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0}, {"piece": "man", "owner": 0},
+              {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0}, null, {"piece": "man", "owner": 0},
+              null, null, null, {"piece": "man", "owner": 0}, null,
+              null, null, null, null, null,
+              null, null, {"piece": "man", "owner": 0}, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "trắng thắng: đen hết quân",
+      "moves": [
+        {"action": "step", "args": {"from": 6, "dir": 2}},
+        {"action": "jump", "args": {"from": 18, "dir": 6}},
+        {"action": "jump", "args": {"from": 8, "dir": 1}},
+        {"action": "jump", "args": {"from": 23, "dir": 5}},
+        {"action": "jump", "args": {"from": 0, "dir": 2}},
+        {"action": "jump", "args": {"from": 16, "dir": 7}},
+        {"action": "jump", "args": {"from": 8, "dir": 4}},
+        {"action": "jump", "args": {"from": 6, "dir": 1}},
+        {"action": "step", "args": {"from": 4, "dir": 3}},
+        {"action": "jump", "args": {"from": 14, "dir": 5}},
+        {"action": "jump", "args": {"from": 4, "dir": 3}},
+        {"action": "step", "args": {"from": 2, "dir": 2}},
+        {"action": "jump", "args": {"from": 12, "dir": 7}},
+        {"action": "jump", "args": {"from": 4, "dir": 4}},
+        {"action": "jump", "args": {"from": 2, "dir": 4}},
+        {"action": "step", "args": {"from": 10, "dir": 7}},
+        {"action": "jump", "args": {"from": 0, "dir": 1}},
+        {"action": "jump", "args": {"from": 10, "dir": 7}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [-1, 1],
+        "state": {
+          "board": {
+            "cells": [
+              null, null, {"piece": "man", "owner": 1}, null, null,
+              null, null, null, null, null,
+              null, null, null, {"piece": "man", "owner": 1}, null,
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1},
+              {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, {"piece": "man", "owner": 1}, null, {"piece": "man", "owner": 1}
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

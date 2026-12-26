@@ -7,6 +7,11 @@ import dotsAndBoxes from "../../../../games/dots-and-boxes/spec.json";
 import draughts from "../../../../games/draughts/spec.json";
 import foxAndHounds from "../../../../games/fox-and-hounds/spec.json";
 import gameOfTheGoose from "../../../../games/game-of-the-goose/spec.json";
+import alquerque from "../../../../games/alquerque/spec.json";
+import fanorona from "../../../../games/fanorona/spec.json";
+import foxAndGeese from "../../../../games/fox-and-geese/spec.json";
+import baghChal from "../../../../games/bagh-chal/spec.json";
+import tafl from "../../../../games/tafl/spec.json";
 import harvest from "../../../../games/harvest/spec.json";
 import kalah from "../../../../games/kalah/spec.json";
 import ludo from "../../../../games/ludo/spec.json";
@@ -22,7 +27,7 @@ import xiangqi from "../../../../games/xiangqi/spec.json";
 import shatranj from "../../../../games/shatranj/spec.json";
 import makruk from "../../../../games/makruk/spec.json";
 
-const SPECS = [mnk, chess, xiangqi, shatranj, makruk, draughts, reversi, breakthrough, coGanh, nineMensMorris, foxAndHounds, dotsAndBoxes, kalah, oware, oAnQuan, ludo, harvest, nim, congkak, snakesAndLadders, royalGameOfUr, gameOfTheGoose];
+const SPECS = [mnk, chess, xiangqi, shatranj, makruk, draughts, reversi, breakthrough, coGanh, nineMensMorris, foxAndHounds, alquerque, fanorona, foxAndGeese, baghChal, tafl, dotsAndBoxes, kalah, oware, oAnQuan, ludo, harvest, nim, congkak, snakesAndLadders, royalGameOfUr, gameOfTheGoose];
 
 export const BASES: ReadonlyMap<string, { id: string; name: string; spec: Record<string, unknown> }> = new Map(
   SPECS.map((s) => [s.id, { id: s.id, name: s.name, spec: s as unknown as Record<string, unknown> }]),

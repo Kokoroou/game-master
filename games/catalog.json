@@ -816,22 +816,18 @@
       "aliases": ["Al-qirkat"],
       "family": "draughts-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Alquerque", "langlinks": 20 },
-      "note": "Được cho là ra đời ở Trung Đông",
-      "sources": ["https://en.wikipedia.org/wiki/Alquerque"],
-      "needs": []
+      "note": "Được cho là ra đời ở Trung Đông"
     },
     {
       "id": "fanorona",
       "name": "Fanorona",
       "family": "draughts-like",
       "mechanics": ["movement", "capture"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
@@ -844,9 +840,7 @@
           "note": "Alquerque thường được coi là tổ tiên của fanorona",
           "source": "https://en.wikipedia.org/wiki/Alquerque"
         }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Fanorona"],
-      "needs": []
+      ]
     },
     {
       "id": "halma",
@@ -938,14 +932,11 @@
       "aliases": ["Fox and Geese"],
       "family": "mill-hunt",
       "mechanics": ["movement", "capture", "asymmetric"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
-      "popularity": { "article": "https://en.wikipedia.org/wiki/Fox_games", "langlinks": 12 },
-      "sources": ["https://en.wikipedia.org/wiki/Fox_games"],
-      "needs": []
+      "popularity": { "article": "https://en.wikipedia.org/wiki/Fox_games", "langlinks": 12 }
     },
     {
       "id": "fox-and-hounds",
@@ -971,7 +962,6 @@
       "name": "Cờ hổ và dê (Bagh-chal)",
       "family": "mill-hunt",
       "mechanics": ["placement", "movement", "capture", "asymmetric"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
@@ -984,9 +974,7 @@
           "to": "fox-and-geese",
           "note": "Đều là game săn đuổi hai bên không đều quân; không khẳng định cùng nguồn gốc"
         }
-      ],
-      "sources": ["https://en.wikipedia.org/wiki/Bagh-chal"],
-      "needs": []
+      ]
     },
     {
       "id": "tafl",
@@ -994,15 +982,12 @@
       "aliases": ["Hnefatafl", "Tablut"],
       "family": "mill-hunt",
       "mechanics": ["movement", "capture", "asymmetric"],
-      "players": { "min": 2, "max": 2 },
       "chance": "none",
       "hidden": false,
       "kind": "traditional",
       "trademark": false,
       "popularity": { "article": "https://en.wikipedia.org/wiki/Tafl_games", "langlinks": 19 },
-      "note": "Họ cờ cổ Bắc Âu; luật gốc không còn đầy đủ, bản chơi ngày nay là phục dựng",
-      "sources": ["https://en.wikipedia.org/wiki/Tafl_games"],
-      "needs": []
+      "note": "Họ cờ cổ Bắc Âu; luật gốc không còn đầy đủ, bản chơi ngày nay là phục dựng"
     },
     {
       "id": "nim",

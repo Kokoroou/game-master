@@ -1,0 +1,235 @@
+{
+  "ref_version": "0",
+  "variant": "bagh-chal",
+  "base": "bagh-chal",
+  "rule_text": "Game săn đuổi của Nepal cho hai người, hai bên không đều quân (luật diễn đạt lại). Bàn có 25 giao điểm, 5 hàng × 5 cột; mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Ghế 1 giữ 4 con hổ đứng sẵn ở bốn góc; ghế 0 giữ 20 con dê để ngoài bàn và đi trước. Khi còn dê chưa đặt, mỗi lượt bên dê đặt một con lên một điểm trống bất kỳ và không được di chuyển dê trên bàn. Đặt đủ 20 con rồi thì mỗi lượt đi một con dê theo đường kẻ sang điểm trống kề bên. Hổ đi ngay từ lượt đầu: sang điểm trống kề bên theo đường kẻ, hoặc nhảy thẳng theo đường kẻ qua đúng một con dê kề bên sang điểm trống ngay sau và ăn con dê đó. Mỗi lượt hổ chỉ nhảy một lần, không nhảy qua hổ và không bắt buộc phải ăn; dê không ăn quân. Hổ thắng khi ăn được 5 con dê. Dê thắng khi tới lượt hổ mà cả bốn con hổ đều không đi được; bên dê không còn nước đi khi tới lượt mình thì thua. Nhiều nơi cấm lặp lại thế cờ cũ sau khi đặt hết dê; ở đây thay bằng luật hoà: ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không có dê nào được đặt hay bị ăn.",
+  "cases": [
+    {
+      "name": "mở đầu: hổ ở bốn góc, dê đi trước và chỉ được đặt; 21 điểm trống",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {"action": "place", "args": {"cell": 1}},
+          {"action": "place", "args": {"cell": 12}},
+          {"action": "place", "args": {"cell": 23}}
+        ],
+        "legal_count": 21,
+        "illegal": [
+          {"action": "place", "args": {"cell": 0}},
+          {"action": "step", "args": {"from": 0, "dir": 0}}
+        ],
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              {"piece": "tiger", "owner": 1}, null, null, null, {"piece": "tiger", "owner": 1},
+              null, null, null, null, null,
+              null, null, null, null, null,
+              null, null, null, null, null,
+              {"piece": "tiger", "owner": 1}, null, null, null, {"piece": "tiger", "owner": 1}
+            ]
+          },
+          "vars": {
+            "global": {
+              "hand": 20,
+              "captured": 0
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "còn dê chưa đặt thì dê trên bàn không được đi",
+      "moves": [
+        {"action": "place", "args": {"cell": 12}},
+        {"action": "step", "args": {"from": 0, "dir": 0}}
+      ],
+      "expect": {
+        "legal_count": 20,
+        "illegal": [
+          {"action": "step", "args": {"from": 12, "dir": 0}},
+          {"action": "place", "args": {"cell": 1}}
+        ],
+        "state": {
+          "current_player": 0,
+          "vars": {
+            "global": {
+              "hand": 19
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "hổ đi một bước theo đường kẻ; điểm lẻ không có đường chéo",
+      "moves": [
+        {"action": "place", "args": {"cell": 12}},
+        {"action": "step", "args": {"from": 0, "dir": 0}},
+        {"action": "place", "args": {"cell": 2}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "step", "args": {"from": 1, "dir": 1}},
+          {"action": "step", "args": {"from": 1, "dir": 4}},
+          {"action": "step", "args": {"from": 4, "dir": 3}},
+          {"action": "jump", "args": {"from": 1, "dir": 0}}
+        ],
+        "illegal": [
+          {"action": "step", "args": {"from": 1, "dir": 2}},
+          {"action": "step", "args": {"from": 1, "dir": 3}},
+          {"action": "step", "args": {"from": 1, "dir": 0}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "hổ nhảy thẳng qua một con dê sang điểm trống ngay sau",
+      "moves": [
+        {"action": "place", "args": {"cell": 6}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 0, "dir": 2}},
+          {"action": "step", "args": {"from": 0, "dir": 0}},
+          {"action": "step", "args": {"from": 0, "dir": 1}}
+        ],
+        "illegal": [
+          {"action": "step", "args": {"from": 0, "dir": 2}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "ăn xong là hết lượt, dê bị ăn không trở lại tay",
+      "moves": [
+        {"action": "place", "args": {"cell": 6}},
+        {"action": "jump", "args": {"from": 0, "dir": 2}}
+      ],
+      "expect": {
+        "state": {
+          "current_player": 0,
+          "board": {
+            "cells": [
+              null, null, null, null, {"piece": "tiger", "owner": 1},
+              null, null, null, null, null,
+              null, null, {"piece": "tiger", "owner": 1}, null, null,
+              null, null, null, null, null,
+              {"piece": "tiger", "owner": 1}, null, null, null, {"piece": "tiger", "owner": 1}
+            ]
+          },
+          "vars": {
+            "global": {
+              "hand": 19,
+              "captured": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "không nhảy qua dê có quân đứng ngay sau",
+      "moves": [
+        {"action": "place", "args": {"cell": 6}},
+        {"action": "step", "args": {"from": 4, "dir": 4}},
+        {"action": "place", "args": {"cell": 12}}
+      ],
+      "expect": {
+        "illegal": [
+          {"action": "jump", "args": {"from": 0, "dir": 2}}
+        ],
+        "legal": [
+          {"action": "step", "args": {"from": 0, "dir": 0}},
+          {"action": "step", "args": {"from": 0, "dir": 1}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "hổ thắng: ăn con dê thứ năm",
+      "moves": [
+        {"action": "place", "args": {"cell": 18}},
+        {"action": "jump", "args": {"from": 24, "dir": 6}},
+        {"action": "place", "args": {"cell": 15}},
+        {"action": "jump", "args": {"from": 20, "dir": 5}},
+        {"action": "place", "args": {"cell": 18}},
+        {"action": "jump", "args": {"from": 12, "dir": 2}},
+        {"action": "place", "args": {"cell": 11}},
+        {"action": "jump", "args": {"from": 10, "dir": 0}},
+        {"action": "place", "args": {"cell": 23}},
+        {"action": "jump", "args": {"from": 24, "dir": 4}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [-1, 1],
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "tiger", "owner": 1}, null, null, null, {"piece": "tiger", "owner": 1},
+              null, null, null, null, null,
+              null, null, {"piece": "tiger", "owner": 1}, null, null,
+              null, null, null, null, null,
+              null, null, {"piece": "tiger", "owner": 1}, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "dê thắng: cả bốn hổ đều không đi được, dù dê chưa đặt hết",
+      "moves": [
+        {"action": "place", "args": {"cell": 5}},
+        {"action": "step", "args": {"from": 4, "dir": 4}},
+        {"action": "place", "args": {"cell": 8}},
+        {"action": "step", "args": {"from": 20, "dir": 0}},
+        {"action": "place", "args": {"cell": 6}},
+        {"action": "step", "args": {"from": 21, "dir": 5}},
+        {"action": "place", "args": {"cell": 10}},
+        {"action": "step", "args": {"from": 16, "dir": 7}},
+        {"action": "place", "args": {"cell": 13}},
+        {"action": "step", "args": {"from": 0, "dir": 0}},
+        {"action": "place", "args": {"cell": 16}},
+        {"action": "step", "args": {"from": 1, "dir": 0}},
+        {"action": "place", "args": {"cell": 23}},
+        {"action": "step", "args": {"from": 2, "dir": 1}},
+        {"action": "place", "args": {"cell": 0}},
+        {"action": "step", "args": {"from": 3, "dir": 0}},
+        {"action": "place", "args": {"cell": 15}},
+        {"action": "step", "args": {"from": 12, "dir": 2}},
+        {"action": "place", "args": {"cell": 19}},
+        {"action": "step", "args": {"from": 7, "dir": 1}},
+        {"action": "place", "args": {"cell": 14}},
+        {"action": "step", "args": {"from": 4, "dir": 4}},
+        {"action": "place", "args": {"cell": 7}},
+        {"action": "step", "args": {"from": 3, "dir": 0}},
+        {"action": "place", "args": {"cell": 22}},
+        {"action": "step", "args": {"from": 12, "dir": 1}},
+        {"action": "place", "args": {"cell": 12}},
+        {"action": "step", "args": {"from": 4, "dir": 1}},
+        {"action": "place", "args": {"cell": 4}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [1, -1],
+        "state": {
+          "board": {
+            "cells": [
+              {"piece": "goat", "owner": 0}, null, null, null, {"piece": "goat", "owner": 0},
+              {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "tiger", "owner": 1},
+              {"piece": "goat", "owner": 0}, null, {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0},
+              {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "tiger", "owner": 1}, {"piece": "tiger", "owner": 1}, {"piece": "goat", "owner": 0},
+              null, null, {"piece": "goat", "owner": 0}, {"piece": "goat", "owner": 0}, {"piece": "tiger", "owner": 1}
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

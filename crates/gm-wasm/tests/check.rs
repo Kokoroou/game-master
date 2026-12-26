@@ -22,11 +22,12 @@ fn accepts_every_game_of_the_repo() {
             continue;
         };
         let start = std::time::Instant::now();
-        // Game gốc của repo được nhận với trần nới theo chính nó (cờ vua vượt trần chung).
+        // Game gốc của repo được nhận với trần nới theo chính nó (cờ vua, Fanorona vượt trần chung).
         let out: Value = serde_json::from_str(&check_spec(&text, u64::MAX)).unwrap();
         println!("{} {:?} {}", path.display(), start.elapsed(), out["info"]);
         assert_eq!(out["ok"], true, "{}: {out}", path.display());
-        if !path.parent().unwrap().ends_with("chess") {
+        let dir = path.parent().unwrap();
+        if !dir.ends_with("chess") && !dir.ends_with("fanorona") {
             assert_eq!(check(&text)["ok"], true, "{}", path.display());
         }
         seen += 1;

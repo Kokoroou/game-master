@@ -1,0 +1,147 @@
+{
+  "spec_version": "0",
+  "id": "bagh-chal",
+  "name": "Cờ hổ và dê (Bagh-chal)",
+  "description": "Game săn đuổi của Nepal cho hai người, hai bên không đều quân (luật diễn đạt lại). Bàn có 25 giao điểm, 5 hàng × 5 cột; mọi điểm nối với điểm kề theo hàng ngang và cột dọc, riêng các điểm có tổng hàng và cột chẵn còn nối theo đường chéo. Ghế 1 giữ 4 con hổ đứng sẵn ở bốn góc; ghế 0 giữ 20 con dê để ngoài bàn và đi trước. Khi còn dê chưa đặt, mỗi lượt bên dê đặt một con lên một điểm trống bất kỳ và không được di chuyển dê trên bàn. Đặt đủ 20 con rồi thì mỗi lượt đi một con dê theo đường kẻ sang điểm trống kề bên. Hổ đi ngay từ lượt đầu: sang điểm trống kề bên theo đường kẻ, hoặc nhảy thẳng theo đường kẻ qua đúng một con dê kề bên sang điểm trống ngay sau và ăn con dê đó. Mỗi lượt hổ chỉ nhảy một lần, không nhảy qua hổ và không bắt buộc phải ăn; dê không ăn quân. Hổ thắng khi ăn được 5 con dê. Dê thắng khi tới lượt hổ mà cả bốn con hổ đều không đi được; bên dê không còn nước đi khi tới lượt mình thì thua. Nhiều nơi cấm lặp lại thế cờ cũ sau khi đặt hết dê; ở đây thay bằng luật hoà: ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 100 nước liền, tính cả hai bên) mà không có dê nào được đặt hay bị ăn.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "goats_to_win",
+      "description": "Số dê hổ phải ăn để thắng",
+      "type": "int",
+      "default": 5,
+      "min": 1,
+      "max": 20
+    },
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không đặt dê và không ăn dê thì hoà",
+      "type": "int",
+      "default": 100,
+      "min": 10,
+      "max": 1000
+    }
+  ],
+  "components": {
+    "board": {
+      "graph": {
+        "cells": 25,
+        "directions": [
+          {
+            "name": "ngang",
+            "links": [
+              [0, 1], [1, 2], [2, 3], [3, 4], [5, 6], [6, 7], [7, 8], [8, 9], [10, 11], [11, 12], [12, 13], [13, 14],
+              [15, 16], [16, 17], [17, 18], [18, 19], [20, 21], [21, 22], [22, 23], [23, 24]
+            ]
+          },
+          {
+            "name": "doc",
+            "links": [
+              [0, 5], [1, 6], [2, 7], [3, 8], [4, 9], [5, 10], [6, 11], [7, 12], [8, 13], [9, 14], [10, 15], [11, 16],
+              [12, 17], [13, 18], [14, 19], [15, 20], [16, 21], [17, 22], [18, 23], [19, 24]
+            ]
+          },
+          {"name": "cheo", "links": [[0, 6], [2, 8], [6, 12], [8, 14], [10, 16], [12, 18], [16, 22], [18, 24]]},
+          {"name": "cheo_nguoc", "links": [[2, 6], [4, 8], [6, 10], [8, 12], [12, 16], [14, 18], [16, 20], [18, 22]]}
+        ]
+      }
+    },
+    "pieces": [
+      {"id": "goat", "description": "Dê (ghế 0): đặt dần 20 con, sau đó đi một bước, không ăn"},
+      {"id": "tiger", "description": "Hổ (ghế 1): đi một bước hoặc nhảy qua một con dê để ăn"}
+    ],
+    "setup": [{"piece": "tiger", "owner": 1, "cells": [0, 4, 20, 24]}]
+  },
+  "state": {
+    "fields": [
+      {"name": "hand", "scope": "global", "init": 20},
+      {"name": "captured", "scope": "global", "init": 0},
+      {"name": "quiet", "scope": "global", "init": 0}
+    ]
+  },
+  "turn": {
+    "order": "round_robin",
+    "phases": [{"id": "main", "actions": ["place", "step", "jump"]}],
+    "no_moves": "lose"
+  },
+  "actions": [
+    {
+      "id": "place",
+      "description": "Đặt một con dê lên điểm trống `cell`; chỉ khi còn dê ngoài bàn",
+      "args": [{"name": "cell", "domain": "cell"}],
+      "precondition": [
+        {"compare": {"left": "current_player", "op": "eq", "right": 0}},
+        {"compare": {"left": {"var": "hand"}, "op": "gt", "right": 0}},
+        {"cell_empty": {"arg": "cell"}}
+      ],
+      "effects": [
+        {"place": {"cell": {"arg": "cell"}, "piece": "goat", "owner": "current"}},
+        {"add_var": {"var": "hand", "value": -1}},
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        "end_turn"
+      ]
+    },
+    {
+      "id": "step",
+      "description": "Đi quân ở điểm `from` theo đường kẻ hướng `dir` sang điểm trống kề bên (0 = phải, 1 = xuống, 2 = xuống phải, 3 = xuống trái, 4 = trái, 5 = lên, 6 = lên trái, 7 = lên phải); dê chỉ được đi khi đã đặt đủ 20 con",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {
+          "any": [
+            {"compare": {"left": "current_player", "op": "eq", "right": 1}},
+            {"compare": {"left": {"var": "hand"}, "op": "eq", "right": 0}}
+          ]
+        },
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}
+      ],
+      "effects": [
+        {"add_var": {"var": "quiet", "value": 1}},
+        {"move_cell": {"from": {"arg": "from"}, "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}}},
+        "end_turn"
+      ]
+    },
+    {
+      "id": "jump",
+      "description": "Hổ ở điểm `from` nhảy theo hướng `dir` qua một con dê kề bên sang điểm trống ngay sau và ăn con dê đó",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "dir", "domain": {"range": {"min": 0, "max": 7}}}],
+      "precondition": [
+        {"compare": {"left": "current_player", "op": "eq", "right": 1}},
+        {"cell_owner": {"cell": {"arg": "from"}, "player": "current"}},
+        {"cell_piece": {"cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}, "piece": "goat"}},
+        {"cell_empty": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}}
+      ],
+      "effects": [
+        {"clear_cell": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}}}},
+        {
+          "move_cell": {
+            "from": {"arg": "from"},
+            "to": {"neighbor": {"cell": {"arg": "from"}, "dir": {"arg": "dir"}, "steps": 2}}
+          }
+        },
+        {"add_var": {"var": "captured", "value": 1}},
+        {"set_var": {"var": "quiet", "value": 0}},
+        "clear_history",
+        "end_turn"
+      ]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {
+        "when": {"compare": {"left": {"var": "captured"}, "op": "ge", "right": {"param": "goats_to_win"}}},
+        "outcome": {"winner": {"seat": 1}}
+      },
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}},
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "relation_note": "Game dân gian Nepal: 4 hổ nhảy ăn dê, 20 dê vào bàn dần để vây hổ. Bàn có đường kẻ giống alquerque; cùng kiểu săn đuổi không đều quân với cáo và ngỗng, không khẳng định cùng nguồn gốc"
+  }
+}

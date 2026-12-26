@@ -9,6 +9,7 @@ import { dotsView, edgeAt, newBoxes } from './dots';
 import { draughtsPath } from './draughts';
 import { BUILDINGS, RESOURCES, varName } from './harvest';
 import type { Move } from './EngineClient';
+import { HUNT_SIZE, huntPath, huntTaken, isHuntGame } from './hunt';
 import { kalahView, ownerOf, storeIndex } from './kalah';
 import { capturedBetween, GOAL } from './ludo';
 import { MORRIS_RC } from './morris';
@@ -181,6 +182,17 @@ export function compactMove(game: GameId, before: Snapshot, move: Move, after: S
     if (game === 'co-ganh') return `${fromTop(from, n)}-${fromTop(to, n)}${taken ? `x${taken}` : ''}`;
     return `${fromTop(from, n)}${taken ? 'x' : '-'}${fromTop(to, n)}`;
   }
+  if (isHuntGame(game)) {
+    const { cols: w } = HUNT_SIZE[game];
+    if (move.action === 'stop') return '';
+    if (move.action === 'place') return fromTop(cell(), w);
+    const { from, to } = huntPath(game, move)!;
+    if (move.action === 'jump') return `${fromTop(from, w)}x${fromTop(to, w)}`;
+    // Fanorona ghi A (ăn tiến) hoặc W (ăn lùi), Tafl ghi x, kèm số quân.
+    const n = huntTaken(before, after).length;
+    const mark = move.action === 'approach' ? 'A' : move.action === 'withdraw' ? 'W' : 'x';
+    return `${fromTop(from, w)}-${fromTop(to, w)}${n ? `${mark}${n}` : ''}`;
+  }
   if (isRaceGame(game)) return compactRace(game, before, move, after);
   if (game === 'nim') return `${letter(Number(move.args['heap'])).toUpperCase()}-${Number(move.args['count'])}`;
   if (game === 'kalah' || game === 'congkak') return kalah(before, move, after);
@@ -213,7 +225,8 @@ export function compactTurnText(game: GameId, parts: readonly { move: Move; text
   for (const { move, text } of parts) {
     if (!text) continue;
     if (!out) out = text;
-    else if (game === 'draughts') out += text.slice(text.indexOf('x'));
+    else if (move.action === 'jump') out += text.slice(text.indexOf('x'));
+    else if (game === 'fanorona') out += text.slice(text.indexOf('-'));
     else if (game === 'nine-mens-morris' && move.action === 'remove') out += text;
     else if ((game === 'ludo' || isRaceGame(game)) && move.action === 'chance') out += `, ${text}`;
     else out += ` ${text}`;

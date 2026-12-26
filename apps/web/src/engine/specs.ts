@@ -19,6 +19,11 @@ import coGanhSpec from '../../../../games/co-ganh/spec.json';
 import owareSpec from '../../../../games/oware/spec.json';
 import breakthroughSpec from '../../../../games/breakthrough/spec.json';
 import foxSpec from '../../../../games/fox-and-hounds/spec.json';
+import alquerqueSpec from '../../../../games/alquerque/spec.json';
+import fanoronaSpec from '../../../../games/fanorona/spec.json';
+import foxAndGeeseSpec from '../../../../games/fox-and-geese/spec.json';
+import baghChalSpec from '../../../../games/bagh-chal/spec.json';
+import taflSpec from '../../../../games/tafl/spec.json';
 import chessSpec from '../../../../games/chess/spec.json';
 import xiangqiSpec from '../../../../games/xiangqi/spec.json';
 import shatranjSpec from '../../../../games/shatranj/spec.json';
@@ -50,6 +55,11 @@ export const GAME_IDS: readonly GameId[] = [
   'oware',
   'breakthrough',
   'fox-and-hounds',
+  'alquerque',
+  'fanorona',
+  'fox-and-geese',
+  'bagh-chal',
+  'tafl',
   'chess',
   'xiangqi',
   'shatranj',
@@ -62,7 +72,7 @@ export const GAME_IDS: readonly GameId[] = [
 ];
 
 /**
- * Game chọn luật theo preset của spec, hai người trừ khi spec cho nhiều hơn (`boardMaxPlayers`) (Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có
+ * Game chọn luật theo preset của spec, hai người trừ khi spec cho nhiều hơn (`boardMaxPlayers`) (Cờ đam, Đột phá, Cờ vua, Cờ tướng và các game săn vây không có
  * preset), vẽ trên bàn riêng.
  */
 export type BoardGameId =
@@ -76,6 +86,11 @@ export type BoardGameId =
   | 'oware'
   | 'breakthrough'
   | 'fox-and-hounds'
+  | 'alquerque'
+  | 'fanorona'
+  | 'fox-and-geese'
+  | 'bagh-chal'
+  | 'tafl'
   | 'chess'
   | 'xiangqi'
   | 'shatranj'
@@ -115,6 +130,11 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   oware: { bots: true },
   breakthrough: { bots: true },
   'fox-and-hounds': { bots: true },
+  alquerque: { bots: true },
+  fanorona: { bots: true },
+  'fox-and-geese': { bots: true },
+  'bagh-chal': { bots: true },
+  tafl: { bots: true },
   chess: { bots: true },
   xiangqi: { bots: true },
   shatranj: { bots: true },
@@ -178,6 +198,11 @@ export const SPECS: Record<GameId, SpecMeta> = {
   oware: owareSpec as unknown as SpecMeta,
   breakthrough: { presets: {}, parameters: [], ...(breakthroughSpec as unknown as Omit<SpecMeta, 'presets' | 'parameters'>) },
   'fox-and-hounds': { presets: {}, ...(foxSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  alquerque: { presets: {}, ...(alquerqueSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  fanorona: { presets: {}, ...(fanoronaSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  'fox-and-geese': { presets: {}, ...(foxAndGeeseSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  'bagh-chal': { presets: {}, ...(baghChalSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  tafl: { presets: {}, ...(taflSpec as unknown as Omit<SpecMeta, 'presets'>) },
   chess: { presets: {}, ...(chessSpec as unknown as Omit<SpecMeta, 'presets'>) },
   xiangqi: { presets: {}, ...(xiangqiSpec as unknown as Omit<SpecMeta, 'presets'>) },
   shatranj: { presets: {}, ...(shatranjSpec as unknown as Omit<SpecMeta, 'presets'>) },
@@ -209,6 +234,11 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     oware: JSON.stringify(owareSpec),
     breakthrough: JSON.stringify(breakthroughSpec),
     'fox-and-hounds': JSON.stringify(foxSpec),
+    alquerque: JSON.stringify(alquerqueSpec),
+    fanorona: JSON.stringify(fanoronaSpec),
+    'fox-and-geese': JSON.stringify(foxAndGeeseSpec),
+    'bagh-chal': JSON.stringify(baghChalSpec),
+    tafl: JSON.stringify(taflSpec),
     chess: JSON.stringify(chessSpec),
     xiangqi: JSON.stringify(xiangqiSpec),
     shatranj: JSON.stringify(shatranjSpec),

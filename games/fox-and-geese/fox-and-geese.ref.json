@@ -1,0 +1,277 @@
+{
+  "ref_version": "0",
+  "variant": "fox-and-geese",
+  "base": "fox-and-geese",
+  "rule_text": "Game săn đuổi hai bên không đều quân trên bàn chữ thập 33 điểm (luật diễn đạt lại; đây là một trong nhiều dị bản). Bàn nằm trong khung 7 hàng × 7 cột, bỏ bốn góc 2×2; các điểm nối nhau theo hàng ngang và cột dọc, không có đường chéo. Ghế 0 giữ 13 ngỗng xếp kín cánh trên và cả hàng 7 điểm sát cánh đó, và đi trước; ghế 1 giữ một con cáo ở điểm chính giữa. Mỗi lượt ngỗng đi một con sang điểm trống kề bên, tiến (xuống) hoặc sang ngang, không được lùi và không ăn quân. Cáo đi sang điểm trống kề bên theo cả bốn hướng, hoặc nhảy thẳng qua một con ngỗng kề bên sang điểm trống ngay sau và ăn con đó; ăn xong được nhảy tiếp hoặc dừng tuỳ ý. Cáo không bắt buộc phải ăn. Ngỗng thắng khi tới lượt cáo mà cáo không đi được. Cáo thắng khi số ngỗng còn lại ít hơn 4, vì ít hơn 4 con thì không thể vây kín cáo ở bất kỳ điểm nào, hoặc khi tới lượt ngỗng mà không con nào đi được. Ván hoà khi cùng một thế cờ lặp lại lần thứ ba, hoặc khi đủ số nước giới hạn (mặc định 60 nước liền, tính cả hai bên) mà không con ngỗng nào tiến lên hay bị ăn.",
+  "cases": [
+    {
+      "name": "mở đầu: 13 ngỗng phía trên, cáo ở giữa; ngỗng đi trước, 7 con hàng dưới đi được xuống trừ con bị cáo chặn",
+      "moves": [],
+      "expect": {
+        "legal": [
+          {"action": "step", "args": {"from": 14, "dir": 1}},
+          {"action": "step", "args": {"from": 15, "dir": 1}},
+          {"action": "step", "args": {"from": 16, "dir": 1}},
+          {"action": "step", "args": {"from": 18, "dir": 1}},
+          {"action": "step", "args": {"from": 19, "dir": 1}},
+          {"action": "step", "args": {"from": 20, "dir": 1}}
+        ],
+        "legal_count": 6,
+        "illegal": [
+          {"action": "step", "args": {"from": 17, "dir": 1}},
+          {"action": "step", "args": {"from": 14, "dir": 3}},
+          {"action": "step", "args": {"from": 14, "dir": 0}},
+          {"action": "step", "args": {"from": 24, "dir": 1}}
+        ],
+        "state": {
+          "current_player": 0,
+          "phase": "main",
+          "board": {
+            "cells": [
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0},
+              null, null, null, {"piece": "fox", "owner": 1}, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cáo đi bốn hướng trừ hướng có ngỗng; chưa nhảy được vì sau ngỗng 17 còn ngỗng 10",
+      "moves": [
+        {"action": "step", "args": {"from": 14, "dir": 1}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "step", "args": {"from": 24, "dir": 0}},
+          {"action": "step", "args": {"from": 24, "dir": 1}},
+          {"action": "step", "args": {"from": 24, "dir": 2}}
+        ],
+        "legal_count": 3,
+        "illegal": [
+          {"action": "jump", "args": {"from": 24, "dir": 3}},
+          {"action": "step", "args": {"from": 24, "dir": 3}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "ngỗng không lùi, chỉ tiến hoặc sang ngang",
+      "moves": [
+        {"action": "step", "args": {"from": 14, "dir": 1}},
+        {"action": "step", "args": {"from": 24, "dir": 1}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "step", "args": {"from": 21, "dir": 0}},
+          {"action": "step", "args": {"from": 21, "dir": 1}},
+          {"action": "step", "args": {"from": 15, "dir": 2}},
+          {"action": "step", "args": {"from": 17, "dir": 1}}
+        ],
+        "illegal": [
+          {"action": "step", "args": {"from": 21, "dir": 3}}
+        ],
+        "state": {
+          "current_player": 0
+        }
+      }
+    },
+    {
+      "name": "cáo không bắt buộc ăn: có thể nhảy qua ngỗng 23 hoặc đi nước khác",
+      "moves": [
+        {"action": "step", "args": {"from": 16, "dir": 1}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 24, "dir": 2}},
+          {"action": "step", "args": {"from": 24, "dir": 0}},
+          {"action": "step", "args": {"from": 24, "dir": 1}}
+        ],
+        "legal_count": 3,
+        "illegal": [
+          {"action": "step", "args": {"from": 24, "dir": 2}},
+          {"action": "stop", "args": {}}
+        ],
+        "state": {
+          "current_player": 1
+        }
+      }
+    },
+    {
+      "name": "nhảy qua ngỗng thì ngỗng đó rời bàn",
+      "moves": [
+        {"action": "step", "args": {"from": 16, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 2}}
+      ],
+      "expect": {
+        "state": {
+          "board": {
+            "cells": [
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0},
+              null, {"piece": "fox", "owner": 1}, null, null, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "đang ăn tiếp thì được nhảy tiếp hoặc dừng, không đi thường",
+      "moves": [
+        {"action": "step", "args": {"from": 16, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 2}},
+        {"action": "step", "args": {"from": 17, "dir": 1}},
+        {"action": "step", "args": {"from": 22, "dir": 2}},
+        {"action": "step", "args": {"from": 15, "dir": 1}},
+        {"action": "jump", "args": {"from": 21, "dir": 0}}
+      ],
+      "expect": {
+        "legal": [
+          {"action": "jump", "args": {"from": 23, "dir": 0}},
+          {"action": "stop", "args": {}}
+        ],
+        "legal_count": 2,
+        "illegal": [
+          {"action": "step", "args": {"from": 23, "dir": 1}}
+        ],
+        "state": {
+          "current_player": 1,
+          "phase": "chain"
+        }
+      }
+    },
+    {
+      "name": "dừng ăn thì tới lượt ngỗng",
+      "moves": [
+        {"action": "step", "args": {"from": 16, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 2}},
+        {"action": "step", "args": {"from": 17, "dir": 1}},
+        {"action": "step", "args": {"from": 22, "dir": 2}},
+        {"action": "step", "args": {"from": 15, "dir": 1}},
+        {"action": "jump", "args": {"from": 21, "dir": 0}},
+        {"action": "stop", "args": {}}
+      ],
+      "expect": {
+        "terminal": false,
+        "state": {
+          "current_player": 0,
+          "phase": "main"
+        }
+      }
+    },
+    {
+      "name": "ngỗng thắng: cáo ở điểm 14 bị chặn mọi hướng, sau mỗi con ngỗng kề bên đều có quân hoặc hết bàn",
+      "moves": [
+        {"action": "step", "args": {"from": 14, "dir": 1}},
+        {"action": "step", "args": {"from": 24, "dir": 2}},
+        {"action": "step", "args": {"from": 17, "dir": 1}},
+        {"action": "step", "args": {"from": 23, "dir": 2}},
+        {"action": "step", "args": {"from": 21, "dir": 1}},
+        {"action": "step", "args": {"from": 22, "dir": 2}},
+        {"action": "step", "args": {"from": 20, "dir": 1}},
+        {"action": "step", "args": {"from": 21, "dir": 3}},
+        {"action": "step", "args": {"from": 24, "dir": 2}},
+        {"action": "step", "args": {"from": 14, "dir": 1}},
+        {"action": "step", "args": {"from": 23, "dir": 2}},
+        {"action": "step", "args": {"from": 21, "dir": 3}},
+        {"action": "step", "args": {"from": 22, "dir": 2}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 0,
+        "returns": [1, -1],
+        "state": {
+          "board": {
+            "cells": [
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              null, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, null,
+              {"piece": "fox", "owner": 1}, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null, {"piece": "goose", "owner": 0}, {"piece": "goose", "owner": 0}, null,
+              {"piece": "goose", "owner": 0}, null, null, null, null, null, {"piece": "goose", "owner": 0},
+              {"piece": "goose", "owner": 0}, null, null, null, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "cáo thắng: chỉ còn 3 con ngỗng",
+      "moves": [
+        {"action": "step", "args": {"from": 16, "dir": 1}},
+        {"action": "jump", "args": {"from": 24, "dir": 2}},
+        {"action": "step", "args": {"from": 17, "dir": 1}},
+        {"action": "step", "args": {"from": 22, "dir": 2}},
+        {"action": "step", "args": {"from": 15, "dir": 1}},
+        {"action": "jump", "args": {"from": 21, "dir": 0}},
+        {"action": "jump", "args": {"from": 23, "dir": 0}},
+        {"action": "step", "args": {"from": 10, "dir": 1}},
+        {"action": "step", "args": {"from": 25, "dir": 1}},
+        {"action": "step", "args": {"from": 18, "dir": 1}},
+        {"action": "jump", "args": {"from": 32, "dir": 3}},
+        {"action": "jump", "args": {"from": 18, "dir": 2}},
+        {"action": "step", "args": {"from": 14, "dir": 0}},
+        {"action": "jump", "args": {"from": 16, "dir": 2}},
+        {"action": "step", "args": {"from": 9, "dir": 1}},
+        {"action": "step", "args": {"from": 14, "dir": 1}},
+        {"action": "step", "args": {"from": 11, "dir": 1}},
+        {"action": "step", "args": {"from": 21, "dir": 3}},
+        {"action": "step", "args": {"from": 16, "dir": 2}},
+        {"action": "jump", "args": {"from": 14, "dir": 0}},
+        {"action": "step", "args": {"from": 3, "dir": 1}},
+        {"action": "step", "args": {"from": 16, "dir": 3}},
+        {"action": "step", "args": {"from": 19, "dir": 1}},
+        {"action": "jump", "args": {"from": 9, "dir": 0}},
+        {"action": "jump", "args": {"from": 11, "dir": 1}},
+        {"action": "jump", "args": {"from": 25, "dir": 0}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": 1,
+        "returns": [-1, 1],
+        "state": {
+          "board": {
+            "cells": [
+              null, null, {"piece": "goose", "owner": 0}, null, {"piece": "goose", "owner": 0}, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, {"piece": "goose", "owner": 0},
+              null, null, null, null, null, null, {"piece": "fox", "owner": 1},
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null,
+              null, null, null, null, null, null, null
+            ]
+          }
+        }
+      }
+    },
+    {
+      "name": "thế cờ lặp lần thứ ba thì hoà",
+      "moves": [
+        {"action": "step", "args": {"from": 14, "dir": 1}},
+        {"action": "step", "args": {"from": 24, "dir": 1}},
+        {"action": "step", "args": {"from": 21, "dir": 0}},
+        {"action": "step", "args": {"from": 31, "dir": 3}},
+        {"action": "step", "args": {"from": 22, "dir": 2}},
+        {"action": "step", "args": {"from": 24, "dir": 1}},
+        {"action": "step", "args": {"from": 21, "dir": 0}},
+        {"action": "step", "args": {"from": 31, "dir": 3}},
+        {"action": "step", "args": {"from": 22, "dir": 2}}
+      ],
+      "expect": {
+        "terminal": true,
+        "winner": null,
+        "returns": [0, 0]
+      }
+    }
+  ]
+}

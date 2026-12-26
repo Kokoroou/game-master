@@ -1,10 +1,24 @@
 {
   "nodes": [
     {
+      "id": "alquerque",
+      "name": "Alquerque",
+      "kind": "game",
+      "spec": "games/alquerque/spec.json",
+      "note": "Đi quân trên bàn đường kẻ 5×5 và nhảy qua để ăn. Có ghi chép ở Tây Ban Nha thế kỷ 13; thường được coi là tổ tiên của cờ đam và fanorona. Luật gốc không còn đầy đủ, spec này ghi rõ bản phục dựng dự án chọn"
+    },
+    {
       "id": "backgammon",
       "name": "Backgammon",
       "kind": "family",
       "note": "Game đua quân cho hai người trên bàn 24 điểm với hai xúc xắc; thuộc dòng game đua rất cổ, dạng gần với ngày nay được ghi nhận ở Anh thế kỷ 17"
+    },
+    {
+      "id": "bagh-chal",
+      "name": "Cờ hổ và dê (Bagh-chal)",
+      "kind": "game",
+      "spec": "games/bagh-chal/spec.json",
+      "note": "Game dân gian Nepal: 4 hổ nhảy ăn dê, 20 dê vào bàn dần để vây hổ. Bàn có đường kẻ giống alquerque; cùng kiểu săn đuổi không đều quân với cáo và ngỗng, không khẳng định cùng nguồn gốc"
     },
     {
       "id": "battleship",
@@ -119,6 +133,20 @@
       "kind": "game",
       "spec": "games/draughts/spec.json",
       "note": "Đi quân theo đường chéo, nhảy qua để ăn, tới hàng cuối được phong. Có nhiều bộ luật (8×8 kiểu Anh, Mỹ; 10×10 quốc tế…); thường được cho là hình thành ở châu Âu thời Trung cổ. Spec này theo luật 8×8 kiểu Anh/Mỹ: ăn bắt buộc, vua chỉ đi một ô"
+    },
+    {
+      "id": "fanorona",
+      "name": "Fanorona",
+      "kind": "game",
+      "spec": "games/fanorona/spec.json",
+      "note": "Giữ bàn đường kẻ của alquerque, kéo dài thành 9×5; thay nhảy qua bằng ăn tiến và ăn lùi, mỗi lần quét cả một dãy quân. Alquerque thường được coi là tổ tiên của fanorona"
+    },
+    {
+      "id": "fox-and-geese",
+      "name": "Cáo và ngỗng",
+      "kind": "game",
+      "spec": "games/fox-and-geese/spec.json",
+      "note": "Game dân gian châu Âu, một bên một quân, một bên cả đàn: cáo nhảy qua để ăn, ngỗng phối hợp vây kín. Cùng nhóm với cáo và chó săn; có nhiều dị bản về số ngỗng và cách đi"
     },
     {
       "id": "fox-and-hounds",
@@ -511,6 +539,13 @@
       "name": "Stratego",
       "kind": "family",
       "note": "Hai bên giấu cấp bậc quân, tiến công để chiếm cờ đối phương; thường được cho là phát triển từ game L'Attaque của Pháp đầu thế kỷ 20"
+    },
+    {
+      "id": "tafl",
+      "name": "Tafl (Hnefatafl)",
+      "kind": "game",
+      "spec": "games/tafl/spec.json",
+      "note": "Thuộc họ tafl cổ của Bắc Âu: vua ở giữa bàn cùng đội quân nhỏ tìm đường ra, đội quân đông gấp đôi vây bắt. Luật gốc không còn đầy đủ, spec này ghi rõ bản phục dựng 11×11 dự án chọn"
     },
     {
       "id": "xiangqi",
