@@ -8,10 +8,17 @@ import { adminHistory } from '../i18n/adminHistory';
 import { AdminApiError, adminFetch, formatTime, type BotConfig, type BotsResponse, type GameBotConfig } from '../lib/admin';
 import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotSort, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { FAMILIES } from '../lib/families';
+import type { Thumb } from '../lib/lineageDetails';
+import BotDashboard, { balanceText } from './AdminBotCharts';
 import AdminBotDetail from './AdminBotDetail';
-import { MoveTimeChart, RatingChart, WdlBar, WdlChart } from './AdminCharts';
+import BotMark, { ALGORITHM_MAJOR, BotMarkKey } from './BotMark';
+import LineageThumb from './guide/LineageThumb';
+import Donut, { Legend } from './ui/Donut';
+import GameBadge from './ui/GameBadge';
+import Icon from './ui/Icon';
+import { LevelBars } from './ui/Meter';
+import '../styles/admin-bots.css';
 
-const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2 } as const;
 const PLAYER = ['easy', 'medium', 'hard'] as const;
 const PILL_LABEL = { easy: 'Easy', medium: 'Medium', hard: 'Hard', released: 'Released' } as const;
 const EVAL = 'eval';
@@ -19,6 +26,9 @@ const OTHER = 'other';
 
 /** Địa chỉ của các mục con; phần sau `#bots` trên URL. */
 const gameHref = (gameId: string) => `#bots/web/${gameId}`;
+const scaleHref = (scaleId: string) => `#bots/ratings/${scaleId}`;
+/** Mục con thay cho id thang điểm: bảng của mọi thang. */
+const ALL = 'all';
 const botHref = (r: BotRow) => `#bots/bot/${r.scaleId}/${r.version}`;
 
 /** Bỏ dấu và chữ hoa để gõ "co vua" vẫn ra "Cờ vua". */
@@ -41,6 +51,34 @@ function byFamily<T>(items: readonly T[], gameId: (x: T) => string, locale: Loca
   return names
     .map(([id, name]) => ({ id, name, items: items.filter((x) => familyOf(gameId(x)) === id) }))
     .filter((g) => g.items.length > 0);
+}
+
+/** Hình của các thang chỉ để đánh giá: bàn 3×3 với dấu của biến thể, như ở trang phả hệ. */
+const EVAL_THUMB: Record<string, Thumb> = {
+  'mnk-exact': { kind: 'grid', rows: 7, cols: 7, line: 5, mark: 'exact' },
+  'mnk-misere': { kind: 'grid', rows: 3, cols: 3, line: 3, mark: 'misere' },
+  'mnk-no-diagonal': { kind: 'grid', rows: 3, cols: 3, line: 3, mark: 'nodiag' },
+  'mnk-center-first': { kind: 'grid', rows: 3, cols: 3, line: 3, mark: 'center' },
+};
+
+function ScaleBadge({ gameId, name, size }: { gameId: string; name: string; size?: number }) {
+  if (isWebGame(gameId)) return <GameBadge gameId={gameId} size={size} />;
+  const thumb = EVAL_THUMB[gameId];
+  return thumb ? <span className="game-badge bot-thumb" aria-hidden="true"><LineageThumb thumb={thumb} /></span> : <span>{name}</span>;
+}
+
+/** Cột chọn game bằng hình. */
+function GameRail({ label, items }: { label: string; items: { id: string; gameId: string; name: string; href: string; current: boolean; dot?: boolean }[] }) {
+  return (
+    <nav className="card bot-rail" aria-label={label}>
+      {items.map((x) => (
+        <a key={x.id} className="game-tile" href={x.href} aria-label={x.name} title={x.name} aria-current={x.current ? 'true' : undefined}>
+          {x.id === ALL ? <Icon name="list" size={28} /> : <ScaleBadge gameId={x.gameId} name={x.name} />}
+          {x.dot && <span className="bot-rail-dot" aria-hidden="true" />}
+        </a>
+      ))}
+    </nav>
+  );
 }
 
 interface Filter {
@@ -98,27 +136,12 @@ function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
   return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
-/** Biểu đồ của một thang điểm, cùng thứ tự dòng với bảng; bot chưa đo thì không vẽ. */
-function BoardCharts({ locale, rows }: { locale: Locale; rows: BotRow[] }) {
-  const scored = rows.flatMap((r) => (r.openskill ? [{ key: r.key, label: r.version, ...r.openskill }] : []));
-  const timed = rows.flatMap((r) => (r.measured ? [{ key: r.key, label: r.version, ...r.measured }] : []));
-  if (scored.length === 0 && timed.length === 0) return null;
-  return (
-    <div className="viz-grid-panels">
-      {scored.length > 0 && <RatingChart locale={locale} rows={scored} />}
-      {scored.length > 0 && <WdlChart locale={locale} title={adminCharts[locale].record} rows={scored} />}
-      {timed.length > 0 && <MoveTimeChart locale={locale} rows={timed} />}
-    </div>
-  );
-}
-
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
-function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable; config?: GameBotConfig }) {
+function BotBoard({ locale, table, config, balance }: { locale: Locale; table: ScaleTable; config?: GameBotConfig; balance?: boolean }) {
   const t = account[locale];
   const label = fmt(t.boardLabel, { name: table.name });
   return (
     <>
-      <BoardCharts locale={locale} rows={table.rows} />
       <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
         <table className="data-table admin-table">
           <thead>
@@ -138,14 +161,14 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
               <tr key={r.key}>
                 <th scope="row">
                   <span className="admin-bot">
-                    <a className="admin-botlink" href={botHref(r)}>{r.name}</a>
+                    <a className="bot-link" href={botHref(r)}><BotMark bot={r} /></a>
                     {rowTags(r, config).map((tag) => (
                       <span key={tag} className={tag === 'released' ? 'badge badge-solid' : 'badge'}>{PILL_LABEL[tag]}</span>
                     ))}
                     {table.strongest === r.key && <span className="badge tone-accent">{t.topSkill}</span>}
                   </span>
                 </th>
-                <td>{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
+                <td className="bot-nowrap">{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
                 <td>{t.algorithms[r.algorithm]}</td>
                 <td>{r.iterations || '—'}</td>
                 <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
@@ -157,16 +180,7 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
           </tbody>
         </table>
       </div>
-      {table.balance && (
-        <p className="muted">
-          {fmt(t.balanceLine, {
-            score: (table.balance.first_score * 100).toFixed(1),
-            draws: (table.balance.draw_rate * 100).toFixed(1),
-            n: table.balance.games,
-            kind: table.balance.advantage ? t.advantages[table.balance.advantage] : t.advantageUnknown,
-          })}
-        </p>
-      )}
+      {balance && table.balance && <p className="muted">{balanceText(locale, table)}</p>}
     </>
   );
 }
@@ -199,6 +213,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
   const t = account[locale];
   const b = adminBots[locale];
   const h = adminHistory[locale];
+  const c = adminCharts[locale];
   const [data, setData] = useState<BotsResponse | null>(null);
   const [draft, setDraft] = useState<BotConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -223,6 +238,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
       .catch((e: unknown) => setError(errorText(e)));
   }, []);
 
+  const botOf = (gameId: string, version: string) => rows.find((r) => r.gameId === gameId && r.version === version);
   const isDirty = (id: string) => JSON.stringify(draft?.games[id]) !== JSON.stringify(data?.config.games[id]);
   const dirty = Object.keys(draft?.games ?? {}).filter(isDirty);
 
@@ -345,24 +361,39 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         {shown.map((group) => (
           <section key={group.id} aria-labelledby={`family-${group.id}`}>
             <h3 id={`family-${group.id}`} className="admin-family">{group.name}</h3>
-            <ul className="admin-cards">
+            <ul className="admin-cards bot-cards">
               {group.items.map((id) => {
                 const c = draft!.games[id]!;
                 const list = PLAYER.map((l) => fmt(c.levels[l].enabled ? b.levelOn : b.levelOff, { level: level(l), version: c.levels[l].version }));
+                const thumb = <ScaleBadge gameId={id} name="" size={56} />;
                 return (
                   <li key={id}>
                     <a
-                      className="card"
+                      className="card bot-card"
                       href={gameHref(id)}
                       ref={(el) => {
                         if (el) links.current.set(id, el);
                       }}
                     >
-                      <span className="admin-card-name">
-                        {gameName(id)}
-                        {isDirty(id) && <span className="badge tone-accent">{b.unsavedBadge}</span>}
+                      {thumb}
+                      <span className="bot-card-body">
+                        <span className="admin-card-name">
+                          {gameName(id)}
+                          {isDirty(id) && <span className="badge tone-accent">{b.unsavedBadge}</span>}
+                        </span>
+                        <span className="bot-card-levels" aria-hidden="true">
+                          {PLAYER.map((l) => {
+                            const bot = botOf(id, c.levels[l].version);
+                            return (
+                              <span key={l} className={c.levels[l].enabled ? '' : 'bot-off'} title={`${level(l)}${c.defaultLevel === l ? ` (${b.isDefault})` : ''}`}>
+                                {bot ? <BotMark bot={bot} size={24} compact label={null} /> : c.levels[l].version}
+                                {c.defaultLevel === l && <Icon name="star" size={14} filled />}
+                              </span>
+                            );
+                          })}
+                        </span>
+                        <span className="sr-only">{fmt(b.summary, { level: level(c.defaultLevel), list: list.join(', ') })}</span>
                       </span>
-                      <span className="admin-note">{fmt(b.summary, { level: level(c.defaultLevel), list: list.join(', ') })}</span>
                     </a>
                   </li>
                 );
@@ -386,115 +417,179 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     const scales = tables.filter((x) => x.gameId === id);
     const table = scales.find((x) => x.id === scalePick[id]) ?? scales[0];
     return (
+      <div className="bot-layout">
+        <GameRail
+          label={b.pickGame}
+          items={byFamily(Object.keys(draft!.games), (x) => x, locale)
+            .flatMap((group) => group.items)
+            .map((x) => ({ id: x, gameId: x, name: isDirty(x) ? `${gameName(x)}, ${b.unsavedBadge}` : gameName(x), href: gameHref(x), current: x === id, dot: isDirty(x) }))}
+        />
+        <div className="bot-main">
+          <p>
+            <a className="btn btn-sm" href="#bots">{b.allGames}</a>
+          </p>
+          <h2 className="section-title" ref={heading} tabIndex={-1}>{gameName(id)}</h2>
+          {effective && (
+            <p className="muted">
+              {fmt(h.inEffect, {
+                list: PLAYER.map((l) => fmt(effective.levels[l].enabled ? h.levelOn : h.levelOff, { level: level(l), version: effective.levels[l].version })).join(', '),
+                level: level(effective.defaultLevel),
+              })}
+            </p>
+          )}
+          <form className="card card-pad" onSubmit={save}>
+            {isDirty(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
+            <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: gameName(id) })}>
+              <table className="data-table admin-table admin-levels">
+                <thead>
+                  <tr>
+                    <th scope="col">{t.colLevel}</th>
+                    <th scope="col">{t.colEnabled}</th>
+                    <th scope="col">{t.colDefault}</th>
+                    <th scope="col">{t.colVersion}</th>
+                    <th scope="col">{t.colHumanGames}</th>
+                    <th scope="col">{t.colOutcomes}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PLAYER.map((l, i) => {
+                    const s = data!.stats[id]?.[l];
+                    const lv = g.levels[l];
+                    const picked = own.find((r) => r.version === lv.version);
+                    const slow = own.some((r) => r.version === lv.version && (r.msPerMove ?? 0) > THINK_BUDGET_MS);
+                    return (
+                      <tr key={l}>
+                        <th scope="row"><span className="bot-level"><LevelBars level={i + 1} />{level(l)}</span></th>
+                        <td>
+                          <input
+                            type="checkbox"
+                            checked={lv.enabled}
+                            aria-label={fmt(t.enableLevel, { level: level(l), game: gameName(id) })}
+                            onChange={(e) => update(id, (x) => void (x.levels[l].enabled = e.target.checked))}
+                          />
+                        </td>
+                        <td>
+                          <input
+                            type="radio"
+                            name={`default-${id}`}
+                            checked={g.defaultLevel === l}
+                            disabled={!lv.enabled}
+                            aria-label={fmt(t.defaultLevel, { game: gameName(id), level: level(l) })}
+                            onChange={() => update(id, (x) => void (x.defaultLevel = l))}
+                          />
+                        </td>
+                        <td>
+                          <span className="bot-pick">
+                            {picked && <BotMark bot={picked} label={null} />}
+                            <select
+                              value={lv.version}
+                              aria-label={fmt(t.versionLevel, { level: level(l), game: gameName(id) })}
+                              onChange={(e) => update(id, (x) => void (x.levels[l].version = e.target.value))}
+                            >
+                              {versions.map((r) => (
+                                <option key={r.version} value={r.version}>
+                                  {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(t.nIterations, { n: r.iterations })}` : ''}`}
+                                </option>
+                              ))}
+                            </select>
+                          </span>
+                          {slow && <span className="admin-note">{t.tooSlow}</span>}
+                        </td>
+                        <td>{s?.games ?? 0}</td>
+                        <td>
+                          {s && s.games > 0 ? (
+                            <span className="bot-outcome">
+                              <Donut
+                                size={52}
+                                segments={[
+                                  { color: 'win', value: s.humanWins, label: `${c.humanWin}: ${s.humanWins}` },
+                                  { color: 'draw', value: s.draws, label: `${c.draw}: ${s.draws}` },
+                                  { color: 'loss', value: s.botWins, label: `${c.botWin}: ${s.botWins}` },
+                                ]}
+                                label={`${level(l)}: ${c.humanWin} ${s.humanWins}, ${c.botWin} ${s.botWins}, ${c.draw} ${s.draws}`}
+                              />
+                              {`${pct(s.humanWins, s.games)} / ${pct(s.botWins, s.games)} / ${pct(s.draws, s.games)}`}
+                            </span>
+                          ) : '—'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
+            <Legend items={[{ color: 'win', label: c.humanWin }, { color: 'draw', label: c.draw }, { color: 'loss', label: c.botWin }]} />
+            <p className="admin-note">{fmt(t.sampled, { n: data!.sampledGames, u: data!.unverifiedGames })}</p>
+            {actions(id)}
+          </form>
+          {table && (
+            <section className="admin-reference" aria-labelledby="bot-reference">
+              <h3 id="bot-reference" className="section-title">{b.reference}</h3>
+              <p><a className="btn btn-sm" href={scaleHref(table.id)}><Icon name="chart" size={18} />{b.openRatings}</a></p>
+              {uploadedLine}
+              {scales.length > 1 && (
+                <div className="admin-segments" role="group" aria-label={b.scale}>
+                  {scales.map((x) => (
+                    <button key={x.id} type="button" className="btn btn-sm" aria-pressed={x.id === table.id} onClick={() => setScalePick({ ...scalePick, [id]: x.id })}>
+                      {x.name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <BotBoard locale={locale} table={table} config={g} balance />
+              <HowTo locale={locale} />
+            </section>
+          )}
+        </div>
+      </div>
+    );
+  }
+
+  /** Một thang điểm: biểu đồ rồi tới bảng số. */
+  function scaleView(table: ScaleTable) {
+    const config = draft!.games[table.gameId];
+    const scales = tables.filter((x) => x.gameId === table.gameId);
+    return (
       <>
-        <p>
-          <a className="btn btn-sm" href="#bots">{b.allGames}</a>
-        </p>
-        <h2 className="section-title" ref={heading} tabIndex={-1}>{gameName(id)}</h2>
-        {effective && (
-          <p className="muted">
-            {fmt(h.inEffect, {
-              list: PLAYER.map((l) => fmt(effective.levels[l].enabled ? h.levelOn : h.levelOff, { level: level(l), version: effective.levels[l].version })).join(', '),
-              level: level(effective.defaultLevel),
-            })}
-          </p>
+        <div className="bot-title">
+          <h2 className="section-title">{table.name}</h2>
+          {config && <a className="btn btn-sm" href={gameHref(table.gameId)} aria-label={fmt(b.webOf, { game: table.name })}><Icon name="sliders" size={18} />{b.web}</a>}
+        </div>
+        {uploadedLine}
+        {scales.length > 1 && (
+          <nav className="chip-btns bot-scales" aria-label={b.scale}>
+            {scales.map((x) => <a key={x.id} className="chip-btn" href={scaleHref(x.id)} aria-current={x.id === table.id ? 'true' : undefined}>{x.name}</a>)}
+          </nav>
         )}
-        <form onSubmit={save}>
-          {isDirty(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: gameName(id) })}>
-            <table className="data-table admin-table admin-levels">
-              <thead>
-                <tr>
-                  <th scope="col">{t.colLevel}</th>
-                  <th scope="col">{t.colEnabled}</th>
-                  <th scope="col">{t.colDefault}</th>
-                  <th scope="col">{t.colVersion}</th>
-                  <th scope="col">{t.colHumanGames}</th>
-                  <th scope="col">{t.colOutcomes}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {PLAYER.map((l) => {
-                  const s = data!.stats[id]?.[l];
-                  const lv = g.levels[l];
-                  const slow = own.some((r) => r.version === lv.version && (r.msPerMove ?? 0) > THINK_BUDGET_MS);
-                  return (
-                    <tr key={l}>
-                      <th scope="row">{level(l)}</th>
-                      <td>
-                        <input
-                          type="checkbox"
-                          checked={lv.enabled}
-                          aria-label={fmt(t.enableLevel, { level: level(l), game: gameName(id) })}
-                          onChange={(e) => update(id, (x) => void (x.levels[l].enabled = e.target.checked))}
-                        />
-                      </td>
-                      <td>
-                        <input
-                          type="radio"
-                          name={`default-${id}`}
-                          checked={g.defaultLevel === l}
-                          disabled={!lv.enabled}
-                          aria-label={fmt(t.defaultLevel, { game: gameName(id), level: level(l) })}
-                          onChange={() => update(id, (x) => void (x.defaultLevel = l))}
-                        />
-                      </td>
-                      <td>
-                        <select
-                          value={lv.version}
-                          aria-label={fmt(t.versionLevel, { level: level(l), game: gameName(id) })}
-                          onChange={(e) => update(id, (x) => void (x.levels[l].version = e.target.value))}
-                        >
-                          {versions.map((r) => (
-                            <option key={r.version} value={r.version}>
-                              {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(t.nIterations, { n: r.iterations })}` : ''}`}
-                            </option>
-                          ))}
-                        </select>
-                        {slow && <span className="admin-note">{t.tooSlow}</span>}
-                      </td>
-                      <td>{s?.games ?? 0}</td>
-                      <td className="viz-cell">
-                        {s && s.games > 0 ? `${pct(s.humanWins, s.games)} / ${pct(s.botWins, s.games)} / ${pct(s.draws, s.games)}` : '—'}
-                        {s && s.games > 0 && <WdlBar wins={s.humanWins} draws={s.draws} losses={s.botWins} />}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          {g.defaultLevel !== 'random' && !g.levels[g.defaultLevel].enabled && <p className="error" role="alert">{t.defaultDisabled}</p>}
-          <p className="admin-note viz-legend">
-            {([['win', adminCharts[locale].humanWin], ['draw', adminCharts[locale].draw], ['loss', adminCharts[locale].botWin]] as const).map(([kind, text]) => (
-              <span key={kind}><span className={`viz-key viz-key-${kind}`} aria-hidden="true" /> {text}</span>
-            ))}
-          </p>
-          <p className="admin-note">{fmt(t.sampled, { n: data!.sampledGames, u: data!.unverifiedGames })}</p>
-          {actions(id)}
-        </form>
-        {table && (
-          <section className="admin-reference" aria-labelledby="bot-reference">
-            <h3 id="bot-reference" className="section-title">{b.reference}</h3>
-            {uploadedLine}
-            {scales.length > 1 && (
-              <div className="admin-segments" role="group" aria-label={b.scale}>
-                {scales.map((x) => (
-                  <button key={x.id} type="button" className="btn btn-sm" aria-pressed={x.id === table.id} onClick={() => setScalePick({ ...scalePick, [id]: x.id })}>
-                    {x.name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <BotBoard locale={locale} table={table} config={g} />
-            <HowTo locale={locale} />
-          </section>
-        )}
+        <BotDashboard locale={locale} table={table} />
+        <BotBoard locale={locale} table={table} config={config} />
+        <HowTo locale={locale} />
       </>
     );
   }
 
   function ratingsView() {
+    const ordered = byFamily(tables, (x) => x.gameId, locale).flatMap((g) => g.items);
+    const measured = ordered.find((x) => x.rows.some((r) => r.openskill));
+    const table = arg === ALL ? null : (tables.find((x) => x.id === arg) ?? measured ?? ordered[0]!);
+    // Game có nhiều thang điểm chỉ chiếm một ô, mở thang đầu tiên.
+    const games = ordered.filter((x, i) => ordered.findIndex((y) => y.gameId === x.gameId) === i);
+    return (
+      <div className="bot-layout">
+        <GameRail
+          label={b.pickGame}
+          items={[
+            ...games.map((x) => ({ id: x.gameId, gameId: x.gameId, name: isWebGame(x.gameId) ? gameName(x.gameId) : x.name, href: scaleHref(x.id), current: table?.gameId === x.gameId })),
+            { id: ALL, gameId: '', name: b.all, href: scaleHref(ALL), current: table === null },
+          ]}
+        />
+        <div className="bot-main">{table ? scaleView(table) : allScales()}</div>
+      </div>
+    );
+  }
+
+  function allScales() {
     const groups = byFamily(tables, (x) => x.gameId, locale);
     const shown = filterGroups(groups, filter, (x) => [x.name, gameName(x.gameId)]);
     return (
@@ -530,9 +625,10 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                 <Fragment key={x.id}>
                   <h4 className="admin-scale">
                     {x.name}
-                    {config && <a className="text-link" href={gameHref(x.gameId)} aria-label={`${b.web}: ${x.name}`}>{b.web}</a>}
+                    <a className="text-link" href={scaleHref(x.id)} aria-label={`${b.openRatings}: ${x.name}`}>{b.openRatings}</a>
+                    {config && <a className="text-link" href={gameHref(x.gameId)} aria-label={fmt(b.webOf, { game: x.name })}>{b.web}</a>}
                   </h4>
-                  <BotBoard locale={locale} table={filtered} config={config} />
+                  <BotBoard locale={locale} table={filtered} config={config} balance />
                 </Fragment>
               );
             })}
@@ -569,7 +665,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                   </tr>
                   {group.items.map((r) => (
                     <tr key={r.key}>
-                      <th scope="row"><a className="admin-botlink" href={botHref(r)}>{r.name}</a></th>
+                      <th scope="row"><a className="bot-link" href={botHref(r)}><ScaleBadge gameId={r.gameId} name="" size={36} /><span>{r.gameName}</span><BotMark bot={r} /></a></th>
                       <td>{t.algorithms[r.algorithm]}</td>
                       <td>{r.openskill ? r.openskill.ordinal.toFixed(1) : '—'}</td>
                     </tr>
@@ -586,10 +682,11 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
   return (
     <>
       <nav className="subnav subnav-minor" aria-label={b.views}>
-        {([['web', '#bots', b.web], ['api', '#bots/api', b.api], ['ratings', '#bots/ratings', b.ratings]] as const).map(([id, href, label]) => (
+        {([['web', '#bots', b.web], ['ratings', '#bots/ratings', b.ratings], ['api', '#bots/api', b.api]] as const).map(([id, href, label]) => (
           <a key={id} href={href} aria-current={section === id ? 'page' : undefined}>{label}</a>
         ))}
       </nav>
+      <BotMarkKey locale={locale} />
       {section === 'api' ? apiView() : section === 'ratings' ? ratingsView() : gameId ? webGame(gameId) : webList()}
     </>
   );
