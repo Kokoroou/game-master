@@ -291,7 +291,7 @@ Tài khoản:
 **Danh mục khoảng 100 game phổ biến**
 - ✅ Bản đồ game: chọn khoảng 100 game phổ biến hợp với dự án, nhóm theo họ và cơ chế, ghi quan hệ giữa các game:
   [docs/game-map.md](docs/game-map.md)
-- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (72 trên 100 game đã có)
+- 🟡 Mỗi game có trang luật trên `/guide`; **chưa cần chơi được** trên web (72 trên 100 game đã có trang luật; 28 game chơi được)
 - ✅ Ghi rõ trạng thái từng game trên `/guide`: chỉ có luật, có Rule Spec, chơi được trên web
 - 🟡 Luật tự viết, không chép rulebook có bản quyền; các trang "chỉ có luật" cần được rà lại, nhất là chỗ có dị bản
 
