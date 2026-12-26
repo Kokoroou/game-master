@@ -197,6 +197,24 @@
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
         {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
       ]
+    },
+    {
+      "id": "shatranj", "name": "Shatranj", "game": "shatranj",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
+    },
+    {
+      "id": "makruk", "name": "Makruk", "game": "makruk",
+      "bots": [
+        {"version": "0.1", "bot": "random", "tags": ["released"]},
+        {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+      ]
     }
   ]
 }

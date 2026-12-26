@@ -1,0 +1,237 @@
+{
+  "bot_version": "0",
+  "game": "shatranj",
+  "description": "Giá trị quân (tốt 10, tượng 14, tướng phụ 16, mã 40, xe 62), tốt gần hàng cuối, mã và tốt ở 16 ô giữa, mã đã rời hàng cuối, vua trơ trọi đứng giữa bàn; trừ quân đang bị ăn được khi tới lượt đối thủ.",
+  "exploration_percent": 15,
+  "score": {
+    "add": [
+      {"mul": [10, {"count_cells": {"owner": "each", "piece": "pawn"}}]},
+      {"mul": [14, {"count_cells": {"owner": "each", "piece": "alfil"}}]},
+      {"mul": [16, {"count_cells": {"owner": "each", "piece": "firz"}}]},
+      {"mul": [40, {"count_cells": {"owner": "each", "piece": "knight"}}]},
+      {"mul": [62, {"count_cells": {"owner": "each", "piece": "rook"}}]},
+      {
+        "mul": [
+          3,
+          {
+            "count": {
+              "bind": "i",
+              "from": 0,
+              "to": 23,
+              "where": {
+                "cell_piece": {
+                  "cell": {
+                    "add": [
+                      {"mul": [{"arg": "seat"}, {"sub": [63, {"arg": "i"}]}]},
+                      {"mul": [{"sub": [1, {"arg": "seat"}]}, {"arg": "i"}]}
+                    ]
+                  },
+                  "piece": "pawn",
+                  "player": "each"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          2,
+          {
+            "count": {
+              "bind": "i",
+              "from": 0,
+              "to": 15,
+              "where": {
+                "any": [
+                  {
+                    "cell_piece": {
+                      "cell": {"add": [18, {"mul": [8, {"div": [{"arg": "i"}, 4]}]}, {"mod": [{"arg": "i"}, 4]}]},
+                      "piece": "knight",
+                      "player": "each"
+                    }
+                  },
+                  {
+                    "cell_piece": {
+                      "cell": {"add": [18, {"mul": [8, {"div": [{"arg": "i"}, 4]}]}, {"mod": [{"arg": "i"}, 4]}]},
+                      "piece": "pawn",
+                      "player": "each"
+                    }
+                  },
+                  {
+                    "cell_piece": {
+                      "cell": {"add": [18, {"mul": [8, {"div": [{"arg": "i"}, 4]}]}, {"mod": [{"arg": "i"}, 4]}]},
+                      "piece": "firz",
+                      "player": "each"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          -3,
+          {
+            "count": {
+              "bind": "i",
+              "from": 56,
+              "to": 63,
+              "where": {
+                "cell_piece": {
+                  "cell": {
+                    "add": [
+                      {"mul": [{"arg": "seat"}, {"sub": [63, {"arg": "i"}]}]},
+                      {"mul": [{"sub": [1, {"arg": "seat"}]}, {"arg": "i"}]}
+                    ]
+                  },
+                  "piece": "knight",
+                  "player": "each"
+                }
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          8,
+          {
+            "count": {
+              "bind": "i",
+              "from": 0,
+              "to": 15,
+              "where": {
+                "all": [
+                  {"compare": {"left": {"count_cells": {"owner": "each"}}, "op": "eq", "right": 1}},
+                  {
+                    "cell_piece": {
+                      "cell": {"add": [18, {"mul": [8, {"div": [{"arg": "i"}, 4]}]}, {"mod": [{"arg": "i"}, 4]}]},
+                      "piece": "king",
+                      "player": "each"
+                    }
+                  }
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          -50,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": {
+                "sub": [
+                  {
+                    "mul": [
+                      64,
+                      {
+                        "count": {
+                          "bind": "one",
+                          "from": 0,
+                          "to": 0,
+                          "where": {"not": {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}}}
+                        }
+                      }
+                    ]
+                  },
+                  1
+                ]
+              },
+              "where": {
+                "all": [
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "rook", "player": "each"}},
+                  {"attacked": {"cell": {"arg": "c"}, "by": "current"}}
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          -32,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": {
+                "sub": [
+                  {
+                    "mul": [
+                      64,
+                      {
+                        "count": {
+                          "bind": "one",
+                          "from": 0,
+                          "to": 0,
+                          "where": {"not": {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}}}
+                        }
+                      }
+                    ]
+                  },
+                  1
+                ]
+              },
+              "where": {
+                "all": [
+                  {"cell_piece": {"cell": {"arg": "c"}, "piece": "knight", "player": "each"}},
+                  {"attacked": {"cell": {"arg": "c"}, "by": "current"}},
+                  {"not": {"attacked": {"cell": {"arg": "c"}, "by": "each"}}}
+                ]
+              }
+            }
+          }
+        ]
+      },
+      {
+        "mul": [
+          -11,
+          {
+            "count": {
+              "bind": "c",
+              "from": 0,
+              "to": {
+                "sub": [
+                  {
+                    "mul": [
+                      64,
+                      {
+                        "count": {
+                          "bind": "one",
+                          "from": 0,
+                          "to": 0,
+                          "where": {"not": {"compare": {"left": "current_player", "op": "eq", "right": {"arg": "seat"}}}}
+                        }
+                      }
+                    ]
+                  },
+                  1
+                ]
+              },
+              "where": {
+                "all": [
+                  {
+                    "any": [
+                      {"cell_piece": {"cell": {"arg": "c"}, "piece": "alfil", "player": "each"}},
+                      {"cell_piece": {"cell": {"arg": "c"}, "piece": "firz", "player": "each"}}
+                    ]
+                  },
+                  {"attacked": {"cell": {"arg": "c"}, "by": "current"}},
+                  {"not": {"attacked": {"cell": {"arg": "c"}, "by": "each"}}}
+                ]
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "scale": 40
+}

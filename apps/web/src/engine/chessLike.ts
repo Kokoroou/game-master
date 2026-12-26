@@ -1,5 +1,5 @@
 /**
- * Hiển thị Cờ vua và Cờ tướng từ State của engine (ADR 0011). Mọi nước đều có `from` và `to` là chỉ số ô nên giao diện
+ * Hiển thị Cờ vua, Cờ tướng, Shatranj và Makruk từ State của engine (ADR 0011). Mọi nước đều có `from` và `to` là chỉ số ô nên giao diện
  * chỉ lọc nước hợp lệ theo `from` rồi `to`; phong cấp là nhiều nước cùng `from`, `to`, khác `into`. Cách đi, chiếu, nhập
  * thành, bắt qua đường đều do engine quyết định; file này chỉ gọi tên và so State.
  */
@@ -9,7 +9,7 @@ import { cellText } from './mnk';
 import type { GameId } from './specs';
 import type { Snapshot } from './WasmEngine';
 
-export const CHESS_LIKE_IDS = ['chess', 'xiangqi'] as const satisfies readonly GameId[];
+export const CHESS_LIKE_IDS = ['chess', 'xiangqi', 'shatranj', 'makruk'] as const satisfies readonly GameId[];
 export type ChessLikeId = (typeof CHESS_LIKE_IDS)[number];
 export function isChessLike(g: GameId): g is ChessLikeId {
   return (CHESS_LIKE_IDS as readonly GameId[]).includes(g);
@@ -21,6 +21,8 @@ const NAMES: Record<ChessLikeId, Record<string, readonly [vi: string, en: string
     general: ['tướng', 'general'], advisor: ['sĩ', 'advisor'], elephant: ['tượng', 'elephant'], horse: ['mã', 'horse'],
     chariot: ['xe', 'chariot'], cannon: ['pháo', 'cannon'], soldier: ['tốt', 'soldier'],
   },
+  shatranj: { king: ['vua', 'king'], firz: ['tướng phụ', 'counsellor'], rook: ['xe', 'rook'], alfil: ['tượng', 'elephant'], knight: ['mã', 'knight'], pawn: ['tốt', 'pawn'] },
+  makruk: { king: ['vua', 'king'], met: ['met', 'met'], rook: ['xe', 'boat'], khon: ['khon', 'khon'], knight: ['mã', 'horse'], pawn: ['tốt', 'pawn'] },
 };
 
 export function pieceName(game: ChessLikeId, piece: string, locale: Locale = 'vi'): string {
@@ -36,9 +38,9 @@ export const XIANGQI_CHAR: Record<string, readonly [string, string]> = {
 /** Đối số `into` của nước phong cấp trong `games/chess/spec.json`. */
 export const PROMOTE_INTO = ['queen', 'rook', 'bishop', 'knight'] as const;
 
-/** Tên ô: Cờ vua ghi "e4" (ô 0 là a8), Cờ tướng ghi "hàng 10, cột 5". */
+/** Tên ô: bàn 8×8 ghi "e4" (ô 0 là a8), Cờ tướng ghi "hàng 10, cột 5". */
 export function squareText(game: ChessLikeId, cell: number, locale: Locale = 'vi'): string {
-  return game === 'chess' ? `${'abcdefgh'[cell % 8]}${8 - Math.floor(cell / 8)}` : cellText(cell, 9, locale);
+  return game !== 'xiangqi' ? `${'abcdefgh'[cell % 8]}${8 - Math.floor(cell / 8)}` : cellText(cell, 9, locale);
 }
 
 /** Quân đi được → (ô đến → các nước; nhiều hơn một khi phải chọn quân phong cấp). */
@@ -91,13 +93,17 @@ export function describeChessLikeMove(game: ChessLikeId, before: Snapshot, move:
     const passing = move.action === 'en_passant';
     parts.push(en ? `capturing ${article(name(taken.piece))}${passing ? ' en passant' : ''}` : `ăn ${name(taken.piece)}${passing ? ' qua đường' : ''}`);
   }
-  if (move.action === 'promote') {
+  // Shatranj, Makruk: tốt tự phong ngay trong nước `move`.
+  if (after.board.cells[to]?.piece !== before.board.cells[from]?.piece && move.action !== 'castle') {
     const into = name(after.board.cells[to]?.piece ?? '');
     parts.push(en ? `promoting to ${article(into)}` : `phong ${into}`);
   }
   const check = (after.royal?.check ?? null) !== null;
   const won = after.terminal && after.winner !== null;
-  if (check) parts.push(won ? (en ? 'checkmate' : 'chiếu hết') : en ? 'check' : 'chiếu');
-  else if (won) parts.push(en ? 'leaving no legal move' : 'đối thủ hết nước đi');
+  const stuck = after.royal?.stuck ?? true;
+  if (check) parts.push(won && stuck ? (en ? 'checkmate' : 'chiếu hết') : en ? 'check' : 'chiếu');
+  else if (won && stuck) parts.push(en ? 'leaving no legal move' : 'đối thủ hết nước đi');
+  // Shatranj: thắng khi một bên chỉ còn vua.
+  if (won && !stuck) parts.push(after.winner === before.current_player ? (en ? 'baring the king' : 'đối thủ chỉ còn vua') : en ? 'left with a bare king' : 'vẫn chỉ còn vua');
   return parts.join(', ');
 }

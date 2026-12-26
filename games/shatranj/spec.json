@@ -1,0 +1,182 @@
+{
+  "spec_version": "0",
+  "id": "shatranj",
+  "name": "Shatranj",
+  "description": "Game hai người trên bàn 8×8, tiền thân của cờ vua ở Ba Tư và thế giới Ả Rập (luật diễn đạt lại). Ghế 0 là Trắng, đi trước, ở phía dưới. Mỗi bên có vua, một tướng phụ (firz), hai tượng (alfil), hai mã, hai xe và tám tốt; hai vua đứng cùng một cột. Vua đi một ô mọi hướng; tướng phụ đi chéo đúng một ô; tượng nhảy chéo đúng hai ô, qua được quân ở giữa; mã và xe đi như cờ vua; tốt tiến một ô, ăn chéo về phía trước một ô. Không có nước tốt hai ô, bắt qua đường hay nhập thành. Tốt tới hàng cuối thì thành tướng phụ ngay. Đi vào ô có quân đối thủ thì bắt quân đó; không được đi nước nào khiến vua mình bị tấn công. Tới lượt mà không còn nước hợp lệ thì thua, dù có bị chiếu hay không. Bên nào chỉ còn vua thì thua (trơ vua), trừ khi ngay nước kế tiếp vua đó bắt được quân cuối cùng của đối thủ: khi ấy ván hoà. Ván cũng hoà khi một thế cờ xuất hiện lần thứ ba, hoặc khi đủ số nước giới hạn không bắt quân và không đi tốt (mặc định 140 nước, tức 70 nước mỗi bên). Luật lịch sử khác nhau theo vùng và thời kỳ; hai điều kiện hoà sau cùng là lựa chọn để ván luôn kết thúc.",
+  "players": {"min": 2, "max": 2},
+  "parameters": [
+    {
+      "name": "quiet_limit",
+      "description": "Số nước liền nhau (tính cả hai bên) không bắt quân và không đi tốt thì hoà",
+      "type": "int",
+      "default": 140,
+      "min": 10,
+      "max": 400
+    }
+  ],
+  "components": {
+    "board": {
+      "grid": {
+        "rows": 8,
+        "cols": 8,
+        "directions": [
+          {"name": "doc", "dr": 1, "dc": 0},
+          {"name": "ngang", "dr": 0, "dc": 1},
+          {"name": "cheo_xuoi", "dr": 1, "dc": 1},
+          {"name": "cheo_nguoc", "dr": 1, "dc": -1}
+        ],
+        "tags": {"last_rows": [0, 1, 2, 3, 4, 5, 6, 7, 56, 57, 58, 59, 60, 61, 62, 63]}
+      }
+    },
+    "pieces": [
+      {
+        "id": "king",
+        "description": "Vua: đi một ô theo mọi hướng; không được đi vào ô bị tấn công",
+        "moves": [{"slide": [0, 1, 2, 3, 4, 5, 6, 7], "max": 1}]
+      },
+      {"id": "firz", "description": "Tướng phụ (firz): đi chéo đúng một ô", "moves": [{"leap": [[2], [3], [6], [7]]}]},
+      {
+        "id": "rook",
+        "description": "Xe: đi thẳng theo hàng hoặc cột, bao xa cũng được",
+        "moves": [{"slide": [0, 1, 4, 5]}]
+      },
+      {
+        "id": "alfil",
+        "description": "Tượng (alfil): nhảy chéo đúng hai ô, qua được quân ở ô giữa",
+        "moves": [{"leap": [[2, 2], [3, 3], [6, 6], [7, 7]]}]
+      },
+      {
+        "id": "knight",
+        "description": "Mã: đi hình chữ L (hai ô thẳng, một ô ngang), nhảy qua được quân khác",
+        "moves": [{"leap": [[4, 6], [4, 7], [5, 6], [1, 7], [5, 3], [1, 2], [0, 3], [0, 2]]}]
+      },
+      {
+        "id": "pawn",
+        "description": "Tốt: tiến một ô; ăn chéo về phía trước một ô; tới hàng cuối thì thành tướng phụ",
+        "moves": [
+          {"slide": [4], "max": 1, "landing": "empty", "seat": 0},
+          {"leap": [[6], [7]], "landing": "capture", "seat": 0},
+          {"slide": [0], "max": 1, "landing": "empty", "seat": 1},
+          {"leap": [[2], [3]], "landing": "capture", "seat": 1}
+        ]
+      }
+    ],
+    "setup": [
+      {"piece": "rook", "owner": 0, "cells": [56, 63]},
+      {"piece": "knight", "owner": 0, "cells": [57, 62]},
+      {"piece": "alfil", "owner": 0, "cells": [58, 61]},
+      {"piece": "firz", "owner": 0, "cells": [59]},
+      {"piece": "king", "owner": 0, "cells": [60]},
+      {"piece": "pawn", "owner": 0, "cells": [48, 49, 50, 51, 52, 53, 54, 55]},
+      {"piece": "rook", "owner": 1, "cells": [0, 7]},
+      {"piece": "knight", "owner": 1, "cells": [1, 6]},
+      {"piece": "alfil", "owner": 1, "cells": [2, 5]},
+      {"piece": "firz", "owner": 1, "cells": [3]},
+      {"piece": "king", "owner": 1, "cells": [4]},
+      {"piece": "pawn", "owner": 1, "cells": [8, 9, 10, 11, 12, 13, 14, 15]}
+    ]
+  },
+  "state": {"fields": [{"name": "quiet", "scope": "global", "init": 0}]},
+  "turn": {"order": "round_robin", "phases": [{"id": "main", "actions": ["move"]}], "no_moves": "lose"},
+  "actions": [
+    {
+      "id": "move",
+      "description": "Đi quân ở ô `from` tới ô `to` theo cách đi của quân đó, ăn quân đối thủ đứng ở `to` nếu có. Tốt tới hàng cuối tự thành tướng phụ",
+      "args": [{"name": "from", "domain": "cell"}, {"name": "to", "domain": {"reach": {"from": {"arg": "from"}}}}],
+      "precondition": [{"cell_owner": {"cell": {"arg": "from"}, "player": "current"}}],
+      "effects": [
+        {
+          "if": {
+            "cond": {
+              "any": [{"cell_piece": {"cell": {"arg": "from"}, "piece": "pawn"}}, {"not": {"cell_empty": {"arg": "to"}}}]
+            },
+            "then": [{"set_var": {"var": "quiet", "value": 0}}, "clear_history"],
+            "else": [{"add_var": {"var": "quiet", "value": 1}}]
+          }
+        },
+        {"clear_cell": {"arg": "to"}},
+        {"move_cell": {"from": {"arg": "from"}, "to": {"arg": "to"}}},
+        {
+          "if": {
+            "cond": {
+              "all": [
+                {"cell_piece": {"cell": {"arg": "to"}, "piece": "pawn"}},
+                {"cell_tagged": {"cell": {"arg": "to"}, "tag": "last_rows"}}
+              ]
+            },
+            "then": [{"clear_cell": {"arg": "to"}}, {"place": {"cell": {"arg": "to"}, "piece": "firz", "owner": "current"}}]
+          }
+        },
+        "end_turn"
+      ],
+      "postcondition": [{"not": {"attacked": {"cell": {"find_piece": {"piece": "king", "owner": "last_mover"}}, "by": "current"}}}]
+    }
+  ],
+  "termination": {
+    "rules": [
+      {"when": {"compare": {"left": {"count_cells": {}}, "op": "eq", "right": 2}}, "outcome": "draw"},
+      {
+        "when": {
+          "all": [
+            {
+              "all": [
+                {"compare": {"left": {"count_cells": {"owner": "current"}}, "op": "eq", "right": 1}},
+                {"compare": {"left": {"count_cells": {"owner": "last_mover"}}, "op": "ge", "right": 2}}
+              ]
+            },
+            {
+              "not": {
+                "all": [
+                  {"compare": {"left": {"count_cells": {"owner": "last_mover"}}, "op": "eq", "right": 2}},
+                  {
+                    "compare": {
+                      "left": {
+                        "count": {
+                          "bind": "c",
+                          "from": 0,
+                          "to": 63,
+                          "where": {
+                            "all": [
+                              {"cell_owner": {"cell": {"arg": "c"}, "player": "last_mover"}},
+                              {"not": {"cell_piece": {"cell": {"arg": "c"}, "piece": "king"}}},
+                              {"attacked": {"cell": {"arg": "c"}, "by": "current"}},
+                              {"not": {"attacked": {"cell": {"arg": "c"}, "by": "last_mover"}}}
+                            ]
+                          }
+                        }
+                      },
+                      "op": "ge",
+                      "right": 1
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "outcome": {"winner": "last_mover"}
+      },
+      {
+        "when": {
+          "all": [
+            {"compare": {"left": {"count_cells": {"owner": "last_mover"}}, "op": "eq", "right": 1}},
+            {"compare": {"left": {"count_cells": {"owner": "current"}}, "op": "ge", "right": 2}}
+          ]
+        },
+        "outcome": {"winner": "current"}
+      },
+      {"when": {"repetition": 3}, "outcome": "draw"},
+      {
+        "when": {
+          "all": [{"compare": {"left": {"var": "quiet"}, "op": "ge", "right": {"param": "quiet_limit"}}}, {"has_moves": {}}]
+        },
+        "outcome": "draw"
+      }
+    ]
+  },
+  "scoring": {"win": 1, "loss": -1, "draw": 0},
+  "lineage": {
+    "variant_of": "chaturanga",
+    "relation_note": "Bắt nguồn từ chaturanga của Ấn Độ; từ Ba Tư và thế giới Ả Rập vào châu Âu rồi phát triển thành cờ vua"
+  }
+}

@@ -94,7 +94,7 @@ export const DEFAULT_SETTINGS: Settings = {
   ludoSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   harvestSeats: ['human', DEFAULT_LEVEL, DEFAULT_LEVEL, DEFAULT_LEVEL],
   // Cờ đam, Đột phá, Cáo và chó săn, Cờ vua, Cờ tướng không có preset: chuỗi rỗng = luật mặc định của spec.
-  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '', chess: '', xiangqi: '' },
+  boardPresets: { kalah: 'chuan', 'o-an-quan': 'chuan', 'dots-and-boxes': 'chuan', 'nine-mens-morris': 'chuan', reversi: 'chuan', draughts: '', 'co-ganh': 'chuan', oware: 'chuan', breakthrough: '', 'fox-and-hounds': '', chess: '', xiangqi: '', shatranj: '', makruk: '' },
   boardSeats: {
     kalah: ['human', DEFAULT_LEVEL],
     'o-an-quan': ['human', DEFAULT_LEVEL],
@@ -108,6 +108,8 @@ export const DEFAULT_SETTINGS: Settings = {
     'fox-and-hounds': ['human', DEFAULT_LEVEL],
     chess: ['human', DEFAULT_LEVEL],
     xiangqi: ['human', DEFAULT_LEVEL],
+    shatranj: ['human', DEFAULT_LEVEL],
+    makruk: ['human', DEFAULT_LEVEL],
   },
   speed: 'normal',
   showSettings: false,

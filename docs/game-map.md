@@ -10,8 +10,8 @@ xem ba cột trạng thái. Kế hoạch engine và bot ở [catalog-plan.md](ca
 | Trạng thái | Số game |
 | --- | --- |
 | Có trang luật trên `/guide` | 72 |
-| Có Rule Spec (dùng được qua engine và API) | 16 |
-| Chơi được trên web | 16 |
+| Có Rule Spec (dùng được qua engine và API) | 18 |
+| Chơi được trên web | 18 |
 | Chưa có gì trong ba mục trên | 28 |
 
 | Loại | Số game | Nghĩa |
@@ -108,12 +108,12 @@ Mỗi loại quân đi một kiểu; phần lớn thắng bằng cách bắt qu�
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Cờ vua | đi quân, ăn quân | 2 | Không | Không | 201 | Có | Có | Có | — |
 | Cờ vua 960 | đi quân, ăn quân | 2 | Đầu ván | Không | 42 | Có | — | — | đủ (ước lượng) |
-| Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | Có | — | — | đủ (ước lượng) |
+| Shatranj | đi quân, ăn quân | 2 | Không | Không | 38 | Có | Có | Có | — |
 | Cờ tướng | đi quân, ăn quân | 2 | Không | Không | 57 | Có | Có | Có | — |
 | Cờ úp | đi quân, ăn quân | 2 | Đầu ván | Có | 2 ᵇ | Có | — | — | H |
 | Cờ tướng Triều Tiên (Janggi) | đi quân, ăn quân | 2 | Không | Không | 24 | Có | — | — | đủ (ước lượng) |
 | Cờ Nhật (Shogi) | đi quân, ăn quân, đặt quân | 2 | Không | Không | 54 | Có | — | — | đủ (ước lượng) |
-| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | Có | — | — | đủ (ước lượng) |
+| Cờ Thái (Makruk) | đi quân, ăn quân | 2 | Không | Không | 25 | Có | Có | Có | — |
 | Cờ thú (Đấu thú kỳ) | đi quân, ăn quân | 2 | Không | Không | 11 | Có | — | — | đủ (ước lượng) |
 
 ### Vây đất, nối đường, lật quân (5)
@@ -369,19 +369,19 @@ flowchart LR
   n_mancala --> n_kalah
   n_ludo_classic --> n_ludo
   n_pachisi --> n_ludo_classic
+  n_chaturanga --> n_makruk
   n_mnk --> n_connect_four
   n_mancala --> n_o_an_quan
   n_mancala --> n_oware
+  n_chaturanga --> n_shatranj
   n_chaturanga --> n_shogi
   n_chaturanga --> n_xiangqi
   n_gomoku --> n_renju
   n_mancala --> n_bao
   n_mancala --> n_congkak
   n_chess --> n_chess960
-  n_chaturanga --> n_shatranj
   n_xiangqi --> n_co_up
   n_xiangqi --> n_janggi
-  n_chaturanga --> n_makruk
   n_alquerque --> n_draughts
   n_alquerque --> n_fanorona
   n_halma --> n_chinese_checkers
@@ -402,9 +402,11 @@ flowchart LR
 | Kalah biến thể hoặc hậu duệ của Mancala | — | phả hệ |
 | Cờ cá ngựa biến thể hoặc hậu duệ của Ludo | — | phả hệ |
 | Ludo biến thể hoặc hậu duệ của Pachisi | — | phả hệ |
+| Cờ Thái (Makruk) biến thể hoặc hậu duệ của Chaturanga | — | phả hệ |
 | Thả 4 quân biến thể hoặc hậu duệ của Cờ caro m,n,k | — | phả hệ |
 | Ô ăn quan biến thể hoặc hậu duệ của Mancala | — | phả hệ |
 | Oware biến thể hoặc hậu duệ của Mancala | — | phả hệ |
+| Shatranj biến thể hoặc hậu duệ của Chaturanga | — | phả hệ |
 | Cờ Nhật (Shogi) biến thể hoặc hậu duệ của Chaturanga | — | phả hệ |
 | Cờ tướng biến thể hoặc hậu duệ của Chaturanga | — | phả hệ |
 | Renju (Liên Châu) biến thể hoặc hậu duệ của Cờ caro (Gomoku) | Thêm các nước cấm cho bên đi trước để giảm lợi thế; chơi trên bàn 15×15 | [nguồn](https://en.wikipedia.org/wiki/Renju) |
@@ -416,10 +418,8 @@ flowchart LR
 | Yunnori liên quan tới Pachisi | Cùng kiểu đua nhiều quân về đích và đá quân đối phương; không khẳng định cùng nguồn gốc | so sánh của dự án |
 | Cờ vua liên quan tới Shatranj | Cờ vua hiện đại phát triển dần từ shatranj sau khi game này vào châu Âu | [nguồn](https://en.wikipedia.org/wiki/Shatranj) |
 | Cờ vua 960 biến thể hoặc hậu duệ của Cờ vua | Xáo thứ tự quân ở hàng cuối đầu ván, còn lại theo luật cờ vua | [nguồn](https://en.wikipedia.org/wiki/Chess960) |
-| Shatranj biến thể hoặc hậu duệ của Chaturanga | Bắt nguồn từ chaturanga của Ấn Độ | [nguồn](https://en.wikipedia.org/wiki/Shatranj) |
 | Cờ úp biến thể hoặc hậu duệ của Cờ tướng | Các quân trừ tướng đặt úp và xáo vị trí; quân đi theo vị trí ban đầu cho tới khi lật | [nguồn](https://vi.wikipedia.org/wiki/C%E1%BB%9D_%C3%BAp) |
 | Cờ tướng Triều Tiên (Janggi) biến thể hoặc hậu duệ của Cờ tướng | Rất giống cờ tướng, cùng cỡ bàn 9×10 nhưng không có sông | [nguồn](https://en.wikipedia.org/wiki/Janggi) |
-| Cờ Thái (Makruk) biến thể hoặc hậu duệ của Chaturanga | Được cho là xuất phát từ chaturanga hoặc một game họ hàng gần của nó **(còn tranh luận)** | [nguồn](https://en.wikipedia.org/wiki/Makruk) |
 | Cờ thú (Đấu thú kỳ) liên quan tới Cờ lục chiến (Luzhanqi) | Đều so cấp bậc quân khi ăn; cờ thú để ngửa quân | [nguồn](https://en.wikipedia.org/wiki/Luzhanqi) |
 | Cờ đam (8×8) biến thể hoặc hậu duệ của Alquerque | Alquerque thường được coi là tổ tiên của cờ đam | [nguồn](https://en.wikipedia.org/wiki/Alquerque) |
 | Cờ đam quốc tế (10×10) liên quan tới Cờ đam (8×8) | Cùng nhóm cờ đam: bàn 10×10, mỗi bên 20 quân, thay vì 8×8 và 12 quân | [nguồn](https://en.wikipedia.org/wiki/International_draughts) |
@@ -460,8 +460,8 @@ dùng chung cách giải thích.
 3. **Cổ điển và tên gọi chung** (1): Bao.
 4. **Thương mại: đặt tên riêng trước khi viết** (25): Cờ tỷ phú (Monopoly), Scrabble, Uno, Catan, Cluedo, Risk, Bắn tàu, Carcassonne, Rummikub, Yahtzee, Mastermind, Stratego, Ticket to Ride, Pandemic, 7 Wonders, Dominion, Abalone, Quoridor, Blokus, Quarto, Splendor, Exploding Kittens, Hanabi, Scotland Yard, Love Letter.
 
-Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 23 game sau được ước lượng là engine đã đủ
-primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Congkak, Trò chơi hoàng gia Ur, Rắn và thang, Trò con ngỗng, Cờ vua 960, Shatranj, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ Thái (Makruk), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Nim (bốc sỏi), Abalone, Yahtzee.
+Trang luật không cần đợi engine. Nếu muốn viết luôn Rule Spec thì 21 game sau được ước lượng là engine đã đủ
+primitive (chưa thử viết spec): Renju (Liên Châu), Quarto, Bao, Congkak, Trò chơi hoàng gia Ur, Rắn và thang, Trò con ngỗng, Cờ vua 960, Cờ tướng Triều Tiên (Janggi), Cờ Nhật (Shogi), Cờ thú (Đấu thú kỳ), Alquerque, Fanorona, Halma, Cờ nhảy (bàn sao), Cáo và ngỗng, Cờ hổ và dê (Bagh-chal), Tafl (Hnefatafl), Nim (bốc sỏi), Abalone, Yahtzee.
 
 ## Chọn theo biên tập
 

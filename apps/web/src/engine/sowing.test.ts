@@ -42,7 +42,7 @@ async function playUntil(gameId: string, seed: number, stop: (before: GameState,
 
 describe('danh mục game bàn cờ', () => {
   it('có trong GAME_IDS, bật bot, không chơi trực tuyến', () => {
-    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi']);
+    expect(BOARD_GAME_IDS).toEqual(['kalah', 'o-an-quan', 'dots-and-boxes', 'nine-mens-morris', 'reversi', 'draughts', 'co-ganh', 'oware', 'breakthrough', 'fox-and-hounds', 'chess', 'xiangqi', 'shatranj', 'makruk']);
     for (const g of BOARD_GAME_IDS) {
       expect(GAME_IDS).toContain(g);
       expect(isBoardGame(g)).toBe(true);

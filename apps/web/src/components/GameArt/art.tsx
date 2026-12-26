@@ -63,6 +63,8 @@ export const ART: Record<string, Art> = {
   'cao-va-cho-san': engine('fox-and-hounds'),
   'co-vua': engine('chess'),
   'co-tuong': engine('xiangqi'),
+  shatranj: engine('shatranj'),
+  makruk: engine('makruk'),
 
   backgammon: { thumb: { kind: 'glyph', glyph: 'backgammon' } },
   go: { thumb: { kind: 'glyph', glyph: 'go' } },
@@ -89,15 +91,6 @@ export const ART: Record<string, Art> = {
   janggi: board({
     w: 9, h: 10, mode: 'points', palaces: true,
     chars: [[4, 1, '漢', 'r'], [4, 8, '楚', 'b'], [1, 2, '包', 'r'], [7, 2, '包', 'r'], [1, 7, '包', 'b'], [7, 7, '包', 'b'], [0, 0, '車', 'r'], [8, 0, '車', 'r'], [0, 9, '車', 'b'], [8, 9, '車', 'b']],
-  }),
-  makruk: board({
-    w: 8, h: 8, mode: 'cells', checker: true,
-    pieces: ['........', '........', 'bbbbbbbb', '........', '........', 'wwwwwwww', '........', '........'],
-    men: [[0, 7, 'rook', 'white'], [1, 7, 'knight', 'white'], [2, 7, 'bishop', 'white'], [3, 7, 'king', 'white'], [4, 7, 'queen', 'white'], [7, 0, 'rook', 'black'], [4, 0, 'king', 'black'], [3, 0, 'queen', 'black']],
-  }),
-  shatranj: board({
-    w: 4, h: 4, mode: 'cells', checker: true, dots: [[0, 1], [2, 1]],
-    men: [[1, 2, 'queen', 'white'], [3, 3, 'king', 'white'], [2, 0, 'bishop', 'black'], [0, 3, 'rook', 'white']],
   }),
   chess960: board({
     w: 4, h: 4, mode: 'cells', checker: true, arrows: [[0, 2, 3, 2], [3, 1, 0, 1]],
@@ -396,6 +389,8 @@ export const ENGINE_SLUG: Record<GameId, string> = {
   'fox-and-hounds': 'cao-va-cho-san',
   chess: 'co-vua',
   xiangqi: 'co-tuong',
+  shatranj: 'shatranj',
+  makruk: 'makruk',
 };
 
 /** Id trang Hướng dẫn hoặc id game của engine → khoá trong `ART`; `undefined` nếu chưa có hình. */

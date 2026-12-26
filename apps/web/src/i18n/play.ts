@@ -25,7 +25,7 @@ export const play = defineDict({
     login: 'Đăng nhập',
 
     // Tên game và biến thể
-    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng' },
+    gameTitle: { mnk: 'Cờ caro', 'mnk-gravity': 'Thả 4 quân', ludo: 'Cờ cá ngựa', harvest: 'Mùa vụ', kalah: 'Kalah', 'o-an-quan': 'Ô ăn quan', 'dots-and-boxes': 'Nối điểm tạo ô', 'nine-mens-morris': 'Cờ Mill', reversi: 'Cờ lật', draughts: 'Cờ đam', 'co-ganh': 'Cờ gánh', oware: 'Oware', breakthrough: 'Đột phá', 'fox-and-hounds': 'Cáo và chó săn', chess: 'Cờ vua', xiangqi: 'Cờ tướng', shatranj: 'Shatranj', makruk: 'Cờ Thái (Makruk)' },
     ludoPresetLabel: {
       'dan-gian': 'Luật gốc (dân gian)',
       've-dich-tu-do': 'Về đích tự do',
@@ -56,9 +56,11 @@ export const play = defineDict({
       'fox-and-hounds': {},
       chess: {},
       xiangqi: {},
+      shatranj: {},
+      makruk: {},
     } as Record<BoardGameId, Record<string, string>>,
     /** Mô tả preset; tiếng Việt lấy từ spec nên để trống ở đây. */
-    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {}, chess: {}, xiangqi: {} } as Record<BoardGameId, Record<string, string>>,
+    boardPresetDesc: { kalah: {}, 'o-an-quan': {}, 'dots-and-boxes': {}, 'nine-mens-morris': {}, reversi: {}, draughts: {}, 'co-ganh': {}, oware: {}, breakthrough: {}, 'fox-and-hounds': {}, chess: {}, xiangqi: {}, shatranj: {}, makruk: {} } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} người`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, nối ${k}`,
     speed: { normal: 'Thường', fast: 'Nhanh', instant: 'Tức thì' },
@@ -256,7 +258,7 @@ export const play = defineDict({
     hintOware:
       'Bấm một hố còn hạt ở phía mình để bốc hết và rải ngược chiều kim đồng hồ. Hạt cuối làm hố đối thủ thành 2 hoặc 3 hạt thì ăn. Bàn phím: mũi tên để chọn hố, Enter hoặc phím cách để rải.',
     // Cờ vua, Cờ tướng
-    chessLikeBoard: { chess: 'Bàn Cờ vua 8×8', xiangqi: 'Bàn Cờ tướng: 90 giao điểm, 10 hàng 9 cột' },
+    chessLikeBoard: { chess: 'Bàn Cờ vua 8×8', xiangqi: 'Bàn Cờ tướng: 90 giao điểm, 10 hàng 9 cột', shatranj: 'Bàn Shatranj 8×8', makruk: 'Bàn Cờ Thái 8×8' },
     chessPiece: (piece: string, side: string) => `${piece} ${side}`,
     river: 'Sông',
     inCheck: 'đang bị chiếu',
@@ -270,6 +272,12 @@ export const play = defineDict({
       'Chọn quân có viền rồi chọn ô có dấu. Chiếu hết vua đối thủ thì thắng. Nhập thành: chọn vua rồi chọn ô cách hai cột. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
     hintXiangqi:
       'Chọn quân có viền rồi chọn giao điểm có dấu. Đối thủ hết nước đi thì bạn thắng. Bàn phím: mũi tên, Home, End để chọn giao điểm; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    hintShatranj:
+      'Chọn quân có viền rồi chọn ô có dấu. Thắng khi đối thủ hết nước đi hoặc chỉ còn vua. Tướng phụ đi chéo một ô, tượng nhảy chéo hai ô; tốt tới hàng cuối thành tướng phụ. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    hintMakruk:
+      'Chọn quân có viền rồi chọn ô có dấu. Chiếu hết vua đối thủ thì thắng. Met đi chéo một ô; khon đi chéo hoặc tiến một ô; tốt tới hàng thứ sáu thành met. Hết tốt trên bàn thì bắt đầu đếm nước. Bàn phím: mũi tên, Home, End để chọn ô; Enter hoặc phím cách để chọn quân và đi; Esc để bỏ chọn.',
+    makrukCount: (who: string, n: number, limit: number) => `đếm nước của ${who}: ${n}/${limit}`,
+    drawCount: (limit: number) => `Hoà: đếm quá giới hạn ${limit} nước.`,
     drawStalemate: 'Hoà: hết nước đi mà không bị chiếu.',
     drawMaterial: 'Hoà: không bên nào còn đủ quân để thắng.',
     drawMaxMoves: (n: number) => `Hoà: ván đã đủ ${n} nước.`,
@@ -352,7 +360,7 @@ export const play = defineDict({
       'Play Caro (Gomoku), Ludo, Reversi, O an quan and more against a bot or someone on the same device. You need an account to save games; creating one takes a single step after signing in with Google.',
     login: 'Sign in',
 
-    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi (Chinese chess)' },
+    gameTitle: { mnk: 'Caro (Gomoku)', 'mnk-gravity': 'Gravity Four', ludo: 'Ludo', harvest: 'Harvest', kalah: 'Kalah', 'o-an-quan': 'O an quan', 'dots-and-boxes': 'Dots and Boxes', 'nine-mens-morris': "Nine Men's Morris", reversi: 'Reversi', draughts: 'Checkers', 'co-ganh': 'Co ganh', oware: 'Oware', breakthrough: 'Breakthrough', 'fox-and-hounds': 'Fox and Hounds', chess: 'Chess', xiangqi: 'Xiangqi (Chinese chess)', shatranj: 'Shatranj', makruk: 'Makruk (Thai chess)' },
     ludoPresetLabel: {
       'dan-gian': 'Classic (folk rules)',
       've-dich-tu-do': 'Free finish',
@@ -391,6 +399,8 @@ export const play = defineDict({
       'fox-and-hounds': {},
       chess: {},
       xiangqi: {},
+      shatranj: {},
+      makruk: {},
     } as Record<BoardGameId, Record<string, string>>,
     boardPresetDesc: {
       kalah: { chuan: 'Kalah with 6 pits and 4 seeds per pit', '3-hat': '6 pits, 3 seeds per pit (short game)', '6-hat': '6 pits, 6 seeds per pit (long game)' },
@@ -408,6 +418,8 @@ export const play = defineDict({
       'fox-and-hounds': {},
       chess: {},
       xiangqi: {},
+      shatranj: {},
+      makruk: {},
     } as Record<BoardGameId, Record<string, string>>,
     nPlayers: (n: number) => `${n} players`,
     customSize: (m: number, n: number, k: number) => `${m}×${n}, ${k} in a row`,
@@ -603,7 +615,7 @@ export const play = defineDict({
     owareFeed: (who: string) => `Turn: ${who}, your opponent has no seeds, so sow some to their side`,
     hintOware:
       'Click a pit on your side that has seeds to take them all and sow counter-clockwise. If the last seed brings an opposing pit to 2 or 3, you capture it. Keyboard: arrows to pick a pit, Enter or Space to sow.',
-    chessLikeBoard: { chess: 'Chess board, 8×8', xiangqi: 'Xiangqi board: 90 points, 10 rows by 9 columns' },
+    chessLikeBoard: { chess: 'Chess board, 8×8', xiangqi: 'Xiangqi board: 90 points, 10 rows by 9 columns', shatranj: 'Shatranj board, 8×8', makruk: 'Makruk board, 8×8' },
     chessPiece: (piece: string, side: string) => `${side} ${piece}`,
     river: 'River',
     inCheck: 'in check',
@@ -617,6 +629,12 @@ export const play = defineDict({
       'Select an outlined piece, then a marked square. Checkmate the opposing king to win. To castle, select the king, then the square two columns away. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
     hintXiangqi:
       'Select an outlined piece, then a marked point. You win when your opponent has no legal move. Keyboard: arrows, Home, End to pick a point; Enter or Space to select and move; Esc to deselect.',
+    hintShatranj:
+      'Select an outlined piece, then a marked square. You win when your opponent has no legal move or only a king. The counsellor moves one square diagonally, the elephant leaps two; a pawn on the last row becomes a counsellor. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    hintMakruk:
+      'Select an outlined piece, then a marked square. Checkmate the opposing king to win. The met moves one square diagonally; the khon one square diagonally or forward; a pawn on its sixth rank becomes a met. Counting starts once no pawns are left. Keyboard: arrows, Home, End to pick a square; Enter or Space to select and move; Esc to deselect.',
+    makrukCount: (who: string, n: number, limit: number) => `counting moves of ${who}: ${n}/${limit}`,
+    drawCount: (limit: number) => `Draw: the count passed its limit of ${limit} moves.`,
     drawStalemate: 'Draw: no legal move, but not in check.',
     drawMaterial: 'Draw: neither side has enough pieces left to win.',
     drawMaxMoves: (n: number) => `Draw: the game reached ${n} moves.`,

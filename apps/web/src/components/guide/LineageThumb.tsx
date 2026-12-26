@@ -573,6 +573,22 @@ function Glyph({ id }: { id: GlyphId }) {
           <path className="th-line-bold" d="M28 31h16M36 27v19M29 38h14M30 46h12" />
         </g>
       );
+    case 'shatranj':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(4, 8, 14)} />
+          {/* Tướng phụ đội khăn */}
+          <path className="th-fill-ink" d="M22 58h28v-6H22zM27 50h18q-5-6-4-13h4v-4h-3q5-7-1-12l-5-5-5 5q-6 5-1 12h-3v4h4q1 7-4 13z" />
+        </g>
+      );
+    case 'makruk':
+      return (
+        <g>
+          <path className="th-line" d={gridLines(4, 8, 14)} />
+          {/* Vua hình tháp */}
+          <path className="th-fill-ink" d="M20 58h32v-5H20zM24 51h24v-6H24zM28 43h16v-6H28zM31 35h10q-1-7-4-11l-1-10-1 10q-3 4-4 11z" />
+        </g>
+      );
     case 'shogi':
       return (
         <g>

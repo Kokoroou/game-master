@@ -21,6 +21,8 @@ import breakthroughSpec from '../../../../games/breakthrough/spec.json';
 import foxSpec from '../../../../games/fox-and-hounds/spec.json';
 import chessSpec from '../../../../games/chess/spec.json';
 import xiangqiSpec from '../../../../games/xiangqi/spec.json';
+import shatranjSpec from '../../../../games/shatranj/spec.json';
+import makrukSpec from '../../../../games/makruk/spec.json';
 import type { GameParams } from './EngineClient';
 import { variantOf } from './variant';
 
@@ -45,6 +47,8 @@ export const GAME_IDS: readonly GameId[] = [
   'fox-and-hounds',
   'chess',
   'xiangqi',
+  'shatranj',
+  'makruk',
 ];
 
 /**
@@ -63,7 +67,9 @@ export type BoardGameId =
   | 'breakthrough'
   | 'fox-and-hounds'
   | 'chess'
-  | 'xiangqi';
+  | 'xiangqi'
+  | 'shatranj'
+  | 'makruk';
 export const BOARD_GAME_IDS: readonly BoardGameId[] = GAME_IDS.filter((g): g is BoardGameId => !['mnk', 'mnk-gravity', 'ludo', 'harvest'].includes(g));
 export function isBoardGame(g: GameId): g is BoardGameId {
   return (BOARD_GAME_IDS as readonly GameId[]).includes(g);
@@ -91,6 +97,8 @@ export const GAME_FEATURES: Record<GameId, { bots: boolean }> = {
   'fox-and-hounds': { bots: true },
   chess: { bots: true },
   xiangqi: { bots: true },
+  shatranj: { bots: true },
+  makruk: { bots: true },
 };
 
 export function hasBots(g: GameId): boolean {
@@ -147,6 +155,8 @@ export const SPECS: Record<GameId, SpecMeta> = {
   'fox-and-hounds': { presets: {}, ...(foxSpec as unknown as Omit<SpecMeta, 'presets'>) },
   chess: { presets: {}, ...(chessSpec as unknown as Omit<SpecMeta, 'presets'>) },
   xiangqi: { presets: {}, ...(xiangqiSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  shatranj: { presets: {}, ...(shatranjSpec as unknown as Omit<SpecMeta, 'presets'>) },
+  makruk: { presets: {}, ...(makrukSpec as unknown as Omit<SpecMeta, 'presets'>) },
 };
 
 /**
@@ -171,6 +181,8 @@ export function specStrings(engine: { applyDiff(baseSpecJson: string, diffJson: 
     'fox-and-hounds': JSON.stringify(foxSpec),
     chess: JSON.stringify(chessSpec),
     xiangqi: JSON.stringify(xiangqiSpec),
+    shatranj: JSON.stringify(shatranjSpec),
+    makruk: JSON.stringify(makrukSpec),
   };
 }
 

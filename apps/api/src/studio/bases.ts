@@ -14,8 +14,10 @@ import oAnQuan from "../../../../games/o-an-quan/spec.json";
 import oware from "../../../../games/oware/spec.json";
 import reversi from "../../../../games/reversi/spec.json";
 import xiangqi from "../../../../games/xiangqi/spec.json";
+import shatranj from "../../../../games/shatranj/spec.json";
+import makruk from "../../../../games/makruk/spec.json";
 
-const SPECS = [mnk, chess, xiangqi, draughts, reversi, breakthrough, coGanh, nineMensMorris, foxAndHounds, dotsAndBoxes, kalah, oware, oAnQuan, ludo, harvest];
+const SPECS = [mnk, chess, xiangqi, shatranj, makruk, draughts, reversi, breakthrough, coGanh, nineMensMorris, foxAndHounds, dotsAndBoxes, kalah, oware, oAnQuan, ludo, harvest];
 
 export const BASES: ReadonlyMap<string, { id: string; name: string; spec: Record<string, unknown> }> = new Map(
   SPECS.map((s) => [s.id, { id: s.id, name: s.name, spec: s as unknown as Record<string, unknown> }]),

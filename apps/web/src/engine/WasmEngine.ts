@@ -135,7 +135,7 @@ export class WasmEngine implements EngineClient {
     const snap = JSON.parse(json) as Snapshot;
     const { gameId, params } = base;
     if (gameId in ROYAL) snap.royal = JSON.parse((await this.transport.request({ op: 'royalStatus', gameId, params, state: json })) as string) as RoyalStatus;
-    if (gameId === 'chess') snap.legal = JSON.parse((await this.transport.request({ op: 'legalMoves', gameId, params, state: json })) as string) as Move[];
+    if (gameId === 'chess' || gameId === 'shatranj' || gameId === 'makruk') snap.legal = JSON.parse((await this.transport.request({ op: 'legalMoves', gameId, params, state: json })) as string) as Move[];
     return { ...base, currentPlayer: snap.current_player ?? -1, data: { json, snap } satisfies WasmData };
   }
 

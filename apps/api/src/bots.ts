@@ -21,6 +21,8 @@ const GAME_NAMES: Record<string, string> = {
   "fox-and-hounds": "Fox and Hounds",
   chess: "Chess",
   xiangqi: "Xiangqi",
+  shatranj: "Shatranj",
+  makruk: "Makruk",
 };
 
 /** Phiên bản của một mức khi ván không ghi phiên bản. */

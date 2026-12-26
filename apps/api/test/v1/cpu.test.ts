@@ -51,6 +51,7 @@ describe("đo CPU API v1", () => {
     { game: "reversi", params: { half: 8 } },
     { game: "chess" },
     { game: "xiangqi" },
+    { game: "makruk" },
     { game: "co-ganh" },
     { game: "nine-mens-morris" },
     { game: "draughts" },

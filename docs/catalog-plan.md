@@ -36,7 +36,8 @@ nước đi (`postcondition`).
 | Oware | `games/oware` |
 | Đột phá (Breakthrough) | `games/breakthrough`; biến thể 6×6 |
 | Cáo và chó săn | `games/fox-and-hounds` |
-| Cờ vua, Cờ tướng | `games/chess`, `games/xiangqi`; có luật, chưa có giao diện |
+| Cờ vua, Cờ tướng | `games/chess`, `games/xiangqi` |
+| Shatranj, Cờ Thái (Makruk) | `games/shatranj`, `games/makruk` |
 
 Khả năng biểu đạt của primitive hiện tại:
 

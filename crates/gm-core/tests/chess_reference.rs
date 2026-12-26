@@ -1,4 +1,4 @@
-//! Chess and xiangqi (`games/{chess,xiangqi}`): published perft counts, hand-built positions,
+//! Chess, xiangqi, shatranj and makruk (`games/{chess,xiangqi,shatranj,makruk}`): published perft counts, hand-built positions,
 //! invariants over random playouts, and the movement primitives of ADR 0011.
 
 use gm_core::notation::{EncodeOptions, decode, encode};
@@ -11,6 +11,8 @@ use serde_json::json;
 
 const CHESS: &str = include_str!("../../../games/chess/spec.json");
 const XIANGQI: &str = include_str!("../../../games/xiangqi/spec.json");
+const SHATRANJ: &str = include_str!("../../../games/shatranj/spec.json");
+const MAKRUK: &str = include_str!("../../../games/makruk/spec.json");
 
 const START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
 const KIWIPETE: &str = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq -";
@@ -18,6 +20,10 @@ const POSITION_3: &str = "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - -";
 const POSITION_4: &str = "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq -";
 const POSITION_5: &str = "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ -";
 const POSITION_6: &str = "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - -";
+const SHATRANJ_START: &str = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w";
+const SHATRANJ_MIDDLE: &str = "r2qk2r/pP1bn1pp/2nb1p2/3pp3/3P1B2/2NBPN2/PP3PPP/R2QK2R w";
+const MAKRUK_START: &str = "rnsmksnr/8/pppppppp/8/8/PPPPPPPP/8/RNSKMSNR w";
+const MAKRUK_MIDDLE: &str = "r1s1k2r/3m1s2/p1nppnpp/2p2p2/2PPP3/PSN2NPP/3SM3/R2K3R w";
 const XIANGQI_START: &str = "rnbakabnr/9/1c5c1/p1p1p1p1p/9/9/P1P1P1P1P/1C5C1/9/RNBAKABNR w";
 
 fn game(spec: &str) -> Game {
@@ -53,20 +59,26 @@ fn play(mut s: State, moves: &str) -> State {
 }
 
 /// The position of a FEN (board, side, and for chess castling rights and en passant square),
-/// built by editing the state JSON. Uppercase = seat 0.
+/// built by editing the state JSON. Uppercase = seat 0. Shatranj: `q` = firz, `b` = alfil;
+/// makruk: `m` = met, `s` = khon.
 fn fen(g: &Game, fen: &str) -> State {
     let chess = g.id() == "chess";
+    let xiangqi = g.id() == "xiangqi";
     let mut f = fen.split_whitespace();
     let mut snap = State::new(g, 0, 2).unwrap().snapshot();
     let mut cells = Vec::new();
     for ch in f.next().unwrap().chars() {
-        let piece = match (ch.to_ascii_lowercase(), chess) {
+        let piece = match (ch.to_ascii_lowercase(), !xiangqi) {
             ('/', _) => continue,
             ('1'..='9', _) => {
                 cells.extend(std::iter::repeat_n(None, ch as usize - '0' as usize));
                 continue;
             }
             ('k', true) => "king",
+            ('q', true) if g.id() == "shatranj" => "firz",
+            ('b', true) if g.id() == "shatranj" => "alfil",
+            ('m', true) => "met",
+            ('s', true) => "khon",
             ('q', true) => "queen",
             ('r', true) => "rook",
             ('b', true) => "bishop",
@@ -130,7 +142,12 @@ fn check_perft(spec: &str, position: &str, from_depth: u32, want: &[u64]) {
 
 #[test]
 fn the_fen_helper_rebuilds_the_starting_positions() {
-    for (spec, f) in [(CHESS, START), (XIANGQI, XIANGQI_START)] {
+    for (spec, f) in [
+        (CHESS, START),
+        (XIANGQI, XIANGQI_START),
+        (SHATRANJ, SHATRANJ_START),
+        (MAKRUK, MAKRUK_START),
+    ] {
         let g = game(spec);
         assert_eq!(fen(&g, f), State::new(&g, 0, 2).unwrap());
     }
@@ -159,6 +176,15 @@ fn xiangqi_perft_start() {
     check_perft(XIANGQI, XIANGQI_START, 1, &[44, 1920, 79_666]);
 }
 
+/// Counts from Fairy-Stockfish (`pyffish`), an independent implementation.
+#[test]
+fn shatranj_and_makruk_perft() {
+    check_perft(SHATRANJ, SHATRANJ_START, 1, &[16, 256, 4176, 68_122]);
+    check_perft(SHATRANJ, SHATRANJ_MIDDLE, 1, &[35, 966, 32_623]);
+    check_perft(MAKRUK, MAKRUK_START, 1, &[23, 529, 12_012]);
+    check_perft(MAKRUK, MAKRUK_MIDDLE, 1, &[38, 1254, 46_205]);
+}
+
 /// Run with `cargo test --release -p gm-core --test chess_reference -- --ignored`.
 #[test]
 #[ignore = "slow; shallower depths run by default"]
@@ -176,6 +202,12 @@ fn xiangqi_perft_deep() {
     check_perft(XIANGQI, XIANGQI_START, 4, &[3_290_240]);
 }
 
+#[test]
+#[ignore = "slow; shallower depths run by default"]
+fn makruk_perft_deep() {
+    check_perft(MAKRUK, MAKRUK_START, 4, &[273_026]);
+}
+
 // ---------------------------------------------------------------------------------------------
 // Chess rules
 // ---------------------------------------------------------------------------------------------
@@ -190,7 +222,7 @@ fn assert_legal(s: &State, action: &str, m: &str, legal: bool) {
 #[test]
 fn reference_suites_pass() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    for id in ["chess", "xiangqi"] {
+    for id in ["chess", "xiangqi", "shatranj", "makruk"] {
         let path = root.join(format!("games/{id}/{id}.ref.json"));
         let suite = RefSuite::from_json(&std::fs::read_to_string(path).unwrap()).unwrap();
         let spec = gm_core::builtin::builtin_spec(id).unwrap();
@@ -432,6 +464,142 @@ fn xiangqi_draws() {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Shatranj rules
+// ---------------------------------------------------------------------------------------------
+
+#[test]
+fn shatranj_no_move_loses_with_or_without_check() {
+    let g = game(SHATRANJ);
+    // Not in check: the knight covers a7 and b8, the king b7 and b8. Black still has a pawn.
+    let s = play(fen(&g, "k7/3K4/2N5/p7/P7/8/8/8 w"), "d7c7");
+    assert_eq!(s.outcome(), Some(Outcome::Winner(0)));
+    let s = play(fen(&g, "k7/8/1K6/p7/P7/8/8/7R w"), "h1h8");
+    assert_eq!(s.outcome(), Some(Outcome::Winner(0)));
+}
+
+#[test]
+fn shatranj_bare_king() {
+    let g = game(SHATRANJ);
+    // The last black piece falls: White keeps two pieces and wins at once.
+    let s = play(fen(&g, "7k/8/8/8/8/p7/1P6/K6R w"), "b2a3");
+    assert_eq!(s.outcome(), Some(Outcome::Winner(0)));
+    // White is left with one piece, out of reach or guarded: a win too.
+    for f in ["7k/8/8/8/8/p7/1P6/K7 w", "8/8/8/8/1k6/p7/1P6/1K6 w"] {
+        let s = play(fen(&g, f), "b2a3");
+        let guarded = f.starts_with("7k");
+        assert_eq!(s.is_terminal(), guarded, "{f}");
+    }
+    let s = play(fen(&g, "8/8/8/8/8/pk6/1P6/K7 w"), "b2a3");
+    // The pawn on a3 is next to the black king and unguarded: Black may still bare White.
+    assert!(!s.is_terminal());
+    assert_eq!(play(s.clone(), "b3a3").outcome(), Some(Outcome::Draw));
+    // Declining to do so loses.
+    assert_eq!(play(s, "b3c3").outcome(), Some(Outcome::Winner(0)));
+    // The same capture with the pawn guarded by its king.
+    let s = play(fen(&g, "8/8/8/1k6/p7/1P6/K7/8 w"), "b3a4");
+    assert!(!s.is_terminal());
+    let s = play(fen(&g, "8/8/8/1k6/p7/KP6/8/8 w"), "b3a4");
+    assert_eq!(s.outcome(), Some(Outcome::Winner(0)));
+}
+
+#[test]
+fn shatranj_quiet_limit() {
+    let g = game(SHATRANJ);
+    let mut snap = fen(&g, "k7/8/1K6/p7/P7/8/6P1/7R w").snapshot();
+    snap.vars.global.insert("quiet".into(), 139);
+    let s = State::restore(&g, &snap).unwrap();
+    assert_eq!(play(s.clone(), "h1h2").outcome(), Some(Outcome::Draw));
+    assert!(!play(s.clone(), "g2g3").is_terminal());
+    // Mate on the last quiet move still wins.
+    assert_eq!(play(s, "h1h8").outcome(), Some(Outcome::Winner(0)));
+}
+
+// ---------------------------------------------------------------------------------------------
+// Makruk rules
+// ---------------------------------------------------------------------------------------------
+
+fn count_vars(s: &State) -> [i64; 4] {
+    let v = s.snapshot().vars.global;
+    ["counting", "counter", "count", "count_limit"].map(|n| v[n])
+}
+
+/// The state with the count already at `count`.
+fn with_count(s: &State, count: i64) -> State {
+    let mut snap = s.snapshot();
+    snap.vars.global.insert("count".into(), count);
+    State::restore(s.game(), &snap).unwrap()
+}
+
+#[test]
+fn makruk_stalemate_draws() {
+    let g = game(MAKRUK);
+    let s = play(fen(&g, "k7/3K4/2N5/p7/P7/8/8/8 w"), "d7c7");
+    assert_eq!(s.outcome(), Some(Outcome::Draw));
+}
+
+#[test]
+fn makruk_board_count_runs_to_64_moves_of_one_side() {
+    let g = game(MAKRUK);
+    // The last pawn is captured; Black has a horse left, so all pieces' count is 64.
+    let s = play(fen(&g, "k7/8/8/8/8/n6p/8/K6R w"), "h1h3");
+    assert_eq!(count_vars(&s), [1, 1, 0, 64]);
+    let s = play(s, "a8b8");
+    assert_eq!(count_vars(&s), [1, 1, 1, 64]);
+    // The other side's moves do not count.
+    let s = play(s, "h3h4");
+    assert_eq!(count_vars(&s), [1, 1, 1, 64]);
+    assert!(!play(with_count(&s, 63), "b8c8").is_terminal());
+    assert_eq!(
+        play(with_count(&s, 64), "b8c8").outcome(),
+        Some(Outcome::Draw)
+    );
+    // Baring the king restarts the count with the limit of the material left.
+    let s = play(s, "a3b1 h4h1 b8c8 h1b1");
+    assert_eq!(count_vars(&s), [2, 1, 3, 16]);
+}
+
+#[test]
+fn makruk_piece_count_limits() {
+    let g = game(MAKRUK);
+    // White takes the last black piece on a2; `rest` fills c1..f1.
+    for (rest, pieces, limit) in [
+        ("RR2", 4, 8),
+        ("RSN1", 5, 16),
+        ("SSNN", 6, 22),
+        ("SNN1", 5, 32),
+        ("SNM1", 5, 44),
+        ("NM2", 4, 64),
+        ("MM2", 4, 64),
+    ] {
+        let s = play(fen(&g, &format!("7k/8/8/8/8/8/n7/K1{rest}2 w")), "a1a2");
+        assert_eq!(count_vars(&s), [2, 1, pieces, limit], "{rest}");
+    }
+    // No count while pawns are left, then it starts on the promotion of the last one.
+    let s = play(fen(&g, "7k/8/8/P7/8/8/n7/K1R5 w"), "a1a2 h8g8");
+    assert_eq!(count_vars(&s)[0], 0);
+    let s = play(s, "a5a6");
+    assert_eq!(count_vars(&s), [2, 1, 4, 16]);
+    // Losing pieces later does not change the limit.
+    let s = play(fen(&g, "8/8/8/8/8/3k4/n1R5/K6R w"), "a1a2 d3c2");
+    assert_eq!(count_vars(&s), [2, 1, 5, 8]);
+}
+
+#[test]
+fn makruk_mate_beats_the_count() {
+    let g = game(MAKRUK);
+    let start = play(fen(&g, "k7/8/1K6/8/8/8/n6R/R7 w"), "a1a2 a8b8");
+    assert_eq!(count_vars(&start), [2, 1, 5, 8]);
+    let last = with_count(&start, 8);
+    assert_eq!(
+        play(last.clone(), "h2h8").outcome(),
+        Some(Outcome::Winner(0))
+    );
+    let s = play(last, "h2h3");
+    assert!(!s.is_terminal());
+    assert_eq!(play(s, "b8c8").outcome(), Some(Outcome::Draw));
+}
+
+// ---------------------------------------------------------------------------------------------
 // Invariants
 // ---------------------------------------------------------------------------------------------
 
@@ -456,7 +624,7 @@ proptest! {
 
     #[test]
     fn games_end_and_replay_exactly(seed in any::<u64>()) {
-        for spec in [CHESS, XIANGQI] {
+        for spec in [CHESS, XIANGQI, SHATRANJ, MAKRUK] {
             let g = game(spec);
             let spec: RuleSpec = serde_json::from_str(spec).unwrap();
             let (s, moves) = random_playout(&g, seed, 2).unwrap();
@@ -479,7 +647,7 @@ proptest! {
     /// agrees with playing it.
     #[test]
     fn apply_accepts_exactly_the_legal_moves(seed in any::<u64>(), plies in 0usize..120) {
-        for spec in [CHESS, XIANGQI] {
+        for spec in [CHESS, XIANGQI, SHATRANJ, MAKRUK] {
             let g = game(spec);
             let s = midgame(&g, seed, plies);
             let legal = s.legal_moves();

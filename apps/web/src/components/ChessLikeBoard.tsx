@@ -1,5 +1,5 @@
 /**
- * Bàn Cờ vua (8×8 ô) và Cờ tướng (90 giao điểm, có sông và cung). Chọn quân có viền tím rồi chọn đích; tốt tới hàng cuối
+ * Bàn Cờ vua, Shatranj, Makruk (8×8 ô) và Cờ tướng (90 giao điểm, có sông và cung). Chọn quân có viền tím rồi chọn đích; tốt tới hàng cuối
  * thì chọn quân phong cấp ở hàng nút dưới bàn. Quân đi được, đích và vua bị chiếu đều lấy từ engine.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
@@ -33,6 +33,8 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
   const L = play[locale];
   const { rows, cols, cells } = snap.board;
   const points = game === 'xiangqi';
+  /** Bàn Shatranj và Makruk không tô ô đậm nhạt. */
+  const plain = game === 'shatranj' || game === 'makruk';
   const S = 528 / cols;
   const R = S * (points ? 0.41 : 0.42);
   const width = cols * S + PAD + EDGE;
@@ -108,7 +110,8 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
       <svg ref={root} className="board pc-board" viewBox={`0 0 ${width} ${height}`} width={width} role="group" aria-label={L.chessLikeBoard[game]}>
         <g aria-hidden="true">
           <rect className="board-paper" x={PAD} y={PAD} width={cols * S} height={rows * S} />
-          {points ? <XiangqiLines at={at} river={L.river} /> : cells.map((_, i) => isDarkSquare(i) && <rect key={i} className="dr-dark" x={at(i).x - S / 2} y={at(i).y - S / 2} width={S} height={S} />)}
+          {plain && <path className="mm-lines" d={Array.from({ length: cols - 1 }, (_, i) => `M${PAD + (i + 1) * S} ${PAD}v${rows * S}M${PAD} ${PAD + (i + 1) * S}h${cols * S}`).join('')} />}
+          {points ? <XiangqiLines at={at} river={L.river} /> : !plain && cells.map((_, i) => isDarkSquare(i) && <rect key={i} className="dr-dark" x={at(i).x - S / 2} y={at(i).y - S / 2} width={S} height={S} />)}
           {last &&
             (points ? (
               <circle className="pc-from" cx={at(last.from).x} cy={at(last.from).y} r={R * 0.62} />
@@ -166,7 +169,7 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
               className={`pc-cell${moves || canPick ? ' is-active' : ''}${i === selected ? ' is-selected' : ''}`}
               role="button"
               tabIndex={i === tabCell ? 0 : -1}
-              aria-label={game === 'chess' ? label.filter(Boolean).join(', ') : capitalize(label.filter(Boolean).join(', '))}
+              aria-label={!points ? label.filter(Boolean).join(', ') : capitalize(label.filter(Boolean).join(', '))}
               aria-pressed={canPick ? i === selected : undefined}
               aria-disabled={moves || canPick ? undefined : 'true'}
               onClick={() => choose(i)}

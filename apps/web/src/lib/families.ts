@@ -20,7 +20,7 @@ export const FAMILIES: readonly Family[] = [
     id: 'chess',
     name: { vi: 'Cờ chiếu vua', en: 'Chess' },
     about: { vi: 'Nhiều loại quân, dồn vua vào thế bí.', en: 'Many piece types; trap the king.' },
-    games: ['chess', 'xiangqi'],
+    games: ['chess', 'xiangqi', 'shatranj', 'makruk'],
   },
   {
     id: 'capture',

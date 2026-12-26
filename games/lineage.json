@@ -231,6 +231,13 @@
       "preset": "ve-dich-tu-do"
     },
     {
+      "id": "makruk",
+      "name": "Cờ Thái (Makruk)",
+      "kind": "game",
+      "spec": "games/makruk/spec.json",
+      "note": "Cờ chiếu vua phổ biến nhất ở Thái Lan; được cho là xuất phát từ chaturanga hoặc một game họ hàng gần của nó, nhưng nguồn gốc còn tranh luận"
+    },
+    {
       "id": "mancala",
       "name": "Mancala",
       "kind": "family",
@@ -373,6 +380,13 @@
       "kind": "preset",
       "spec": "games/reversi/spec.json",
       "preset": "6x6"
+    },
+    {
+      "id": "shatranj",
+      "name": "Shatranj",
+      "kind": "game",
+      "spec": "games/shatranj/spec.json",
+      "note": "Bắt nguồn từ chaturanga của Ấn Độ; từ Ba Tư và thế giới Ả Rập vào châu Âu rồi phát triển thành cờ vua"
     },
     {
       "id": "shogi",
@@ -519,6 +533,11 @@
       "kind": "variant_of"
     },
     {
+      "from": "makruk",
+      "to": "chaturanga",
+      "kind": "variant_of"
+    },
+    {
       "from": "mnk",
       "to": "n-in-a-row",
       "kind": "variant_of"
@@ -614,6 +633,11 @@
     {
       "from": "reversi/6x6",
       "to": "reversi",
+      "kind": "variant_of"
+    },
+    {
+      "from": "shatranj",
+      "to": "chaturanga",
       "kind": "variant_of"
     },
     {

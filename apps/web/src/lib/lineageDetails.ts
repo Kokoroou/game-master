@@ -154,6 +154,8 @@ export const GLYPHS = [
   'oware',
   'breakthrough',
   'fox-and-hounds',
+  'shatranj',
+  'makruk',
 ] as const;
 export type GlyphId = (typeof GLYPHS)[number];
 
