@@ -76,3 +76,14 @@ test('Hướng dẫn: mỗi game trong danh sách có hình; trang game không c
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), path).toBeLessThanOrEqual(0);
   }
 });
+
+test('Hướng dẫn: lọc theo dòng game, bấm lại thì bỏ lọc', async ({ page }) => {
+  await page.goto('/guide');
+  const main = page.getByRole('main');
+  const chip = main.getByRole('button', { name: 'Rải hạt' });
+  await chip.click();
+  await expect(chip).toHaveAttribute('aria-pressed', 'true');
+  await expect(main.getByRole('heading', { level: 3 })).toHaveText(['Kalah', 'Ô ăn quan', 'Oware']);
+  await chip.click();
+  await expect(main.getByRole('heading', { level: 3, name: 'Cờ caro' })).toBeVisible();
+});

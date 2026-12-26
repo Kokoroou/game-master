@@ -2,6 +2,8 @@
 // Biểu đồ cơ chế chung (kiểu UpSet), dựng tĩnh lúc build; `/en/guide/overlap` nhúng lại trang này.
 import Base from '../../layouts/Base.astro';
 import OverlapChart from '../../components/guide/OverlapChart.astro';
+import PageBar from '../../components/ui/PageBar.astro';
+import Icon from '../../components/ui/Icon';
 import { fmt, localeFromPath, localePath } from '../../i18n';
 import { overlapUi } from '../../i18n/overlap';
 import { MIN_COLUMN_GAMES } from '../../lib/overlap';
@@ -11,18 +13,24 @@ const T = overlapUi[locale];
 ---
 
 <Base title={T.title} description={T.description}>
+  <PageBar title={T.heading} wrap="wrap-wide">
+    <nav class="guide-crumb" aria-label={T.breadcrumb}>
+      <a class="btn btn-ghost" href={localePath(locale, '/guide')}><Icon name="chevronLeft" />{T.guide}</a>
+    </nav>
+    <a class="btn" href={localePath(locale, '/guide/tree')} aria-label={T.treeLink} title={T.treeLink}>
+      <Icon name="tree" /><span>{T.treeShort}</span>
+    </a>
+  </PageBar>
   <div class="wrap wrap-wide">
-    <nav class="breadcrumb" aria-label={T.breadcrumb}><a href={localePath(locale, '/guide')}>{T.guide}</a> <span aria-hidden="true">/</span> <span aria-current="page">{T.heading}</span></nav>
-    <div class="page-head">
-      <h1>{T.heading}</h1>
-      <p>{T.intro}</p>
-    </div>
-    <p class="muted ov-note">{fmt(T.note, { min: MIN_COLUMN_GAMES })} <a href={localePath(locale, '/guide/tree')}>{T.treeLink}</a></p>
+    <p class="muted ov-note">{T.intro} {fmt(T.note, { min: MIN_COLUMN_GAMES })}</p>
     <OverlapChart locale={locale} />
   </div>
 </Base>
 
-<style>
+<style is:global>
   .wrap-wide { max-width: 80rem; }
-  .ov-note { font-size: var(--fs-sm); max-width: var(--measure); }
+</style>
+<style>
+  .guide-crumb a { color: var(--accent); }
+  .ov-note { font-size: var(--fs-sm); max-width: var(--measure); margin-top: 0; }
 </style>

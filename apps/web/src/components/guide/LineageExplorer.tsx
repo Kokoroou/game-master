@@ -255,6 +255,7 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
     onBlur: () => setHover(null),
   });
 
+  const current = cards.find((c) => c.key === fam);
   const shown = cards.filter((c) => c.text.includes(fold(query.trim())));
   const groups = [
     { id: 'playable', title: ui.groupPlayable, items: shown.filter((c) => c.playable > 0) },
@@ -311,6 +312,11 @@ export default function LineageExplorer({ lineage, view, ui, loseText }: Props) 
             </svg>
             {ui.allFamilies}
           </button>
+          {current?.detail && (
+            <span className="lt-bar-art" aria-hidden="true">
+              <NodeArt node={current.detail} size={44} loseText={loseText} />
+            </span>
+          )}
           <label className="lt-switch">
             <span className="sr-only">{ui.switchFamily}</span>
             <select value={fam} onChange={(e) => showFamily(e.target.value)}>

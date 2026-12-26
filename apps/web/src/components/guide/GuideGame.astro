@@ -7,6 +7,8 @@ import QuickFacts from './QuickFacts.astro';
 import Diagrams from './Diagrams';
 import Toc from './Toc.astro';
 import GameArt from '../GameArt/GameArt';
+import PageBar from '../ui/PageBar.astro';
+import Icon from '../ui/Icon';
 import { render, type CollectionEntry } from 'astro:content';
 import { localePath, fmt, type Locale } from '../../i18n';
 import { guide } from '../../i18n/guide';
@@ -33,34 +35,33 @@ const diagrams = GUIDE_DIAGRAMS[entry.id];
   description={d.summary}
   altPath={localePath(other, `/guide/${entry.id}`)}
 >
-  <div class="wrap">
-    <nav class="breadcrumb" aria-label={L.breadcrumbLabel}>
-      <a href={localePath(locale, '/guide')}>{L.breadcrumbGuide}</a> <span aria-hidden="true">/</span> <span aria-current="page">{d.title}</span>
+  <PageBar title={d.title} wrap="wrap-wide">
+    <nav class="guide-crumb" aria-label={L.breadcrumbLabel}>
+      <a class="btn btn-ghost" href={localePath(locale, '/guide')}><Icon name="chevronLeft" />{L.allGames}</a>
     </nav>
+    {status === 'web' && (
+      <a class="btn btn-primary" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}><Icon name="play" filled />{L.play}</a>
+    )}
+  </PageBar>
+  <div class="wrap wrap-wide guide-page">
     <div class="guide-layout">
+      <Toc headings={headings} locale={locale} variant="side" />
       <article class="prose guide-article">
-        <header class="guide-hero">
-          <GameArt id={entry.id} size={144} />
+        <header class="card card-pad guide-hero">
+          <GameArt id={entry.id} size={128} />
           <div>
-            <h1>{d.title}</h1>
             <p class="lead">{d.summary}</p>
-            <p class="tag" data-status={status}>{L.statusLabel}: {L.status[status]}</p>
-            {status === 'web' && (
-              <p class="guide-play">
-                <a class="btn btn-primary btn-lg" href={playHref(locale, { game: d.game! })} aria-label={fmt(L.playAria, { title: d.title })}>{L.play}</a>
-              </p>
-            )}
+            <p class="badge tone-neutral guide-status" data-status={status}>{L.statusLabel}: {L.status[status]}</p>
+            {d.meta && <GameSummary meta={d.meta} locale={locale} />}
           </div>
         </header>
         <QuickFacts slug={entry.id} locale={locale} />
-        {d.meta && <GameSummary meta={d.meta} locale={locale} />}
         {diagrams && <Diagrams diagrams={diagrams} locale={locale} />}
         <Toc headings={headings} locale={locale} variant="inline" />
-        <div class="guide-body" data-rules={L.rulesHeading}>
+        <div class="card card-pad guide-body" data-rules={L.rulesHeading}>
           <Content />
         </div>
       </article>
-      <Toc headings={headings} locale={locale} variant="side" />
     </div>
   </div>
 </Base>
