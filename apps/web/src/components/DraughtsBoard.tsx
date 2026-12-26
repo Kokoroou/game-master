@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
 import GridMarks from './play/GridMarks';
 import { DRAUGHTS_SIZE as N, draughtsPath, draughtsStep, draughtsView, isDarkSquare, type DraughtsTargets } from '../engine/draughts';
+import { draughtsNumber } from '../engine/compactNotation';
 import type { Move } from '../engine/EngineClient';
 import { capitalize } from '../engine/ludo';
 import { cellText } from '../engine/mnk';
@@ -97,6 +98,11 @@ export default function DraughtsBoard({ snap, prev, lastMove, targets, onMove, l
           <rect className="board-frame" x={PAD} y={PAD} width={N * S} height={N * S} />
         </g>
         <GridMarks n={N} size={S} pad={PAD} />
+        <g className="pc-coords" aria-hidden="true">
+          {DARK.map((i) => (
+            <text key={i} className="dr-number" x={at(i).x - S / 2 + 3} y={at(i).y - S / 2 + 11}>{draughtsNumber(i)}</text>
+          ))}
+        </g>
         <g aria-hidden="true">
           {taken && last?.captured != null && (
             <g key={`t${snap.move_count}`} className="dr-taken">

@@ -4,7 +4,7 @@
  */
 import { useEffect, useRef, type KeyboardEvent } from 'react';
 import Disc from './play/Disc';
-import GridMarks from './play/GridMarks';
+import GridMarks, { columnLetter } from './play/GridMarks';
 import type { Move } from '../engine/EngineClient';
 import { cellText } from '../engine/mnk';
 import { flippedCells, gridDistance, reversiView, type ReversiTargets } from '../engine/reversi';
@@ -100,7 +100,7 @@ export default function ReversiBoard({ snap, prev, lastMove, targets, onMove, lo
             <path className="rv-grid" d={Array.from({ length: n - 1 }, (_, i) => `M${PAD} ${PAD + (i + 1) * S}h${n * S}M${PAD + (i + 1) * S} ${PAD}v${n * S}`).join('')} />
             <rect className="board-frame" x={PAD} y={PAD} width={n * S} height={n * S} />
           </g>
-          <GridMarks n={n} size={S} pad={PAD} />
+          <GridMarks n={n} size={S} pad={PAD} colLabel={columnLetter} />
           <g aria-hidden="true">
             {v.owners.map((owner, i) => {
               if (owner < 0) return null;

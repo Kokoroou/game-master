@@ -5,6 +5,20 @@
 .history .movelist button { display: grid; grid-template-columns: 2rem 18px minmax(0, 1fr); align-items: start; gap: var(--s-2); padding: 6px var(--s-2); }
 .history .movelist button svg { margin-top: 2px; }
 .move-no { color: var(--muted); font-weight: var(--w-regular); white-space: pre; }
+.notation-switch { display: flex; gap: var(--s-1); margin-block: var(--s-2); }
+.notation-switch .btn { flex: 1; justify-content: center; }
+.notation-switch .btn[aria-pressed='true'] { border-color: var(--accent); background: var(--accent-soft); }
+.move-code { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+/* Hai người: số lượt và quân đi trước ở cột trái, quân đi sau cùng hàng bên phải. */
+.history .movelist.is-pairs { --no: 2.25rem; grid-template-columns: calc(50% + var(--no) / 2) minmax(0, 1fr); align-content: start; }
+.history .movelist.is-pairs li { grid-column: 2; }
+.history .movelist.is-pairs li.seat-0 { grid-column: 1; }
+.history .movelist.is-pairs button { grid-template-columns: var(--no) minmax(0, 1fr); width: 100%; }
+.history .movelist.is-pairs li:not(.seat-0) button { grid-template-columns: minmax(0, 1fr); }
+.history .movelist.is-pairs li:not(.seat-0) .move-no { display: none; }
+.move-head { display: grid; grid-template-columns: calc(50% + 1.125rem) minmax(0, 1fr); gap: 2px; }
+.move-head span { display: flex; padding-inline: var(--s-2); }
+.move-head span:first-child { padding-left: calc(2.25rem + var(--s-2) * 2); }
 .branch-btn { gap: var(--s-1); }
 
 /* Mùa vụ: làng của từng người, việc có thể làm */

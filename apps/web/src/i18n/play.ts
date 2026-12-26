@@ -291,6 +291,9 @@ export const play = defineDict({
 
     // Lịch sử nước đi
     historyTitle: 'Lịch sử nước đi',
+    notationLabel: 'Kiểu ghi',
+    notationShort: 'Gọn',
+    notationLong: 'Diễn giải',
     replayControls: 'Điều khiển xem lại',
     toStart: 'Về đầu ván',
     back: 'Lùi một lượt',
@@ -634,6 +637,12 @@ export const play = defineDict({
     wins: (who: string) => `${who} wins.`,
 
     historyTitle: 'Move history',
+
+    notationLabel: 'Notation',
+
+    notationShort: 'Short',
+
+    notationLong: 'Full',
     replayControls: 'Replay controls',
     toStart: 'Go to start',
     back: 'Back one turn',

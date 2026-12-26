@@ -10,6 +10,7 @@ interface Props {
 }
 
 const ordinal = (i: number) => String(i + 1);
+export const columnLetter = (i: number) => String.fromCharCode(97 + i);
 
 /** Nhãn cột ở lề trên và nhãn hàng ở lề trái của bàn, khớp cách gọi ô trong lịch sử ("hàng 3, cột 4", "e4"). */
 export default function GridMarks({ n, rows = n, size, pad, colLabel = ordinal, rowLabel = ordinal }: Props) {

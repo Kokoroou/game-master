@@ -3,6 +3,7 @@ import type { Locale } from '../i18n';
 import type { SeatKind } from './bots';
 import type { GameState } from './EngineClient';
 import { describeChessLikeMove, isChessLike } from './chessLike';
+import { compactMove, compactTurnText } from './compactNotation';
 import { describeDotsMove } from './dots';
 import { describeDraughtsMove } from './draughts';
 import { describeHarvestMove } from './harvest';
@@ -25,6 +26,8 @@ export interface Turn {
   end: number;
   /** Câu không chủ ngữ, ví dụ "gieo được 6, ra ngựa số 1". */
   text: string;
+  /** Ký hiệu gọn của cả lượt, ví dụ "Nf3", "11-15". */
+  short: string;
 }
 
 export function symbolOf(gameId: GameId, seat: number, locale: Locale = 'vi'): string {
@@ -78,6 +81,12 @@ function describe(gameId: GameId, states: readonly GameState[], i: number, local
   return describeLudoMove(before, move, after, locale);
 }
 
+function shortOf(gameId: GameId, states: readonly GameState[], i: number, locale: Locale): string {
+  const dots = gameId === 'dots-and-boxes' ? effectiveParams('dots-and-boxes', states[i]!.params) : null;
+  const size = dots ? { rows: dots['rows']!, cols: dots['cols']! } : undefined;
+  return compactMove(gameId, snapshotOf(states[i - 1]!), states[i]!.moves[i - 1]!, snapshotOf(states[i]!), locale, size);
+}
+
 function seatBefore(states: readonly GameState[], i: number): number {
   return Math.max(0, snapshotOf(states[i - 1]!).current_player ?? 0);
 }
@@ -93,11 +102,13 @@ export function buildTurns(gameId: GameId, states: readonly GameState[], prev: r
     const seat = seatBefore(states, i);
     const start = i - 1;
     const parts = [];
+    const short = [];
     while (i < states.length && seatBefore(states, i) === seat) {
       parts.push({ move: states[i]!.moves[i - 1]!, text: describe(gameId, states, i, locale) });
+      short.push({ move: states[i]!.moves[i - 1]!, text: shortOf(gameId, states, i, locale) });
       i++;
     }
-    out.push({ seat, start, end: i - 1, text: joinTurnParts(parts) });
+    out.push({ seat, start, end: i - 1, text: joinTurnParts(parts), short: compactTurnText(gameId, short) });
   }
   return out;
 }
