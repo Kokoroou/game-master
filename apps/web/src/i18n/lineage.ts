@@ -17,6 +17,7 @@ export const lineageUi = defineDict({
       breadcrumb: 'Đường dẫn',
       guide: 'Hướng dẫn',
       heading: 'Phả hệ game',
+      overlapShort: 'Chung cơ chế',
       overlapLink: 'Xem game nào chung cơ chế chơi',
       intro:
         'Mỗi biến thể là cùng một bộ luật gốc với vài tham số hoặc luật được đổi; game kết hợp lấy luật từ nhiều game. Engine đọc cả hai dạng từ dữ liệu, không cần viết mã riêng cho từng game.',
@@ -199,6 +200,7 @@ export const lineageUi = defineDict({
       breadcrumb: 'Breadcrumb',
       guide: 'Guide',
       heading: 'Game family tree',
+      overlapShort: 'Mechanics',
       overlapLink: 'See which games share mechanics',
       intro:
         'Each variant is the same base rule set with a few parameters or rules changed; a combined game takes rules from several games. The engine reads both kinds from data, with no game-specific code.',

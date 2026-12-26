@@ -22,6 +22,7 @@ export const overlapUi = defineDict({
     none: 'Không có cơ chế phổ biến',
     columnTotal: '{n} game',
     definitions: 'Các cơ chế',
+    treeShort: 'Phả hệ',
     treeLink: 'Xem phả hệ game',
   },
   en: {
@@ -41,6 +42,7 @@ export const overlapUi = defineDict({
     none: 'No common mechanic',
     columnTotal: '{n} games',
     definitions: 'The mechanics',
+    treeShort: 'Family tree',
     treeLink: 'See the game family tree',
   },
 });
