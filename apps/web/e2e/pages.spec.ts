@@ -1,9 +1,9 @@
 import { expect, test } from './fixtures';
 
 const PAGES = [
-  { path: '/', lang: 'vi', heading: /Một engine/ },
+  { path: '/', lang: 'vi', heading: /Đổi luật/ },
   { path: '/guide', lang: 'vi' },
-  { path: '/en', lang: 'en', heading: /One engine/ },
+  { path: '/en', lang: 'en', heading: /Change the rules/ },
   { path: '/en/guide', lang: 'en' },
   { path: '/developers', lang: 'vi' },
   { path: '/en/developers', lang: 'en' },

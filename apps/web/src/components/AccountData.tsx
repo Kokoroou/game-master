@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { fmt, INTL_TAG, localePath, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import ConfirmDelete from './ConfirmDelete';
+import Icon from './ui/Icon';
 import { deleteMyAccount, exportMyData, listSessions, myDataErrorText, signOutOtherSessions, signOutSession, type LoginSession } from '../lib/myData';
 
 type Msg = { ok: boolean; text: string } | null;
@@ -26,6 +27,7 @@ export default function AccountData({
   const [exportMsg, setExportMsg] = useState<Msg>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteMsg, setDeleteMsg] = useState<string | null>(null);
+  const [showDelete, setShowDelete] = useState(false);
   const when = (ms: number) => new Date(ms).toLocaleString(INTL_TAG[locale], { dateStyle: 'medium', timeStyle: 'short' });
 
   async function reload() {
@@ -92,8 +94,8 @@ export default function AccountData({
 
   return (
     <>
-      <section aria-labelledby="sessions-title">
-        <h2 id="sessions-title" className="section-title">{t.sessionsHeading}</h2>
+      <section className="card card-pad" aria-labelledby="sessions-title">
+        <h2 id="sessions-title">{t.sessionsHeading}</h2>
         {sessions === 'loading' ? (
           <p className="muted" role="status">{t.loading}</p>
         ) : !Array.isArray(sessions) ? (
@@ -108,7 +110,7 @@ export default function AccountData({
                     <span className="muted">{fmt(t.sessionExpires, { date: when(s.expiresAt) })}</span>
                   </div>
                   {s.current ? (
-                    <span className="tag">{t.thisSession}</span>
+                    <span className="badge tone-ok">{t.thisSession}</span>
                   ) : (
                     <button
                       type="button"
@@ -117,6 +119,7 @@ export default function AccountData({
                       disabled={busy}
                       onClick={() => void onSignOut(s)}
                     >
+                      <Icon name="logout" size={18} />
                       {t.signOut}
                     </button>
                   )}
@@ -133,24 +136,29 @@ export default function AccountData({
         <p className={msg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{msg?.text ?? ''}</p>
       </section>
 
-      <section aria-labelledby="export-title">
-        <h2 id="export-title" className="section-title">{t.exportHeading}</h2>
-        <p>{t.exportIntro}</p>
-        <button type="button" className="btn" disabled={downloading} onClick={() => void onDownload()}>
-          {downloading ? t.exporting : t.exportButton}
-        </button>
+      <section className="card card-pad" aria-labelledby="export-title">
+        <h2 id="export-title">{t.exportHeading}</h2>
+        <p className="hint">{t.exportIntro}</p>
+        <div className="account-actions">
+          <button type="button" className="btn" disabled={downloading} onClick={() => void onDownload()}>
+            <Icon name="download" />
+            {downloading ? t.exporting : t.exportButton}
+          </button>
+          {!isAdmin && (
+            <button type="button" className="btn btn-danger" aria-expanded={showDelete} aria-controls="delete-panel" onClick={() => setShowDelete((v) => !v)}>
+              <Icon name="trash" />
+              {t.deleteHeading}
+            </button>
+          )}
+        </div>
         <p className={exportMsg?.ok === false ? 'error' : 'hint'} role="status" aria-live="polite">{exportMsg?.text ?? ''}</p>
-      </section>
-
-      <section aria-labelledby="delete-title">
-        <h2 id="delete-title" className="section-title">{t.deleteHeading}</h2>
         {isAdmin ? (
           <p className="muted">{t.deleteAdminNote}</p>
         ) : (
-          <>
+          <div id="delete-panel" className="account-delete" hidden={!showDelete}>
             <p>{t.deleteIntro}</p>
             <ConfirmDelete locale={locale} name={displayName} busy={deleting} onDelete={(typed) => void onDelete(typed)} />
-          </>
+          </div>
         )}
         {deleteMsg && <p className="error" role="alert">{deleteMsg}</p>}
       </section>

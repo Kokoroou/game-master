@@ -1,0 +1,44 @@
+@import './thumbs.css';
+
+/* Dải mở đầu: nối liền thanh trên, luôn tối ở cả hai chế độ màu. */
+.landing-band { background: var(--nav-bg); color: var(--on-nav); }
+.landing-band :focus-visible { outline-color: var(--nav-accent); }
+.landing-hero { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-6) var(--s-8); padding-block: var(--s-6) var(--s-7); }
+.landing-copy { flex: 1 1 24rem; min-width: 0; }
+.landing-copy h1 { font-size: clamp(2.25rem, 4.6vw, 3.25rem); line-height: var(--lh-tight); margin-bottom: var(--s-4); }
+.landing-copy h1 .line { display: block; }
+.landing-lead { font-size: var(--fs-md); color: var(--nav-ink); max-width: 30rem; margin: 0 0 var(--s-6); }
+.landing-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); }
+.landing-actions span { color: var(--nav-ink); font-size: var(--fs-sm); }
+.landing-actions .btn-primary,
+.landing-actions .btn-primary:hover { background: var(--nav-accent); border-color: var(--nav-accent); color: var(--nav-bg); }
+.landing-board { flex: 0 1 25rem; min-width: 0; margin: 0 auto; padding: var(--s-4); background: var(--surface); color: var(--ink); border-radius: var(--radius); }
+.landing-board figcaption { display: flex; justify-content: space-between; gap: var(--s-3); padding-bottom: var(--s-3); font-weight: var(--w-strong); }
+.landing-board figcaption span:last-child { color: var(--accent); }
+.win-board { display: block; width: 100%; height: auto; }
+.win-board .win-line { stroke: var(--accent); }
+.win-board .board-cell { stroke: var(--line); }
+
+/* Ba lối vào */
+.landing-paths { display: grid; gap: var(--s-6); grid-template-columns: minmax(0, 1fr); padding-top: var(--s-7); }
+@media (min-width: 56rem) { .landing-paths { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.landing-path { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); }
+.landing-path h2 { display: flex; align-items: center; gap: var(--s-2); margin: 0; font-size: var(--fs-md); }
+.landing-path p { flex: 1; margin: 0; color: var(--muted); }
+
+/* Các game theo dòng: mỗi ô là biểu tượng bàn cờ (chơi) kèm nút xem luật. */
+.landing-families { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s-5); grid-template-columns: repeat(auto-fit, minmax(min(20rem, 100%), 1fr)); }
+.landing-family { border-top: 1px solid var(--line); padding-top: var(--s-3); }
+.landing-family h3 { margin: 0; font-size: var(--fs-base); }
+.landing-family > p { margin: var(--s-1) 0 var(--s-3); color: var(--muted); font-size: var(--fs-sm); }
+.landing-games { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s-3); }
+.landing-games li { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
+.landing-play { display: flex; border-radius: var(--radius-sm); }
+.landing-play:hover .th-paper { stroke: var(--accent); stroke-width: 2; }
+
+@media (forced-colors: active) {
+  .landing-band { border-bottom: 1px solid CanvasText; }
+}
+
+/* Bàn 9×9 có chín quân: đường thắng vẽ sau quân cuối. */
+@media (prefers-reduced-motion: no-preference) { .landing-board .win-line { animation-delay: 1400ms; } }

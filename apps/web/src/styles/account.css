@@ -1,0 +1,47 @@
+/* Trang đăng nhập và trang tài khoản. */
+
+/* Đăng nhập: nửa trái là bàn cờ trên nền tối nối liền thanh trên, nửa phải là biểu mẫu. Màn hẹp chỉ còn biểu mẫu. */
+.login-split { display: grid; grid-template-columns: minmax(0, 1fr); }
+.login-aside { display: none; }
+.login-main { display: flex; flex-direction: column; justify-content: center; align-items: center; padding: var(--s-6) max(var(--s-4), env(safe-area-inset-left)) 0; }
+@media (min-width: 56rem) {
+  .login-split { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); min-height: calc(100vh - 4.5rem); }
+  .login-aside { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--s-6); padding: var(--s-6); background: var(--nav-bg); color: var(--nav-ink); font-size: var(--fs-md); }
+  .login-aside p { margin: 0; }
+  .login-board { width: min(100%, 25rem); padding: var(--s-5); border-radius: var(--radius); background: var(--surface); }
+  .login-main { padding-block: var(--s-6); }
+  .login-split + .site-footer { margin-top: 0; }
+}
+.login-aside .win-board { display: block; width: 100%; height: auto; }
+.login-aside .win-line { stroke: var(--accent); }
+.login-aside .board-cell { stroke: var(--line); }
+.login-form { width: 100%; max-width: 24rem; overflow-wrap: break-word; }
+.login-form .field { margin-bottom: var(--s-4); }
+.login-google { width: 100%; gap: var(--s-3); padding-inline: var(--s-3); }
+@media (max-width: 26rem) { .login-google { font-size: var(--fs-base); } }
+.google-logo { flex: none; }
+
+/* Tài khoản: cột hồ sơ bên trái, số liệu và dữ liệu bên phải. */
+.account-page { overflow-wrap: break-word; }
+.account-grid { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); align-items: start; }
+@media (min-width: 64rem) { .account-grid { grid-template-columns: 23rem minmax(0, 1fr); } }
+.account-main { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.account-main h2, .account-profile h2 { margin: 0 0 var(--s-3); font-size: 1.0625rem; }
+.account-main h3 { margin: var(--s-5) 0 var(--s-2); font-size: var(--fs-base); }
+.account-profile .field { margin-bottom: var(--s-4); }
+.account-keys { width: 100%; margin-top: var(--s-4); }
+.account-alone { max-width: 30rem; margin-inline: auto; }
+
+.account-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: var(--s-3); margin: 0; }
+.account-tiles div { padding: var(--s-3) var(--s-4); }
+.account-tiles dt { display: flex; align-items: center; gap: var(--s-2); color: var(--muted); font-size: var(--fs-sm); }
+.account-tiles dd { margin: var(--s-1) 0 0; font-size: var(--fs-xl); font-weight: var(--w-strong); line-height: var(--lh-tight); font-variant-numeric: tabular-nums; }
+.account-tiles .donut-center { font-size: var(--fs-sm); }
+.account-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-2) var(--s-5); margin: var(--s-3) 0 0; }
+.account-note p { flex: 1 1 16rem; margin: 0; }
+.account-game { display: flex; align-items: center; gap: var(--s-2); font-weight: var(--w-regular); }
+.account-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-3); }
+.account-delete, .account-history { margin-top: var(--s-4); }
+
+/* Bàn 9×9 có chín quân: đường thắng vẽ sau quân cuối. */
+@media (prefers-reduced-motion: no-preference) { .login-board .win-line { animation-delay: 1400ms; } }

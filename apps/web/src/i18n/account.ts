@@ -37,7 +37,6 @@ export const account = defineDict({
     loginGoogle: 'Đăng nhập bằng Google',
     loginServerDown: 'Máy chủ đăng nhập tạm chưa dùng được. Hãy thử lại sau.',
     loginGoogleOff: 'Đăng nhập bằng Google chưa được cấu hình.',
-    or: 'hoặc',
     loginEmailSoon: 'Đăng nhập bằng email: sắp có.',
     noscriptLogin: 'Trang đăng nhập cần bật JavaScript.',
     // Tạo tài khoản
@@ -58,6 +57,7 @@ export const account = defineDict({
     changeLater: 'Bạn có thể đổi tên hiển thị và handle sau trong trang Tài khoản.',
     // Tài khoản
     accountTitle: 'Tài khoản',
+    profileHeading: 'Hồ sơ',
     notSignedIn: 'Bạn chưa đăng nhập.',
     serverDown: 'Máy chủ tạm chưa dùng được. Hãy thử lại sau.',
     signedInWith: 'Đăng nhập bằng {providers}',
@@ -315,7 +315,6 @@ export const account = defineDict({
     loginGoogle: 'Sign in with Google',
     loginServerDown: 'Sign-in is temporarily unavailable. Please try again later.',
     loginGoogleOff: 'Google sign-in is not set up yet.',
-    or: 'or',
     loginEmailSoon: 'Email sign-in: coming soon.',
     noscriptLogin: 'The sign-in page needs JavaScript.',
     signupTitle: 'Create your player account',
@@ -334,6 +333,7 @@ export const account = defineDict({
     cancel: 'Cancel',
     changeLater: 'You can change your display name and handle later on the Account page.',
     accountTitle: 'Account',
+    profileHeading: 'Profile',
     notSignedIn: 'You are not signed in.',
     serverDown: 'The server is temporarily unavailable. Please try again later.',
     signedInWith: 'Signed in with {providers}',
