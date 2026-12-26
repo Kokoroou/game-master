@@ -37,4 +37,4 @@ Mỗi app trong `apps/` có `package.json` và lockfile riêng; không có `pack
 
 - Tài liệu và nội dung hiển thị cho người chơi viết bằng tiếng Việt; tên định danh trong code bằng tiếng Anh.
 - Commit theo Conventional Commits (`feat(core): ...`, `fix(web): ...`, `docs: ...`, `ci: ...`).
-- Mỗi PR một thành phần; CI phải xanh trước khi merge vào `main`.
+- Mỗi PR chỉ một tính năng, không gộp nhiều tính năng vào chung một PR; CI phải xanh trước khi merge vào `main`.
