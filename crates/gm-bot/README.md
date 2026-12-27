@@ -51,10 +51,13 @@ pub enum BotSpec {                                     // serde tag "kind"
     Random,
     Mcts { iterations: u32, exploration: f64 },
     Guided { iterations: u32, exploration: Option<f64> },
+    Theory,
+    Greedy,
+    AlphaBeta { nodes: u32 },                          // tag "alphabeta"
 }
 impl BotSpec {
     pub fn build(&self, seed: u64) -> Box<dyn Bot>;
-    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|theory|mcts:N[:C]|guided:N[:C]
+    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C]
     pub fn parse_for(s: &str, game: &Game) -> Result<BotSpec, String>; // tên mức chọn theo game (spec_for)
     pub fn search(&self, seed: u64, state: &State) -> SearchResult;
     pub fn label(&self) -> String;
@@ -70,6 +73,17 @@ Gọi lại trên cùng trạng thái (kể cả trạng thái khôi phục từ
 | `easy` | `MctsBot` | 100 | ~0,1 ms/nước | ~20 ms/nước (yếu: ít mô phỏng hơn số ô) |
 | `medium` | `MctsBot` | 1.000 | ~1 ms/nước | ~0,3 s/nước |
 | `hard` | `MctsBot` | 5.000 | ~4 ms/nước | ~1,7 s/nước |
+
+## Tham lam và alpha-beta
+
+```rust
+pub struct GreedyBot { pub seed: u64 }                 // xét một nước, mọi số người chơi
+pub struct AlphaBetaBot { pub nodes: u32, pub seed: u64 } // số thế được xét mỗi nước; game 2 người không may rủi
+impl AlphaBetaBot { pub fn search(&self, state: &State) -> SearchResult } // game khác: như GuidedBot
+```
+
+Cả hai dùng hàm đánh giá trong `bot.json` và không đứng ở mức nào trên web. Xem
+[ADR 0018](../../docs/adr/0018-bot-greedy-alphabeta.md).
 
 ## Lý thuyết: `games/<id>/theory.json`
 

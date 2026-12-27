@@ -3,7 +3,7 @@
  * chủ. Điểm chỉ dành cho admin: không import file kết quả nào vào web, vì file JS ai cũng tải được.
  */
 import { msPerIteration, THINK_BUDGET_MS } from '../engine/bots';
-import { algorithmOf, iterationsOf, REGISTRY, type Algorithm, type BotRegistry, type BotTag } from '../engine/botRegistry';
+import { algorithmOf, iterationsOf, REGISTRY, searchCost, type Algorithm, type BotRegistry, type BotTag } from '../engine/botRegistry';
 import type { BotLevel } from '../engine/EngineClient';
 import { GAME_IDS, type GameId } from '../engine/specs';
 
@@ -153,7 +153,7 @@ export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = NO_
         openskill: r && r.games > 0 ? (r.openskill ?? null) : null,
         seats: seatRecord(scale?.pairs ?? [], b.bot),
         measured: measuredTime(scale?.timing ?? [], b.bot),
-        msPerMove: isWebGame(g.game) ? iterations * msPerIteration(g.game, g.preset ? { preset: g.preset } : {}, 2) : null,
+        msPerMove: isWebGame(g.game) ? searchCost(b.bot) * msPerIteration(g.game, g.preset ? { preset: g.preset } : {}, 2) : null,
       };
     });
   });

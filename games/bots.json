@@ -96,7 +96,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -105,7 +106,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -114,7 +116,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -123,7 +126,10 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []},
+        {"version": "5.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "5.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
@@ -132,7 +138,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -141,7 +148,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -150,7 +158,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -159,7 +168,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -168,7 +178,10 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []},
+        {"version": "5.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "5.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
@@ -177,7 +190,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -186,7 +200,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -195,7 +210,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -204,7 +220,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -213,7 +230,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -222,7 +240,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -231,7 +250,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -240,7 +260,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -249,7 +270,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -258,7 +280,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {
@@ -277,7 +300,10 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []},
+        {"version": "5.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "5.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
@@ -295,7 +321,8 @@
         {"version": "0.1", "bot": "random", "tags": ["released"]},
         {"version": "2.1", "bot": "guided:100", "tags": ["easy"]},
         {"version": "2.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]}
+        {"version": "2.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "4.1", "bot": "greedy", "tags": []}
       ]
     },
     {

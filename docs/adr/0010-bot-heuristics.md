@@ -125,6 +125,7 @@ mặc định. Hệ số được chọn bằng các loạt đấu ngắn, khôn
   nước là trung bình trên các nước trả lời bừa, nên nước để đối thủ ăn ngay vẫn được điểm cao. Tạo mọi con và lấy con tốt
   nhất bỏ được sai lệch đó.
 - **Alpha-beta.** Mạnh cho game hai người đủ thông tin, nhưng không dùng chung được cho game nhiều người và có xúc xắc.
+  Về sau được thêm làm bot riêng cho game hai người không may rủi ([ADR 0018](0018-bot-greedy-alphabeta.md)).
 - **Viết hàm đánh giá bằng Rust cho từng game.** Nhanh hơn, nhưng trái nguyên tắc luật là dữ liệu, và người đóng góp game
   mới sẽ phải sửa mã.
 - **Đặt trong `spec.json`.** Mỗi lần chỉnh hệ số sẽ đổi `spec_hash`.

@@ -6,6 +6,8 @@
 //! - [`GuidedBot`]: the same tree search without rollouts, for games with a position evaluation in
 //!   `games/<id>/bot.json` ([`heuristic`]).
 //! - [`TheoryBot`]: perfect play in games with a `games/<id>/theory.json` ([`theory`]).
+//! - [`GreedyBot`] and [`AlphaBetaBot`]: one ply, and minimax with pruning (two players, no
+//!   chance), on the same heuristics. No level uses them by default.
 //! - [`Level`]: difficulty presets mapped to a number of iterations.
 //! - [`sim`]: batch games between bots (parallel with rayon on native), [`stats`]: Wilson
 //!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown), [`ratings`]: Elo and
@@ -33,7 +35,9 @@
 //! }
 //! ```
 
+pub mod alphabeta;
 pub mod detmath;
+pub mod greedy;
 pub mod guided;
 pub mod heuristic;
 mod heuristic_games;
@@ -52,6 +56,8 @@ pub mod timing;
 use gm_core::{Game, Move, State};
 use serde::{Deserialize, Serialize};
 
+pub use alphabeta::AlphaBetaBot;
+pub use greedy::GreedyBot;
 pub use guided::GuidedBot;
 pub use heuristic::{BotFile, Heuristic};
 pub use mcts::{MctsBot, MctsConfig, MoveStat, SearchResult};
