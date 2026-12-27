@@ -1,6 +1,6 @@
 # ADR 0017: Bot đi theo lý thuyết, khai báo bằng dữ liệu
 
-- Trạng thái: đề xuất
+- Trạng thái: chấp nhận
 - Ngày: 2026-12-27
 - Phạm vi: `crates/gm-bot` (`theory.rs`), `games/<id>/theory.json`, `games/bots.json`
 - Bổ sung cho ADR 0003 và 0010.
