@@ -38,7 +38,8 @@ Các lựa chọn cho nhiều người:
    ngay, không tìm kiếm.
 6. **Độ khó theo số mô phỏng** (`Level`): Random = bot ngẫu nhiên, Easy = 100, Medium = 1.000, Hard = 5.000 mô phỏng
    mỗi nước. Có thêm `MctsBot::search_timed` (giới hạn thời gian, chỉ native) nhưng **không tất định**: số mô phỏng
-   phụ thuộc máy, nên không dùng cho báo cáo hay kiểm chứng.
+   phụ thuộc máy, nên không dùng cho báo cáo hay kiểm chứng. Các con số này chỉ áp dụng cho bot họ MCTS; thuật toán
+   không tìm kiếm theo vòng (ví dụ [ADR 0017](0017-bot-theory.md)) có thể đứng ở một mức mà không có số vòng.
 
 ### Tất định đa nền tảng
 

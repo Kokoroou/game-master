@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
+import { usesIterations } from '../engine/botRegistry';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
 import { abilities, botRows, firstSeatShares, isWebGame, quantileMs, REGISTRY, scaleTables, seatRecord, selectRows, timeShare, type BotRegistry, type Ratings } from './botRatings';
 
@@ -142,7 +143,7 @@ describe('số liệu cho biểu đồ', () => {
 });
 
 describe('games/bots.json', () => {
-  it('mọi game có bot trên web đều có mặt, preset có thật, mỗi mức đúng số vòng tìm kiếm', () => {
+  it('mọi game có bot trên web đều có mặt, preset có thật, mỗi mức đúng một bot, bot họ MCTS đúng số vòng của mức', () => {
     const web = REGISTRY.games.filter((g) => isWebGame(g.game));
     expect(new Set(web.map((g) => g.game))).toEqual(new Set(GAME_IDS));
     // Thang chỉ để đánh giá (game không chơi trên web) không giữ mức nào.
@@ -154,9 +155,10 @@ describe('games/bots.json', () => {
     for (const g of web) {
       for (const l of PLAYER_LEVELS) {
         const tagged = rows.filter((r) => r.scaleId === g.id && r.level === l);
-        // Bot lý thuyết không tìm kiếm (0 vòng), chỉ được đứng ở mức Khó.
-        const theory = l === 'hard' && tagged[0]?.algorithm === 'theory';
-        expect(tagged.map((r) => r.iterations), `${g.id} ${l}`).toEqual([theory ? 0 : LEVEL_ITERATIONS[l]]);
+        expect(tagged, `${g.id} ${l}`).toHaveLength(1);
+        const { algorithm, iterations } = tagged[0]!;
+        // Số vòng chỉ ràng buộc thuật toán tìm kiếm; mức nào dùng thuật toán khác do `Level::spec_for` quyết định.
+        if (usesIterations(algorithm)) expect(iterations, `${g.id} ${l}`).toBe(LEVEL_ITERATIONS[l]);
       }
     }
   });
