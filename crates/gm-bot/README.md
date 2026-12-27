@@ -87,7 +87,7 @@ Gọi lại trên cùng trạng thái (kể cả trạng thái khôi phục từ
 - `score`: điểm của một ghế, viết bằng `IntExpr` của Rule Spec. `{"arg": "seat"}` là số ghế, `"each"` là ghế đó khi cần
   một người chơi; `{"param": ..}` lấy giá trị của biến thể đang chơi.
 - `scale`: khoảng dẫn điểm đáng giá nửa đường từ cân bằng tới thắng. `exploration_percent`: hằng số `c` của UCT nhân 100.
-- Thêm game: tạo file, thêm một dòng vào `heuristic::BUILTIN_BOTS`, đo bằng `examples/duel.rs` (ví dụ bên dưới), chỉ giữ
+- Thêm game: tạo file, thêm một dòng vào danh sách ở `src/heuristic_games.rs`, đo bằng `examples/duel.rs` (ví dụ bên dưới), chỉ giữ
   file nếu nó thắng MCTS thuần. Đổi file không đổi `spec_hash`.
 
 ```

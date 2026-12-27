@@ -7,7 +7,7 @@ import { BAN_DELETE_WAIT_MS } from "../admin/bans";
 import { loadObservability } from "../admin/errorLog";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
 import { loadBotDetail } from "../admin/botDetail";
-import { cancelLotsStmt, loadLotBoard, resetBuildStmt } from "../admin/botLots";
+import { cancelLotsStmt, loadLotBoard, resetBuildStmts } from "../admin/botLots";
 import { Bot, Id, loadBotRatings } from "../admin/botRatings";
 import { loadBotStats } from "../admin/botStats";
 import { loadOverview } from "../admin/overview";
@@ -610,7 +610,7 @@ adminRoutes.post("/lots/reset-build", async (c) => {
   const now = Date.now();
   const [cancel] = await db.batch([
     cancelLotsStmt(db, {}),
-    resetBuildStmt(db),
+    ...resetBuildStmts(db),
     auditStmt(db, c.var.admin, "bots.lots.reset-build", { type: "config", id: "bot-lots" }, {}, now),
   ]);
   return c.json({ cancelled: cancel!.meta.changes });

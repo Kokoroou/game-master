@@ -103,11 +103,36 @@ def call(path, key, payload, tries=4):
     raise error
 
 
-def build_id():
-    """Mã của engine, bot và luật game: khác nhau thì cùng seed không còn ra cùng ván."""
-    paths = ["HEAD:crates", "HEAD:games", "HEAD:Cargo.lock"]
-    out = subprocess.run(["git", "rev-parse", *paths], cwd=REPO, capture_output=True, text=True, check=True).stdout
-    return hashlib.sha256(out.encode()).hexdigest()[:16]
+# Mã dùng chung cho mọi game: đổi một trong số này thì mọi thang đổi bản build.
+SHARED = ["crates/gm-core", "crates/gm-bot", "crates/gm-cli", "Cargo.toml", "Cargo.lock", "rust-toolchain.toml"]
+# Chỉ là danh sách game đi kèm: thêm game mới không được làm đổi bản build của game khác.
+REGISTRIES = {"crates/gm-core/src/builtin_games.rs", "crates/gm-bot/src/heuristic_games.rs"}
+
+
+def tree(*paths):
+    """Mã nội dung của từng file đã commit dưới `paths`, trừ test và danh sách game."""
+    out = subprocess.run(["git", "ls-tree", "-r", "HEAD", "--", *paths], cwd=REPO, capture_output=True, text=True,
+                         check=True).stdout
+    lines = []
+    for line in out.splitlines():
+        meta, path = line.split("\t", 1)
+        if path not in REGISTRIES and "/tests/" not in path and not path.endswith(".ref.json"):
+            lines.append(f"{meta.split()[2]} {path}")
+    return "\n".join(lines)
+
+
+def game_folder(game):
+    """Thư mục dữ liệu của một game; biến thể cấu trúc nằm trong thư mục của game gốc."""
+    for variant in sorted(REPO.glob(f"games/*/variants/{game}.json")):
+        return variant.parent.parent.relative_to(REPO).as_posix()
+    return f"games/{game}"
+
+
+def build_ids(scales):
+    """Mã bản build của từng thang (`{thang: game}`): engine và bot dùng chung, cộng luật và `bot.json` của game đó."""
+    shared = tree(*SHARED)
+    return {scale: hashlib.sha256(f"{shared}\n{tree(game_folder(game))}".encode()).hexdigest()[:16]
+            for scale, game in scales.items()}
 
 
 def dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline):
@@ -125,14 +150,15 @@ def dispatch(gm, args, key, env, seed, ids, merge, ratings, deadline):
         for s in local["scales"] if s["id"] in ids
         for p in s["pairs"] if p["results"]
     ]
-    call("plan", key, {"seed": seed, "build": build_id(), "pairs": pairs})
+    builds = build_ids({s["id"]: s["game"] for s in local["scales"] if s["id"] in ids})
+    call("plan", key, {"seed": seed, "builds": builds, "pairs": pairs})
     worker, run = args.worker, secrets.token_hex(8)
     print(f"Nhận việc từ máy chủ với tên `{worker}`.", flush=True)
     done = 0
     try:
         while (left := deadline - time.monotonic()) > 30:
             seconds = max(10, int(min(args.lot_seconds, left)))
-            answer = call("claim", key, {"seed": seed, "build": build_id(), "worker": worker, "threads": threads,
+            answer = call("claim", key, {"seed": seed, "builds": builds, "worker": worker, "threads": threads,
                                          "seconds": seconds, "scales": ids})
             lot = answer["lot"]
             if lot is None:

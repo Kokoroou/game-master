@@ -232,7 +232,8 @@ export interface Lot {
 /** `GET /api/admin/lots`: tiến độ và các lô đấu bot đang chia cho nhiều máy. */
 export interface LotBoard {
   now: number;
-  campaigns: { seed: number; build: string; createdAt: number }[];
+  /** `scale` là `null` khi một mã build chung cho cả kế hoạch (máy chạy bản cũ). */
+  campaigns: { seed: number; scale: string | null; build: string; createdAt: number }[];
   scales: { seed: number; scale: string; done: number; total: number; msLeft?: number; unmeasured?: number }[];
   open: Lot[];
   recent: Lot[];

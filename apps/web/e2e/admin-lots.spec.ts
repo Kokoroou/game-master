@@ -15,7 +15,7 @@ test('theo dõi lô đấu và huỷ khoá', async ({ page }) => {
     r.fulfill({
       json: {
         now: 2,
-        campaigns: [{ seed: 7, build: 'abcdef0123456789', createdAt: 1 }],
+        campaigns: [{ seed: 7, scale: null, build: 'abcdef0123456789', createdAt: 1 }],
         scales: [{ seed: 7, scale: 'tictactoe', done: 4, total: 40 }],
         open,
         recent: [lot(4, 'done', 'kaggle-1')],
