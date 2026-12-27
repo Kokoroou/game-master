@@ -135,5 +135,9 @@ Với `--dispatch` (notebook luôn dùng) máy chủ giao việc theo lô, thay 
 - Mỗi lô là một dải ván của một cặp bot, cỡ khoảng `--lot-seconds` giây; xong lô nào nộp lô đó. Mất phiên chỉ mất lô đang dở.
 - Lô bị khoá 20 phút và được gia hạn khi còn chạy. Muốn lấy lại sớm: nút "Huỷ khoá" ở tab "Lô đấu" của trang quản trị, hoặc
   `run.py --release` (thêm `--worker <tên>` để chỉ huỷ của một máy).
-- Máy chủ chỉ giao cho một bản build (engine, bot, luật). Đổi mã thì bấm "Đổi bản build" ở trang quản trị.
+- Mỗi thang có mã bản build riêng: engine và bot dùng chung (`crates/gm-core`, `gm-bot`, `gm-cli`, `Cargo.lock`) cộng
+  thư mục của game trong `games/`. Máy chủ chỉ giao một thang cho đúng mã đã chốt. Thêm game mới không đụng tới thang
+  khác; sửa game đang đấu hoặc mã dùng chung thì bấm "Đổi bản build" ở trang quản trị.
+- Kết quả cũ của một thang chỉ bị bỏ khi luật hoặc `bot.json` của game đó đổi. Đổi thuật toán tìm kiếm thì đăng ký phiên
+  bản bot mới trong `games/bots.json` với cấu hình khác, nếu không ván cũ và mới bị tính chung.
 - Cuối đợt, mỗi máy gộp kết quả của mọi máy rồi mới tải xếp hạng lên.

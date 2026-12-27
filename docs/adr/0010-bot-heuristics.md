@@ -131,7 +131,7 @@ mặc định. Hệ số được chọn bằng các loạt đấu ngắn, khôn
 
 ## Hệ quả
 
-- Thêm bot cho game mới: tạo `bot.json`, thêm một dòng vào `heuristic::BUILTIN_BOTS`, đo bằng
+- Thêm bot cho game mới: tạo `bot.json`, thêm một dòng vào danh sách `BUILTIN_BOTS` (`heuristic_games.rs`), đo bằng
   `cargo run --release -p gm-bot --example duel` (xem `crates/gm-bot/README.md`). Không hơn MCTS thì không thêm file.
 - `gm-core` có thêm `Game::compile_seat_expr` và `State::eval_seat`. Không primitive nào mới, không spec nào đổi.
 - Chấm điểm bằng trình thông dịch vẫn tốn: một vòng ở Cờ lật 10×10 chậm hơn nhiều so với Kalah. Trang `/play` tắt mức

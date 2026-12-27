@@ -10,7 +10,7 @@ const SEED = 7;
 
 beforeEach(async () => {
   await clearDb();
-  for (const t of ["bot_campaigns", "bot_pairs", "bot_lots", "bot_timing", "bot_results", "admin_audit", "api_keys"]) {
+  for (const t of ["bot_campaigns", "bot_scale_builds", "bot_pairs", "bot_lots", "bot_timing", "bot_results", "admin_audit", "api_keys"]) {
     await env.DB.prepare(`DELETE FROM game_master_${t}`).run();
   }
   for (const [id, email] of [["user", "user@example.com"], ["boss", "boss@example.com"]] as const) {
@@ -164,4 +164,42 @@ it("đọc các lô đang giữ qua index riêng, không quét lô đã xong", a
     "EXPLAIN QUERY PLAN SELECT * FROM game_master_bot_lots WHERE state = 'claimed' ORDER BY id LIMIT 500",
   ).all<{ detail: string }>();
   expect(results.map((r) => r.detail).join()).toContain("game_master_bot_lots_claimed");
+});
+
+describe("bản build theo từng thang", () => {
+  const NEW = "1111aaaa2222";
+  const other = { ...pair("random", "----"), scale: "nim", game: "nim", preset: null };
+  const planScale = (pairs: (typeof other | ReturnType<typeof pair>)[], builds: Record<string, string>) => call("plan", { seed: SEED, builds, pairs });
+  const claimScale = (scale: string, build: string, worker = "new") =>
+    call("claim", { seed: SEED, builds: { [scale]: build }, worker, threads: 2, seconds: 60, scales: [scale] });
+
+  it("game mới không chặn game đang đấu; chỉ thang đổi mã bị từ chối", async () => {
+    expect((await planScale([pair("random", "--------")], { tictactoe: BUILD })).status).toBe(200);
+    expect((await planScale([other], { nim: NEW })).status).toBe(200);
+    expect((await claimScale("tictactoe", BUILD)).status).toBe(200);
+    expect((await claimScale("nim", NEW)).status).toBe(200);
+    expect((await claimScale("tictactoe", NEW)).status).toBe(409);
+    expect((await planScale([pair("random", "--------")], { tictactoe: NEW })).status).toBe(409);
+    expect((await admin("lots/reset-build", {})).status).toBe(200);
+    expect((await claimScale("tictactoe", NEW)).status).toBe(409);
+    expect((await planScale([pair("random", "--------")], { tictactoe: NEW })).status).toBe(200);
+  });
+
+  it("không chen vào thang máy bản cũ đang đấu, nhưng đấu được thang khác", async () => {
+    expect((await plan()).status).toBe(200);
+    const lot = (await claim("old")).lot!;
+    expect((await planScale([pair("random", "--------")], { tictactoe: NEW })).status).toBe(409);
+    expect((await planScale([other], { nim: NEW })).status).toBe(200);
+    expect((await submit(lot, "old")).status).toBe(200);
+    expect((await planScale([pair("random", "--------")], { tictactoe: NEW })).status).toBe(409);
+    expect((await admin("lots/reset-build", {})).status).toBe(200);
+    expect((await planScale([pair("random", "--------")], { tictactoe: NEW })).status).toBe(200);
+    expect((await plan()).status).toBe(409);
+  });
+
+  it("cần đúng một trong build và builds, đủ cho mọi thang", async () => {
+    expect((await call("plan", { seed: SEED, pairs: [other] })).status).toBe(400);
+    expect((await call("plan", { seed: SEED, build: BUILD, builds: { nim: NEW }, pairs: [other] })).status).toBe(400);
+    expect((await planScale([other], { tictactoe: NEW })).status).toBe(400);
+  });
 });

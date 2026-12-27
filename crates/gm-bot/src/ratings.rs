@@ -27,6 +27,7 @@ use serde::{Deserialize, Serialize};
 use crate::Bot;
 use crate::detmath::{ln, log10, round_to};
 use crate::openskill::{self, Outcome, Skill};
+use crate::results_key::results_key;
 use crate::rng::derive;
 use crate::sim::{BotSpec, SeriesConfig, run_one, run_one_with};
 use crate::stats::Z95;
@@ -703,8 +704,10 @@ impl Ladder {
                 skipped.push(format!("{}: not in the plan", old.id));
                 continue;
             };
-            if old.spec_hash != self.scales[s].game.spec_hash() {
-                skipped.push(format!("{}: the rules changed", old.id));
+            if old.spec_hash
+                != results_key(&self.scales[s].bots.game, self.scales[s].game.spec_hash())
+            {
+                skipped.push(format!("{}: the rules or the heuristic changed", old.id));
                 continue;
             }
             for t in &old.timing {
@@ -968,7 +971,7 @@ fn scale_ratings(scale: &Scale, pairs: Vec<PairResult>) -> ScaleRatings {
         name: scale.bots.name.clone(),
         game: scale.bots.game.clone(),
         preset: scale.bots.preset.clone(),
-        spec_hash: scale.game.spec_hash().to_string(),
+        spec_hash: results_key(&scale.bots.game, scale.game.spec_hash()),
         bots,
         pairs,
         balance: Some(balance),

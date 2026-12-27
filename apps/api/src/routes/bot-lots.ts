@@ -17,9 +17,14 @@ const Worker = z.string().regex(/^[A-Za-z0-9._-]{1,64}$/);
 const Build = z.string().regex(/^[0-9a-f]{8,64}$/);
 const LotId = z.number().int().min(1);
 
+/** Máy bản mới khai `builds` (một mã cho mỗi thang); máy bản cũ khai `build` chung. Đúng một trong hai. */
+const BUILD_FIELDS = { build: Build.optional(), builds: z.record(Id, Build).optional() };
+const oneBuild = (b: { build?: string; builds?: Record<string, string> }) => (b.build === undefined) !== (b.builds === undefined);
+const ONE_BUILD = { message: "cần đúng một trong build, builds" };
+
 const PlanBody = z.strictObject({
   seed: Seed,
-  build: Build,
+  ...BUILD_FIELDS,
   pairs: z
     .array(
       z.strictObject({
@@ -34,15 +39,15 @@ const PlanBody = z.strictObject({
     )
     .min(1)
     .max(3000),
-});
+}).refine(oneBuild, ONE_BUILD);
 const ClaimBody = z.strictObject({
   seed: Seed,
-  build: Build,
+  ...BUILD_FIELDS,
   worker: Worker,
   threads: z.number().int().min(1).max(256),
   seconds: z.number().int().min(10).max(600),
   scales: z.array(Id).min(1).max(100),
-});
+}).refine(oneBuild, ONE_BUILD);
 const RenewBody = z.strictObject({ lot: LotId, worker: Worker });
 const SubmitBody = z.strictObject({
   lot: LotId,
@@ -70,11 +75,57 @@ async function body<T extends z.ZodType>(c: Context<AdminEnv>, schema: T): Promi
   return parsed.data;
 }
 
-async function requireBuild(db: D1Database, seed: number, build: string): Promise<void> {
-  const row = await db.prepare("SELECT build FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first<{ build: string }>();
-  if (row && row.build !== build) {
-    throw new ApiError(409, "other_build", `Máy chủ đang giao bản build ${row.build.slice(0, 12)}. Chạy đúng bản đó, hoặc đổi bản build ở trang quản trị.`);
+const otherBuild = (scale: string | null, build: string) =>
+  new ApiError(
+    409,
+    "other_build",
+    `Máy chủ đang giao bản build ${build.slice(0, 12)}${scale ? ` cho ${scale}` : ""}. Chạy đúng bản đó, hoặc đổi bản build ở trang quản trị.`,
+  );
+
+/**
+ * Máy chạy đúng bản build máy chủ đang giao cho các thang nó hỏi. Bản mới chốt mã theo từng thang; bản cũ chốt một mã
+ * chung. Hai kiểu không so được với nhau nên một thang chỉ theo một kiểu: máy bản mới phải chờ khi máy bản cũ còn giữ
+ * hay vừa nộp lô của thang đó (trong hạn khoá).
+ */
+async function requireBuild(db: D1Database, seed: number, build: string | undefined, builds: Record<string, string> | undefined, scales: string[], now: number) {
+  const list = JSON.stringify(scales);
+  const fixedRows = async () => {
+    const { results } = await db
+      .prepare("SELECT scale, build FROM game_master_bot_scale_builds WHERE seed = ? AND scale IN (SELECT value FROM json_each(?))")
+      .bind(seed, list)
+      .all<{ scale: string; build: string }>();
+    return new Map(results.map((r) => [r.scale, r.build]));
+  };
+  const fixed = await fixedRows();
+  if (builds === undefined) {
+    for (const [scale, theirs] of fixed) throw otherBuild(scale, theirs);
+    await db.prepare("INSERT OR IGNORE INTO game_master_bot_campaigns (seed, build, created_at) VALUES (?, ?, ?)").bind(seed, build, now).run();
+    const row = await db.prepare("SELECT build FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first<{ build: string }>();
+    if (row && row.build !== build) throw otherBuild(null, row.build);
+    return;
   }
+  const missing = scales.filter((s) => builds[s] === undefined);
+  if (missing.length) throw new ApiError(400, "invalid_body", `builds: thiếu ${missing.join(", ")}`);
+  const fresh = scales.filter((s) => !fixed.has(s));
+  if (fresh.length) {
+    const old = await db
+      .prepare(
+        `SELECT scale FROM game_master_bot_lots
+         WHERE seed = ?1 AND state <> 'cancelled' AND expires_at > ?2 AND scale IN (SELECT value FROM json_each(?3))
+           AND EXISTS (SELECT 1 FROM game_master_bot_campaigns WHERE seed = ?1) LIMIT 1`,
+      )
+      .bind(seed, now, JSON.stringify(fresh))
+      .first<{ scale: string }>();
+    if (old) throw new ApiError(409, "other_build", `Máy chạy bản cũ đang đấu ${old.scale}. Chờ máy đó xong, hoặc đổi bản build ở trang quản trị.`);
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO game_master_bot_scale_builds (seed, scale, build, created_at)
+         SELECT ?1, value ->> 0, value ->> 1, ?2 FROM json_each(?3) WHERE true`,
+      )
+      .bind(seed, now, JSON.stringify(fresh.map((s) => [s, builds[s]])))
+      .run();
+  }
+  for (const [scale, theirs] of await fixedRows()) if (theirs !== builds[scale]) throw otherBuild(scale, theirs);
 }
 
 /** `/api/admin/bot-lots/*`: máy chạy đấu xin việc, gia hạn, nộp và trả lô. Chỉ nhận khoá API của admin. */
@@ -96,11 +147,10 @@ botLotsRoutes.use(
  * cặp đổi thì kết quả cũ của cặp đó trên bảng chia việc bị bỏ.
  */
 botLotsRoutes.post("/plan", async (c) => {
-  const { seed, build, pairs } = await body(c, PlanBody);
+  const { seed, build, builds, pairs } = await body(c, PlanBody);
   const db = c.env.DB;
   const now = Date.now();
-  await db.prepare("INSERT OR IGNORE INTO game_master_bot_campaigns (seed, build, created_at) VALUES (?, ?, ?)").bind(seed, build, now).run();
-  await requireBuild(db, seed, build);
+  await requireBuild(db, seed, build, builds, [...new Set(pairs.map((p) => p.scale))], now);
 
   const stored = new Map((await loadPairs(db, seed, [...new Set(pairs.map((p) => p.scale))])).map((p) => [`${p.scale}|${p.bot_a}|${p.bot_b}`, p]));
   // Ván đã có trong sổ (ví dụ từ bản tải lên không qua chia việc) được điền sẵn để không giao đấu lại.
@@ -139,12 +189,19 @@ botLotsRoutes.post("/plan", async (c) => {
 });
 
 botLotsRoutes.post("/claim", async (c) => {
-  const { seed, build, worker, threads, seconds, scales } = await body(c, ClaimBody);
+  const { seed, build, builds, worker, threads, seconds, scales } = await body(c, ClaimBody);
   const db = c.env.DB;
   const now = Date.now();
-  await requireBuild(db, seed, build);
-  const campaign = await db.prepare("SELECT 1 FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first();
-  if (!campaign) throw new ApiError(409, "no_plan", "Chưa khai kế hoạch đấu (hoặc vừa đổi bản build): gọi /plan trước.");
+  // Chưa khai kế hoạch (hoặc vừa đổi bản build) thì không được tự chốt bản build bằng một lần xin việc.
+  const planned = builds
+    ? await db
+        .prepare("SELECT COUNT(*) AS n FROM game_master_bot_scale_builds WHERE seed = ? AND scale IN (SELECT value FROM json_each(?))")
+        .bind(seed, JSON.stringify(scales))
+        .first<{ n: number }>()
+        .then((r) => r!.n === new Set(scales).size)
+    : (await db.prepare("SELECT 1 FROM game_master_bot_campaigns WHERE seed = ?").bind(seed).first()) !== null;
+  if (!planned) throw new ApiError(409, "no_plan", "Chưa khai kế hoạch đấu (hoặc vừa đổi bản build): gọi /plan trước.");
+  await requireBuild(db, seed, build, builds, scales, now);
 
   const pairs = await loadPairs(db, seed, scales);
   const candidates = planLots(pairs, await heldLots(db, seed, now), seconds, threads);

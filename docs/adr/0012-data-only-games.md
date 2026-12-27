@@ -3,7 +3,7 @@
 - Trạng thái: chấp nhận (GĐ2)
 - Ngày: 2026-12-22
 - Phạm vi: `games/co-ganh`, `games/oware`, `games/breakthrough`, `games/fox-and-hounds`, danh sách game đi kèm
-  (`crates/gm-core/src/builtin.rs`), `games/families.json`, `games/links.json`
+  (`crates/gm-core/src/builtin_games.rs`), `games/families.json`, `games/links.json`
 - Dùng primitive của ADR 0002, 0008, 0009; không thêm primitive nào
 
 ## Bối cảnh

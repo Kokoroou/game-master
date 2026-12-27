@@ -15,7 +15,8 @@ Với mỗi thang điểm, trả lời theo thứ tự:
 5. **Dùng được trên web:** p90 thời gian mỗi nước không quá 10 giây.
 
 Một game không đạt ở mục 2 tới 4 thì sửa bot (`bot.json` hoặc số mô phỏng), đăng ký **phiên bản mới** trong
-`games/bots.json` rồi đấu lại phiên bản đó. Không sửa cấu hình của phiên bản đã đo.
+`games/bots.json` rồi đấu lại phiên bản đó. Không sửa cấu hình của phiên bản đã đo. Sửa `bot.json` thì mọi
+kết quả của thang game đó được tính lại từ đầu.
 
 ## Các bậc
 

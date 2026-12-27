@@ -17,6 +17,7 @@
 //! ```
 
 pub mod builtin;
+mod builtin_games;
 pub mod diff;
 pub mod error;
 pub mod game;
@@ -37,7 +38,7 @@ pub use moves::{Args, Move, Name};
 pub use record::{GameRecord, GameResult, replay};
 pub use spec::RuleSpec;
 pub use state::{Outcome, PieceView, State, StateSnapshot};
-pub use variant::{Variant, canonical_json, spec_hash};
+pub use variant::{Variant, canonical_json, json_hash, spec_hash};
 
 /// Starts a game of `game` with `players` seats; `seed` drives all chance events.
 pub fn new_game(game: &Game, seed: u64, players: u8) -> Result<State, RuleError> {

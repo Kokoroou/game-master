@@ -35,11 +35,13 @@
 pub mod detmath;
 pub mod guided;
 pub mod heuristic;
+mod heuristic_games;
 pub mod mcts;
 pub mod openskill;
 pub mod random;
 pub mod ratings;
 pub mod report;
+mod results_key;
 pub mod rng;
 pub mod sim;
 pub mod stats;

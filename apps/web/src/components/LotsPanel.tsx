@@ -36,6 +36,13 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
   const [ratings, setRatings] = useState<Ratings>();
   const scale = (id: string) => REGISTRY.games.find((g) => g.id === id);
   const nameOf = (id: string) => scaleName(id, locale);
+  // Các thang cùng mã, cùng seed gộp một dòng.
+  const grouped = new Map<string, LotBoard['campaigns']>();
+  for (const x of data?.campaigns ?? []) grouped.set(`${x.seed}/${x.build}`, [...(grouped.get(`${x.seed}/${x.build}`) ?? []), x]);
+  const builds = [...grouped.values()].map((rows) => ({
+    ...rows[0]!,
+    games: rows.flatMap((x) => (x.scale ? [nameOf(x.scale)] : [])).join(', '),
+  }));
 
   const load = useCallback(() => {
     api<LotBoard>('/api/admin/lots')
@@ -138,10 +145,10 @@ export default function LotsPanel({ locale }: { locale: Locale }) {
               <h2>{c.progress}</h2>
               <IconButton size="sm" icon="refresh" label={t.refresh} onClick={load} />
             </div>
-            {data.campaigns.length === 0 ? <p className="muted">{t.noBuild}</p> : data.campaigns.map((x) => (
-              <p key={x.seed} className="admin-named muted">
+            {data.campaigns.length === 0 ? <p className="muted">{t.noBuild}</p> : builds.map((x) => (
+              <p key={`${x.seed}/${x.build}`} className="admin-named muted">
                 <Icon name="layers" size={18} />
-                <span>{fmt(t.buildOf, { build: x.build.slice(0, 12), seed: x.seed, time: time(x.createdAt) })}</span>
+                <span>{fmt(x.games ? t.buildOfScales : t.buildOf, { build: x.build.slice(0, 12), games: x.games, seed: x.seed, time: time(x.createdAt) })}</span>
               </p>
             ))}
             <div className="admin-viz">

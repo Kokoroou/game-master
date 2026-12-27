@@ -119,14 +119,17 @@ export function cancelLotsStmt(db: D1Database, filter: { id?: number; worker?: s
     .bind(filter.id ?? null, filter.worker ?? null, filter.seed ?? null);
 }
 
-export function resetBuildStmt(db: D1Database): D1PreparedStatement {
-  return db.prepare("DELETE FROM game_master_bot_campaigns");
+export function resetBuildStmts(db: D1Database): D1PreparedStatement[] {
+  return [db.prepare("DELETE FROM game_master_bot_campaigns"), db.prepare("DELETE FROM game_master_bot_scale_builds")];
 }
 
 /** Số liệu cho trang quản trị: tiến độ từng thang, lô đang giữ (kể cả quá hạn) và lô nộp gần đây. */
 export async function loadLotBoard(db: D1Database, now: number) {
   const [campaigns, scales, open, recent] = await db.batch<Record<string, unknown>>([
-    db.prepare("SELECT seed, build, created_at FROM game_master_bot_campaigns ORDER BY seed"),
+    db.prepare(
+      `SELECT seed, NULL AS scale, build, created_at FROM game_master_bot_campaigns
+       UNION ALL SELECT seed, scale, build, created_at FROM game_master_bot_scale_builds ORDER BY seed, scale`,
+    ),
     db.prepare(
       `SELECT seed, scale, SUM(length(results)) AS total, SUM(length(replace(results, '-', ''))) AS done,
          SUM(ms * (length(results) - length(replace(results, '-', '')))) AS ms_left,
@@ -152,7 +155,8 @@ export async function loadLotBoard(db: D1Database, now: number) {
   });
   return {
     now,
-    campaigns: campaigns!.results.map((c) => ({ seed: c.seed as number, build: c.build as string, createdAt: c.created_at as number })),
+    /** `scale` là `null` với máy chạy bản cũ, chốt một mã chung cho cả kế hoạch. */
+    campaigns: campaigns!.results.map((c) => ({ seed: c.seed as number, scale: c.scale as string | null, build: c.build as string, createdAt: c.created_at as number })),
     scales: scales!.results.map((s) => ({
       seed: s.seed as number,
       scale: s.scale as string,
