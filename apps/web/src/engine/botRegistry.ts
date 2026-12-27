@@ -13,7 +13,7 @@ export interface BotRegistry {
 export const REGISTRY = registryJson as BotRegistry;
 export const RANDOM_VERSION = '0.1';
 
-export type Algorithm = 'random' | 'mcts' | 'guided';
+export type Algorithm = 'random' | 'mcts' | 'guided' | 'theory';
 export const algorithmOf = (bot: string) => bot.split(':')[0] as Algorithm;
 export const iterationsOf = (bot: string) => Number(bot.split(':')[1] ?? 0);
 

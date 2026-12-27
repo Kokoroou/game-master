@@ -66,3 +66,11 @@ describe('formatMs', () => {
     expect(formatMs(3.24, 'en')).toBe('3.2 ms');
   });
 });
+
+describe('bot lý thuyết', () => {
+  it('mức Khó của Nim gửi `theory` cho engine, các mức khác không đổi', () => {
+    expect(botSpec('hard', 'nim')).toBe('theory');
+    expect(botSpec('medium', 'nim')).toBe('medium');
+    expect(levelAllowed('hard', 'nim', {}, 2)).toBe(true);
+  });
+});

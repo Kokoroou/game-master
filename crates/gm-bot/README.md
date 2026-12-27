@@ -42,7 +42,7 @@ pub enum Level { Random, Easy, Medium, Hard }          // serde: "random" | "eas
 impl Level {
     pub fn iterations(self) -> u32;                    // 0, 100, 1000, 5000
     pub fn spec(self) -> BotSpec;                      // MCTS thuần (dùng cho báo cáo)
-    pub fn spec_for(self, game: &Game) -> BotSpec;     // Guided nếu game có bot.json, không thì MCTS thuần
+    pub fn spec_for(self, game: &Game) -> BotSpec;     // Theory ở mức Khó nếu có theory.json; Guided nếu có bot.json; không thì MCTS thuần
     pub fn bot(self, seed: u64) -> Box<dyn Bot>;
     pub fn parse(s: &str) -> Option<Level>;
 }
@@ -54,7 +54,7 @@ pub enum BotSpec {                                     // serde tag "kind"
 }
 impl BotSpec {
     pub fn build(&self, seed: u64) -> Box<dyn Bot>;
-    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|mcts:N[:C]|guided:N[:C]
+    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|theory|mcts:N[:C]|guided:N[:C]
     pub fn parse_for(s: &str, game: &Game) -> Result<BotSpec, String>; // tên mức chọn theo game (spec_for)
     pub fn search(&self, seed: u64, state: &State) -> SearchResult;
     pub fn label(&self) -> String;
@@ -70,6 +70,11 @@ Gọi lại trên cùng trạng thái (kể cả trạng thái khôi phục từ
 | `easy` | `MctsBot` | 100 | ~0,1 ms/nước | ~20 ms/nước (yếu: ít mô phỏng hơn số ô) |
 | `medium` | `MctsBot` | 1.000 | ~1 ms/nước | ~0,3 s/nước |
 | `hard` | `MctsBot` | 5.000 | ~4 ms/nước | ~1,7 s/nước |
+
+## Lý thuyết: `games/<id>/theory.json`
+
+Game đã có lời giải toán học (hiện có Nim) khai báo trong `theory.json`; `TheoryBot` đi đúng mọi thế thắng được, không
+tìm kiếm. Xem [ADR 0017](../../docs/adr/0017-bot-theory.md).
 
 ## Hàm đánh giá: `games/<id>/bot.json`
 

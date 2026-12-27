@@ -154,7 +154,9 @@ describe('games/bots.json', () => {
     for (const g of web) {
       for (const l of PLAYER_LEVELS) {
         const tagged = rows.filter((r) => r.scaleId === g.id && r.level === l);
-        expect(tagged.map((r) => r.iterations), `${g.id} ${l}`).toEqual([LEVEL_ITERATIONS[l]]);
+        // Bot lý thuyết không tìm kiếm (0 vòng), chỉ được đứng ở mức Khó.
+        const theory = l === 'hard' && tagged[0]?.algorithm === 'theory';
+        expect(tagged.map((r) => r.iterations), `${g.id} ${l}`).toEqual([theory ? 0 : LEVEL_ITERATIONS[l]]);
       }
     }
   });

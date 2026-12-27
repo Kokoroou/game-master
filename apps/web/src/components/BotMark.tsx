@@ -6,15 +6,16 @@ import type { Algorithm, BotRow } from '../lib/botRatings';
 import { LevelBars } from './ui/Meter';
 
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
-export const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2 } as const;
+export const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2, theory: 3 } as const;
 
-/** Hình của thuật toán (tròn, lục giác, thoi) với số thế hệ ở giữa. */
+/** Hình của thuật toán (tròn, lục giác, thoi, vuông) với số thế hệ ở giữa. */
 export function AlgorithmShape({ algorithm, major, size = 28 }: { algorithm: Algorithm; major: string | number; size?: number }) {
   return (
     <svg className="bot-shape" width={size} height={size} viewBox="0 0 36 36" aria-hidden="true" focusable="false">
       {algorithm === 'random' && <circle cx="18" cy="18" r="16" />}
       {algorithm === 'mcts' && <path d="M18 2l14 8v16l-14 8-14-8V10z" />}
       {algorithm === 'guided' && <path d="M18 1l17 17-17 17L1 18z" />}
+      {algorithm === 'theory' && <path d="M4 4h28v28H4z" />}
       <text x="18" y="23" textAnchor="middle">{major}</text>
     </svg>
   );
@@ -52,7 +53,7 @@ export function BotMarkKey({ locale, children }: { locale: Locale; children?: Re
   return (
     <div className="bot-key">
       <ul>
-        {(['random', 'mcts', 'guided'] as const).map((a) => (
+        {(['random', 'mcts', 'guided', 'theory'] as const).map((a) => (
           <li key={a}><AlgorithmShape algorithm={a} major={ALGORITHM_MAJOR[a]} size={24} />{t.algorithms[a]}</li>
         ))}
       </ul>

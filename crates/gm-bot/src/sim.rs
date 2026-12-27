@@ -9,7 +9,7 @@ use gm_core::{Game, Move, Outcome, RuleError, State};
 use serde::{Deserialize, Serialize};
 
 use crate::rng::derive;
-use crate::{Bot, GuidedBot, Level, MctsBot, MctsConfig, RandomBot, SearchResult};
+use crate::{Bot, GuidedBot, Level, MctsBot, MctsConfig, RandomBot, SearchResult, TheoryBot};
 
 /// Serializable bot description (bots are built per game from a derived seed).
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -27,6 +27,8 @@ pub enum BotSpec {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         exploration: Option<f64>,
     },
+    /// [`TheoryBot`]: exact play in games with a `theory.json`, plain MCTS elsewhere.
+    Theory,
 }
 
 impl BotSpec {
@@ -48,6 +50,7 @@ impl BotSpec {
                 exploration,
                 seed,
             }),
+            BotSpec::Theory => Box::new(TheoryBot::new(seed)),
         }
     }
 
@@ -97,11 +100,14 @@ impl BotSpec {
         if let Some(l) = Level::parse(s) {
             return Ok(l.spec());
         }
+        if s == "theory" {
+            return Ok(BotSpec::Theory);
+        }
         let mut parts = s.split(':');
         let kind = parts.next().unwrap_or_default();
         if kind != "mcts" && kind != "guided" {
             return Err(format!(
-                "unknown bot `{s}` (random|easy|medium|hard|mcts:N[:C]|guided:N[:C])"
+                "unknown bot `{s}` (random|easy|medium|hard|theory|mcts:N[:C]|guided:N[:C])"
             ));
         }
         let iterations = parts
@@ -133,6 +139,7 @@ impl BotSpec {
     pub fn label(&self) -> String {
         match *self {
             BotSpec::Random => "random".into(),
+            BotSpec::Theory => "theory".into(),
             BotSpec::Mcts {
                 iterations,
                 exploration,
