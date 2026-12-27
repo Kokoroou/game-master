@@ -66,3 +66,17 @@ describe('formatMs', () => {
     expect(formatMs(3.24, 'en')).toBe('3.2 ms');
   });
 });
+
+describe('bot lý thuyết', () => {
+  it('bản mặc định gửi tên mức để engine tự chọn (Nim Khó là `theory`)', () => {
+    expect(levelVersion('hard', 'nim')).toBe('3.1');
+    expect(botSpec('hard', 'nim')).toBe('hard');
+    expect(botSpec('medium', 'nim')).toBe('medium');
+    expect(levelAllowed('hard', 'nim', {}, 2)).toBe(true);
+  });
+
+  it('admin chọn lại bản MCTS cho mức Khó thì engine nhận đúng bản đó, dù cùng 5.000 vòng', () => {
+    setBotConfig({ games: { nim: game() } });
+    expect(botSpec('hard', 'nim')).toBe('mcts:5000');
+  });
+});

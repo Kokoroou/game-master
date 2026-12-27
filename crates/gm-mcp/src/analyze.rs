@@ -271,7 +271,7 @@ impl Run {
         let level = ReportConfig::new(self.players, self.games, self.seed);
         let iterations = match level.skill_bot {
             BotSpec::Mcts { iterations, .. } | BotSpec::Guided { iterations, .. } => iterations,
-            BotSpec::Random => 0,
+            BotSpec::Random | BotSpec::Theory => 0,
         };
         let Plan {
             games,

@@ -5,6 +5,7 @@
 //!   so it works for 1–N players and dice games without game-specific code.
 //! - [`GuidedBot`]: the same tree search without rollouts, for games with a position evaluation in
 //!   `games/<id>/bot.json` ([`heuristic`]).
+//! - [`TheoryBot`]: perfect play in games with a `games/<id>/theory.json` ([`theory`]).
 //! - [`Level`]: difficulty presets mapped to a number of iterations.
 //! - [`sim`]: batch games between bots (parallel with rayon on native), [`stats`]: Wilson
 //!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown), [`ratings`]: Elo and
@@ -45,6 +46,7 @@ mod results_key;
 pub mod rng;
 pub mod sim;
 pub mod stats;
+pub mod theory;
 pub mod timing;
 
 use gm_core::{Game, Move, State};
@@ -56,6 +58,7 @@ pub use mcts::{MctsBot, MctsConfig, MoveStat, SearchResult};
 pub use random::RandomBot;
 pub use report::{BalanceReport, ReportConfig, balance_report};
 pub use sim::{BotSpec, GameSummary, PlayedGame, SeriesConfig, play_game, run_series};
+pub use theory::TheoryBot;
 
 /// A player strategy.
 pub trait Bot: Send {
@@ -101,11 +104,13 @@ impl Level {
         }
     }
 
-    /// The bot of this level for `game`: heuristic search when the game has a `bot.json` that fits
+    /// The bot of this level for `game`: at `Hard`, exact play when the game has a
+    /// `theory.json` ([`theory`]); otherwise heuristic search when the game has a `bot.json` that fits
     /// its rules, plain MCTS otherwise.
     pub fn spec_for(self, game: &Game) -> BotSpec {
         match self {
             Level::Random => BotSpec::Random,
+            Level::Hard if theory::Theory::builtin(game).is_some() => BotSpec::Theory,
             _ if Heuristic::builtin(game).is_some() => BotSpec::Guided {
                 iterations: self.iterations(),
                 exploration: None,

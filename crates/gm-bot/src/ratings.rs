@@ -1382,7 +1382,7 @@ mod tests {
     }
 
     /// The major version names the algorithm, the same in every game: `0` random, `1` MCTS, `2`
-    /// heuristic search.
+    /// heuristic search, `3` theory.
     #[test]
     fn major_version_names_the_algorithm() {
         let reg: BotRegistry =
@@ -1393,6 +1393,7 @@ mod tests {
                     "random" => "0",
                     "mcts" => "1",
                     "guided" => "2",
+                    "theory" => "3",
                     other => panic!("{}: unknown algorithm {other}", g.id),
                 };
                 assert_eq!(

@@ -197,7 +197,7 @@ function HowTo({ locale }: { locale: Locale }) {
       <summary>{adminBots[locale].howTo}</summary>
       <p className="muted">{t.boardIntro}</p>
       <dl className="admin-facts">
-        {(['random', 'mcts', 'guided'] as const).map((a) => (
+        {(['random', 'mcts', 'guided', 'theory'] as const).map((a) => (
           <Fragment key={a}>
             <dt>{`${ALGORITHM_MAJOR[a]}.x · ${t.algorithms[a]}`}</dt>
             <dd>{t.algorithmNotes[a]}</dd>

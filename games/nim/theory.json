@@ -1,0 +1,14 @@
+{
+  "theory_version": "0",
+  "game": "nim",
+  "kind": "nim",
+  "description": "Định lý Bouton (1901): thế thua cho người đang đi khi tổng Nim (xor) các đống bằng 0. Luật ngược: khi mọi đống không quá 1 viên thì thế thua là còn lẻ số đống.",
+  "heaps": [
+    { "var": "heaps", "index": 0 },
+    { "var": "heaps", "index": 1 },
+    { "var": "heaps", "index": 2 },
+    { "var": "heaps", "index": 3 },
+    { "var": "heaps", "index": 4 }
+  ],
+  "misere": { "param": "misere" }
+}

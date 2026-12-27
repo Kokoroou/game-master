@@ -134,9 +134,10 @@ impl GameHandle {
     }
 }
 
-/// Mô tả bot: `random|easy|medium|hard|mcts:N[:C]|guided:N[:C]` hoặc JSON
+/// Mô tả bot: `random|easy|medium|hard|theory|mcts:N[:C]|guided:N[:C]` hoặc JSON
 /// `{"kind":"mcts","iterations":N,"exploration":C}`. Tên mức chọn bot hợp với `game`: có hàm đánh giá
-/// (`games/<id>/bot.json`) thì dùng tìm kiếm có hàm đánh giá, không thì MCTS thuần.
+/// (`games/<id>/bot.json`) thì dùng tìm kiếm có hàm đánh giá, không thì MCTS thuần. Mức Khó của game có
+/// `games/<id>/theory.json` là bot lý thuyết (`theory`).
 pub fn parse_bot(text: &str, game: &Game) -> Result<BotSpec, ApiError> {
     let t = text.trim();
     if t.starts_with('{') {

@@ -24,7 +24,7 @@ export const LEVEL_LABEL_EN: Record<BotLevel, string> = { random: 'Random', easy
 export function levelLabel(level: BotLevel, locale: Locale = 'vi'): string {
   return (locale === 'en' ? LEVEL_LABEL_EN : LEVEL_LABEL)[level];
 }
-/** Số vòng tìm kiếm mỗi nước (khớp `gm_bot::Level::iterations`). */
+/** Số vòng tìm kiếm mỗi nước của bot họ MCTS ở mỗi mức (khớp `gm_bot::Level::iterations`). */
 export const LEVEL_ITERATIONS: Record<BotLevel, number> = { random: 0, easy: 100, medium: 1000, hard: 5000 };
 /** Mã số mức bot gửi lên API (`seats[].botLevel`). */
 export const LEVEL_NUMBER: Record<BotLevel, number> = { random: 0, easy: 1, medium: 2, hard: 3 };
@@ -112,10 +112,13 @@ export function defaultLevel(gameId: string): BotLevel {
   return gameConfig(gameId)?.defaultLevel ?? DEFAULT_LEVEL;
 }
 
-/** Chuỗi bot gửi cho engine WASM: tên mức nếu đúng số vòng mặc định của mức; ngược lại chuỗi bot (`mcts:N`, `guided:N`). */
+/**
+ * Chuỗi bot gửi cho engine WASM: tên mức nếu đang dùng phiên bản mặc định của mức (engine tự chọn đúng bot đó), ngược lại
+ * chuỗi bot của phiên bản.
+ */
 export function botSpec(level: BotLevel, gameId: string): string {
   const bot = levelBot(level, gameId);
-  return level !== 'random' && bot !== 'random' && iterationsOf(bot) === LEVEL_ITERATIONS[level] ? level : bot;
+  return level !== 'random' && bot !== 'random' && levelVersion(level, gameId) === defaultVersion(gameId, level) ? level : bot;
 }
 
 /**

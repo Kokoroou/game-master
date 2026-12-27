@@ -11,6 +11,7 @@ use rand_core::{Rng, SeedableRng};
 pub const STREAM_RANDOM: u64 = 2;
 /// ChaCha stream of [`crate::MctsBot`].
 pub const STREAM_MCTS: u64 = 3;
+pub const STREAM_THEORY: u64 = 4;
 
 /// SplitMix64 finaliser: a bijective mix of 64 bits (pure integer arithmetic).
 pub fn mix64(mut z: u64) -> u64 {
