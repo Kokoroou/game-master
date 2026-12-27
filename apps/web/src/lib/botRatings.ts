@@ -179,6 +179,20 @@ export function selectRows(rows: readonly BotRow[], f: BotFilter): BotRow[] {
   return out.sort((a, b) => a.gameName.localeCompare(b.gameName, 'en') || bySkill(a, b));
 }
 
+export const LEADERBOARD_SIZE = 10;
+
+/**
+ * Tối đa `limit` bot có OpenSkill cao nhất, trong đó luôn có các phiên bản đang dùng trên web: bot web nằm ngoài nhóm đầu
+ * thì thay chỗ bot thấp nhất không dùng trên web. `rank` là hạng trong cả thang, `null` khi chưa có điểm.
+ */
+export function leaderboard(rows: readonly BotRow[], web: ReadonlySet<string>, limit = LEADERBOARD_SIZE): { row: BotRow; rank: number | null }[] {
+  if (!rows.some((r) => r.openskill)) return [];
+  const ranked = rows.filter((r) => r.openskill || web.has(r.version)).sort(bySkill);
+  const others = limit - ranked.filter((r) => web.has(r.version)).length;
+  const kept = new Set(ranked.filter((r) => !web.has(r.version)).slice(0, Math.max(0, others)));
+  return ranked.flatMap((row, i) => (web.has(row.version) || kept.has(row) ? [{ row, rank: row.openskill ? i + 1 : null }] : []));
+}
+
 export interface ScaleTable {
   id: string;
   name: string;

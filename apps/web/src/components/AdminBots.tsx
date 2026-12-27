@@ -141,10 +141,20 @@ function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
   return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
+/** Phiên bản của các mức đang bật trên web. */
+const webVersions = (config?: GameBotConfig) => new Set(config ? PLAYER.filter((l) => config.levels[l].enabled).map((l) => config.levels[l].version) : []);
+
+/** Thuật toán, kèm ngân sách tìm kiếm mỗi nước trong ngoặc nếu có. */
+function algorithmText(locale: Locale, r: BotRow): string {
+  const t = account[locale];
+  const budget = r.iterations ? ` (${fmt(r.algorithm === 'alphabeta' ? t.nPositions : t.nIterations, { n: r.iterations })})` : '';
+  return `${t.algorithms[r.algorithm]}${budget}`;
+}
+
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
 function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable; config?: GameBotConfig }) {
   const t = account[locale];
-  const label = fmt(t.boardLabel, { name: table.name });
+  const label = fmt(adminBots[locale].resultsOf, { name: table.name });
   return (
     <>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
@@ -154,7 +164,6 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
               <th scope="col">{t.colBot}</th>
               <th scope="col">OpenSkill</th>
               <th scope="col">{t.colAlgorithm}</th>
-              <th scope="col">{t.colIterations}</th>
               <th scope="col">{t.colStatus}</th>
               <th scope="col">{t.colRecord}</th>
               <th scope="col">{t.colRatedGames}</th>
@@ -173,13 +182,26 @@ function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable
                     {table.strongest === r.key && <span className="badge tone-accent">{t.topSkill}</span>}
                   </span>
                 </th>
-                <td className="bot-nowrap">{r.openskill ? `${r.openskill.ordinal.toFixed(1)} (${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})` : '—'}</td>
-                <td>{t.algorithms[r.algorithm]}</td>
-                <td>{r.iterations || '—'}</td>
-                <td>{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
-                <td>{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
+                <td className="bot-nowrap">
+                  {r.openskill ? (
+                    <>
+                      {r.openskill.ordinal.toFixed(1)}{' '}
+                      <span className="bot-num bot-spread">{`(${r.openskill.mu.toFixed(1)} ± ${r.openskill.sigma.toFixed(1)})`}</span>
+                    </>
+                  ) : '—'}
+                </td>
+                <td className="bot-algo">{algorithmText(locale, r)}</td>
+                <td className="bot-nowrap">{r.openskill ? t.statuses[r.openskill.status] : '—'}</td>
+                <td className="bot-nowrap">{r.openskill ? `${r.openskill.wins} / ${r.openskill.draws} / ${r.openskill.losses}` : '—'}</td>
                 <td>{r.games}</td>
-                <td>{r.measured ? `${formatMs(r.measured.median, locale)} / ${formatMs(r.measured.p90, locale)}` : '—'}</td>
+                <td className="bot-nowrap bot-time">
+                  {r.measured ? (
+                    <>
+                      {formatMs(r.measured.median, locale)}{' '}
+                      <span className="bot-num bot-spread">{`/ ${formatMs(r.measured.p90, locale)}`}</span>
+                    </>
+                  ) : '—'}
+                </td>
               </tr>
             ))}
           </tbody>
@@ -448,12 +470,15 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
             ))}
           </div>
         )}
-        <BotDashboard locale={locale} table={table} />
-        <BotBoard locale={locale} table={table} config={draft!.games[id]} />
-        <HowTo locale={locale} />
+        <BotDashboard locale={locale} table={table} web={webVersions(data!.config.games[id])} />
+        <section className="card card-pad bot-section" aria-labelledby="bot-results">
+          <h3 id="bot-results" className="admin-title">{b.results}</h3>
+          <BotBoard locale={locale} table={table} config={draft!.games[id]} />
+          <HowTo locale={locale} />
+        </section>
         {scales.some((x) => PLANNED.has(x.id)) && (
-          <section aria-labelledby="bot-jobs">
-            <h3 id="bot-jobs" className="section-title">{botJobs[locale].heading}</h3>
+          <section className="card card-pad bot-section" aria-labelledby="bot-jobs">
+            <h3 id="bot-jobs" className="admin-title">{botJobs[locale].heading}</h3>
             {lotsError && <p className="error" role="alert">{botJobs[locale].loadError}</p>}
             <BotJobs locale={locale} scales={scales} board={lots} ratings={uploaded?.data} />
           </section>

@@ -30,7 +30,7 @@ test('hành trình: chọn game, xem biểu đồ, chỉnh web, rồi tới API'
 
   await expect(page).toHaveURL(/#bots\/chess\/stats$/);
   await expect(page.getByRole('heading', { name: 'Cờ vua' })).toBeFocused();
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
+  const chess = page.getByRole('region', { name: 'Bảng kết quả Cờ vua' });
   await expect(chess.getByRole('row', { name: /Chess GM Bot 0\.1 Released/ })).toContainText('Ngẫu nhiên');
   await expect(page.getByText('Máy chủ chưa có số liệu.')).toBeVisible();
   // Lệnh của một job đấu đúng game này.
@@ -58,10 +58,10 @@ test('địa chỉ cũ vẫn mở đúng game; game nhiều thang chọn bằng 
   await expect(page.getByLabel('Phiên bản bot mức Dễ cho Cờ caro')).toBeVisible();
   await page.goto('/admin#bots/ratings/gomoku');
   await page.reload();
-  const tables = page.getByRole('region', { name: /^Bảng xếp hạng/ });
+  const tables = page.getByRole('region', { name: /^Bảng kết quả ./ });
   await expect(tables).toHaveCount(1);
   await page.getByRole('button', { name: 'Cờ caro 15×15', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Cờ caro 15×15', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bảng kết quả Cờ caro 15×15', exact: true })).toBeVisible();
 });
 
 test('lưu ở trang một game vẫn gửi mọi thay đổi và nói rõ; điền gốc chỉ game đang mở', async ({ page }) => {
@@ -98,7 +98,7 @@ test('số liệu lấy từ bản admin tải lên; phần thiếu là chưa đ
   const bots = [{ version: '2.3', bot: 'guided:5000', bound: 'at_least', elo: 2222, ci95: [2222, null], games: 60, openskill }];
   await fakeAdmin(page, { uploadedAt: Date.UTC(2026, 11, 22), data: { scales: [{ id: 'chess', bots }] } });
   await expect(page.getByText(/bản tải lên lúc/)).toBeVisible();
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
+  const chess = page.getByRole('region', { name: 'Bảng kết quả Cờ vua' });
   await expect(chess.getByRole('row', { name: /2\.3 Hard/ })).toContainText('26.1 (31.5 ± 1.8)');
   await expect(chess.getByRole('row', { name: /2\.1 Easy/ })).toContainText('—');
   await expect(page.getByRole('columnheader', { name: 'Elo' })).toHaveCount(0);
@@ -115,10 +115,13 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
     timing: [{ bot: 'guided:5000', bins: Array.from({ length: 48 }, (_, i) => (i === 30 ? 9 : 0)) }],
   };
   await fakeAdmin(page, { uploadedAt: 1, data: { scales: [scale] } });
-  const chess = page.getByRole('region', { name: 'Bảng xếp hạng Cờ vua' });
+  const chess = page.getByRole('region', { name: 'Bảng kết quả Cờ vua' });
   const row = chess.getByRole('row', { name: /2\.3 Hard/ });
   await expect(row).toContainText('26.1 (31.5 ± 1.8)');
   await expect(row).toContainText('đã xếp hạng');
+  // Số vòng nằm trong ngoặc cùng thuật toán, không có cột riêng.
+  await expect(row).toContainText('(5000 vòng)');
+  await expect(chess.getByRole('columnheader', { name: 'Số vòng' })).toHaveCount(0);
   await expect(row).toContainText('7 / 2 / 1');
   // Một cột thời gian, lấy từ số đo.
   await expect(chess.getByRole('columnheader', { name: /Thời gian mỗi nước/ })).toHaveCount(1);
@@ -152,11 +155,14 @@ test('đấu sức: mỗi game một trang biểu đồ vẽ từ ván đã tả
   await expect(page.getByRole('heading', { name: 'Cờ vua' })).toBeVisible();
   const chess = page.getByRole('link', { name: 'Cờ vua', exact: true });
   await expect(chess).toHaveAttribute('aria-current', 'true');
-  await expect(page.getByRole('figure', { name: 'Năng lực (thang 0–1)' }).getByRole('img', { name: /Chess GM Bot 2\.3: Sức mạnh 1\.00, Tốc độ/ })).toBeVisible();
+  await expect(page.getByRole('figure', { name: 'Năng lực', exact: true }).getByRole('img', { name: /Chess GM Bot 2\.3: Sức mạnh 1\.00, Tốc độ/ })).toBeVisible();
   // guided:5000 là bot b của cả ba cặp nên đi trước ở ván lẻ.
   await expect(page.getByRole('img', { name: 'Chess GM Bot 2.3, Đi trước: Thắng 6, Hoà 0, Thua 0' })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Chess GM Bot 2.3, Đi sau: Thắng 4, Hoà 1, Thua 1' })).toBeVisible();
-  await expect(page.getByRole('img', { name: /Chess GM Bot 2\.2: μ 26\.0 ± 2\.0/ })).toBeVisible();
+  // Bảng xếp hạng: bot điểm cao đứng trên.
+  const top = page.getByRole('figure', { name: 'Bảng xếp hạng' }).locator('.bot-board li');
+  await expect(top).toHaveCount(4);
+  await expect(top.first()).toContainText('Chess GM Bot 2.3');
   await expect(page.getByRole('img', { name: /Chess GM Bot 2\.1: Trung vị/ })).toBeVisible();
   await expect(page.getByRole('img', { name: 'Đi trước thắng 50%, Hoà 25%, Đi sau thắng 25%' })).toBeVisible();
   await expect(page.getByRole('region', { name: 'Đối đầu' }).getByRole('row', { name: /Chess GM Bot 2\.3 100% 100% 63%/ })).toBeVisible();
@@ -166,7 +172,7 @@ test('đấu sức: mỗi game một trang biểu đồ vẽ từ ván đã tả
   await page.getByRole('link', { name: 'Cờ caro', exact: true }).click();
   await expect(page).toHaveURL(/#bots\/mnk\/stats$/);
   await page.getByRole('button', { name: 'Cờ caro 15×15', exact: true }).click();
-  await expect(page.getByRole('region', { name: 'Bảng xếp hạng Cờ caro 15×15', exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Bảng kết quả Cờ caro 15×15', exact: true })).toBeVisible();
   await expect(page.getByRole('figure')).toHaveCount(0);
 });
 
@@ -175,7 +181,7 @@ for (const colorScheme of ['light', 'dark'] as const) {
     await page.emulateMedia({ colorScheme });
     await page.setViewportSize({ width: 360, height: 740 });
     await fakeAdmin(page, { uploadedAt: 1, data: { scales: [fullRatings()] } });
-    await expect(page.getByRole('figure')).toHaveCount(6);
+    await expect(page.getByRole('figure')).toHaveCount(4);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   });
 }
