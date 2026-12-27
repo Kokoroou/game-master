@@ -72,9 +72,14 @@
 
 /* Bảng kết quả và mục đấu thêm: thẻ như các biểu đồ, bảng sát mép đệm của thẻ. */
 .bot-section { margin-bottom: var(--s-4); min-width: 0; }
+.bot-section .data-table :is(th, td) { padding-inline: var(--s-2); }
 .bot-section .data-table :is(th, td):first-child { padding-left: 0; }
 .bot-section .data-table :is(th, td):last-child { padding-right: 0; }
 .bot-section tbody tr:last-child :is(th, td) { border-bottom: 0; }
+/* Mỗi dòng bot cao chừng hai dòng chữ: cột bot và thuật toán đủ rộng, thiếu chỗ thì bảng cuộn ngang trong thẻ. */
+.bot-section .admin-bot { min-width: 11rem; }
+.bot-section .bot-algo { min-width: 11rem; }
+.bot-section .bot-time { min-width: 4.5rem; }
 .bot-section .admin-howto { margin: var(--s-3) 0 0; border-top: 1px solid var(--line); padding-top: var(--s-2); }
 .bot-section > .admin-howto:last-child, .bot-section > .admin-notice { margin-bottom: 0; }
 /* Màn hẹp: bảng cuộn ngang trong thẻ, tiêu đề cột không xuống dòng để hàng đầu không quá cao. */
@@ -83,6 +88,7 @@
 .bot-panel figcaption { font-size: 1.0625rem; margin-bottom: var(--s-3); }
 .bot-panel .legend { margin-bottom: var(--s-3); }
 .bot-num { font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.bot-spread { display: block; }
 .bot-donut { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; }
 
 .bot-seats { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-3) var(--s-4); align-items: center; }

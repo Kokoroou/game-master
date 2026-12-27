@@ -119,6 +119,9 @@ test('bảng xếp hạng hiện OpenSkill, trạng thái, thắng hoà thua, th
   const row = chess.getByRole('row', { name: /2\.3 Hard/ });
   await expect(row).toContainText('26.1 (31.5 ± 1.8)');
   await expect(row).toContainText('đã xếp hạng');
+  // Số vòng nằm trong ngoặc cùng thuật toán, không có cột riêng.
+  await expect(row).toContainText('(5000 vòng)');
+  await expect(chess.getByRole('columnheader', { name: 'Số vòng' })).toHaveCount(0);
   await expect(row).toContainText('7 / 2 / 1');
   // Một cột thời gian, lấy từ số đo.
   await expect(chess.getByRole('columnheader', { name: /Thời gian mỗi nước/ })).toHaveCount(1);
