@@ -13,11 +13,17 @@ export interface BotRegistry {
 export const REGISTRY = registryJson as BotRegistry;
 export const RANDOM_VERSION = '0.1';
 
-export type Algorithm = 'random' | 'mcts' | 'guided' | 'theory';
+export type Algorithm = 'random' | 'mcts' | 'guided' | 'theory' | 'greedy' | 'alphabeta';
 export const algorithmOf = (bot: string) => bot.split(':')[0] as Algorithm;
-/** Thuật toán tìm kiếm có ngân sách vòng (`mcts:N`, `guided:N`). Thuật toán khác không có số vòng. */
+/** Tìm kiếm cây Monte Carlo (`mcts:N`, `guided:N`): mức nào dùng bot họ này thì N là số vòng của mức. */
 export const usesIterations = (bot: string) => ['mcts', 'guided'].includes(algorithmOf(bot));
-export const iterationsOf = (bot: string) => (usesIterations(bot) ? Number(bot.split(':')[1] ?? 0) : 0);
+/** Ngân sách tìm kiếm mỗi nước: số vòng của `mcts`/`guided`, số thế được xét của `alphabeta`, 0 nếu không có. */
+export const iterationsOf = (bot: string) => Number(bot.split(':')[1] ?? 0);
+/**
+ * Ngân sách quy về số vòng `guided`, để ước lượng thời gian. Một vòng chấm mọi con của một lá nên đáng giá nhiều thế;
+ * tính 5 thế một vòng là ước lượng dư (chậm hơn thật) ở các game đã đăng ký `alphabeta`.
+ */
+export const searchCost = (bot: string) => (algorithmOf(bot) === 'alphabeta' ? iterationsOf(bot) / 5 : iterationsOf(bot));
 
 /** Các bot đã đăng ký của một game. Game có nhiều thang điểm (mnk) dùng chung một bộ phiên bản. */
 export function botsOf(gameId: string): RegisteredBot[] {

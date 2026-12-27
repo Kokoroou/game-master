@@ -1,3 +1,4 @@
+import { botsOf, iterationsOf, searchCost, usesIterations } from './botRegistry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersion, loadBotConfig, setBotConfig, formatMs } from './bots';
 
@@ -78,5 +79,20 @@ describe('bot lý thuyết', () => {
   it('admin chọn lại bản MCTS cho mức Khó thì engine nhận đúng bản đó, dù cùng 5.000 vòng', () => {
     setBotConfig({ games: { nim: game() } });
     expect(botSpec('hard', 'nim')).toBe('mcts:5000');
+  });
+});
+
+describe('bot tham lam và alpha-beta', () => {
+  it('ngân sách alpha-beta là số thế, quy về vòng guided khi ước lượng thời gian', () => {
+    expect(iterationsOf('alphabeta:20000')).toBe(20_000);
+    expect(searchCost('alphabeta:20000')).toBe(4_000);
+    expect(searchCost('guided:1000')).toBe(1_000);
+    expect(searchCost('greedy')).toBe(0);
+    expect(usesIterations('alphabeta:20000')).toBe(false);
+  });
+
+  it('phiên bản đã đăng ký không đứng ở mức nào', () => {
+    const added = botsOf('nine-mens-morris').filter((b) => ['4.1', '5.1', '5.2'].includes(b.version));
+    expect(added.map((b) => [b.bot, b.tags])).toEqual([['greedy', []], ['alphabeta:5000', []], ['alphabeta:20000', []]]);
   });
 });

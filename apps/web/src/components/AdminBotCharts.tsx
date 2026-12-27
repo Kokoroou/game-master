@@ -159,7 +159,7 @@ function AbilityRadar({ locale, table }: { locale: Locale; table: ScaleTable }) 
 function SkillByIterations({ locale, table }: { locale: Locale; table: ScaleTable }) {
   const t = adminCharts[locale];
   const rows = table.rows.flatMap((r) => (r.openskill ? [{ ...r, openskill: r.openskill }] : []));
-  const searching = rows.filter((r) => r.iterations > 0).sort((a, b) => a.iterations - b.iterations);
+  const searching = rows.filter((r) => r.algorithm === 'mcts' || r.algorithm === 'guided').sort((a, b) => a.iterations - b.iterations);
   if (searching.length === 0) return null;
   const base = rows.find((r) => r.algorithm === 'random');
   const { from, to, ticks } = axisRange(Math.min(...rows.map((r) => r.openskill.mu - r.openskill.sigma)), Math.max(...rows.map((r) => r.openskill.mu + r.openskill.sigma)));

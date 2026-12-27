@@ -65,6 +65,13 @@ fn main() {
         let s = State::new(&game, 0, 2).unwrap();
         let r = Level::Medium.spec_for(&game).search(3, &s);
         println!("{id} search {}", serde_json::to_string(&r).unwrap());
+        for text in ["greedy", "alphabeta:2000"] {
+            let bot = BotSpec::parse(text).unwrap();
+            println!(
+                "{id} {text} {}",
+                moves_line(&game, 12, &mut [bot.build(1), bot.build(2)])
+            );
+        }
     }
 
     let mut cfg = ReportConfig::new(2, 300, 1);

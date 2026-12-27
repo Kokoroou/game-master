@@ -3,7 +3,7 @@
  * với một cỡ bàn bị tắt thay vì để người chơi chờ quá lâu mỗi nước (`THINK_BUDGET_MS`).
  */
 import { INTL_TAG, type Locale } from '../i18n';
-import { botsOf, defaultVersion, iterationsOf } from './botRegistry';
+import { botsOf, defaultVersion, iterationsOf, searchCost } from './botRegistry';
 import type { BotLevel, GameParams } from './EngineClient';
 import { effectiveParams, isBoardGame, type BoardGameId, type GameId } from './specs';
 
@@ -190,7 +190,7 @@ function boardMsPerIteration(gameId: BoardGameId, params: GameParams): number {
 export const HARVEST_MS_PER_ROUND_PLAYER = 0.0015;
 
 export function estimateMs(level: BotLevel, gameId: GameId, params: GameParams, players: number): number {
-  return levelIterations(level, gameId) * msPerIteration(gameId, params, players);
+  return searchCost(levelBot(level, gameId)) * msPerIteration(gameId, params, players);
 }
 
 /** Mức được chọn: admin bật và không quá chậm với thiết lập này. */

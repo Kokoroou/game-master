@@ -197,7 +197,7 @@ function HowTo({ locale }: { locale: Locale }) {
       <summary>{adminBots[locale].howTo}</summary>
       <p className="muted">{t.boardIntro}</p>
       <dl className="admin-facts">
-        {(['random', 'mcts', 'guided', 'theory'] as const).map((a) => (
+        {(['random', 'mcts', 'guided', 'theory', 'greedy', 'alphabeta'] as const).map((a) => (
           <Fragment key={a}>
             <dt>{`${ALGORITHM_MAJOR[a]}.x · ${t.algorithms[a]}`}</dt>
             <dd>{t.algorithmNotes[a]}</dd>
@@ -535,7 +535,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                           >
                             {versions.map((r) => (
                               <option key={r.version} value={r.version}>
-                                {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(t.nIterations, { n: r.iterations })}` : ''}`}
+                                {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(r.algorithm === 'alphabeta' ? t.nPositions : t.nIterations, { n: r.iterations })}` : ''}`}
                               </option>
                             ))}
                           </select>

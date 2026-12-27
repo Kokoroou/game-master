@@ -37,7 +37,7 @@ enum Cmd {
         /// Your seat (0 moves first).
         #[arg(long, default_value_t = 0)]
         seat: u8,
-        /// Opponent bot: random|easy|medium|hard|mcts:N[:C]|guided:N[:C]. Levels use the game's
+        /// Opponent bot: random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C]. Levels use the game's
         /// heuristic (`games/<id>/bot.json`) when it has one.
         #[arg(long, default_value = "random")]
         bot: String,
@@ -63,7 +63,7 @@ enum Cmd {
     Sim {
         #[command(flatten)]
         game: GameOpts,
-        /// Comma-separated bots, one per seat: random|easy|medium|hard|mcts:N[:C]|guided:N[:C].
+        /// Comma-separated bots, one per seat: random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C].
         /// Levels use the game's heuristic (`games/<id>/bot.json`) when it has one.
         /// Fewer bots than players: the last one fills the remaining seats.
         #[arg(long, default_value = "easy,random")]
@@ -94,7 +94,7 @@ enum Cmd {
         skill_games: Option<u64>,
         #[arg(long, default_value_t = 0)]
         seed: u64,
-        /// Skill bot: easy|medium|hard|mcts:N[:C]|guided:N[:C] (levels are plain MCTS here, so
+        /// Skill bot: easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C] (levels are plain MCTS here, so
         /// reports of different games stay comparable).
         #[arg(long, default_value = "easy", value_parser = BotSpec::parse)]
         skill_bot: BotSpec,

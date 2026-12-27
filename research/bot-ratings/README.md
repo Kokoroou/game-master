@@ -11,9 +11,10 @@ Thứ tự đánh giá từ game đơn giản tới phức tạp và tiêu chí 
 ví dụ "Chess GM Bot 2.2".
 
 - Số major là thuật toán, giống nhau ở mọi game: `0` ngẫu nhiên, `1` MCTS (`mcts:N`), `2` tìm kiếm có hàm đánh giá
-  (`guided:N`). Thuật toán mới lấy major kế tiếp.
+  (`guided:N`), `3` lý thuyết (`theory`), `4` tham lam (`greedy`), `5` alpha-beta (`alphabeta:N`, N là số thế được xét mỗi
+  nước). Thuật toán mới lấy major kế tiếp.
 
-- Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
+- Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`, `theory`, `greedy`, `alphabeta:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
 - Trang quản trị chọn phiên bản cho từng mức trên web; muốn có cấu hình khác thì thêm bot vào file này.
 - Tag cho biết bot đang được dùng ở đâu, và chuyển sang bot khác được: `easy`, `medium`, `hard` là mức trên web, `released`
   là bot của API. Một bot có thể có nhiều tag. API hiện chỉ gợi ý nước ngẫu nhiên, nên `released` nằm ở 0.1 của các game API
