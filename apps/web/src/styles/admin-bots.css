@@ -68,6 +68,17 @@
 .bot-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(21rem, 100%), 1fr)); gap: var(--s-4); align-items: start; margin-bottom: var(--s-4); }
 .bot-panel { min-width: 0; }
 .bot-panel-wide { grid-column: 1 / -1; }
+.bot-column { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-4); min-width: 0; }
+
+/* Bảng kết quả và mục đấu thêm: thẻ như các biểu đồ, bảng sát mép đệm của thẻ. */
+.bot-section { margin-bottom: var(--s-4); min-width: 0; }
+.bot-section .data-table :is(th, td):first-child { padding-left: 0; }
+.bot-section .data-table :is(th, td):last-child { padding-right: 0; }
+.bot-section tbody tr:last-child :is(th, td) { border-bottom: 0; }
+.bot-section .admin-howto { margin: var(--s-3) 0 0; border-top: 1px solid var(--line); padding-top: var(--s-2); }
+.bot-section > .admin-howto:last-child, .bot-section > .admin-notice { margin-bottom: 0; }
+/* Màn hẹp: bảng cuộn ngang trong thẻ, tiêu đề cột không xuống dòng để hàng đầu không quá cao. */
+@media (max-width: 40rem) { .bot-main .bot-section .admin-table thead th { white-space: nowrap; } }
 .bot-panel .viz { margin: 0; max-width: none; }
 .bot-panel figcaption { font-size: 1.0625rem; margin-bottom: var(--s-3); }
 .bot-panel .legend { margin-bottom: var(--s-3); }
@@ -76,13 +87,25 @@
 
 .bot-seats { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: var(--s-3) var(--s-4); align-items: center; }
 .bot-seats-row { display: contents; }
+/* Bảng xếp hạng: hạng và bot, đi trước, đi sau, thời gian; mỗi dòng dùng chung cột của cả bảng. */
+.bot-board { display: grid; grid-template-columns: max-content repeat(3, minmax(0, 1fr)); gap: var(--s-2) var(--s-3); align-items: center; justify-items: center; }
+.bot-board ol { list-style: none; margin: 0; padding: 0; }
+.bot-board ol, .bot-board li { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+.bot-board li { align-items: center; justify-items: center; padding-top: var(--s-2); border-top: 1px solid var(--line); }
+.bot-rank { justify-self: start; display: inline-flex; align-items: center; gap: var(--s-2); min-width: 0; }
+.bot-rank > .bot-num { min-width: 1.25rem; text-align: right; }
+.bot-board .donut { font-size: var(--fs-xs); }
+/* Cột bot hẹp: hình, vạch mức và số vòng xếp dọc. */
+.bot-rank .bot-mark { flex-direction: column; gap: 2px; }
+.bot-seat { text-align: center; }
+@media (max-width: 30rem) { .bot-board { column-gap: var(--s-1); } .bot-board .bot-seat-no { display: none; } .bot-board .bot-seat { font-size: var(--fs-xs); } }
 .bot-seat { display: inline-flex; align-items: center; justify-content: center; gap: var(--s-1); font-size: var(--fs-sm); color: var(--muted); }
 .bot-seat-no { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border: 1px solid currentColor; border-radius: 50%; font-size: var(--fs-2xs); }
 @media (max-width: 24rem) { .bot-seats { column-gap: var(--s-2); } .bot-seats .bot-bars { display: none; } }
 
-.bot-opponents, .bot-gauges, .bot-legend { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: var(--s-4); list-style: none; margin: 0; padding: 0; }
+.bot-opponents, .bot-legend { display: flex; flex-wrap: wrap; justify-content: space-evenly; gap: var(--s-4); list-style: none; margin: 0; padding: 0; }
 .bot-opponents { justify-content: flex-start; gap: var(--s-4) var(--s-6); }
-:is(.bot-opponents, .bot-gauges) li { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
+.bot-opponents li { display: flex; flex-direction: column; align-items: center; gap: var(--s-1); }
 .bot-legend li { display: inline-flex; align-items: center; gap: var(--s-2); }
 .bot-fan { display: flex; justify-content: center; }
 
@@ -94,21 +117,7 @@
 .bot-line-2 .bot-radar-shape { stroke-dasharray: 6 4; }
 .bot-line-3 .bot-radar-shape { stroke-dasharray: 2 3; }
 
-.bot-plot { position: relative; height: 13rem; margin: var(--s-3) var(--s-2) 2rem 2rem; }
-.bot-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-:is(.bot-plot, .legend) :is(line, polyline) { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
-.bot-plot .bot-plot-grid { stroke: var(--line); stroke-width: 1; }
-.bot-plot-base { stroke: var(--viz-draw); }
-.bot-plot-guided { stroke: var(--ink); }
-.bot-plot-mcts { stroke: var(--muted); stroke-dasharray: 6 4; }
-.bot-plot-y, .bot-plot-x, .bot-plot-name { position: absolute; font-size: var(--fs-xs); color: var(--muted); font-variant-numeric: tabular-nums; }
-.bot-plot-y { right: calc(100% + 6px); transform: translateY(50%); }
-.bot-plot-x { top: calc(100% + 6px); transform: translateX(-50%); }
-.bot-plot-name { right: 0; padding-inline: 4px; background: var(--surface); transform: translateY(50%); }
-.bot-whisker { position: absolute; width: 2px; margin-left: -1px; background: var(--muted); pointer-events: none; }
-.bot-point { z-index: 1; background: var(--c, var(--muted)); box-shadow: 0 0 0 2px var(--surface); width: 12px; height: 12px; margin: 0 0 -6px -6px; }
 /* Vùng rê chuột rộng hơn chấm. */
-.bot-point::before { content: ''; position: absolute; inset: -8px; border-radius: 50%; }
 
 .bot-heat { width: 100%; border-collapse: separate; border-spacing: 2px; table-layout: fixed; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
 .bot-heat thead td { width: 7.5rem; }
@@ -128,7 +137,7 @@
 }
 
 @media (forced-colors: active) {
-  .bot-shape, .bot-loops, .bot-heat td, .bot-point, .bot-radar, .bot-plot { forced-color-adjust: none; }
+  .bot-shape, .bot-loops, .bot-heat td, .bot-radar { forced-color-adjust: none; }
 }
 
 /* Màn 320px: bảng phiên bản đã có cột số vòng nên huy hiệu chỉ giữ hình. */

@@ -141,10 +141,13 @@ function rowTags(r: BotRow, config?: GameBotConfig): BotTag[] {
   return r.tags.includes('released') ? [...levels, 'released'] : levels;
 }
 
+/** Phiên bản của các mức đang bật trên web. */
+const webVersions = (config?: GameBotConfig) => new Set(config ? PLAYER.filter((l) => config.levels[l].enabled).map((l) => config.levels[l].version) : []);
+
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
 function BotBoard({ locale, table, config }: { locale: Locale; table: ScaleTable; config?: GameBotConfig }) {
   const t = account[locale];
-  const label = fmt(t.boardLabel, { name: table.name });
+  const label = fmt(adminBots[locale].resultsOf, { name: table.name });
   return (
     <>
       <div className="table-scroll" tabIndex={0} role="region" aria-label={label}>
@@ -448,12 +451,15 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
             ))}
           </div>
         )}
-        <BotDashboard locale={locale} table={table} />
-        <BotBoard locale={locale} table={table} config={draft!.games[id]} />
-        <HowTo locale={locale} />
+        <BotDashboard locale={locale} table={table} web={webVersions(data!.config.games[id])} />
+        <section className="card card-pad bot-section" aria-labelledby="bot-results">
+          <h3 id="bot-results" className="admin-title">{b.results}</h3>
+          <BotBoard locale={locale} table={table} config={draft!.games[id]} />
+          <HowTo locale={locale} />
+        </section>
         {scales.some((x) => PLANNED.has(x.id)) && (
-          <section aria-labelledby="bot-jobs">
-            <h3 id="bot-jobs" className="section-title">{botJobs[locale].heading}</h3>
+          <section className="card card-pad bot-section" aria-labelledby="bot-jobs">
+            <h3 id="bot-jobs" className="admin-title">{botJobs[locale].heading}</h3>
             {lotsError && <p className="error" role="alert">{botJobs[locale].loadError}</p>}
             <BotJobs locale={locale} scales={scales} board={lots} ratings={uploaded?.data} />
           </section>

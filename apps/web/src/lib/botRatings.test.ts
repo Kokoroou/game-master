@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVEL_ITERATIONS, PLAYER_LEVELS } from '../engine/bots';
 import { usesIterations } from '../engine/botRegistry';
 import { GAME_IDS, SPECS, type GameId } from '../engine/specs';
-import { abilities, botRows, firstSeatShares, isWebGame, quantileMs, REGISTRY, scaleTables, seatRecord, selectRows, timeShare, type BotRegistry, type Ratings } from './botRatings';
+import { abilities, botRows, firstSeatShares, isWebGame, quantileMs, REGISTRY, scaleTables, seatRecord, selectRows, timeShare, type BotRegistry, type Ratings, leaderboard, type BotRow } from './botRatings';
 
 const registry: BotRegistry = {
   games: [
@@ -173,5 +173,26 @@ describe('games/bots.json', () => {
   it('số liệu tải lên đúng cấu hình đã đăng ký thì ghép được vào mọi bot', () => {
     const full: Ratings = { scales: REGISTRY.games.map((g) => ({ id: g.id, bots: g.bots.map((b, i) => bot(b.version, b.bot, i)) })) };
     for (const r of botRows(REGISTRY, full)) expect(r.openskill, r.key).not.toBeNull();
+  });
+});
+
+describe('leaderboard', () => {
+  const rows = Array.from({ length: 14 }, (_, i) => ({ version: `2.${i + 1}`, openskill: { ordinal: 100 - i } }) as BotRow);
+  const versions = (web: string[]) => leaderboard(rows, new Set(web)).map((e) => e.row.version);
+
+  it('lấy 10 bot điểm cao nhất', () => {
+    expect(versions(['2.1', '2.2', '2.3'])).toEqual(rows.slice(0, 10).map((r) => r.version));
+  });
+
+  it('bot web ngoài top 10 thế chỗ bot thấp nhất và nằm cuối, kèm hạng thật', () => {
+    const got = leaderboard(rows, new Set(['2.12', '2.13', '2.14']));
+    expect(got.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 12, 13, 14]);
+    expect(versions(['2.1', '2.13', '2.14'])).toEqual(['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7', '2.8', '2.13', '2.14']);
+  });
+
+  it('bot web chưa có điểm vẫn có mặt, không có hạng; chưa bot nào có điểm thì trống', () => {
+    const unrated = [...rows.slice(0, 2), { version: '2.99', openskill: null } as BotRow];
+    expect(leaderboard(unrated, new Set(['2.99'])).map((e) => e.rank)).toEqual([1, 2, null]);
+    expect(leaderboard([unrated[2]!], new Set(['2.99']))).toEqual([]);
   });
 });

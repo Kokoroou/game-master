@@ -4,6 +4,8 @@ import { defineDict } from './index';
 export const adminBots = defineDict({
   vi: {
     markKey: 'Số trong hình: thế hệ. Vạch: mức gốc. Nhãn đậm: số vòng.',
+    results: 'Bảng kết quả',
+    resultsOf: 'Bảng kết quả {name}',
     isDefault: 'Mức mặc định',
     search: 'Tìm game',
     family: 'Họ game',
@@ -35,6 +37,8 @@ export const adminBots = defineDict({
   },
   en: {
     markKey: 'Number in the shape: generation. Bars: original level. Solid label: iterations.',
+    results: 'Results',
+    resultsOf: '{name} results',
     isDefault: 'Default level',
     search: 'Find a game',
     family: 'Game family',

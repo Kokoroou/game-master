@@ -7,9 +7,9 @@ import { formatMs, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, INTL_TAG, type Locale } from '../i18n';
 import { account } from '../i18n/account';
 import { adminCharts } from '../i18n/adminCharts';
-import { abilities, firstSeatShares, played, scoreOf, timeShare, type BotRow, type ScaleTable, type SeatRecord, type Wdl } from '../lib/botRatings';
-import { axisRange, Figure, mark, TableView } from './AdminCharts';
-import BotMark, { shortCount, type MarkedBot } from './BotMark';
+import { abilities, firstSeatShares, leaderboard, played, scoreOf, timeShare, type BotRow, type ScaleTable, type SeatRecord, type Wdl } from '../lib/botRatings';
+import { Figure, TableView } from './AdminCharts';
+import BotMark, { type MarkedBot } from './BotMark';
 import Donut, { Legend, type Segment, type VizColor } from './ui/Donut';
 
 const percent = (n: number) => `${Math.round(n * 100)}%`;
@@ -155,86 +155,51 @@ function AbilityRadar({ locale, table }: { locale: Locale; table: ScaleTable }) 
   );
 }
 
-/** μ theo số vòng tìm kiếm (thang log), vạch dọc là ± σ; bot ngẫu nhiên không có số vòng nên là đường nền. */
-function SkillByIterations({ locale, table }: { locale: Locale; table: ScaleTable }) {
+/** Đồng hồ nửa vòng: trung vị thời gian mỗi nước trên thang log, dưới là p90. */
+function TimeGauge({ locale, row }: { locale: Locale; row: BotRow }) {
   const t = adminCharts[locale];
-  const rows = table.rows.flatMap((r) => (r.openskill ? [{ ...r, openskill: r.openskill }] : []));
-  const searching = rows.filter((r) => r.algorithm === 'mcts' || r.algorithm === 'guided').sort((a, b) => a.iterations - b.iterations);
-  if (searching.length === 0) return null;
-  const base = rows.find((r) => r.algorithm === 'random');
-  const { from, to, ticks } = axisRange(Math.min(...rows.map((r) => r.openskill.mu - r.openskill.sigma)), Math.max(...rows.map((r) => r.openskill.mu + r.openskill.sigma)));
-  const y = (v: number) => ((v - from) / (to - from)) * 100;
-  const low = Math.log(searching[0]!.iterations);
-  const span = Math.log(searching[searching.length - 1]!.iterations) - low;
-  // Chừa lề hai bên để điểm đầu và cuối không dính trục.
-  const x = (n: number) => (span === 0 ? 50 : 6 + ((Math.log(n) - low) / span) * 88);
-  const lines = (['guided', 'mcts'] as const).map((a) => ({ a, points: searching.filter((r) => r.algorithm === a) })).filter((l) => l.points.length > 0);
+  if (!row.measured) return <span className="bot-donut">—</span>;
+  const { median, p90 } = row.measured;
   return (
-    <Panel>
-      <Figure title={t.byIterations} note={t.byIterationsNote}>
-        <div className="bot-plot">
-          <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {ticks.map((v) => <line key={v} className="bot-plot-grid" x1="0" x2="100" y1={100 - y(v)} y2={100 - y(v)} />)}
-            {base && <line className="bot-plot-base" x1="0" x2="100" y1={100 - y(base.openskill.mu)} y2={100 - y(base.openskill.mu)} />}
-            {lines.map((l) => <polyline key={l.a} className={`bot-plot-${l.a}`} points={l.points.map((r) => `${x(r.iterations)},${100 - y(r.openskill.mu)}`).join(' ')} />)}
-          </svg>
-          {ticks.map((v) => <span key={v} className="bot-plot-y" style={{ bottom: `${y(v)}%` }} aria-hidden="true">{v}</span>)}
-          {[...new Set(searching.map((r) => r.iterations))].map((n) => <span key={n} className="bot-plot-x" style={{ left: `${x(n)}%` }} aria-hidden="true">{shortCount(n)}</span>)}
-          {base && <span className="bot-plot-name" style={{ bottom: `${y(base.openskill.mu)}%` }}>{`${account[locale].algorithms.random} ${base.openskill.mu.toFixed(1)}`}</span>}
-          {searching.map((r) => {
-            const { mu, sigma, ordinal } = r.openskill;
-            return (
-              <span
-                key={r.key}
-                className={`viz-point bot-point ${r.slot ? `viz-c-${r.slot}` : ''}`}
-                style={{ left: `${x(r.iterations)}%`, bottom: `${y(mu)}%` }}
-                {...mark(`${r.name}: μ ${mu.toFixed(1)} ± ${sigma.toFixed(1)}, μ − 3σ ${ordinal.toFixed(1)}`)}
-              />
-            );
-          })}
-          {searching.map((r) => (
-            <span key={r.key} className="bot-whisker" style={{ left: `${x(r.iterations)}%`, bottom: `${y(r.openskill.mu - r.openskill.sigma)}%`, height: `${y(r.openskill.mu + r.openskill.sigma) - y(r.openskill.mu - r.openskill.sigma)}%` }} aria-hidden="true" />
-          ))}
-        </div>
-        <ul className="legend">
-          {lines.map((l) => (
-            <li key={l.a}>
-              <svg width="24" height="8" aria-hidden="true"><line className={`bot-plot-${l.a}`} x1="1" y1="4" x2="23" y2="4" /></svg>
-              {account[locale].algorithms[l.a]}
-            </li>
-          ))}
-        </ul>
-      </Figure>
-    </Panel>
+    <span className="bot-donut">
+      <Donut
+        half
+        size={68}
+        max={1}
+        segments={[{ value: timeShare(median), color: (row.slot ?? 'draw') as VizColor }]}
+        label={`${row.name}: ${t.median} ${formatMs(median, locale)}, ${t.p90} ${formatMs(p90, locale)}`}
+      >
+        {formatMs(median, locale)}
+      </Donut>
+      <span className="bot-num">{`${t.p90} ${formatMs(p90, locale)}`}</span>
+    </span>
   );
 }
 
-/** Đồng hồ nửa vòng: trung vị thời gian mỗi nước trên thang log. */
-function TimeGauges({ locale, table }: { locale: Locale; table: ScaleTable }) {
+/** Bảng xếp hạng theo OpenSkill: kết quả theo thứ tự đi và thời gian mỗi nước. */
+function Leaderboard({ locale, entries }: { locale: Locale; entries: ReturnType<typeof leaderboard> }) {
   const t = adminCharts[locale];
-  const rows = table.rows.flatMap((r) => (r.measured ? [{ row: r, ...r.measured }] : [])).sort((a, b) => byVersion(a.row, b.row));
-  if (rows.length === 0) return null;
   const budget = `${(THINK_BUDGET_MS / 1000).toLocaleString(INTL_TAG[locale])} s`;
   return (
-    <Panel wide>
-      <Figure title={t.moveTime} note={fmt(t.moveTimeNote, { n: budget })}>
-        <ul className="bot-gauges">
-          {rows.map(({ row, median, p90 }) => (
-            <li key={row.key}>
-              <Donut
-                half
-                size={104}
-                max={1}
-                segments={[{ value: timeShare(median), color: (row.slot ?? 'draw') as VizColor }]}
-                label={`${row.name}: ${t.median} ${formatMs(median, locale)}, ${t.p90} ${formatMs(p90, locale)}`}
-              >
-                {formatMs(median, locale)}
-              </Donut>
-              <span className="bot-num">{`${t.p90} ${formatMs(p90, locale)}`}</span>
-              <BotMark bot={row} size={24} />
-            </li>
-          ))}
-        </ul>
+    <Panel>
+      <Figure title={t.leaderboard} note={fmt(t.leaderboardNote, { n: budget })} legend={<WdlLegend locale={locale} />}>
+        <div className="bot-board">
+          <span />
+          {SEATS.map((s) => <SeatName key={s} locale={locale} seat={s} />)}
+          <span className="bot-seat">{t.moveTime}</span>
+          <ol>
+            {entries.map(({ row, rank }) => (
+              <li key={row.key}>
+                <span className="bot-rank">
+                  <span className="bot-num">{rank ?? '—'}</span>
+                  <BotMark bot={row} />
+                </span>
+                {SEATS.map((s) => (row.seats ? <WdlDonut key={s} locale={locale} record={row.seats[s]} label={`${row.name}, ${t[s]}`} size={60} /> : <span key={s} className="bot-donut">—</span>))}
+                <TimeGauge locale={locale} row={row} />
+              </li>
+            ))}
+          </ol>
+        </div>
       </Figure>
     </Panel>
   );
@@ -309,16 +274,18 @@ function DuelHeatmap({ locale, table }: { locale: Locale; table: ScaleTable }) {
   );
 }
 
-/** Mọi biểu đồ của một thang điểm. */
-export default function BotDashboard({ locale, table }: { locale: Locale; table: ScaleTable }) {
-  const seats = table.rows.flatMap((r) => (r.seats ? [{ bot: r, seats: r.seats }] : [])).sort((a, b) => byVersion(a.bot, b.bot));
+/** Mọi biểu đồ của một thang điểm; `web` là các phiên bản đang dùng trên web. */
+export default function BotDashboard({ locale, table, web }: { locale: Locale; table: ScaleTable; web: ReadonlySet<string> }) {
+  const entries = leaderboard(table.rows, web);
   return (
     <div className="bot-panels">
-      <AbilityRadar locale={locale} table={table} />
-      {seats.length > 0 && <Panel><SeatChart locale={locale} rows={seats} /></Panel>}
-      <SkillByIterations locale={locale} table={table} />
-      <FirstSeatFan locale={locale} table={table} />
-      <TimeGauges locale={locale} table={table} />
+      {(table.balance || abilities(table.rows)) && (
+        <div className="bot-column">
+          <AbilityRadar locale={locale} table={table} />
+          <FirstSeatFan locale={locale} table={table} />
+        </div>
+      )}
+      {entries.length > 0 && <Leaderboard locale={locale} entries={entries} />}
       <DuelHeatmap locale={locale} table={table} />
     </div>
   );

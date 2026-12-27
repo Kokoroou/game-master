@@ -8,17 +8,24 @@ import { LevelBars } from './ui/Meter';
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
 export const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2, theory: 3, greedy: 4, alphabeta: 5 } as const;
 
-/** Hình của thuật toán (tròn, lục giác, thoi, vuông, tam giác, ngũ giác) với số thế hệ ở giữa. */
+/** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, rồi đa giác có số cạnh bằng số dòng. `y` là đường chân của số. */
+const SHAPES = [
+  { d: 'M2 18a16 16 0 1 0 32 0a16 16 0 1 0-32 0z', y: 23 },
+  { d: 'M0 28a18 18 0 0 1 36 0z', y: 25 },
+  { d: 'M18 34L.2 8.6a31 31 0 0 1 35.6 0z', y: 19 },
+  { d: 'M18 1l17 32H1z', y: 28 },
+  { d: 'M4 4h28v28H4z', y: 23 },
+  { d: 'M18 1.5l17 12.4L28.5 34h-21L1 13.9z', y: 24 },
+  { d: 'M18 2l14 8v16l-14 8-14-8V10z', y: 23 },
+] as const;
+
+/** Hình của dòng bot với số thế hệ ở giữa. */
 export function AlgorithmShape({ algorithm, major, size = 28 }: { algorithm: Algorithm; major: string | number; size?: number }) {
+  const shape = SHAPES[ALGORITHM_MAJOR[algorithm]];
   return (
     <svg className="bot-shape" width={size} height={size} viewBox="0 0 36 36" aria-hidden="true" focusable="false">
-      {algorithm === 'random' && <circle cx="18" cy="18" r="16" />}
-      {algorithm === 'mcts' && <path d="M18 2l14 8v16l-14 8-14-8V10z" />}
-      {algorithm === 'guided' && <path d="M18 1l17 17-17 17L1 18z" />}
-      {algorithm === 'theory' && <path d="M4 4h28v28H4z" />}
-      {algorithm === 'greedy' && <path d="M18 1l17 32H1z" />}
-      {algorithm === 'alphabeta' && <path d="M18 1l17 13-6.500 20h-21L1 14z" />}
-      <text x="18" y="23" textAnchor="middle">{major}</text>
+      <path d={shape.d} />
+      <text x="18" y={shape.y} textAnchor="middle">{major}</text>
     </svg>
   );
 }
