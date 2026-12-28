@@ -8,7 +8,18 @@ import { LevelBars } from './ui/Meter';
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
 export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 2, alphabeta: 3, mcts: 4, guided: 5 } as const;
 
-/** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, đa giác 3 đến 6 cạnh, rồi các dáng riêng. `y` là đường chân của số. */
+/** Sao `points` cánh, một cánh chỉ lên. Bán kính trong đủ rộng cho hai chữ số; càng nhiều cánh thì khía càng nông. */
+function star(points: number) {
+  const inner = 11.5 + (points - 7) * 0.35;
+  const at = (i: number) => {
+    const r = i % 2 ? inner : 18;
+    const a = (i * Math.PI) / points;
+    return `${(18 + r * Math.sin(a)).toFixed(1)} ${(18 - r * Math.cos(a)).toFixed(1)}`;
+  };
+  return { d: `M${Array.from({ length: points * 2 }, (_, i) => at(i)).join('L')}z`, y: 23 };
+}
+
+/** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, đa giác 3 đến 6 cạnh, rồi sao từ 7 cánh. `y` là đường chân của số. */
 const SHAPES = [
   { d: 'M2 18a16 16 0 1 0 32 0a16 16 0 1 0-32 0z', y: 23 },
   { d: 'M0 28a18 18 0 0 1 36 0z', y: 25 },
@@ -17,15 +28,8 @@ const SHAPES = [
   { d: 'M4 4h28v28H4z', y: 23 },
   { d: 'M18 1.5l17 12.4L28.5 34h-21L1 13.9z', y: 24 },
   { d: 'M18 2l14 8v16l-14 8-14-8V10z', y: 23 },
-  // Từ 7 trở đi đa giác nhiều cạnh trông như hình tròn, nên mỗi số một dáng riêng, ruột đủ rộng cho hai chữ số.
-  { d: 'M3 3h30v17c0 7-7 12-15 14.5C10 32 3 27 3 20z', y: 22 }, // 7: khiên
-  { d: 'M11 1h14l10 10v14L25 35H11L1 25V11z', y: 23 }, // 8: bát giác
-  { d: 'M9 1h18v8h8v18h-8v8H9v-8H1V9h8z', y: 23 }, // 9: chữ thập
-  { d: 'M1 1q17 9 34 0-9 17 0 34-17-9-34 0 9-17 0-34z', y: 23 }, // 10: vuông cạnh lõm
-  { d: 'M1 5h23l11 13-11 13H1z', y: 23 }, // 11: mũi tên
-  { d: 'M18.0 0.0L22.3 4.7L28.6 3.4L29.3 9.8L35.1 12.4L32.0 18.0L35.1 23.6L29.3 26.2L28.6 32.6L22.3 31.3L18.0 36.0L13.7 31.3L7.4 32.6L6.7 26.2L0.9 23.6L4.0 18.0L0.9 12.4L6.7 9.8L7.4 3.4L13.7 4.7z', y: 23 }, // 12: sao mười cánh
-  { d: 'M9 9a9 9 0 0 1 18 0 9 9 0 0 1 0 18 9 9 0 0 1-18 0 9 9 0 0 1 0-18z', y: 23 }, // 13: bốn cánh
-  { d: 'M9 3h27l-9 30H0z', y: 23 }, // 14: bình hành
+  // Từ 7 trở đi đa giác trông như hình tròn, nên dùng sao: số cánh bằng số dòng.
+  star(7), star(8), star(9), star(10), star(11), star(12), star(13), star(14),
 ] as const;
 
 /** Hình của dòng bot với số thế hệ ở giữa. */
