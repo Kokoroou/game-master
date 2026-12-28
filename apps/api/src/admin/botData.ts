@@ -1,6 +1,6 @@
 /**
- * Định dạng và phép gộp dữ liệu đấu bot ở R2, dùng chung cho Worker (botStore.ts) và script chạy tay (scripts/r2/).
- * Thuần: không import gì và chỉ dùng cú pháp TypeScript xoá được, để Node ≥ 22.18 chạy thẳng file này.
+ * Định dạng và phép gộp dữ liệu đấu bot ở R2.
+ * Thuần: không import gì.
  *
  * Object R2 là bất biến: khoá chứa SHA-256 của nội dung, nội dung đổi thì ghi khoá mới rồi mới đổi con trỏ trong D1.
  * Không object nào chứa dữ liệu cá nhân (không id người tải lên, không tên máy đấu).
@@ -199,7 +199,7 @@ export function summariseUpload(data: unknown, ref: string) {
 const columns = (n: number) => Array.from({ length: n }, (_, i) => `value ->> ${i}`).join(", ");
 
 /*
- * Câu lệnh ghi dùng chung. Worker gắn tham số; script chèn thành hằng SQL (scripts/r2/lib.mjs `inline`).
+ * Câu lệnh ghi.
  */
 
 /** ?1 = JSON mảng `statRows`. */
