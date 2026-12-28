@@ -15,6 +15,7 @@ declare module "*/gm-wasm/pkg/bundler/gm_wasm_bg.js" {
     newGame(seed: bigint | number | string, players: number): string;
     legalMoves(stateJson: string): string;
     codedMoves(stateJson: string): string;
+    botSearch(stateJson: string, bot: string, seed: bigint | number | string): string;
     moveCode(stateJson: string, moveJson: string): string;
     moveFromCode(stateJson: string, code: string): string;
     apply(stateJson: string, moveJson: string): string;

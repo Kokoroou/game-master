@@ -15,6 +15,17 @@ export interface ApiChange {
 
 export const API_CHANGELOG: readonly ApiChange[] = [
   {
+    date: '2026-12-28',
+    vi: [
+      'Tier `realtime` chạy bot ở những game đã mở; phản hồi của `suggest` có thêm trường `bot`. Gợi ý bằng bot nhận tối đa 2 nước mới.',
+      'Bot chỉ được nạp khi cần: lần gọi đầu sau một lúc nghỉ có thể gồm thời gian khởi động, ngoài thời gian cam kết của tier.',
+    ],
+    en: [
+      'The `realtime` tier runs a bot for the games where it is open; `suggest` responses have a new `bot` field. Bot suggestions take at most 2 new moves.',
+      'Bots are loaded on demand: the first call after an idle period may include warm-up time on top of the tier’s committed time.',
+    ],
+  },
+  {
     date: '2026-12-23',
     vi: [
       'Đổi tên khoá bằng `PATCH /api/me/api-keys/{id}`.',

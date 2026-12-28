@@ -69,8 +69,8 @@ export const openapiEn: Readonly<Record<string, string>> = {
     'The position after applying.',
   'Gửi nước mới, nhận gợi ý':
     'Send new moves, get a suggestion',
-  'Áp `moves` rồi gợi ý cho ghế tới lượt. Nước gợi ý **không** được áp. Gọi lại cùng tham số trả cùng kết quả.':
-    'Applies `moves`, then suggests for the seat to move. The suggested move is **not** applied. Calling again with the same parameters returns the same result.',
+  'Áp `moves` rồi gợi ý cho ghế tới lượt. Nước gợi ý **không** được áp. Gọi lại cùng tham số trả cùng kết quả. Gợi ý bằng bot nhận tối đa 2 nước mới trong `moves`. Bot chỉ được nạp khi có request cần tới, nên lần gọi đầu sau một lúc nghỉ có thể lâu hơn thời gian cam kết của tier (thời gian khởi động).':
+    'Applies `moves`, then suggests for the seat to move. The suggested move is **not** applied. Calling again with the same parameters returns the same result. Bot suggestions take at most 2 new moves. Bots are loaded only when a request needs them, so the first call after an idle period may take longer than the tier’s committed time (warm-up).',
   'Gợi ý.':
     'The suggestion.',
   'Lùi về một ply':
@@ -129,8 +129,10 @@ export const openapiEn: Readonly<Record<string, string>> = {
     'A GMN1 move code (string) or a Move object.',
   'Tuỳ chọn; lệch ghế tới lượt thì bị từ chối.':
     'Optional; the move is rejected if it is not this seat’s turn.',
-  'Lúc mở chỉ có `random`.':
-    'Only `random` is available at launch.',
+  'Bot chạy ở `realtime` khi quản trị viên đã mở cho game đó; `standard` và `deep` chưa mở. Lần gọi bot đầu sau một lúc nghỉ có thêm thời gian khởi động.':
+    'A bot runs for `realtime` once an administrator has opened it for that game; `standard` and `deep` are not open yet. The first bot call after an idle period also includes warm-up time.',
+  'Phiên bản bot đã chạy; `null` khi gợi ý ngẫu nhiên.':
+    'Version of the bot that ran; `null` for a random suggestion.',
   'Ghế tới lượt; `null` khi ván đã xong.':
     'Seat to move; `null` once the game is over.',
   '`board` và `vars` như State ở ADR 0002, để vẽ bàn.':

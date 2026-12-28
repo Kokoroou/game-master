@@ -7,6 +7,7 @@ import {
   checkTranscript,
   CHECKPOINT_EVERY,
   DAY_MS,
+  MAX_BOT_MOVES,
   MAX_SESSIONS,
   SESSION_REFRESH_MS,
   SESSION_TTL_MS,
@@ -151,12 +152,17 @@ export function sessionService(ports: Ports) {
     const { tier, top } = body;
     return retry(async () => {
       const { session, game } = await load(caller, id);
-      const cost = ports.suggester.cost(tier);
-      if (cost === null) throw new V1Error(422, "tier_unavailable", `Tier ${tier} chưa có.`);
+      const choice = await ports.suggester.select({ game, cells: game.view(session.state).cells, tier });
+      if (choice === null) throw new V1Error(422, "tier_unavailable", `Tier ${tier} chưa mở cho game và bàn này.`);
+      const { cost, version } = choice;
       const step = advance(game, session, body);
+      if (choice.bot !== null && step.added.length > MAX_BOT_MOVES) {
+        throw new V1Error(413, "too_large", `Gợi ý bằng bot nhận tối đa ${MAX_BOT_MOVES} nước mới; gửi phần còn lại qua legal-moves.`);
+      }
       const respond = (saved: Session, suggestions: Suggestion[], charged = 0) => ({
         position: positionOf(game, saved, step.legal),
         tier,
+        bot: version,
         suggestions,
         credits_charged: charged,
         credits_remaining: Math.max(0, caller.creditLimit - caller.creditsUsed),
@@ -171,7 +177,7 @@ export function sessionService(ports: Ports) {
 
       const ply = session.history.length + step.added.length;
       const old = session.suggestion;
-      if (old && old.revision === session.revision && old.ply === ply && old.tier === tier && old.top === top) {
+      if (old && old.revision === session.revision && old.ply === ply && old.tier === tier && old.top === top && (old.bot ?? null) === version) {
         return respond(await touch(session), old.suggestions);
       }
 
@@ -180,8 +186,8 @@ export function sessionService(ports: Ports) {
       let saved: Session | null = null;
       let suggestions: Suggestion[];
       try {
-        suggestions = await ports.suggester.suggest({ game, state: step.state, legalMoves: step.legal ?? game.legalMoves(step.state), tier, top });
-        const suggestion: SavedSuggestion = { revision: session.revision, ply, tier, top, suggestions };
+        suggestions = await ports.suggester.suggest({ choice, game, state: step.state, legalMoves: step.legal ?? game.legalMoves(step.state), top });
+        const suggestion: SavedSuggestion = { revision: session.revision, ply, tier, top, bot: version, suggestions };
         saved = await save(session, { ...changeOf(game, session, step), suggestion });
       } finally {
         if (!saved) await charge(caller, day, -cost);

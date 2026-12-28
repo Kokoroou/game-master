@@ -7,7 +7,7 @@ import { adminBots } from '../i18n/adminBots';
 import { adminCharts } from '../i18n/adminCharts';
 import { botJobs } from '../i18n/botJobs';
 import { adminHistory } from '../i18n/adminHistory';
-import { AdminApiError, adminFetch, formatTime, type BotConfig, type BotsResponse, type GameBotConfig, type LotBoard } from '../lib/admin';
+import { AdminApiError, adminFetch, formatTime, type BotConfig, type ApiBotConfig, type BotsResponse, type GameBotConfig, type LotBoard } from '../lib/admin';
 import { botRows, bySkill, isWebGame, REGISTRY, scaleTables, type BotRow, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { gameName, scaleName } from '../i18n/gameNames';
 import { FAMILIES } from '../lib/families';
@@ -255,6 +255,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
   const c = adminCharts[locale];
   const [data, setData] = useState<BotsResponse | null>(null);
   const [draft, setDraft] = useState<BotConfig | null>(null);
+  const [apiDraft, setApiDraft] = useState<ApiBotConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -273,6 +274,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
       .then((d) => {
         setData(d);
         setDraft(structuredClone(d.config));
+        if (d.api) setApiDraft(structuredClone(d.api.config));
       })
       .catch((e: unknown) => setError(errorText(e)));
     adminFetch<LotBoard>('/api/admin/lots', { locale })
@@ -283,14 +285,15 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
   const botOf = (gameId: string, version: string) => rows.find((r) => r.gameId === gameId && r.version === version);
   const isDirty = (id: string) => JSON.stringify(draft?.games[id]) !== JSON.stringify(data?.config.games[id]);
   const dirty = Object.keys(draft?.games ?? {}).filter(isDirty);
+  const apiDirty = Object.keys(apiDraft?.games ?? {}).filter((id) => apiDraft!.games[id]!.realtime !== data?.api?.config.games[id]?.realtime);
 
   // Tải lại hay đóng trang làm mất bản nháp: để trình duyệt hỏi lại.
   useEffect(() => {
-    if (dirty.length === 0) return;
+    if (dirty.length === 0 && apiDirty.length === 0) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, [dirty.length > 0]);
+  }, [dirty.length > 0 || apiDirty.length > 0]);
 
   const [first, second, third] = path;
   const detail = first === 'bot' && rows.some((r) => r.scaleId === second && r.version === third) ? { scaleId: second!, version: third! } : null;
@@ -335,6 +338,23 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     try {
       const r = await adminFetch<{ config: BotConfig; updatedAt: number }>('/api/admin/bots', { method: 'PUT', body: draft, locale });
       setData((d) => (d ? { ...d, config: r.config, updatedAt: r.updatedAt } : d));
+      setNotice(t.botsSaved);
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveApi(e: { preventDefault(): void }) {
+    e.preventDefault();
+    if (!apiDraft) return;
+    setBusy(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const r = await adminFetch<{ config: ApiBotConfig; updatedAt: number }>('/api/admin/bots/api', { method: 'PUT', body: apiDraft, locale });
+      setData((d) => (d?.api ? { ...d, api: { ...d.api, config: r.config, updatedAt: r.updatedAt } } : d));
       setNotice(t.botsSaved);
     } catch (err) {
       setError(errorText(err));
@@ -618,34 +638,107 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     );
   }
 
-  /** Bước 3: bản API đang dùng. Chỉ xem, vì API chưa chạy bot tìm kiếm trên máy chủ. */
+  /** Bước 3: bot API chạy ở mỗi tier, và so sánh các bản để chọn. */
   function apiStep(id: string) {
-    const released = scalesOf(id).flatMap((x) => x.rows.filter((r) => r.tags.includes('released')));
+    const api = data!.api;
+    const bots = api?.bots[id] ?? [];
+    if (!api || !apiDraft || bots.length === 0) return <p>{b.apiNone}</p>;
+    const scales = scalesOf(id);
+    const table = scales.find((x) => x.id === scalePick[id]) ?? scales.find((x) => x.rows.some((r) => r.openskill)) ?? scales[0];
+    const list = [...(table?.rows ?? [])].sort(bySkill).flatMap((r) => {
+      const found = bots.find((x) => x.version === r.version);
+      return found ? [{ row: r, api: found }] : [];
+    });
+    const cpu = (ms: number | null) => (ms === null ? '—' : formatMs(ms, locale));
+    const choices = list.filter((x) => x.api.runs && x.api.bot !== 'random');
+    const chosen = apiDraft.games[id]?.realtime ?? '';
+    const picked = list.find((x) => x.row.version === chosen)?.row;
+    const tiers = [['random', 0], ['realtime', 1], ['standard', 10], ['deep', 60]] as const;
     return (
       <>
-        <p className="muted">{b.apiNote}</p>
-        {released.length === 0 ? <p>{b.apiNone}</p> : (
-          <div className="table-scroll" tabIndex={0} role="region" aria-label={b.apiTable}>
+        <p className="muted">{fmt(b.apiNote, { ms: api.maxCpuMs })}</p>
+        <p className="muted">{b.apiWarmup}</p>
+        <form className="card card-pad" onSubmit={saveApi}>
+          {apiDirty.includes(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={b.apiTiers}>
             <table className="data-table admin-table admin-compact">
               <thead>
                 <tr>
+                  <th scope="col">{b.colTier}</th>
+                  <th scope="col">{b.colCommitted}</th>
+                  <th scope="col">{b.colCredit}</th>
                   <th scope="col">{t.colBot}</th>
-                  <th scope="col">{t.colAlgorithm}</th>
-                  <th scope="col">OpenSkill</th>
                 </tr>
               </thead>
               <tbody>
-                {released.map((r) => (
-                  <tr key={r.key}>
-                    <th scope="row"><a className="bot-link" href={botHref(r)}><BotMark bot={r} /></a></th>
-                    <td>{t.algorithms[r.algorithm]}</td>
-                    <td>{r.openskill ? r.openskill.ordinal.toFixed(1) : '—'}</td>
+                {tiers.map(([tier, credits]) => (
+                  <tr key={tier}>
+                    <th scope="row">{tier}</th>
+                    <td>{b.committed[tier]}</td>
+                    <td>{credits}</td>
+                    <td>
+                      {tier === 'random' ? b.anyMove : tier !== 'realtime' ? <span className="muted">{b.tierClosed}</span> : choices.length === 0 ? (
+                        <span className="muted">{b.apiNoBot}</span>
+                      ) : (
+                        <span className="bot-pick">
+                          {picked && <BotMark bot={picked} label={null} />}
+                          <select
+                            value={chosen}
+                            aria-label={fmt(t.versionLevel, { level: tier, game: titleOf(id) })}
+                            onChange={(e) => {
+                              setApiDraft({ games: { ...apiDraft.games, [id]: { realtime: e.target.value || null } } });
+                              setNotice(null);
+                            }}
+                          >
+                            <option value="">{b.tierOff}</option>
+                            {choices.map(({ row, api: x }) => (
+                              <option key={row.version} value={row.version}>
+                                {[row.version, algorithmText(locale, row), row.openskill ? `OpenSkill ${row.openskill.ordinal.toFixed(1)}` : b.noSkill, `CPU ${cpu(x.cpuMs)}`].join(' · ')}
+                              </option>
+                            ))}
+                          </select>
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        )}
+          {error && <p className="error" role="alert">{error}</p>}
+          <p role="status" className="admin-notice">{notice}</p>
+          <div className="btn-row">
+            <button type="submit" className="btn btn-primary" disabled={busy}>{t.saveConfig}</button>
+          </div>
+        </form>
+        <section className="card card-pad bot-section" aria-labelledby="api-compare">
+          <h3 id="api-compare" className="admin-title">{b.apiCompare}</h3>
+          {scales.length > 1 && scalePicker(id, scales, table!.id)}
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={b.apiCompare}>
+            <table className="data-table admin-table admin-compact">
+              <thead>
+                <tr>
+                  <th scope="col">{t.colBot}</th>
+                  <th scope="col">OpenSkill</th>
+                  <th scope="col">{t.colAlgorithm}</th>
+                  <th scope="col">{b.colCpu}</th>
+                  <th scope="col">{b.colRuns}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.map(({ row, api: x }) => (
+                  <tr key={row.key}>
+                    <th scope="row"><a className="bot-link" href={botHref(row)}><BotMark bot={row} /></a></th>
+                    <td>{row.openskill ? row.openskill.ordinal.toFixed(1) : '—'}</td>
+                    <td className="bot-algo">{algorithmText(locale, row)}</td>
+                    <td className="bot-nowrap">{cpu(x.cpuMs)}</td>
+                    <td className="bot-nowrap">{x.runs ? b.runs : b.tooHeavy}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
       </>
     );
   }

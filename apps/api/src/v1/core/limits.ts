@@ -28,6 +28,8 @@ export const LAST_USED_STEP_MS = 60 * 1000;
 export const USAGE_KEEP_DAYS = 7;
 
 export const MAX_BODY_BYTES = 128 * 1024;
+/** Gợi ý bằng bot chỉ kèm vài nước mới: CPU của request phải chừa cho bot. */
+export const MAX_BOT_MOVES = 2;
 
 /** Cứ chừng này nước lại giữ một bản chụp thế cờ, để lùi không phải dựng lại cả ván. */
 export const CHECKPOINT_EVERY = 50;

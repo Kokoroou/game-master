@@ -58,6 +58,7 @@ const ACTION_ICONS: Record<string, IconName> = {
   'user.sign-out': 'logout',
   'user.delete': 'trash',
   'bots.update': 'sliders',
+  'bots.api.update': 'sliders',
   'bots.ratings': 'upload',
   'bots.lots.cancel': 'unlock',
   'bots.lots.reset-build': 'refresh',
