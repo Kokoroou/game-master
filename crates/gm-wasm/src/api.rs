@@ -134,7 +134,7 @@ impl GameHandle {
     }
 }
 
-/// Mô tả bot: `random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C]` hoặc JSON
+/// Mô tả bot: `random|easy|medium|hard|theory|greedy|alphabeta:N|expectiminimax:N|retro:N|mcts:N[:C]|guided:N[:C]` hoặc JSON
 /// `{"kind":"mcts","iterations":N,"exploration":C}`. Tên mức chọn bot hợp với `game`: có hàm đánh giá
 /// (`games/<id>/bot.json`) thì dùng tìm kiếm có hàm đánh giá, không thì MCTS thuần. Mức Khó của game có
 /// `games/<id>/theory.json` là bot lý thuyết (`theory`).

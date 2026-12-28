@@ -272,7 +272,8 @@ impl Run {
         let iterations = match level.skill_bot {
             BotSpec::Mcts { iterations, .. } | BotSpec::Guided { iterations, .. } => iterations,
             BotSpec::Random | BotSpec::Theory | BotSpec::Greedy => 0,
-            BotSpec::AlphaBeta { nodes } => nodes,
+            BotSpec::AlphaBeta { nodes } | BotSpec::Expectiminimax { nodes } => nodes,
+            BotSpec::Retro { positions } => positions,
         };
         let Plan {
             games,

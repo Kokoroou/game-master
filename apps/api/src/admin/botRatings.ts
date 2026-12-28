@@ -12,7 +12,7 @@ export const MAX_RATINGS_BYTES = 1024 * 1024;
 
 export const Id = z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/);
 const Version = z.string().regex(/^\d{1,3}\.\d{1,3}$/);
-export const Bot = z.string().regex(/^(random|theory|greedy|alphabeta:\d{1,7}|(mcts|guided):\d{1,7}(:\d{1,3}(\.\d{1,6})?)?)$/);
+export const Bot = z.string().regex(/^(random|theory|greedy|(alphabeta|retro|expectiminimax):\d{1,7}|(mcts|guided):\d{1,7}(:\d{1,3}(\.\d{1,6})?)?)$/);
 const Entry = z.union([Version, Bot]);
 const Count = z.number().int().min(0).max(1_000_000);
 const Elo = z.number().min(-10_000).max(10_000);

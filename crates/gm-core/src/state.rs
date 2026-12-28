@@ -743,6 +743,33 @@ impl State {
         h
     }
 
+    /// Exact bytes of everything that decides how the game can go on from here, for solvers that
+    /// merge equal positions: two states with the same identity (same game and player count) have
+    /// the same legal moves and lead to states that again have the same identity. The seed and
+    /// the chance draws are left out; `move_count` is included only on request (needed when the
+    /// rules read it).
+    pub fn identity(&self, with_move_count: bool) -> Vec<u8> {
+        let mut out = Vec::with_capacity(self.board.len() * 2 + self.vars.len() * 8 + 16);
+        out.extend(self.board.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(self.tokens.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(self.vars.iter().flat_map(|v| v.to_le_bytes()));
+        out.push(self.current);
+        out.extend(self.phase.to_le_bytes());
+        out.extend(self.pending_chance.map_or(0, |c| c + 1).to_le_bytes());
+        out.push(match self.outcome {
+            None => 0,
+            Some(Outcome::Draw) => 1,
+            Some(Outcome::Winner(w)) => w + 2,
+        });
+        out.push(self.last_mover.map_or(0, |p| p + 1));
+        out.extend(self.last_cell.map_or(0, |c| c + 1).to_le_bytes());
+        if with_move_count {
+            out.extend(self.move_count.to_le_bytes());
+        }
+        out.extend(self.history.iter().flat_map(|k| k.to_le_bytes()));
+        out
+    }
+
     /// Applies termination rules (only after a move) and the no-moves rule.
     fn check_end(&mut self, after_move: bool) -> Result<(), RuleError> {
         if after_move

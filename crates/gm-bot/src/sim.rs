@@ -10,8 +10,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::rng::derive;
 use crate::{
-    AlphaBetaBot, Bot, GreedyBot, GuidedBot, Level, MctsBot, MctsConfig, RandomBot, SearchResult,
-    TheoryBot,
+    AlphaBetaBot, Bot, ExpectiminimaxBot, GreedyBot, GuidedBot, Level, MctsBot, MctsConfig,
+    RandomBot, RetroBot, SearchResult, TheoryBot,
 };
 
 /// Serializable bot description (bots are built per game from a derived seed).
@@ -39,6 +39,16 @@ pub enum BotSpec {
     AlphaBeta {
         nodes: u32,
     },
+    /// [`ExpectiminimaxBot`]: `nodes` positions per move, chance averaged; guided search with
+    /// 3+ players.
+    Expectiminimax {
+        nodes: u32,
+    },
+    /// [`RetroBot`]: exact play when at most `positions` positions are reachable, guided search
+    /// otherwise.
+    Retro {
+        positions: u32,
+    },
 }
 
 impl BotSpec {
@@ -63,6 +73,8 @@ impl BotSpec {
             BotSpec::Theory => Box::new(TheoryBot::new(seed)),
             BotSpec::Greedy => Box::new(GreedyBot::new(seed)),
             BotSpec::AlphaBeta { nodes } => Box::new(AlphaBetaBot::new(nodes, seed)),
+            BotSpec::Expectiminimax { nodes } => Box::new(ExpectiminimaxBot::new(nodes, seed)),
+            BotSpec::Retro { positions } => Box::new(RetroBot::new(positions, seed)),
         }
     }
 
@@ -90,6 +102,9 @@ impl BotSpec {
             BotSpec::AlphaBeta { nodes } if !state.is_chance_node() => {
                 AlphaBetaBot::new(nodes, seed).search(state)
             }
+            BotSpec::Expectiminimax { nodes } if !state.is_chance_node() => {
+                ExpectiminimaxBot::new(nodes, seed).search(state)
+            }
             _ => SearchResult {
                 best: self.build(seed).choose(state),
                 player: state.current_player().unwrap_or(0),
@@ -109,8 +124,8 @@ impl BotSpec {
     }
 
     /// Parses `random`, `easy`, `medium`, `hard` (plain MCTS levels), `mcts:<iterations>` or
-    /// `guided:<iterations>`, the last two with an optional `:<exploration>`, `theory`, `greedy` or
-    /// `alphabeta:<positions>`.
+    /// `guided:<iterations>`, the last two with an optional `:<exploration>`, `theory`, `greedy`,
+    /// `alphabeta:<positions>`, `expectiminimax:<positions>` or `retro:<positions>`.
     pub fn parse(s: &str) -> Result<BotSpec, String> {
         let s = s.trim();
         if let Some(l) = Level::parse(s) {
@@ -126,11 +141,19 @@ impl BotSpec {
             let nodes = n.parse::<u32>().map_err(|e| e.to_string())?;
             return Ok(BotSpec::AlphaBeta { nodes });
         }
+        if let Some(n) = s.strip_prefix("expectiminimax:") {
+            let nodes = n.parse::<u32>().map_err(|e| e.to_string())?;
+            return Ok(BotSpec::Expectiminimax { nodes });
+        }
+        if let Some(n) = s.strip_prefix("retro:") {
+            let positions = n.parse::<u32>().map_err(|e| e.to_string())?;
+            return Ok(BotSpec::Retro { positions });
+        }
         let mut parts = s.split(':');
         let kind = parts.next().unwrap_or_default();
         if kind != "mcts" && kind != "guided" {
             return Err(format!(
-                "unknown bot `{s}` (random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C])"
+                "unknown bot `{s}` (random|easy|medium|hard|theory|greedy|alphabeta:N|expectiminimax:N|retro:N|mcts:N[:C]|guided:N[:C])"
             ));
         }
         let iterations = parts
@@ -165,6 +188,8 @@ impl BotSpec {
             BotSpec::Theory => "theory".into(),
             BotSpec::Greedy => "greedy".into(),
             BotSpec::AlphaBeta { nodes } => format!("alphabeta:{nodes}"),
+            BotSpec::Expectiminimax { nodes } => format!("expectiminimax:{nodes}"),
+            BotSpec::Retro { positions } => format!("retro:{positions}"),
             BotSpec::Mcts {
                 iterations,
                 exploration,

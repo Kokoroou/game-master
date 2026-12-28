@@ -74,6 +74,18 @@ fn main() {
         }
     }
 
+    for (id, preset, text) in [
+        ("royal-game-of-ur", "chuan", "expectiminimax:2000"),
+        ("nim", "chuan", "retro:50000"),
+    ] {
+        let game = Game::from_json(builtin_spec(id).unwrap(), &Variant::preset(preset)).unwrap();
+        let bot = BotSpec::parse(text).unwrap();
+        println!(
+            "{id} {text} {}",
+            moves_line(&game, 13, &mut [bot.build(1), bot.build(2)])
+        );
+    }
+
     let mut cfg = ReportConfig::new(2, 300, 1);
     cfg.skill_games = 10;
     println!("{}", balance_report(&ttt, &cfg).unwrap().to_json_pretty());

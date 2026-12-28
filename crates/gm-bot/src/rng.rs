@@ -16,6 +16,10 @@ pub const STREAM_THEORY: u64 = 4;
 pub const STREAM_GREEDY: u64 = 5;
 /// ChaCha stream of [`crate::AlphaBetaBot`].
 pub const STREAM_ALPHABETA: u64 = 6;
+/// ChaCha stream of [`crate::ExpectiminimaxBot`].
+pub const STREAM_EXPECTIMINIMAX: u64 = 7;
+/// ChaCha stream of [`crate::RetroBot`].
+pub const STREAM_RETRO: u64 = 8;
 
 /// SplitMix64 finaliser: a bijective mix of 64 bits (pure integer arithmetic).
 pub fn mix64(mut z: u64) -> u64 {
