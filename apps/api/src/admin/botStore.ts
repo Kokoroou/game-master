@@ -169,7 +169,7 @@ export async function commit(
       let base: Ledger | Timing | null = null;
       if (pointer) {
         const text = await readObject(bucket, pointer.r2_key, pointer.sha256);
-        // Không bao giờ ghi đè lên chỗ đọc không được: mất object thì phải sửa bằng tay.
+        // Không bao giờ ghi đè lên chỗ đọc không được: mất object thì phải sửa bằng tay (scripts/r2/migrate.mjs).
         if (text === null) throw unavailable();
         base = JSON.parse(text) as Ledger | Timing;
       }
@@ -245,8 +245,8 @@ export async function commit(
 }
 
 /**
- * Cron mỗi giờ: ghi nhận Worker đang chạy đọc được bucket, kèm object mới nhất nó thấy; object đó mất hoặc hỏng thì
- * cron báo lỗi.
+ * Cron mỗi giờ: ghi nhận Worker đang chạy đọc được bucket, kèm object mới nhất nó thấy. scripts/r2/cleanup.mjs đòi dấu
+ * này (còn mới, và object đó có trong bucket script đang dùng) trước khi xoá bản sao trong D1.
  */
 export async function heartbeat(db: D1Database, bucket: R2Bucket, now: number): Promise<string> {
   const newest = await db

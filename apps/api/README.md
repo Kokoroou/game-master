@@ -62,7 +62,7 @@ tạo tài khoản ở trên (`pending_signups.provider = "email"`).
 ## Dữ liệu đấu bot (R2)
 
 Binding `BOT_DATA` do workflow deploy thêm; chạy cục bộ không có nó thì dữ liệu đấu bot ghi vào D1 (muốn thử R2 thì thêm
-khối `[[r2_buckets]]` ghi trong `wrangler.toml`).
+khối `[[r2_buckets]]` ghi trong `wrangler.toml`). Chuyển dữ liệu cũ, dọn và khôi phục: [scripts/r2](scripts/r2/README.md).
 
 ## Chạy cục bộ
 
