@@ -233,3 +233,31 @@ for (const [path, tab, card, vs] of [
     await expect(page.getByRole('link', { name: 'TicTacToe GM Bot 9.1' })).toBeVisible();
   });
 }
+
+test('cấu hình web: bản xếp theo OpenSkill giảm dần, tỉ lệ đi theo bản đang chọn', async ({ page }) => {
+  const skill = (ordinal: number) => ({ mu: ordinal + 5, sigma: 1.6, ordinal, status: 'ranked', wins: 1, draws: 0, losses: 0, opponents: 1, first_games: 1 });
+  const bot = (version: string, name: string, ordinal: number) => ({ version, bot: name, games: 1, openskill: skill(ordinal) });
+  const bots = [bot('11.1', 'guided:100', 20), bot('11.2', 'guided:1000', 26), bot('11.3', 'guided:5000', 31)];
+  const record = (humanWins: number, botWins: number) => ({ games: humanWins + botWins, humanWins, botWins, draws: 0 });
+  await fakeAdmin(page, null, '/admin#bots/chess/web');
+  await page.route('**/api/admin/bots', (r) =>
+    r.fulfill({
+      json: {
+        config: config(), updatedAt: null, defaults: config(), sampledGames: 4, unverifiedGames: 0,
+        stats: { chess: { '11.1': record(3, 1), '11.3': record(0, 4) } },
+        ratings: { uploadedAt: 0, data: { scales: [{ id: 'chess', bots }] } },
+      },
+    }),
+  );
+  await page.reload();
+  const easy = page.getByLabel('Phiên bản bot mức Dễ cho Cờ vua');
+  await expect(easy.locator('option').first()).toHaveText(/^11\.3 · .* · OpenSkill 31\.0 · ≈ /);
+  const values = await easy.locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value));
+  expect(values.slice(0, 3)).toEqual(['11.3', '11.2', '11.1']);
+  const row = page.getByRole('row', { name: /^Dễ/ });
+  await expect(row).toContainText('75% / 25% / 0%');
+  await easy.selectOption('11.3');
+  await expect(row).toContainText('0% / 100% / 0%');
+  await easy.selectOption('11.2');
+  await expect(row).not.toContainText('%');
+});

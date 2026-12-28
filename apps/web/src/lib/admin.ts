@@ -198,7 +198,8 @@ export interface BotsResponse {
   config: BotConfig;
   updatedAt: number | null;
   defaults: BotConfig;
-  stats: Record<string, Record<BotLevel, LevelStats>>;
+  /** game → phiên bản bot → kết quả với người. */
+  stats: Record<string, Record<string, LevelStats>>;
   sampledGames: number;
   /** Trong đó số ván do trình duyệt tự gửi. */
   unverifiedGames: number;

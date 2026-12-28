@@ -471,8 +471,8 @@ describe("cấu hình bot", () => {
       await fetchApp("/api/admin/bots", { token: tok }),
     );
     expect(res.sampledGames).toBe(3);
-    expect(res.stats["mnk"]!["medium"]).toEqual({ games: 2, humanWins: 1, botWins: 1, draws: 0 });
-    expect(res.stats["mnk"]!["hard"]).toEqual({ games: 1, humanWins: 0, botWins: 0, draws: 1 });
+    expect(res.stats["mnk"]!["9.2"]).toEqual({ games: 2, humanWins: 1, botWins: 1, draws: 0 });
+    expect(res.stats["mnk"]!["9.3"]).toEqual({ games: 1, humanWins: 0, botWins: 0, draws: 1 });
   });
 
   it("aggregateBotStats: cá ngựa nhiều bot cùng mức tính một lần; dữ liệu hỏng bị bỏ qua", () => {
@@ -485,8 +485,18 @@ describe("cấu hình bot", () => {
       { game_id: "ludo", seats: "not json", result: "{}" },
       { game_id: "ludo", seats: "[]", result: JSON.stringify({ returns: [1] }) },
     ]);
-    expect(stats["ludo"]!["easy"]).toEqual({ games: 1, humanWins: 0, botWins: 1, draws: 0 });
-    expect(stats["ludo"]!["hard"]).toEqual({ games: 1, humanWins: 0, botWins: 0, draws: 1 });
+    expect(stats["ludo"]!["9.1"]).toEqual({ games: 1, humanWins: 0, botWins: 1, draws: 0 });
+    expect(stats["ludo"]!["9.3"]).toEqual({ games: 1, humanWins: 0, botWins: 0, draws: 1 });
+  });
+
+  it("aggregateBotStats: tính theo phiên bản ghi trong ván, không theo mức", () => {
+    const game = (botLevel: number, botVersion: string | null, returns: number[]) => ({
+      game_id: "mnk",
+      seats: JSON.stringify([{ botLevel: null }, { botLevel, botVersion }]),
+      result: JSON.stringify({ returns }),
+    });
+    const stats = aggregateBotStats([game(1, "9.3", [-1, 1]), game(3, "9.3", [1, -1]), game(3, null, [0, 0])]);
+    expect(stats["mnk"]).toEqual({ "9.3": { games: 3, humanWins: 1, botWins: 1, draws: 1 } });
   });
 });
 

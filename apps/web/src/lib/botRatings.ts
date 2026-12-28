@@ -172,7 +172,7 @@ export interface BotFilter {
 }
 
 /** OpenSkill giảm dần; bot chưa có điểm xuống cuối, giữ thứ tự đăng ký. */
-const bySkill = (a: BotRow, b: BotRow) => (b.openskill?.ordinal ?? -1e9) - (a.openskill?.ordinal ?? -1e9);
+export const bySkill = (a: BotRow, b: BotRow) => (b.openskill?.ordinal ?? -1e9) - (a.openskill?.ordinal ?? -1e9);
 
 export function selectRows(rows: readonly BotRow[], f: BotFilter): BotRow[] {
   const out = rows.filter((r) => (!f.scale || r.scaleId === f.scale) && (!f.tag || r.tags.includes(f.tag)));
