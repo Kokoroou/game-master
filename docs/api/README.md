@@ -104,8 +104,20 @@ console.log(position.winner === null ? "Hoà" : `Ghế ${position.winner} thắn
 | `standard` | 1–10 giây | 10 |
 | `deep` | 10–60 giây | 60 |
 
-Lúc mở chỉ có `random`. Khi có bot, `share` là phần lượt tìm kiếm dành cho nước đó và `score` là điểm kỳ vọng ước lượng
-(không phải xác suất thắng).
+`random` có ở mọi game. `realtime` chạy bot ở những game quản trị viên đã mở; game khác, và `standard`, `deep`, trả
+`422 tier_unavailable`. Máy chủ hiện chạy ở gói Workers miễn phí nên chỉ chạy được bot nhẹ.
+
+- Phản hồi có `bot` là phiên bản bot đã chạy (`null` khi ngẫu nhiên). `share` là phần lượt tìm kiếm dành cho nước đó và
+  `score` là điểm kỳ vọng ước lượng (không phải xác suất thắng); bot không có thống kê thì cả hai là `null`.
+- Gợi ý bằng bot nhận tối đa 2 nước mới trong `moves`; nhiều hơn thì gửi qua `legal-moves` trước.
+- Bàn lớn hơn bàn mặc định của game thì chỉ gợi ý ngẫu nhiên.
+
+### Thời gian khởi động (warmup)
+
+Bot **chỉ được nạp khi có request cần tới**. Lần gọi đầu sau một lúc nghỉ, hoặc request rơi vào một máy chủ chưa nạp game
+đó, có thể lâu hơn thời gian cam kết của tier vì gồm cả khởi động: nạp engine, biên dịch luật và nạp bot. Đặt timeout phía
+bạn rộng hơn thời gian cam kết (ví dụ vài giây cho `realtime`). Nếu cần phản hồi đều, hãy gọi một lần làm nóng trước ván;
+việc này không bảo đảm request sau vào đúng máy chủ đã nóng.
 
 ## Hành động của từng game
 
@@ -185,7 +197,7 @@ Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. 
 | 422 | `unknown_game`, `bad_variant`, `bad_players`, `bad_transcript` | Đối chiếu danh mục và chuỗi đã lưu |
 | 422 | `spec_hash_mismatch` | Luật của ván không còn; tạo ván mới |
 | 422 | `game_not_supported` | Game có ngẫu nhiên hoặc thông tin ẩn, chưa mở |
-| 422 | `tier_unavailable` | Dùng `random` |
+| 422 | `tier_unavailable` | Dùng `random`, hoặc `realtime` ở game đã mở |
 | 429 | `rate_limited`, `out_of_credits` | Chờ theo `Retry-After` |
 | 500 | `internal_error` | Gửi lại cùng request |
 

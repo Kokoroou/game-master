@@ -5,6 +5,7 @@ import { adminUserIds, isAdminUser, requireAdmin, type AdminEnv, type AdminIdent
 import { auditStmt } from "../admin/audit";
 import { BAN_DELETE_WAIT_MS } from "../admin/bans";
 import { loadObservability } from "../admin/errorLog";
+import { ApiBotConfigSchema, API_BOT_CPU_MS, API_BOT_GAME_IDS, apiBots, defaultApiBotConfig, loadApiBotConfig, saveApiBotConfigStmt } from "../admin/apiBotConfig";
 import { BotConfigSchema, defaultBotConfig, loadBotConfig, saveBotConfigStmt } from "../admin/botConfig";
 import { loadBotDetail } from "../admin/botDetail";
 import { cancelLotsStmt, loadLotBoard, resetBuildStmts } from "../admin/botLots";
@@ -568,8 +569,18 @@ adminRoutes.get("/audit", async (c) => {
 
 adminRoutes.get("/bots", async (c) => {
   const db = c.env.DB;
-  const [{ config, updatedAt }, { stats, sampled, unverified }, ratings] = await Promise.all([loadBotConfig(db), loadBotStats(db), loadBotRatings(db, c.env.BOT_DATA)]);
-  return c.json({ config, updatedAt, defaults: defaultBotConfig(), stats, sampledGames: sampled, unverifiedGames: unverified, ratings });
+  const [{ config, updatedAt }, { stats, sampled, unverified }, ratings, api] = await Promise.all([loadBotConfig(db), loadBotStats(db), loadBotRatings(db, c.env.BOT_DATA), loadApiBotConfig(db)]);
+  const bots = Object.fromEntries(API_BOT_GAME_IDS.map((id) => [id, apiBots(id)]));
+  return c.json({ config, updatedAt, defaults: defaultBotConfig(), stats, sampledGames: sampled, unverifiedGames: unverified, ratings, api: { ...api, defaults: defaultApiBotConfig(), bots, maxCpuMs: API_BOT_CPU_MS } });
+});
+
+adminRoutes.put("/bots/api", async (c) => {
+  const config = await parseBody(c.req.raw, ApiBotConfigSchema);
+  const admin = c.var.admin;
+  const db = c.env.DB;
+  const now = Date.now();
+  await db.batch([saveApiBotConfigStmt(db, config, admin.userId, now), auditStmt(db, admin, "bots.api.update", { type: "config", id: "api-bots" }, config, now)]);
+  return c.json({ config, updatedAt: now });
 });
 
 adminRoutes.put("/bots", async (c) => {

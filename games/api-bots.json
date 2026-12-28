@@ -1,0 +1,243 @@
+{
+ "mnk": {
+  "cells": 225,
+  "bots": {
+   "mcts:100": 71.38,
+   "mcts:1000": 707.01,
+   "mcts:5000": 3926.87,
+   "retro:50000": 4765.29
+  }
+ },
+ "mnk-gravity": {
+  "cells": 225,
+  "bots": {
+   "mcts:100": 140.79,
+   "mcts:1000": 1428.26,
+   "mcts:5000": 7117.62
+  }
+ },
+ "kalah": {
+  "cells": 14,
+  "bots": {
+   "guided:100": 2.06,
+   "guided:1000": 26.23,
+   "guided:5000": 151.26,
+   "greedy": 0.05,
+   "alphabeta:5000": 12.27,
+   "alphabeta:20000": 67.4,
+   "retro:50000": 439.59
+  }
+ },
+ "o-an-quan": {
+  "cells": 12,
+  "bots": {
+   "guided:100": 3.93,
+   "guided:1000": 39.14,
+   "guided:5000": 212.79,
+   "greedy": 0.09,
+   "alphabeta:5000": 17.84,
+   "alphabeta:20000": 68.74
+  }
+ },
+ "dots-and-boxes": {
+  "cells": 1,
+  "bots": {
+   "guided:100": 10.3,
+   "guided:1000": 114.91,
+   "guided:5000": 580.89,
+   "greedy": 0.33,
+   "alphabeta:5000": 37.99,
+   "alphabeta:20000": 105.83,
+   "retro:50000": 913.6
+  }
+ },
+ "nine-mens-morris": {
+  "cells": 24,
+  "bots": {
+   "guided:100": 14.96,
+   "guided:1000": 210.4,
+   "guided:5000": 945.68,
+   "greedy": 0.32,
+   "alphabeta:5000": 64.49,
+   "alphabeta:20000": 170.6
+  }
+ },
+ "reversi": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 62.82,
+   "guided:1000": 813.66,
+   "guided:5000": 4216.14,
+   "greedy": 2,
+   "alphabeta:5000": 528.11,
+   "alphabeta:20000": 2411.85,
+   "retro:50000": 5844.84
+  }
+ },
+ "draughts": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 16.99,
+   "guided:1000": 164.61,
+   "guided:5000": 1005.23,
+   "greedy": 0.26
+  }
+ },
+ "co-ganh": {
+  "cells": 25,
+  "bots": {
+   "guided:100": 43.86,
+   "guided:1000": 439.33,
+   "guided:5000": 2877.82,
+   "greedy": 0.85,
+   "alphabeta:5000": 188.52,
+   "alphabeta:20000": 735.97
+  }
+ },
+ "oware": {
+  "cells": 12,
+  "bots": {
+   "guided:100": 2.54,
+   "guided:1000": 39.74,
+   "guided:5000": 199.3,
+   "greedy": 0.09,
+   "alphabeta:5000": 17.9,
+   "alphabeta:20000": 70.44
+  }
+ },
+ "breakthrough": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 60.09,
+   "guided:1000": 620.43,
+   "guided:5000": 1878.16,
+   "greedy": 0.78,
+   "alphabeta:5000": 83.02,
+   "alphabeta:20000": 319.02
+  }
+ },
+ "fox-and-hounds": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 9.56,
+   "guided:1000": 87.87,
+   "guided:5000": 470.4,
+   "greedy": 0.35,
+   "alphabeta:5000": 87.01,
+   "alphabeta:20000": 358.66
+  }
+ },
+ "alquerque": {
+  "cells": 25,
+  "bots": {
+   "guided:100": 14.89,
+   "guided:1000": 144.21,
+   "guided:5000": 889.31,
+   "greedy": 0.23,
+   "alphabeta:5000": 66.16,
+   "alphabeta:20000": 261.99
+  }
+ },
+ "fanorona": {
+  "cells": 45,
+  "bots": {
+   "guided:100": 25.16,
+   "guided:1000": 99.2,
+   "guided:5000": 590.31,
+   "greedy": 0.24,
+   "alphabeta:5000": 61.74,
+   "alphabeta:20000": 245.79
+  }
+ },
+ "fox-and-geese": {
+  "cells": 49,
+  "bots": {
+   "guided:100": 6.14,
+   "guided:1000": 70.46,
+   "guided:5000": 174.43,
+   "greedy": 0.34,
+   "alphabeta:5000": 30.03,
+   "alphabeta:20000": 114.5
+  }
+ },
+ "bagh-chal": {
+  "cells": 25,
+  "bots": {
+   "guided:100": 12.31,
+   "guided:1000": 98.99,
+   "guided:5000": 525.72,
+   "greedy": 0.43,
+   "alphabeta:5000": 68.79,
+   "alphabeta:20000": 149.57
+  }
+ },
+ "tafl": {
+  "cells": 121,
+  "bots": {
+   "guided:100": 114.73,
+   "guided:1000": 1616.92,
+   "guided:5000": 7707.06,
+   "greedy": 3.56,
+   "alphabeta:5000": 79.14,
+   "alphabeta:20000": 315.8
+  }
+ },
+ "chess": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 88.22,
+   "guided:1000": 880.19,
+   "guided:5000": 6419.24,
+   "greedy": 3.74
+  }
+ },
+ "xiangqi": {
+  "cells": 90,
+  "bots": {
+   "guided:100": 127.38,
+   "guided:1000": 1257.81,
+   "guided:5000": 5962.88,
+   "greedy": 1.82
+  }
+ },
+ "shatranj": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 62.7,
+   "guided:1000": 516.76,
+   "guided:5000": 3741.05,
+   "greedy": 2.13
+  }
+ },
+ "makruk": {
+  "cells": 64,
+  "bots": {
+   "guided:100": 80.96,
+   "guided:1000": 883.64,
+   "guided:5000": 4450.51,
+   "greedy": 2.42
+  }
+ },
+ "nim": {
+  "cells": 5,
+  "bots": {
+   "mcts:100": 2.44,
+   "mcts:1000": 19.92,
+   "mcts:5000": 86.25,
+   "theory": 0.06,
+   "retro:50000": 4.36
+  }
+ },
+ "congkak": {
+  "cells": 16,
+  "bots": {
+   "guided:100": 9.69,
+   "guided:1000": 117.45,
+   "guided:5000": 656.9,
+   "greedy": 0.09,
+   "alphabeta:5000": 33.93,
+   "alphabeta:20000": 144.73,
+   "retro:50000": 1031.23
+  }
+ }
+}

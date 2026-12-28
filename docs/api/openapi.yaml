@@ -234,6 +234,9 @@ paths:
       summary: Gửi nước mới, nhận gợi ý
       description: |
         Áp `moves` rồi gợi ý cho ghế tới lượt. Nước gợi ý **không** được áp. Gọi lại cùng tham số trả cùng kết quả.
+
+        Gợi ý bằng bot nhận tối đa 2 nước mới trong `moves`. Bot chỉ được nạp khi có request cần tới, nên lần gọi đầu sau
+        một lúc nghỉ có thể lâu hơn thời gian cam kết của tier (thời gian khởi động).
       requestBody:
         required: true
         content:
@@ -711,7 +714,7 @@ components:
     Tier:
       type: string
       enum: [random, realtime, standard, deep]
-      description: Lúc mở chỉ có `random`.
+      description: Bot chạy ở `realtime` khi quản trị viên đã mở cho game đó; `standard` và `deep` chưa mở. Lần gọi bot đầu sau một lúc nghỉ có thêm thời gian khởi động.
 
     CreateSessionRequest:
       type: object
@@ -793,10 +796,11 @@ components:
 
     SuggestResponse:
       type: object
-      required: [position, tier, suggestions, credits_charged, credits_remaining]
+      required: [position, tier, bot, suggestions, credits_charged, credits_remaining]
       properties:
         position: { $ref: "#/components/schemas/Position" }
         tier: { $ref: "#/components/schemas/Tier" }
+        bot: { type: [string, "null"], description: Phiên bản bot đã chạy; `null` khi gợi ý ngẫu nhiên. }
         suggestions:
           type: array
           items:

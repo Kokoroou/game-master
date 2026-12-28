@@ -188,6 +188,11 @@ class WasmLoadedGame implements LoadedGame {
     return this.game.apply(state, JSON.stringify(move));
   }
 
+  search(state: string, bot: string): { best: Move; moves: { move: Move; visits: number; value: number }[] } {
+    const out = JSON.parse(this.game.botSearch(state, bot, SEED)) as { move: Move; moves: { move: Move; visits: number; value: number }[] };
+    return { best: out.move, moves: out.moves };
+  }
+
   decode(transcript: string): Move[] {
     const out = JSON.parse(this.wasm.notationDecode(this.spec, transcript)) as { ok: true; moves: Move[] } | Failure;
     if (!out.ok) throw badTranscript(out);

@@ -47,7 +47,7 @@ test('hành trình: chọn game, xem biểu đồ, chỉnh web, rồi tới API'
   expect(saved).toEqual([want]);
 
   await page.getByRole('link', { name: 'Tiếp: Cấu hình API →' }).click();
-  await expect(page.getByRole('region', { name: 'Phiên bản Released' }).getByRole('row', { name: /GM Bot 0\.1/ })).toContainText('Ngẫu nhiên');
+  await expect(page.getByText('API chưa nhận game này (game có may rủi).')).toBeVisible();
   await page.getByRole('link', { name: 'Xong, chọn game khác' }).click();
   await expect(page).toHaveURL(/#bots$/);
   await expect(page.getByRole('link', { name: /Cờ vua/ })).toBeFocused();
@@ -260,4 +260,36 @@ test('cấu hình web: bản xếp theo OpenSkill giảm dần, tỉ lệ đi th
   await expect(row).toContainText('0% / 100% / 0%');
   await easy.selectOption('11.2');
   await expect(row).not.toContainText('%');
+});
+
+test('cấu hình API: thời gian cam kết, chỉ bản đủ nhẹ mới chọn được, lưu riêng', async ({ page }) => {
+  const skill = (ordinal: number) => ({ mu: ordinal + 5, sigma: 1.6, ordinal, status: 'ranked', wins: 1, draws: 0, losses: 0, opponents: 1, first_games: 1 });
+  const bots = [{ version: '11.1', bot: 'guided:100', games: 1, openskill: skill(20) }, { version: '3.1', bot: 'greedy', games: 1, openskill: skill(24) }];
+  const off = { games: { chess: { realtime: null } } };
+  const entry = (version: string, bot: string, cpuMs: number) => ({ version, bot, cpuMs, runs: cpuMs <= 5 });
+  const saved: unknown[] = [];
+  await fakeAdmin(page, null, '/admin#bots/chess/api');
+  await page.route('**/api/admin/bots', (r) =>
+    r.fulfill({
+      json: {
+        config: config(), updatedAt: null, defaults: config(), stats: {}, sampledGames: 0, unverifiedGames: 0,
+        ratings: { uploadedAt: 0, data: { scales: [{ id: 'chess', bots }] } },
+        api: { config: off, updatedAt: null, defaults: off, maxCpuMs: 5, bots: { chess: [entry('11.1', 'guided:100', 88), entry('3.1', 'greedy', 3.7)] } },
+      },
+    }),
+  );
+  await page.route('**/api/admin/bots/api', (r) => {
+    saved.push(r.request().postDataJSON());
+    return r.fulfill({ json: { config: r.request().postDataJSON(), updatedAt: 1 } });
+  });
+  await page.reload();
+  const tiers = page.getByRole('region', { name: 'Bot theo tier của API' });
+  await expect(tiers.getByRole('row', { name: /^deep/ })).toContainText('trên 10 giây, dưới 1 phút');
+  const pick = page.getByLabel('Phiên bản bot mức realtime cho Cờ vua');
+  await expect(pick.locator('option')).toHaveCount(2);
+  await pick.selectOption('3.1');
+  await page.getByRole('button', { name: 'Lưu cấu hình' }).click();
+  await expect(page.getByText('Đã lưu cấu hình bot.')).toBeVisible();
+  expect(saved).toEqual([{ games: { chess: { realtime: '3.1' } } }]);
+  await expect(page.getByRole('region', { name: 'So sánh các bản' }).getByRole('row', { name: /11\.1/ })).toContainText('Quá nặng');
 });

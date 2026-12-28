@@ -1,4 +1,5 @@
 /** Gắn `core` vào Worker: D1 cho các kho, engine WASM do Wrangler nạp. */
+import { loadApiBotConfig, runnableBot } from "../../../admin/apiBotConfig";
 import { errorCode, recordError } from "../../../admin/errorLog";
 import {
   wasmApplyDiff,
@@ -9,7 +10,7 @@ import {
 } from "../../../engine/wasm";
 import { createV1App } from "../../core/app";
 import { DAY_MS, USAGE_KEEP_DAYS } from "../../core/limits";
-import { randomSuggester } from "../../core/random-suggester";
+import { botSuggester, type BotResolver } from "../../core/suggester";
 import { webClock, webRandom } from "../../core/web";
 import type { Clock, Ports } from "../../ports";
 import { CATALOG } from "../wasm/catalog";
@@ -28,13 +29,21 @@ const engine = wasmEngine(
   CATALOG,
 );
 
+/** Bản admin đã chọn cho game, nếu còn chạy được trên bàn này. Chỉ `realtime` có bot (ADR 0020). */
+const configuredBot = (db: D1Database): BotResolver => async (gameId, cells, tier) => {
+  if (tier !== "realtime") return null;
+  const { config } = await loadApiBotConfig(db);
+  const version = config.games[gameId]?.realtime;
+  return version ? runnableBot(gameId, version, cells) : null;
+};
+
 export function cloudflarePorts(db: D1Database, clock: Clock = webClock): Ports {
   return {
     sessions: d1SessionStore(db),
     keys: d1KeyStore(db),
     usage: d1UsageStore(db),
     engine,
-    suggester: randomSuggester(webRandom),
+    suggester: botSuggester(webRandom, configuredBot(db)),
     clock,
     random: webRandom,
     reportError: (route, error) => recordError(db, { source: "http", route, code: errorCode(error), status: 500 }),

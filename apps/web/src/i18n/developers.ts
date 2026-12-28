@@ -22,7 +22,7 @@ export const developers = defineDict({
     scopeTitle: 'Hiện làm được gì',
     scope: [
       'Game không có yếu tố ngẫu nhiên và mọi người chơi thấy cả bàn cờ. Game có xúc xắc chưa mở.',
-      'Gợi ý nước đi mới có mức ngẫu nhiên. Gợi ý bằng bot đang được xây.',
+      'Gợi ý ngẫu nhiên ở mọi game; bot `realtime` ở một số game. Bot chỉ được nạp khi cần, nên lần gọi đầu sau một lúc nghỉ có thể lâu hơn (khởi động).',
       'Miễn phí: 5.000 lần gọi mỗi ngày cho một tài khoản, tối đa 10 ván cùng lúc.',
       'Gọi từ máy chủ của bạn. Đừng đặt khoá trong trang web hay ứng dụng di động; API không bật CORS.',
     ],
@@ -103,7 +103,7 @@ export const developers = defineDict({
     scopeTitle: 'What works today',
     scope: [
       'Games with no chance where every player sees the whole board. Dice games are not open yet.',
-      'Move suggestions are random only. Bot suggestions are being built.',
+      'Random suggestions for every game; a `realtime` bot for some. Bots are loaded on demand, so the first call after an idle period may take longer (warm-up).',
       'Free: 5,000 calls per account per day, at most 10 games at a time.',
       'Call it from your server. Never ship the key in a web page or mobile app; CORS is off.',
     ],

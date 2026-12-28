@@ -2,7 +2,7 @@ import * as glue from "../../../../crates/gm-wasm/pkg/bundler/gm_wasm_bg.js";
 import wasmUrl from "../../../../crates/gm-wasm/pkg/bundler/gm_wasm_bg.wasm?inline";
 import { CATALOG } from "../../src/v1/adapters/wasm/catalog";
 import { wasmEngine } from "../../src/v1/adapters/wasm/engine";
-import { randomSuggester } from "../../src/v1/core/random-suggester";
+import { botSuggester } from "../../src/v1/core/suggester";
 import { webRandom } from "../../src/v1/core/web";
 import { contractSuite } from "./contract";
 import { memoryStores } from "./memory";
@@ -19,7 +19,7 @@ const engine = wasmEngine({ ...glue, fromSpec: (spec, variant) => glue.WasmGame.
 contractSuite("Node, kho trong bộ nhớ", async (clock) => {
   const { owners, day, ...stores } = memoryStores();
   return {
-    ports: { ...stores, engine, clock, random: webRandom, suggester: randomSuggester(webRandom) },
+    ports: { ...stores, engine, clock, random: webRandom, suggester: botSuggester(webRandom) },
     async addKey(userId, keyHash) {
       owners.set(keyHash, { userId, locked: false });
     },

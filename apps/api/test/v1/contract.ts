@@ -7,6 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { sha256Hex } from "../../src/crypto";
 import { createV1App } from "../../src/v1/core/app";
 import { DAILY_CALLS, DAILY_CREDITS, DAY_MS, HOUR_MS, maxBatchMoves, maxTranscriptMoves } from "../../src/v1/core/limits";
+import { botSuggester } from "../../src/v1/core/suggester";
+import { webRandom } from "../../src/v1/core/web";
 import type { Ports, Suggester } from "../../src/v1/ports";
 import { expectContract, requestSchemaErrors } from "./openapi";
 
@@ -444,7 +446,7 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
       it("tier có giá: trừ credit một lần, hoàn lại khi hỏng, hết thì 429", async () => {
         let broken = false;
         const paid: Suggester = {
-          cost: () => 10,
+          select: async () => ({ bot: "paid", version: "9.9", cost: 10 }),
           suggest: async ({ legalMoves, top }) => {
             if (broken) throw new Error("bot hỏng");
             return legalMoves.slice(0, top).map((m) => ({ ...m, share: 0.5, score: 0.5 }));
@@ -467,6 +469,20 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
         await fails(429, "out_of_credits", "POST", path, { ...body, moves: list(["a1"]) });
         expect(await ok("GET", `sessions/${id}`)).toMatchObject({ ply: 0 });
       });
+    });
+
+    it("tier realtime chạy bot đã chọn: thống kê, trừ credit, tối đa 2 nước mới", async () => {
+      app = createV1App({ ...h.ports, suggester: botSuggester(webRandom, async (gameId, _cells, tier) => (gameId === "mnk" && tier === "realtime" ? { version: "9.1", bot: "mcts:100" } : null)) });
+      const { session_id: id } = await create();
+      const path = `sessions/${id}/suggest`;
+      const res = await ok("POST", path, { ply: 0, moves: [], tier: "realtime", top: 3 });
+      expect(res).toMatchObject({ tier: "realtime", bot: "9.1", credits_charged: 1 });
+      expect(res.suggestions).toHaveLength(3);
+      expect(res.suggestions[0].share).toBeGreaterThan(0);
+      expect(res.suggestions[0].score).toBeGreaterThanOrEqual(0);
+      expect(res.position.legal_moves.map((m: { code: string }) => m.code)).toContain(res.suggestions[0].code);
+      await fails(413, "too_large", "POST", path, { ply: 0, moves: list(["a1", "a2", "b1"]), tier: "realtime" });
+      await fails(422, "tier_unavailable", "POST", path, { ply: 0, moves: [], tier: "deep" });
     });
 
     it("dọn phiên hết hạn và bộ đếm cũ", async () => {

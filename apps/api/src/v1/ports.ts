@@ -52,6 +52,8 @@ export interface LoadedGame {
   /** Nước mà mã chỉ tới (nhận cả dạng dài), `null` nếu không có. */
   moveFromCode(state: string, code: string): Move | null;
   apply(state: string, move: Move): string;
+  /** Chạy bot (`guided:100`…) ở `state`: nước nó chọn và thống kê các nước đã xét. Tất định theo (bot, state). */
+  search(state: string, bot: string): { best: Move; moves: { move: Move; visits: number; value: number }[] };
   /** Các nước của một GMN1, đã phát lại và kiểm luật. Sai thì ném `V1Error`. */
   decode(transcript: string): Move[];
   /** Dòng đầu của GMN1, không có kết quả và số nước. */
@@ -97,6 +99,8 @@ export interface SavedSuggestion {
   ply: number;
   tier: Tier;
   top: number;
+  /** Phiên bản bot đã chạy; thiếu hoặc `null` = ngẫu nhiên. */
+  bot?: string | null;
   suggestions: Suggestion[];
 }
 
@@ -167,10 +171,17 @@ export interface UsageStore {
 export const TIERS = ["random", "realtime", "standard", "deep"] as const;
 export type Tier = (typeof TIERS)[number];
 
+/** Cách gợi ý đã chọn cho một request. `bot: null` = ngẫu nhiên. */
+export interface BotChoice {
+  bot: string | null;
+  version: string | null;
+  cost: number;
+}
+
 export interface Suggester {
-  /** Giá credit của tier, `null` nếu chưa có. */
-  cost(tier: Tier): number | null;
-  suggest(request: { game: LoadedGame; state: string; legalMoves: CodedMove[]; tier: Tier; top: number }): Promise<Suggestion[]>;
+  /** `null` nếu tier chưa mở cho game và bàn `cells` ô này. */
+  select(request: { game: LoadedGame; cells: number; tier: Tier }): Promise<BotChoice | null>;
+  suggest(request: { choice: BotChoice; game: LoadedGame; state: string; legalMoves: CodedMove[]; top: number }): Promise<Suggestion[]>;
 }
 
 export interface Clock {

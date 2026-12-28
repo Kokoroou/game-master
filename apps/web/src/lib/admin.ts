@@ -194,7 +194,25 @@ export interface LevelStats {
   botWins: number;
   draws: number;
 }
+/** Bản bot của một game API, kèm CPU mỗi nước đo trong WASM; `runs` = đủ nhẹ để máy chủ chạy. */
+export interface ApiBot {
+  version: string;
+  bot: string;
+  cpuMs: number | null;
+  runs: boolean;
+}
+export interface ApiBotConfig {
+  games: Record<string, { realtime: string | null }>;
+}
+export interface ApiBotsState {
+  config: ApiBotConfig;
+  updatedAt: number | null;
+  defaults: ApiBotConfig;
+  bots: Record<string, ApiBot[]>;
+  maxCpuMs: number;
+}
 export interface BotsResponse {
+  api?: ApiBotsState;
   config: BotConfig;
   updatedAt: number | null;
   defaults: BotConfig;
