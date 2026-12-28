@@ -20,8 +20,8 @@ một dòng. Cả hai chỉ lớn lên, nằm trong database D1 dùng chung vớ
   có con trỏ, và bảng cũ cho khoá chưa có, nên không cộng hai lần dù chuyển dở.
 - **Binding tuỳ chọn:** `BOT_DATA` không khai trong `wrangler.toml`; workflow deploy chỉ thêm khi mở được bucket. Không có
   binding thì Worker ghi như cũ, trừ khi D1 đã trỏ tới R2 (khi đó trả `503`, và workflow không deploy bản thiếu binding).
-- **Xoá không nằm trong migration:** `0016` chỉ thêm bảng. Dọn bản sao là script chạy tay với allowlist
-  ([scripts/r2](../../apps/api/scripts/r2/README.md)). Bảng cũ được giữ lại (rỗng).
+- **Xoá không nằm trong migration:** `0016` chỉ thêm bảng. Việc chép dữ liệu cũ sang R2 đã
+  chạy xong, nên bộ script chép, dọn và khôi phục (`apps/api/scripts/r2`) đã gỡ; cần thì lấy lại từ lịch sử git.
 - **Dữ liệu cá nhân:** object chỉ chứa số liệu của bot, không id người tải lên, không tên máy đấu; `uploaded_by` chỉ ở D1
   và được xoá khi xoá tài khoản.
 
@@ -30,4 +30,4 @@ một dòng. Cả hai chỉ lớn lên, nằm trong database D1 dùng chung vớ
 - Trang quản trị ghép xếp hạng theo từng thang (bản tải lên mới nhất có ván của thang đó), nên mỗi máy đấu một game được.
 - Mỗi lô nộp tạo phiên bản object mới; bản cũ không bị xoá tự động.
 - `game_master_bot_pairs.results` (bảng chia việc) vẫn ở D1: đó là trạng thái đang chạy, một dòng mỗi cặp.
-- Sau khi dọn, lùi về Worker cũ sẽ không thấy dữ liệu đã chuyển cho tới khi khôi phục.
+- Sau khi dọn, lùi về Worker cũ sẽ không thấy dữ liệu đã chuyển.
