@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 const NAME = "0019_bot_versions_by_year.sql";
 const OLD = ["0.1", "1.1", "2.3", "3.1", "4.1", "5.2"];
-const NEW = ["0.1", "4.1", "5.3", "1.1", "2.1", "3.2"];
+const NEW = ["0.1", "9.1", "11.3", "1.1", "3.1", "4.2"];
 
 const db = () => env.DB;
 const seats = (versions: string[]) => JSON.stringify([{ userId: "u1", botLevel: null }, ...versions.map((botVersion) => ({ userId: null, botLevel: 1, botVersion }))]);

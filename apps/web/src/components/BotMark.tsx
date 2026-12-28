@@ -6,7 +6,7 @@ import type { Algorithm, BotRow } from '../lib/botRatings';
 import { LevelBars } from './ui/Meter';
 
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
-export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 2, alphabeta: 3, mcts: 4, guided: 5 } as const;
+export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 3, alphabeta: 4, mcts: 9, guided: 11 } as const;
 
 /** Sao `points` cánh, một cánh chỉ lên. Bán kính trong đủ rộng cho hai chữ số; càng nhiều cánh thì khía càng nông. */
 function star(points: number) {

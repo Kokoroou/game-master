@@ -13,9 +13,9 @@ dùng chung được cho game nhiều người và có xúc xắc, chứ chưa �
 
 ## Quyết định
 
-- **`greedy`** (major `2`): xét một nước, chọn thế được hàm đánh giá chấm cao nhất cho người đi; nước thắng ngay luôn được
+- **`greedy`** (major `3`): xét một nước, chọn thế được hàm đánh giá chấm cao nhất cho người đi; nước thắng ngay luôn được
   chọn. Chạy cho mọi số người chơi. Game không có `bot.json` thì chỉ biết thắng ngay và tránh thua ngay.
-- **`alphabeta:N`** (major `3`): minimax có cắt tỉa, đào sâu dần, con có điểm cao xét trước. `N` là số thế được xét mỗi nước,
+- **`alphabeta:N`** (major `4`): minimax có cắt tỉa, đào sâu dần, con có điểm cao xét trước. `N` là số thế được xét mỗi nước,
   không phải thời gian, nên cùng cấu hình và trạng thái ra cùng nước trên mọi máy. Lớp đầu luôn được xét đủ. Giá trị là số
   nguyên; kết quả thật nằm ngoài khoảng của hàm đánh giá, thắng sớm hơn đáng giá hơn.
 - Người đang đi đọc từ trạng thái, không đổi lượt một cách máy móc, nên đúng với game được đi tiếp (Kalah, ăn liên tiếp).

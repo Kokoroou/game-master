@@ -4,293 +4,293 @@
       "id": "tictactoe", "name": "TicTacToe", "game": "mnk", "preset": "tictactoe",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "gomoku", "name": "Gomoku", "game": "mnk", "preset": "gomoku-freestyle",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "gravity-four", "name": "Gravity Four", "game": "mnk-gravity", "preset": "connect-4",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "caro-19", "name": "Caro 19", "game": "mnk", "preset": "caro-19",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "gomoku-exact", "name": "Gomoku Exact", "game": "mnk-exact", "preset": "gomoku-freestyle",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": []},
-        {"version": "4.2", "bot": "mcts:1000", "tags": []},
-        {"version": "4.3", "bot": "mcts:5000", "tags": []}
+        {"version": "9.1", "bot": "mcts:100", "tags": []},
+        {"version": "9.2", "bot": "mcts:1000", "tags": []},
+        {"version": "9.3", "bot": "mcts:5000", "tags": []}
       ]
     },
     {
       "id": "tictactoe-misere", "name": "TicTacToe Misere", "game": "mnk-misere", "preset": "tictactoe",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": []},
-        {"version": "4.2", "bot": "mcts:1000", "tags": []},
-        {"version": "4.3", "bot": "mcts:5000", "tags": []}
+        {"version": "9.1", "bot": "mcts:100", "tags": []},
+        {"version": "9.2", "bot": "mcts:1000", "tags": []},
+        {"version": "9.3", "bot": "mcts:5000", "tags": []}
       ]
     },
     {
       "id": "tictactoe-no-diagonal", "name": "TicTacToe No Diagonal", "game": "mnk-no-diagonal", "preset": "tictactoe",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": []},
-        {"version": "4.2", "bot": "mcts:1000", "tags": []},
-        {"version": "4.3", "bot": "mcts:5000", "tags": []}
+        {"version": "9.1", "bot": "mcts:100", "tags": []},
+        {"version": "9.2", "bot": "mcts:1000", "tags": []},
+        {"version": "9.3", "bot": "mcts:5000", "tags": []}
       ]
     },
     {
       "id": "tictactoe-center-first", "name": "TicTacToe Center First", "game": "mnk-center-first", "preset": "tictactoe",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": []},
-        {"version": "4.2", "bot": "mcts:1000", "tags": []},
-        {"version": "4.3", "bot": "mcts:5000", "tags": []}
+        {"version": "9.1", "bot": "mcts:100", "tags": []},
+        {"version": "9.2", "bot": "mcts:1000", "tags": []},
+        {"version": "9.3", "bot": "mcts:5000", "tags": []}
       ]
     },
     {
       "id": "ludo", "name": "Ludo", "game": "ludo", "preset": "dan-gian",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "harvest", "name": "Harvest", "game": "harvest", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": []},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "kalah", "name": "Kalah", "game": "kalah", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "o-an-quan", "name": "O An Quan", "game": "o-an-quan", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "dots-and-boxes", "name": "Dots and Boxes", "game": "dots-and-boxes", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "nine-mens-morris", "name": "Nine Men's Morris", "game": "nine-mens-morris", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []},
-        {"version": "3.1", "bot": "alphabeta:5000", "tags": []},
-        {"version": "3.2", "bot": "alphabeta:20000", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []},
+        {"version": "4.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "4.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
       "id": "reversi", "name": "Reversi", "game": "reversi", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "draughts", "name": "Checkers", "game": "draughts",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "co-ganh", "name": "Co Ganh", "game": "co-ganh", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "oware", "name": "Oware", "game": "oware", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "breakthrough", "name": "Breakthrough", "game": "breakthrough",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []},
-        {"version": "3.1", "bot": "alphabeta:5000", "tags": []},
-        {"version": "3.2", "bot": "alphabeta:20000", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []},
+        {"version": "4.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "4.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
       "id": "fox-and-hounds", "name": "Fox and Hounds", "game": "fox-and-hounds",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "alquerque", "name": "Alquerque", "game": "alquerque",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "fanorona", "name": "Fanorona", "game": "fanorona",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "fox-and-geese", "name": "Fox and Geese", "game": "fox-and-geese",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "bagh-chal", "name": "Bagh-chal", "game": "bagh-chal",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "tafl", "name": "Tafl", "game": "tafl",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "chess", "name": "Chess", "game": "chess",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "xiangqi", "name": "Xiangqi", "game": "xiangqi",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "shatranj", "name": "Shatranj", "game": "shatranj",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "makruk", "name": "Makruk", "game": "makruk",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "nim", "name": "Nim", "game": "nim", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": []},
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": []},
         {"version": "1.1", "bot": "theory", "tags": ["hard"]}
       ]
     },
@@ -298,40 +298,40 @@
       "id": "congkak", "name": "Congkak", "game": "congkak", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []},
-        {"version": "3.1", "bot": "alphabeta:5000", "tags": []},
-        {"version": "3.2", "bot": "alphabeta:20000", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []},
+        {"version": "4.1", "bot": "alphabeta:5000", "tags": []},
+        {"version": "4.2", "bot": "alphabeta:20000", "tags": []}
       ]
     },
     {
       "id": "snakes-and-ladders", "name": "Snakes and Ladders", "game": "snakes-and-ladders", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     },
     {
       "id": "royal-game-of-ur", "name": "Royal Game of Ur", "game": "royal-game-of-ur", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "5.1", "bot": "guided:100", "tags": ["easy"]},
-        {"version": "5.2", "bot": "guided:1000", "tags": ["medium"]},
-        {"version": "5.3", "bot": "guided:5000", "tags": ["hard"]},
-        {"version": "2.1", "bot": "greedy", "tags": []}
+        {"version": "11.1", "bot": "guided:100", "tags": ["easy"]},
+        {"version": "11.2", "bot": "guided:1000", "tags": ["medium"]},
+        {"version": "11.3", "bot": "guided:5000", "tags": ["hard"]},
+        {"version": "3.1", "bot": "greedy", "tags": []}
       ]
     },
     {
       "id": "game-of-the-goose", "name": "Game of the Goose", "game": "game-of-the-goose", "preset": "chuan",
       "bots": [
         {"version": "0.1", "bot": "random", "tags": ["released"]},
-        {"version": "4.1", "bot": "mcts:100", "tags": ["easy"]},
-        {"version": "4.2", "bot": "mcts:1000", "tags": ["medium"]},
-        {"version": "4.3", "bot": "mcts:5000", "tags": ["hard"]}
+        {"version": "9.1", "bot": "mcts:100", "tags": ["easy"]},
+        {"version": "9.2", "bot": "mcts:1000", "tags": ["medium"]},
+        {"version": "9.3", "bot": "mcts:5000", "tags": ["hard"]}
       ]
     }
   ]

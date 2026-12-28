@@ -36,14 +36,14 @@ describe('lib/archive', () => {
     expect(body).toMatchObject({ id: 'id-1', result: null, seed: '42', params: { m: 3, n: 3, k: 3 } });
     expect(body.seats).toEqual([
       { userId: 'u1', botLevel: null, thinkMs: 1200 },
-      { userId: null, botLevel: 1, botVersion: '4.1', thinkMs: 30 },
+      { userId: null, botLevel: 1, botVersion: '9.1', thinkMs: 30 },
     ]);
     expect(savePayload('id-1', rec, true, ['human', 'easy'], [], 'u1').result).toEqual(rec.result);
     expect(savePayload('id-1', rec, true, ['human', 'easy'], [], 'u1', [3, 2]).seats.map((x) => 'moveCount' in x && x.moveCount)).toEqual([3, 2]);
   });
 
   it('tên bot theo game và phiên bản', () => {
-    expect(botName('chess', { preset: null, params: {} }, 'easy')).toBe('Chess GM Bot 5.1 (Dễ)');
-    expect(botName('mnk', { preset: null, params: { m: 3, n: 3, k: 3 } }, 'hard', '5.0', 'en')).toBe('TicTacToe GM Bot 5.0 (Hard)');
+    expect(botName('chess', { preset: null, params: {} }, 'easy')).toBe('Chess GM Bot 11.1 (Dễ)');
+    expect(botName('mnk', { preset: null, params: { m: 3, n: 3, k: 3 } }, 'hard', '11.0', 'en')).toBe('TicTacToe GM Bot 11.0 (Hard)');
   });
 });

@@ -1383,7 +1383,8 @@ mod tests {
     }
 
     /// The major version names the algorithm, the same in every game, in the order the algorithms
-    /// appeared: `0` random, `1` theory, `2` greedy, `3` alpha-beta, `4` MCTS, `5` heuristic search.
+    /// appeared: `0` random, `1` theory, `3` greedy, `4` alpha-beta, `9` MCTS, `11` heuristic search; the
+    /// numbers in between are kept for algorithms not yet built.
     #[test]
     fn major_version_names_the_algorithm() {
         let reg: BotRegistry =
@@ -1393,10 +1394,10 @@ mod tests {
                 let major = match b.bot.split(':').next().unwrap() {
                     "random" => "0",
                     "theory" => "1",
-                    "greedy" => "2",
-                    "alphabeta" => "3",
-                    "mcts" => "4",
-                    "guided" => "5",
+                    "greedy" => "3",
+                    "alphabeta" => "4",
+                    "mcts" => "9",
+                    "guided" => "11",
                     other => panic!("{}: unknown algorithm {other}", g.id),
                 };
                 assert_eq!(

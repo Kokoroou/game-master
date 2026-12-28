@@ -4,7 +4,7 @@ import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersi
 
 type Level = 'easy' | 'medium' | 'hard';
 function game(overrides: Partial<Record<Level, { enabled?: boolean; version?: string }>> = {}, defaultLevel = 'medium') {
-  const base = { easy: '4.1', medium: '4.2', hard: '4.3' } as const;
+  const base = { easy: '9.1', medium: '9.2', hard: '9.3' } as const;
   const levels = Object.fromEntries(
     Object.entries(base).map(([l, version]) => [l, { enabled: true, version, ...overrides[l as Level] }]),
   );
@@ -32,17 +32,17 @@ describe('cấu hình bot từ server', () => {
 
   it('mức dùng đúng bot của phiên bản đã chọn, và ước lượng thời gian theo số vòng của nó', () => {
     const before = estimateMs('medium', 'mnk', { preset: 'tictactoe' }, 2);
-    setBotConfig({ games: { mnk: game({ medium: { version: '4.1' }, easy: { version: '0.1' } }) } });
+    setBotConfig({ games: { mnk: game({ medium: { version: '9.1' }, easy: { version: '0.1' } }) } });
     expect(botSpec('medium', 'mnk')).toBe('mcts:100');
     expect(botSpec('easy', 'mnk')).toBe('random');
     expect(botSpec('hard', 'mnk')).toBe('hard');
-    expect(levelVersion('medium', 'mnk')).toBe('4.1');
+    expect(levelVersion('medium', 'mnk')).toBe('9.1');
     expect(levelVersion('random', 'mnk')).toBe('0.1');
     expect(estimateMs('medium', 'mnk', { preset: 'tictactoe' }, 2)).toBeCloseTo(before / 10);
   });
 
   it('game có hàm đánh giá dùng phiên bản 5.x', () => {
-    expect(levelVersion('hard', 'chess')).toBe('5.3');
+    expect(levelVersion('hard', 'chess')).toBe('11.3');
     expect(botSpec('hard', 'chess')).toBe('hard');
   });
 
@@ -92,7 +92,7 @@ describe('bot tham lam và alpha-beta', () => {
   });
 
   it('phiên bản đã đăng ký không đứng ở mức nào', () => {
-    const added = botsOf('nine-mens-morris').filter((b) => ['2.1', '3.1', '3.2'].includes(b.version));
+    const added = botsOf('nine-mens-morris').filter((b) => ['3.1', '4.1', '4.2'].includes(b.version));
     expect(added.map((b) => [b.bot, b.tags])).toEqual([['greedy', []], ['alphabeta:5000', []], ['alphabeta:20000', []]]);
   });
 });
