@@ -1,4 +1,4 @@
-import { BOT_LEVELS, type BotLevelName } from "./botConfig";
+import { botVersion } from "../bots";
 
 export interface BotLevelStats {
   games: number;
@@ -8,7 +8,8 @@ export interface BotLevelStats {
   draws: number;
 }
 
-export type BotStats = Record<string, Record<BotLevelName, BotLevelStats>>;
+/** game → phiên bản bot → kết quả với người. */
+export type BotStats = Record<string, Record<string, BotLevelStats>>;
 
 interface Row {
   game_id: string;
@@ -18,17 +19,11 @@ interface Row {
 
 const STATS_WINDOW = 5000;
 
-function emptyLevels(): Record<BotLevelName, BotLevelStats> {
-  const out = {} as Record<BotLevelName, BotLevelStats>;
-  for (const l of BOT_LEVELS) out[l] = { games: 0, humanWins: 0, botWins: 0, draws: 0 };
-  return out;
-}
-
-/** Gộp kết quả ván người–bot theo game và mức bot, trên `STATS_WINDOW` ván người–bot gần nhất. */
+/** Gộp kết quả ván người–bot theo game và phiên bản bot, trên `STATS_WINDOW` ván người–bot gần nhất. */
 export function aggregateBotStats(rows: readonly Row[]): BotStats {
   const stats: BotStats = {};
   for (const row of rows) {
-    let seats: { userId?: string | null; botLevel?: number | null }[];
+    let seats: { userId?: string | null; botLevel?: number | null; botVersion?: string | null }[];
     let returns: unknown;
     try {
       seats = JSON.parse(row.seats) as typeof seats;
@@ -40,16 +35,19 @@ export function aggregateBotStats(rows: readonly Row[]): BotStats {
     if (!returns.every((r) => typeof r === "number")) continue;
     const ret = returns as number[];
     let humanBest = -Infinity;
-    const botBest = new Map<number, number>();
+    const botBest = new Map<string, number>();
     seats.forEach((s, i) => {
-      if (typeof s?.botLevel === "number") botBest.set(s.botLevel, Math.max(botBest.get(s.botLevel) ?? -Infinity, ret[i]!));
-      else humanBest = Math.max(humanBest, ret[i]!);
+      if (typeof s?.botLevel !== "number") {
+        humanBest = Math.max(humanBest, ret[i]!);
+        return;
+      }
+      // Ván không ghi phiên bản (ghi trước khi có đánh số) tính cho bản mặc định của mức.
+      const version = s.botVersion ?? botVersion(row.game_id, s.botLevel);
+      if (version) botBest.set(version, Math.max(botBest.get(version) ?? -Infinity, ret[i]!));
     });
     if (humanBest === -Infinity) continue;
-    for (const [num, best] of botBest) {
-      const level = BOT_LEVELS[num];
-      if (!level) continue;
-      const s = ((stats[row.game_id] ??= emptyLevels())[level]);
+    for (const [version, best] of botBest) {
+      const s = ((stats[row.game_id] ??= {})[version] ??= { games: 0, humanWins: 0, botWins: 0, draws: 0 });
       s.games++;
       if (humanBest > best) s.humanWins++;
       else if (humanBest < best) s.botWins++;
@@ -66,7 +64,7 @@ export function aggregateBotStats(rows: readonly Row[]): BotStats {
 export async function loadBotStats(db: D1Database): Promise<{ stats: BotStats; sampled: number; unverified: number }> {
   const { results } = await db
     .prepare(
-      `SELECT r.game_id, r.verified, json_group_array(json_object('botLevel', s.bot_level)) AS seats,
+      `SELECT r.game_id, r.verified, json_group_array(json_object('botLevel', s.bot_level, 'botVersion', s.bot_version)) AS seats,
          json_object('returns', json_group_array(-s.place)) AS result
        FROM game_master_match_results r JOIN game_master_match_result_seats s ON s.result_id = r.id
        GROUP BY r.id

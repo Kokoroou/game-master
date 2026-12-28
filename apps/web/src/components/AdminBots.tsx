@@ -8,7 +8,7 @@ import { adminCharts } from '../i18n/adminCharts';
 import { botJobs } from '../i18n/botJobs';
 import { adminHistory } from '../i18n/adminHistory';
 import { AdminApiError, adminFetch, formatTime, type BotConfig, type BotsResponse, type GameBotConfig, type LotBoard } from '../lib/admin';
-import { botRows, isWebGame, REGISTRY, scaleTables, type BotRow, type BotTag, type ScaleTable } from '../lib/botRatings';
+import { botRows, bySkill, isWebGame, REGISTRY, scaleTables, type BotRow, type BotTag, type ScaleTable } from '../lib/botRatings';
 import { gameName, scaleName } from '../i18n/gameNames';
 import { FAMILIES } from '../lib/families';
 import { scaleJob } from '../lib/jobs';
@@ -150,6 +150,18 @@ function algorithmText(locale: Locale, r: BotRow): string {
   const t = account[locale];
   const budget = r.iterations ? ` (${fmt(countsPositions(r.algorithm) ? t.nPositions : t.nIterations, { n: r.iterations })})` : '';
   return `${t.algorithms[r.algorithm]}${budget}`;
+}
+
+/** Thời gian mỗi nước: ước lượng trên trình duyệt người chơi, không có thì số đo lúc đấu; chưa có gì → rỗng. */
+function speedText(locale: Locale, r: BotRow): string {
+  if (r.msPerMove) return `≈ ${formatMs(r.msPerMove, locale)}`;
+  return r.measured ? formatMs(r.measured.median, locale) : '';
+}
+
+/** Một dòng trong ô chọn bot: đủ để so các phiên bản với nhau. */
+function botOption(locale: Locale, r: BotRow): string {
+  const skill = r.openskill ? `OpenSkill ${r.openskill.ordinal.toFixed(1)}` : adminBots[locale].noSkill;
+  return [r.version, algorithmText(locale, r), skill, speedText(locale, r)].filter(Boolean).join(' · ');
 }
 
 /** Một thang điểm: mỗi bot một dòng, pill cho biết mức đang dùng phiên bản đó. */
@@ -454,6 +466,16 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     );
   }
 
+  const scalePicker = (id: string, scales: ScaleTable[], current: string) => (
+    <div className="admin-segments bot-scales" role="group" aria-label={b.scale}>
+      {scales.map((x) => (
+        <button key={x.id} type="button" className="btn btn-sm" aria-pressed={x.id === current} onClick={() => setScalePick({ ...scalePick, [id]: x.id })}>
+          {x.name}
+        </button>
+      ))}
+    </div>
+  );
+
   /** Bước 1: biểu đồ và bảng của một thang, rồi tiến độ đấu của mọi thang của game. */
   function statsStep(id: string) {
     const scales = scalesOf(id);
@@ -462,15 +484,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     return (
       <>
         {uploadedLine}
-        {scales.length > 1 && (
-          <div className="admin-segments bot-scales" role="group" aria-label={b.scale}>
-            {scales.map((x) => (
-              <button key={x.id} type="button" className="btn btn-sm" aria-pressed={x.id === table.id} onClick={() => setScalePick({ ...scalePick, [id]: x.id })}>
-                {x.name}
-              </button>
-            ))}
-          </div>
-        )}
+        {scales.length > 1 && scalePicker(id, scales, table.id)}
         <BotDashboard locale={locale} table={table} web={webVersions(data!.config.games[id])} />
         <section className="card card-pad bot-section" aria-labelledby="bot-results">
           <h3 id="bot-results" className="admin-title">{b.results}</h3>
@@ -493,9 +507,10 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
     const g = draft!.games[id]!;
     const effective = data!.config.games[id];
     const own = rows.filter((r) => r.gameId === id);
-    const versions = own
-      .filter((r) => r.scaleId === own[0]?.scaleId)
-      .sort((x, y) => x.version.localeCompare(y.version, 'en', { numeric: true }));
+    // OpenSkill và tốc độ khác nhau giữa các thang (bàn cờ) của một game, nên chọn thang để so.
+    const scales = scalesOf(id);
+    const table = scales.find((x) => x.id === scalePick[id]) ?? scales.find((x) => x.rows.some((r) => r.openskill)) ?? scales[0];
+    const versions = [...(table?.rows ?? [])].sort(bySkill);
     return (
       <>
         <p className="muted">
@@ -512,6 +527,8 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
         )}
         <form className="card card-pad" onSubmit={save}>
           {isDirty(id) && <p className="admin-note" role="status">{h.unsaved}</p>}
+          {scales.length > 1 && scalePicker(id, scales, table!.id)}
+          <p className="muted">{b.pickerNote}</p>
           <div className="table-scroll" tabIndex={0} role="region" aria-label={fmt(t.botLevelsOf, { game: titleOf(id) })}>
             <table className="data-table admin-table admin-levels">
               <thead>
@@ -526,9 +543,10 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
               </thead>
               <tbody>
                 {PLAYER.map((l, i) => {
-                  const s = data!.stats[id]?.[l];
                   const lv = g.levels[l];
-                  const picked = own.find((r) => r.version === lv.version);
+                  // Kết quả đi theo phiên bản đang chọn, không theo mức.
+                  const s = data!.stats[id]?.[lv.version];
+                  const picked = versions.find((r) => r.version === lv.version);
                   const slow = own.some((r) => r.version === lv.version && (r.msPerMove ?? 0) > THINK_BUDGET_MS);
                   return (
                     <tr key={l}>
@@ -561,7 +579,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                           >
                             {versions.map((r) => (
                               <option key={r.version} value={r.version}>
-                                {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(countsPositions(r.algorithm) ? t.nPositions : t.nIterations, { n: r.iterations })}` : ''}`}
+                                {botOption(locale, r)}
                               </option>
                             ))}
                           </select>
