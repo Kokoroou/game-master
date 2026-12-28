@@ -29,6 +29,7 @@ export function createV1App(ports: Ports): Hono<Env> {
   );
 
   app.get("/games", (c) => c.json({ games: ports.engine.games() }));
+  app.get("/games/:id/bots", (c) => c.json(service.bots(c.req.param("id"))));
   app.get("/sessions", async (c) => c.json(await service.list(c.var.caller)));
   app.post("/sessions", async (c) => c.json(await service.create(c.var.caller, await readBody(c.req, CreateSchema)), 201));
   app.get("/sessions/:id", async (c) => c.json(await service.read(c.var.caller, c.req.param("id"))));

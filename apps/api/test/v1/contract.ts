@@ -446,6 +446,8 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
       it("tier có giá: trừ credit một lần, hoàn lại khi hỏng, hết thì 429", async () => {
         let broken = false;
         const paid: Suggester = {
+          bots: () => [],
+          exact: async () => null,
           select: async () => ({ bot: "paid", version: "9.9", cost: 10 }),
           suggest: async ({ legalMoves, top }) => {
             if (broken) throw new Error("bot hỏng");
@@ -483,6 +485,28 @@ export function contractSuite(name: string, makeHarness: (clock: { now(): number
       expect(res.position.legal_moves.map((m: { code: string }) => m.code)).toContain(res.suggestions[0].code);
       await fails(413, "too_large", "POST", path, { ply: 0, moves: list(["a1", "a2", "b1"]), tier: "realtime" });
       await fails(422, "tier_unavailable", "POST", path, { ply: 0, moves: [], tier: "deep" });
+    });
+
+    it("gọi đúng một bot theo phiên bản", async () => {
+      const catalog = {
+        list: () => [{ version: "0.1", bot: "random", available: true }, { version: "9.1", bot: "mcts:100", available: true }, { version: "9.3", bot: "mcts:5000", available: false }],
+        find: (_game: string, version: string) => (version === "9.1" ? { version, bot: "mcts:100" } : version === "0.1" ? { version, bot: "random" } : null),
+      };
+      app = createV1App({ ...h.ports, suggester: botSuggester(webRandom, undefined, catalog) });
+      const listed = await ok("GET", "games/mnk/bots");
+      expect(listed.bots).toEqual([
+        { version: "0.1", algorithm: "random", available: true, credits: 0 },
+        { version: "9.1", algorithm: "mcts", available: true, credits: 1 },
+        { version: "9.3", algorithm: "mcts", available: false, credits: 1 },
+      ]);
+      await fails(422, "unknown_game", "GET", "games/nope/bots");
+      await fails(422, "game_not_supported", "GET", "games/ludo/bots");
+      const { session_id: id } = await create();
+      const path = `sessions/${id}/suggest`;
+      expect(await ok("POST", path, { ply: 0, moves: [], bot: "9.1" })).toMatchObject({ tier: "realtime", bot: "9.1", credits_charged: 1 });
+      expect(await ok("POST", path, { ply: 0, moves: [], bot: "0.1" })).toMatchObject({ tier: "random", bot: "0.1", credits_charged: 0 });
+      await fails(422, "bot_unavailable", "POST", path, { ply: 0, moves: [], bot: "9.3" });
+      await fails(400, "invalid_request", "POST", path, { ply: 0, moves: [], bot: "9.1", tier: "realtime" });
     });
 
     it("dọn phiên hết hạn và bộ đếm cũ", async () => {

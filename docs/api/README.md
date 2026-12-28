@@ -18,9 +18,10 @@ Mùa vụ) hay bài úp (poker) trả `422 game_not_supported`; `GET /api/v1/gam
 | Việc | Gọi | Gửi |
 | --- | --- | --- |
 | Xem danh mục game | `GET /api/v1/games` | |
+| Xem bot của một game | `GET /api/v1/games/{id}/bots` | |
 | Tạo phiên | `POST /api/v1/sessions` | `game`, `preset?`, `params?`, `players?`; hoặc `transcript` |
 | Gửi nước, nhận nước hợp lệ | `POST /api/v1/sessions/{id}/legal-moves` | `ply`, `moves` |
-| Gửi nước, nhận gợi ý | `POST /api/v1/sessions/{id}/suggest` | `ply`, `moves`, `tier?`, `top?` |
+| Gửi nước, nhận gợi ý | `POST /api/v1/sessions/{id}/suggest` | `ply`, `moves`, `tier?` hoặc `bot?`, `top?` |
 | Liệt kê phiên còn hạn | `GET /api/v1/sessions` | |
 | Đọc lại thế cờ | `GET /api/v1/sessions/{id}` | |
 | Lùi lại | `POST /api/v1/sessions/{id}/rewind` | `ply` |
@@ -112,6 +113,19 @@ console.log(position.winner === null ? "Hoà" : `Ghế ${position.winner} thắn
 - Gợi ý bằng bot nhận tối đa 2 nước mới trong `moves`; nhiều hơn thì gửi qua `legal-moves` trước.
 - Bàn lớn hơn bàn mặc định của game thì chỉ gợi ý ngẫu nhiên.
 
+### Dùng đúng một bot
+
+`tier` để máy chủ chọn bot (bản có thể đổi khi quản trị viên đổi cấu hình). Cần đúng một bot, ví dụ để kết quả lặp lại được
+hay để so sánh, thì gửi `bot` là số phiên bản thay cho `tier`:
+
+```sh
+curl -sS "$GM_API/games/kalah/bots" -H "$auth"          # chọn bản có "available": true
+curl -sS "$GM_API/sessions/$id/suggest" -H "$auth" -H "$json" -d '{"ply":0,"moves":[],"bot":"11.1"}'
+```
+
+Cùng thế cờ và cùng phiên bản cho cùng kết quả (trừ bot ngẫu nhiên `0.1`). Bot ngẫu nhiên không tốn credit, bản khác tốn
+1 credit mỗi lần gợi ý. Bản không chạy được trên game hoặc bàn đó trả `422 bot_unavailable`.
+
 ### Thời gian khởi động (warmup)
 
 Bot **chỉ được nạp khi có request cần tới**. Lần gọi đầu sau một lúc nghỉ, hoặc request rơi vào một máy chủ chưa nạp game
@@ -197,6 +211,7 @@ Mọi lỗi có cùng một hình; `error.index` chỉ mục sai trong `moves`. 
 | 422 | `unknown_game`, `bad_variant`, `bad_players`, `bad_transcript` | Đối chiếu danh mục và chuỗi đã lưu |
 | 422 | `spec_hash_mismatch` | Luật của ván không còn; tạo ván mới |
 | 422 | `game_not_supported` | Game có ngẫu nhiên hoặc thông tin ẩn, chưa mở |
+| 422 | `bot_unavailable` | Chọn bản có `available` ở `GET /api/v1/games/{id}/bots` |
 | 422 | `tier_unavailable` | Dùng `random`, hoặc `realtime` ở game đã mở |
 | 429 | `rate_limited`, `out_of_credits` | Chờ theo `Retry-After` |
 | 500 | `internal_error` | Gửi lại cùng request |

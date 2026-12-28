@@ -38,9 +38,10 @@ export const MovesSchema = z.strictObject({ ...position, moves });
 export const SuggestSchema = z.strictObject({
   ...position,
   moves,
-  tier: z.enum(TIERS).default("random"),
+  tier: z.enum(TIERS).optional(),
+  bot: z.string().regex(/^\d{1,3}\.\d{1,3}$/, "phiên bản bot có dạng số.số").optional(),
   top: z.number().int().min(1).max(20).default(3),
-});
+}).refine((b) => b.tier === undefined || b.bot === undefined, { error: "chỉ gửi một trong hai: tier hoặc bot" });
 export const RewindSchema = z.strictObject(position);
 
 export type MoveEntry = z.infer<typeof entry>;

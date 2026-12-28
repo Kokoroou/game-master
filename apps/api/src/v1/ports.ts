@@ -178,7 +178,19 @@ export interface BotChoice {
   cost: number;
 }
 
+/** Một phiên bản bot của game, như API công bố. Không kèm điểm mạnh yếu (chỉ quản trị viên được xem). */
+export interface BotInfo {
+  version: string;
+  algorithm: string;
+  /** Máy chủ chạy được bản này trên bàn mặc định. */
+  available: boolean;
+  credits: number;
+}
+
 export interface Suggester {
+  bots(gameId: string): BotInfo[];
+  /** Đúng một phiên bản; `null` nếu game không có hoặc máy chủ không chạy được trên bàn `cells` ô. */
+  exact(request: { game: LoadedGame; cells: number; version: string }): Promise<(BotChoice & { tier: Tier }) | null>;
   /** `null` nếu tier chưa mở cho game và bàn `cells` ô này. */
   select(request: { game: LoadedGame; cells: number; tier: Tier }): Promise<BotChoice | null>;
   suggest(request: { choice: BotChoice; game: LoadedGame; state: string; legalMoves: CodedMove[]; top: number }): Promise<Suggestion[]>;

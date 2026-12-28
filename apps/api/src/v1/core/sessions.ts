@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { Checkpoint, CodedMove, HistoryEntry, LoadedGame, Move, Ports, SavedSuggestion, Session, Suggestion } from "../ports";
+import type { BotChoice, Checkpoint, CodedMove, HistoryEntry, LoadedGame, Move, Ports, SavedSuggestion, Session, Suggestion } from "../ports";
 import { V1Error } from "./errors";
 import {
   checkBatch,
@@ -149,11 +149,21 @@ export function sessionService(ports: Ports) {
   }
 
   function suggest(caller: Caller, id: string, body: z.infer<typeof SuggestSchema>) {
-    const { tier, top } = body;
+    const { top } = body;
     return retry(async () => {
       const { session, game } = await load(caller, id);
-      const choice = await ports.suggester.select({ game, cells: game.view(session.state).cells, tier });
-      if (choice === null) throw new V1Error(422, "tier_unavailable", `Tier ${tier} chưa mở cho game và bàn này.`);
+      const { cells } = game.view(session.state);
+      let tier = body.tier ?? "random";
+      let choice: BotChoice | null;
+      if (body.bot !== undefined) {
+        const found = await ports.suggester.exact({ game, cells, version: body.bot });
+        if (found === null) throw new V1Error(422, "bot_unavailable", `Bot ${body.bot} không chạy được cho game và bàn này.`);
+        ({ tier } = found);
+        choice = found;
+      } else {
+        choice = await ports.suggester.select({ game, cells, tier });
+        if (choice === null) throw new V1Error(422, "tier_unavailable", `Tier ${tier} chưa mở cho game và bàn này.`);
+      }
       const { cost, version } = choice;
       const step = advance(game, session, body);
       if (choice.bot !== null && step.added.length > MAX_BOT_MOVES) {
@@ -244,7 +254,13 @@ export function sessionService(ports: Ports) {
     if (!(await sessions.delete(id, caller.userId, clock.now()))) throw notFound();
   }
 
-  return { create, read, legalMoves, suggest, rewind, list, remove };
+  function bots(gameId: string) {
+    // Ném `unknown_game` hoặc `game_not_supported`.
+    engine.players(gameId);
+    return { game: gameId, bots: ports.suggester.bots(gameId) };
+  }
+
+  return { bots, create, read, legalMoves, suggest, rewind, list, remove };
 }
 
 interface Step {

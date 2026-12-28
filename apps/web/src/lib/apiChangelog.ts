@@ -18,10 +18,12 @@ export const API_CHANGELOG: readonly ApiChange[] = [
     date: '2026-12-28',
     vi: [
       'Tier `realtime` chạy bot ở những game đã mở; phản hồi của `suggest` có thêm trường `bot`. Gợi ý bằng bot nhận tối đa 2 nước mới.',
+      'Gọi đúng một bot bằng trường `bot` của `suggest`; xem các phiên bản ở `GET /api/v1/games/{id}/bots`.',
       'Bot chỉ được nạp khi cần: lần gọi đầu sau một lúc nghỉ có thể gồm thời gian khởi động, ngoài thời gian cam kết của tier.',
     ],
     en: [
       'The `realtime` tier runs a bot for the games where it is open; `suggest` responses have a new `bot` field. Bot suggestions take at most 2 new moves.',
+      'Call one exact bot with the `bot` field of `suggest`; list versions with `GET /api/v1/games/{id}/bots`.',
       'Bots are loaded on demand: the first call after an idle period may include warm-up time on top of the tier’s committed time.',
     ],
   },
