@@ -1,5 +1,5 @@
 /** Gắn `core` vào Worker: D1 cho các kho, engine WASM do Wrangler nạp. */
-import { loadApiBotConfig, runnableBot } from "../../../admin/apiBotConfig";
+import { apiBots, loadApiBotConfig, runnableBot } from "../../../admin/apiBotConfig";
 import { errorCode, recordError } from "../../../admin/errorLog";
 import {
   wasmApplyDiff,
@@ -43,7 +43,10 @@ export function cloudflarePorts(db: D1Database, clock: Clock = webClock): Ports 
     keys: d1KeyStore(db),
     usage: d1UsageStore(db),
     engine,
-    suggester: botSuggester(webRandom, configuredBot(db)),
+    suggester: botSuggester(webRandom, configuredBot(db), {
+      list: (gameId) => apiBots(gameId).map(({ version, bot, runs }) => ({ version, bot, available: runs })),
+      find: runnableBot,
+    }),
     clock,
     random: webRandom,
     reportError: (route, error) => recordError(db, { source: "http", route, code: errorCode(error), status: 500 }),

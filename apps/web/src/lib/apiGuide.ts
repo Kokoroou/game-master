@@ -280,6 +280,7 @@ export const API_ERRORS: readonly ApiError[] = [
     action: { vi: 'Game có yếu tố ngẫu nhiên, chưa mở.', en: 'The game involves chance and is not open yet.' },
   },
   { status: 422, codes: ['tier_unavailable'], action: { vi: 'Dùng `random`, hoặc `realtime` ở game đã mở.', en: 'Use `random`, or `realtime` where it is open.' } },
+  { status: 422, codes: ['bot_unavailable'], action: { vi: 'Chọn bản có `available` ở danh sách bot của game.', en: 'Pick a version marked `available` in the game’s bot list.' } },
   { status: 429, codes: ['rate_limited', 'out_of_credits'], action: { vi: 'Chờ theo `Retry-After`.', en: 'Wait as `Retry-After` says.' } },
   { status: 500, codes: ['internal_error'], action: { vi: 'Gửi lại cùng request.', en: 'Resend the same request.' } },
 ];

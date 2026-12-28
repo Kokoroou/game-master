@@ -129,6 +129,22 @@ export const openapiEn: Readonly<Record<string, string>> = {
     'A GMN1 move code (string) or a Move object.',
   'Tuỳ chọn; lệch ghế tới lượt thì bị từ chối.':
     'Optional; the move is rejected if it is not this seat’s turn.',
+  'Các phiên bản bot của một game':
+    'Bot versions of a game',
+  'Dùng `version` làm trường `bot` của `suggest` để gọi đúng một bot.':
+    'Send `version` as the `bot` field of `suggest` to call that exact bot.',
+  'Mã game, như ở danh mục.':
+    'Game id, as in the catalog.',
+  'Danh sách bot.':
+    'The bot list.',
+  'Phiên bản bot, thay cho `tier`. Xem danh sách ở `GET /api/v1/games/{id}/bots`.':
+    'Bot version, instead of `tier`. See the list at `GET /api/v1/games/{id}/bots`.',
+  'Họ thuật toán.':
+    'Algorithm family.',
+  'Máy chủ chạy được bản này trên bàn mặc định của game.':
+    'The server can run this version on the game’s default board.',
+  'Credit mỗi lần gợi ý bằng bản này.':
+    'Credits per suggestion with this version.',
   'Bot chạy ở `realtime` khi quản trị viên đã mở cho game đó; `standard` và `deep` chưa mở. Lần gọi bot đầu sau một lúc nghỉ có thêm thời gian khởi động.':
     'A bot runs for `realtime` once an administrator has opened it for that game; `standard` and `deep` are not open yet. The first bot call after an idle period also includes warm-up time.',
   'Phiên bản bot đã chạy; `null` khi gợi ý ngẫu nhiên.':

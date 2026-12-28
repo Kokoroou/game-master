@@ -110,6 +110,28 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
         "500": { $ref: "#/components/responses/InternalError" }
 
+  /api/v1/games/{id}/bots:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: string }, description: "Mã game, như ở danh mục." }
+    get:
+      operationId: listBots
+      tags: [Phiên ván]
+      summary: Các phiên bản bot của một game
+      description: |
+        Dùng `version` làm trường `bot` của `suggest` để gọi đúng một bot.
+      responses:
+        "200":
+          description: Danh sách bot.
+          headers: *quota
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/BotList" }
+        "401": { $ref: "#/components/responses/InvalidApiKey" }
+        "403": { $ref: "#/components/responses/AccountLocked" }
+        "422": { $ref: "#/components/responses/Unprocessable" }
+        "429": { $ref: "#/components/responses/RateLimited" }
+        "500": { $ref: "#/components/responses/InternalError" }
+
   /api/v1/sessions:
     get:
       operationId: listSessions
@@ -647,6 +669,7 @@ components:
             unknown_game: { value: { error: { code: unknown_game, message: "Không có game này." } } }
             bad_variant: { value: { error: { code: bad_variant, message: "Biến thể không hợp lệ." } } }
             bad_players: { value: { error: { code: bad_players, message: "Số người không hợp lệ." } } }
+            bot_unavailable: { value: { error: { code: bot_unavailable, message: "Bot này không chạy được cho game và bàn này." } } }
             tier_unavailable: { value: { error: { code: tier_unavailable, message: "Tier này chưa có." } } }
     RateLimited:
       description: Đã hết số lần gọi hoặc credit trong ngày.
@@ -747,6 +770,7 @@ components:
         ply: { type: integer, minimum: 0 }
         moves: { type: array, maxItems: 512, items: { $ref: "#/components/schemas/MoveEntry" } }
         tier: { $ref: "#/components/schemas/Tier" }
+        bot: { type: string, pattern: "^[0-9]{1,3}[.][0-9]{1,3}$", description: "Phiên bản bot, thay cho `tier`. Xem danh sách ở `GET /api/v1/games/{id}/bots`." }
         top: { type: integer, minimum: 1, maximum: 20, default: 3 }
 
     RewindRequest:
@@ -813,6 +837,22 @@ components:
               score: { type: [number, "null"], minimum: 0, maximum: 1, description: "Điểm kỳ vọng ước lượng, không phải xác suất thắng." }
         credits_charged: { type: integer, minimum: 0 }
         credits_remaining: { type: integer, minimum: 0 }
+
+    BotList:
+      type: object
+      required: [game, bots]
+      properties:
+        game: { type: string }
+        bots:
+          type: array
+          items:
+            type: object
+            required: [version, algorithm, available, credits]
+            properties:
+              version: { type: string }
+              algorithm: { type: string, description: Họ thuật toán. }
+              available: { type: boolean, description: Máy chủ chạy được bản này trên bàn mặc định của game. }
+              credits: { type: integer, minimum: 0, description: Credit mỗi lần gợi ý bằng bản này. }
 
     GameList:
       type: object

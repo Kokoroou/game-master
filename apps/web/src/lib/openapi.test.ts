@@ -24,7 +24,7 @@ describe('parseApi', () => {
   it('đọc tham số của path, trường body và phản hồi', () => {
     const suggest = byId('suggest');
     expect(suggest.params.map((p) => [p.name, p.in, p.required])).toEqual([['id', 'path', true]]);
-    expect(suggest.body!.fields.map((f) => f.name)).toEqual(['revision', 'ply', 'moves', 'tier', 'top']);
+    expect(suggest.body!.fields.map((f) => f.name)).toEqual(['revision', 'ply', 'moves', 'tier', 'bot', 'top']);
     expect(suggest.body!.fields.find((f) => f.name === 'top')).toMatchObject({ default: 3, minimum: 1, maximum: 20 });
     expect(suggest.body!.fields.find((f) => f.name === 'moves')!.types).toEqual([{ label: 'MoveEntry[]', ref: 'MoveEntry' }]);
     expect(suggest.responses[0]).toMatchObject({ status: '200', schema: 'SuggestResponse' });
