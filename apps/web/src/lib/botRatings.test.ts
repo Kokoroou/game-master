@@ -120,16 +120,25 @@ describe('số liệu cho biểu đồ', () => {
   });
 
   it('màu theo thứ tự đăng ký, không theo thứ hạng; bot ngẫu nhiên không có màu', () => {
-    expect(botRows(registry, full).slice(0, 3).map((r) => r.slot)).toEqual([null, '1', '2']);
+    expect(botRows(registry, full).slice(0, 3).map((r) => r.slot)).toEqual(['7', '1', '2']);
   });
 
   it('năng lực chỉ gồm trục mà mọi bot đều có số; thiếu nhiều quá thì không vẽ', () => {
-    const got = abilities(botRows(registry, full).filter((r) => r.scaleId === 'chess'))!;
+    const web = new Set(['1.1', '1.2']);
+    const got = abilities(botRows(registry, full).filter((r) => r.scaleId === 'chess'), web)!;
     expect(got.axes).toEqual(['strength', 'certainty', 'second', 'first']);
     expect(got.bots.map((b) => b.row.version)).toEqual(['1.1', '1.2']);
     expect(got.bots[1]!.values).toMatchObject({ strength: 1, first: 2.5 / 3, second: 2.5 / 4 });
-    expect(abilities(botRows(registry, ratings).filter((r) => r.scaleId === 'chess'))).toBeNull();
-    expect(abilities(botRows(registry))).toBeNull();
+    expect(abilities(botRows(registry, ratings).filter((r) => r.scaleId === 'chess'), web)).toBeNull();
+    expect(abilities(botRows(registry), web)).toBeNull();
+  });
+
+  it('năng lực vẽ bot của web và bản Released; không dùng ở đâu thì vẽ mọi bot có điểm', () => {
+    const chess = botRows(registry, full).filter((r) => r.scaleId === 'chess');
+    const drawn = (rows: BotRow[], web: string[]) => abilities(rows, new Set(web))!.bots.map((b) => b.row.version);
+    expect(drawn(chess, ['1.1'])).toEqual(['1.1', '1.2']);
+    expect(drawn(chess.map((r) => ({ ...r, tags: [] })), ['1.1'])).toEqual(['1.1']);
+    expect(drawn(chess.map((r) => ({ ...r, tags: [] })), [])).toEqual(chess.filter((r) => r.openskill).map((r) => r.version));
   });
 
   it('ghế đi trước: thắng + hoà + thua = 1; thang thời gian đầy ở ngưỡng web', () => {

@@ -96,6 +96,10 @@ a.card:hover { border-color: var(--accent); }
 .viz-c-1 { --c: var(--viz-1); }
 .viz-c-2 { --c: var(--viz-2); }
 .viz-c-3 { --c: var(--viz-3); }
+.viz-c-4 { --c: var(--viz-4); }
+.viz-c-5 { --c: var(--viz-5); }
+.viz-c-6 { --c: var(--viz-6); }
+.viz-c-7 { --c: var(--viz-7); }
 .viz-c-accent { --c: var(--accent); }
 .viz-c-ok { --c: var(--p3); }
 .viz-c-warn { --c: var(--p4); }

@@ -54,8 +54,10 @@ export { REGISTRY, type Algorithm, type BotRegistry, type BotTag };
 /** Khi máy chủ chưa có bản nào: mọi bot là "chưa đo". */
 export const NO_RATINGS: Ratings = { scales: [] };
 
-export type Slot = '1' | '2' | '3';
-const SLOTS: readonly Slot[] = ['1', '2', '3'];
+export type Slot = '1' | '2' | '3' | '4' | '5' | '6' | '7';
+/** Bot ngẫu nhiên giữ một màu ở mọi game; các bot khác lấy màu theo thứ tự đăng ký. */
+const RANDOM_SLOT: Slot = '7';
+const SLOTS: readonly Slot[] = ['1', '2', '3', '4', '5', '6'];
 
 export interface BotRow {
   key: string;
@@ -70,7 +72,7 @@ export interface BotRow {
   level: Exclude<BotLevel, 'random'> | null;
   algorithm: Algorithm;
   iterations: number;
-  /** Màu cố định của bot trong thang (theo thứ tự đăng ký, trừ bot ngẫu nhiên); `null` = màu trung tính. */
+  /** Màu cố định của bot trong thang; `null` (quá số màu) = màu trung tính. */
   slot: Slot | null;
   games: number;
   /** `null` khi chưa đấu ván nào. */
@@ -148,7 +150,7 @@ export function botRows(registry: BotRegistry = REGISTRY, ratings: Ratings = NO_
         level: LEVEL_TAGS.find((t) => b.tags.includes(t)) ?? null,
         algorithm: algorithmOf(b.bot),
         iterations,
-        slot: SLOTS[coloured.indexOf(b)] ?? null,
+        slot: algorithmOf(b.bot) === 'random' ? RANDOM_SLOT : (SLOTS[coloured.indexOf(b)] ?? null),
         games: r?.games ?? 0,
         openskill: r && r.games > 0 ? (r.openskill ?? null) : null,
         seats: seatRecord(scale?.pairs ?? [], b.bot),
@@ -272,16 +274,18 @@ export interface AbilityRow {
 const START_SIGMA = 25 / 3;
 
 /**
- * Năng lực 0–1 của các bot có màu, chỉ từ số đã đo. Sức mạnh là vị trí của μ − 3σ giữa bot thấp nhất và cao nhất của thang.
+ * Năng lực 0–1 của các bot đang dùng: phiên bản trên web (`web`) và bản Released của API. Thang không dùng ở đâu (chỉ để
+ * đánh giá) thì lấy mọi bot. Chỉ từ số đã đo. Sức mạnh là vị trí của μ − 3σ giữa bot thấp nhất và cao nhất của thang.
  * Chỉ giữ trục mà mọi bot được vẽ đều có số, để hình của chúng so được với nhau; dưới ba trục thì không thành hình.
  */
-export function abilities(rows: readonly BotRow[]): { axes: Ability[]; bots: AbilityRow[] } | null {
+export function abilities(rows: readonly BotRow[], web: ReadonlySet<string>): { axes: Ability[]; bots: AbilityRow[] } | null {
   const scored = rows.flatMap((r) => (r.openskill ? [r.openskill.ordinal] : []));
   const low = Math.min(...scored);
   const span = Math.max(...scored) - low;
-  const bots = rows
-    .filter((r) => r.slot && r.openskill)
-    .sort((a, b) => Number(a.slot) - Number(b.slot))
+  const used = rows.filter((r) => web.has(r.version) || r.tags.includes('released'));
+  const bots = (used.length > 0 ? used : [...rows])
+    .filter((r) => r.openskill)
+    .sort((a, b) => a.version.localeCompare(b.version, 'en', { numeric: true }))
     .map((row): AbilityRow => {
       const o = row.openskill!;
       const first = row.seats && scoreOf(row.seats.first);

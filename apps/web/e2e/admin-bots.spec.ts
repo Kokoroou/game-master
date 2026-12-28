@@ -146,7 +146,7 @@ function fullRatings() {
       pair('guided:100', 'guided:1000', 'abdb'), pair('guided:100', 'guided:5000', 'bbbb'), pair('guided:1000', 'guided:5000', 'abdb'),
     ],
     balance: { games: 12, first_score: 0.625, draw_rate: 0.25, advantage: null },
-    timing: [timing('guided:100', 16), timing('guided:1000', 22), timing('guided:5000', 27)],
+    timing: [timing('random', 0), timing('guided:100', 16), timing('guided:1000', 22), timing('guided:5000', 27)],
   };
 }
 
