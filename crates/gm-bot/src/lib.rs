@@ -8,6 +8,8 @@
 //! - [`TheoryBot`]: perfect play in games with a `games/<id>/theory.json` ([`theory`]).
 //! - [`GreedyBot`] and [`AlphaBetaBot`]: one ply, and minimax with pruning (two players, no
 //!   chance), on the same heuristics. No level uses them by default.
+//! - [`ExpectiminimaxBot`]: minimax with chance nodes averaged by their weights (two players).
+//! - [`RetroBot`]: exact play by retrograde analysis when the rest of the game is small enough.
 //! - [`Level`]: difficulty presets mapped to a number of iterations.
 //! - [`sim`]: batch games between bots (parallel with rayon on native), [`stats`]: Wilson
 //!   intervals and Elo, [`report`]: balance report v0 (JSON + Markdown), [`ratings`]: Elo and
@@ -37,6 +39,7 @@
 
 pub mod alphabeta;
 pub mod detmath;
+pub mod expectiminimax;
 pub mod greedy;
 pub mod guided;
 pub mod heuristic;
@@ -47,6 +50,7 @@ pub mod random;
 pub mod ratings;
 pub mod report;
 mod results_key;
+pub mod retro;
 pub mod rng;
 pub mod sim;
 pub mod stats;
@@ -57,12 +61,14 @@ use gm_core::{Game, Move, State};
 use serde::{Deserialize, Serialize};
 
 pub use alphabeta::AlphaBetaBot;
+pub use expectiminimax::ExpectiminimaxBot;
 pub use greedy::GreedyBot;
 pub use guided::GuidedBot;
 pub use heuristic::{BotFile, Heuristic};
 pub use mcts::{MctsBot, MctsConfig, MoveStat, SearchResult};
 pub use random::RandomBot;
 pub use report::{BalanceReport, ReportConfig, balance_report};
+pub use retro::RetroBot;
 pub use sim::{BotSpec, GameSummary, PlayedGame, SeriesConfig, play_game, run_series};
 pub use theory::TheoryBot;
 

@@ -54,10 +54,12 @@ pub enum BotSpec {                                     // serde tag "kind"
     Theory,
     Greedy,
     AlphaBeta { nodes: u32 },                          // tag "alphabeta"
+    Expectiminimax { nodes: u32 },
+    Retro { positions: u32 },
 }
 impl BotSpec {
     pub fn build(&self, seed: u64) -> Box<dyn Bot>;
-    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|theory|greedy|alphabeta:N|mcts:N[:C]|guided:N[:C]
+    pub fn parse(s: &str) -> Result<BotSpec, String>; // random|easy|medium|hard|theory|greedy|alphabeta:N|expectiminimax:N|retro:N|mcts:N[:C]|guided:N[:C]
     pub fn parse_for(s: &str, game: &Game) -> Result<BotSpec, String>; // tên mức chọn theo game (spec_for)
     pub fn search(&self, seed: u64, state: &State) -> SearchResult;
     pub fn label(&self) -> String;
@@ -84,6 +86,15 @@ impl AlphaBetaBot { pub fn search(&self, state: &State) -> SearchResult } // gam
 
 Cả hai dùng hàm đánh giá trong `bot.json` và không đứng ở mức nào trên web. Xem
 [ADR 0018](../../docs/adr/0018-bot-greedy-alphabeta.md).
+
+## Expectiminimax và phân tích ngược
+
+```rust
+pub struct ExpectiminimaxBot { pub nodes: u32, pub seed: u64 } // game 2 người, trung bình theo xác suất; 3+ người: GuidedBot
+pub struct RetroBot { pub positions: u32, pub seed: u64 }      // giải chính xác khi còn ≤ positions thế, không thì GuidedBot mức Khó
+```
+
+Không đứng ở mức nào trên web. Xem [ADR 0019](../../docs/adr/0019-bot-expectiminimax-retro.md).
 
 ## Lý thuyết: `games/<id>/theory.json`
 

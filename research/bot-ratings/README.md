@@ -19,7 +19,7 @@ ví dụ "Chess GM Bot 11.2".
   | 2 | `minimax:N` | Minimax | 1928 |
   | 3 | `greedy` | Tham lam | 1956 |
   | 4 | `alphabeta:N` | Alpha-beta | 1958 |
-  | 5 | `retro:K` | Phân tích ngược, bảng tàn cuộc | 1965 |
+  | 5 | `retro:N` | Phân tích ngược: giải chính xác phần còn lại của ván | 1965 |
   | 6 | `expectiminimax:N` | Expectiminimax | 1966 |
   | 7 | `td:N:model` | Học TD | 1992 |
   | 8 | `pns:N` | Proof-number search | 1994 |
@@ -30,10 +30,11 @@ ví dụ "Chess GM Bot 11.2".
   | 13 | `nnue:N:model` | Alpha-beta với NNUE | 2018 |
   | 14 | `muzero:N:model` | MuZero | 2019 |
 
-  Đã cài: `random`, `theory`, `greedy`, `alphabeta`, `mcts`, `guided`; các mã khác giữ chỗ cho thuật toán chưa cài. `N` là
-  ngân sách mỗi nước, `K` là số quân tối đa của bảng tàn cuộc, `model` là tên bộ trọng số (đổi trọng số là cấu hình mới).
+  Đã cài: `random`, `theory`, `greedy`, `alphabeta`, `retro`, `expectiminimax`, `mcts`, `guided`; các mã khác giữ chỗ cho
+  thuật toán chưa cài. `N` là ngân sách mỗi nước (vòng hoặc thế cờ), `model` là tên bộ trọng số (đổi trọng số là cấu hình mới).
 
-- Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`, `theory`, `greedy`, `alphabeta:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
+- Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`, `theory`, `greedy`, `alphabeta:N`,
+  `retro:N`, `expectiminimax:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
 - Trang quản trị chọn phiên bản cho từng mức trên web; muốn có cấu hình khác thì thêm bot vào file này.
 - Tag cho biết bot đang được dùng ở đâu, và chuyển sang bot khác được: `easy`, `medium`, `hard` là mức trên web, `released`
   là bot của API. Một bot có thể có nhiều tag. API hiện chỉ gợi ý nước ngẫu nhiên, nên `released` nằm ở 0.1 của các game API

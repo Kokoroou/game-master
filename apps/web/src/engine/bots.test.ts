@@ -1,3 +1,4 @@
+import type { GameId } from './specs';
 import { botsOf, iterationsOf, searchCost, usesIterations } from './botRegistry';
 import { afterEach, describe, expect, it } from 'vitest';
 import { botSpec, clampLevel, defaultLevel, estimateMs, levelAllowed, levelVersion, loadBotConfig, setBotConfig, formatMs } from './bots';
@@ -94,5 +95,19 @@ describe('bot tham lam và alpha-beta', () => {
   it('phiên bản đã đăng ký không đứng ở mức nào', () => {
     const added = botsOf('nine-mens-morris').filter((b) => ['3.1', '4.1', '4.2'].includes(b.version));
     expect(added.map((b) => [b.bot, b.tags])).toEqual([['greedy', []], ['alphabeta:5000', []], ['alphabeta:20000', []]]);
+  });
+});
+
+describe('bot phân tích ngược và expectiminimax', () => {
+  it('quy ngân sách về số vòng guided khi ước lượng thời gian', () => {
+    expect(searchCost('expectiminimax:20000')).toBe(4_000);
+    expect(searchCost('retro:50000')).toBe(10_000);
+    expect(usesIterations('retro:50000')).toBe(false);
+  });
+
+  it('phiên bản đã đăng ký không đứng ở mức nào', () => {
+    const added = (game: GameId) => botsOf(game).filter((b) => /^[56]\./.test(b.version)).map((b) => [b.bot, b.tags]);
+    expect(added('royal-game-of-ur')).toEqual([['expectiminimax:2000', []], ['expectiminimax:20000', []]]);
+    expect(added('nim')).toEqual([['retro:50000', []]]);
   });
 });

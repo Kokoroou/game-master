@@ -8,27 +8,37 @@
       "pairs": [
         {"a": "9.1", "b": "0.1", "games": 400},
         {"a": "9.2", "b": "9.1", "games": 400},
-        {"a": "9.3", "b": "9.2", "games": 400}
+        {"a": "9.3", "b": "9.2", "games": 400},
+        {"a": "5.1", "b": "9.2", "games": 100}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3"], "games": 40}
+      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3", "5.1"], "games": 40}
     },
     {
       "id": "tictactoe-misere",
       "line": "tictactoe",
       "report": {"games": 5000, "skill_games": 500, "skill_bot": "medium"},
-      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3"], "games": 40}
+      "pairs": [
+        {"a": "5.1", "b": "9.2", "games": 100}
+      ],
+      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3", "5.1"], "games": 40}
     },
     {
       "id": "tictactoe-no-diagonal",
       "line": "tictactoe",
       "report": {"games": 5000, "skill_games": 500, "skill_bot": "medium"},
-      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3"], "games": 40}
+      "pairs": [
+        {"a": "5.1", "b": "9.2", "games": 100}
+      ],
+      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3", "5.1"], "games": 40}
     },
     {
       "id": "tictactoe-center-first",
       "line": "tictactoe",
       "report": {"games": 5000, "skill_games": 500, "skill_bot": "medium"},
-      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3"], "games": 40}
+      "pairs": [
+        {"a": "5.1", "b": "9.2", "games": 100}
+      ],
+      "round_robin": {"bots": ["0.1", "mcts:5", "mcts:10", "mcts:20", "mcts:50", "9.1", "mcts:200", "mcts:500", "9.2", "mcts:2000", "9.3", "5.1"], "games": 40}
     },
     {
       "id": "gravity-four",
@@ -97,9 +107,12 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200},
+        {"a": "5.1", "b": "11.2", "games": 100}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2", "5.1"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "o-an-quan",
@@ -112,9 +125,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "dots-and-boxes",
@@ -127,9 +142,12 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200},
+        {"a": "5.1", "b": "11.2", "games": 100}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2", "5.1"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "nine-mens-morris",
@@ -159,9 +177,12 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200},
+        {"a": "5.1", "b": "11.2", "games": 100}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2", "5.1"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "draughts",
@@ -189,9 +210,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "oware",
@@ -204,9 +227,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "breakthrough",
@@ -236,9 +261,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "chess",
@@ -278,12 +305,31 @@
         {"a": "mcts:300", "b": "9.1", "games": 100},
         {"a": "9.2", "b": "mcts:300", "games": 100},
         {"a": "9.3", "b": "9.2", "games": 100},
-        {"a": "1.1", "b": "9.3", "games": 100}
+        {"a": "1.1", "b": "9.3", "games": 100},
+        {"a": "5.1", "b": "9.2", "games": 100}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:3", "mcts:10", "mcts:30", "9.1", "mcts:200", "mcts:300", "mcts:500", "9.2", "mcts:2000", "9.3", "1.1"], "games": 20, "games_with": {"9.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:3", "mcts:10", "mcts:30", "9.1", "mcts:200", "mcts:300", "mcts:500", "9.2", "mcts:2000", "9.3", "1.1", "5.1"], "games": 20, "games_with": {"9.3": 10}}
     },
     {
       "id": "congkak",
+      "line": "classic",
+      "pairs": [
+        {"a": "mcts:10", "b": "0.1", "games": 400},
+        {"a": "guided:1", "b": "0.1", "games": 400},
+        {"a": "guided:1", "b": "mcts:10", "games": 400},
+        {"a": "guided:10", "b": "guided:1", "games": 400},
+        {"a": "11.1", "b": "guided:10", "games": 400},
+        {"a": "guided:300", "b": "11.1", "games": 200},
+        {"a": "11.2", "b": "guided:300", "games": 200},
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200},
+        {"a": "5.1", "b": "11.2", "games": 100}
+      ],
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2", "5.1"], "games": 20, "games_with": {"11.3": 10}}
+    },
+    {
+      "id": "alquerque",
       "line": "classic",
       "pairs": [
         {"a": "mcts:10", "b": "0.1", "games": 400},
@@ -300,21 +346,6 @@
       "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
-      "id": "alquerque",
-      "line": "classic",
-      "pairs": [
-        {"a": "mcts:10", "b": "0.1", "games": 400},
-        {"a": "guided:1", "b": "0.1", "games": 400},
-        {"a": "guided:1", "b": "mcts:10", "games": 400},
-        {"a": "guided:10", "b": "guided:1", "games": 400},
-        {"a": "11.1", "b": "guided:10", "games": 400},
-        {"a": "guided:300", "b": "11.1", "games": 200},
-        {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
-      ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
-    },
-    {
       "id": "royal-game-of-ur",
       "line": "classic",
       "pairs": [
@@ -325,9 +356,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "6.1", "b": "11.2", "games": 200},
+        {"a": "6.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "6.1", "6.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "fox-and-geese",
@@ -340,9 +373,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "bagh-chal",
@@ -355,9 +390,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "fanorona",
@@ -370,9 +407,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 100}
+        {"a": "11.3", "b": "11.2", "games": 100},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 20, "games_with": {"11.3": 10}}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 20, "games_with": {"11.3": 10}}
     },
     {
       "id": "shatranj",
@@ -415,9 +454,11 @@
         {"a": "11.1", "b": "guided:10", "games": 400},
         {"a": "guided:300", "b": "11.1", "games": 200},
         {"a": "11.2", "b": "guided:300", "games": 200},
-        {"a": "11.3", "b": "11.2", "games": 60}
+        {"a": "11.3", "b": "11.2", "games": 60},
+        {"a": "4.1", "b": "11.2", "games": 200},
+        {"a": "4.2", "b": "11.2", "games": 200}
       ],
-      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1"], "games": 10}
+      "round_robin": {"bots": ["0.1", "mcts:10", "guided:1", "guided:10", "guided:30", "11.1", "guided:300", "11.2", "guided:2000", "mcts:100", "11.3", "3.1", "4.1", "4.2"], "games": 10}
     }
   ]
 }

@@ -13,17 +13,24 @@ export interface BotRegistry {
 export const REGISTRY = registryJson as BotRegistry;
 export const RANDOM_VERSION = '0.1';
 
-export type Algorithm = 'random' | 'mcts' | 'guided' | 'theory' | 'greedy' | 'alphabeta';
+export type Algorithm = 'random' | 'mcts' | 'guided' | 'theory' | 'greedy' | 'alphabeta' | 'retro' | 'expectiminimax';
 export const algorithmOf = (bot: string) => bot.split(':')[0] as Algorithm;
 /** Tìm kiếm cây Monte Carlo (`mcts:N`, `guided:N`): mức nào dùng bot họ này thì N là số vòng của mức. */
 export const usesIterations = (bot: string) => ['mcts', 'guided'].includes(algorithmOf(bot));
-/** Ngân sách tìm kiếm mỗi nước: số vòng của `mcts`/`guided`, số thế được xét của `alphabeta`, 0 nếu không có. */
+/** Ngân sách của bot đếm theo số thế cờ, không phải số vòng. */
+export const countsPositions = (algorithm: Algorithm) => ['alphabeta', 'retro', 'expectiminimax'].includes(algorithm);
+/** Ngân sách tìm kiếm mỗi nước: số vòng của `mcts`/`guided`, số thế của bot đếm theo thế, 0 nếu không có. */
 export const iterationsOf = (bot: string) => Number(bot.split(':')[1] ?? 0);
 /**
  * Ngân sách quy về số vòng `guided`, để ước lượng thời gian. Một vòng chấm mọi con của một lá nên đáng giá nhiều thế;
- * tính 5 thế một vòng là ước lượng dư (chậm hơn thật) ở các game đã đăng ký `alphabeta`.
+ * tính 5 thế một vòng là ước lượng dư (chậm hơn thật) ở các game đã đăng ký. `retro` không giải được thì đã tốn công liệt kê rồi mới
+ * chạy `guided` mức Khó (5.000 vòng), nên tính gấp đôi.
  */
-export const searchCost = (bot: string) => (algorithmOf(bot) === 'alphabeta' ? iterationsOf(bot) / 5 : iterationsOf(bot));
+export const searchCost = (bot: string) => {
+  const algorithm = algorithmOf(bot);
+  if (algorithm === 'retro') return 10_000;
+  return countsPositions(algorithm) ? iterationsOf(bot) / 5 : iterationsOf(bot);
+};
 
 /** Các bot đã đăng ký của một game. Game có nhiều thang điểm (mnk) dùng chung một bộ phiên bản. */
 export function botsOf(gameId: string): RegisteredBot[] {

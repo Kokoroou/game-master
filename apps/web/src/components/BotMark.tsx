@@ -6,7 +6,7 @@ import type { Algorithm, BotRow } from '../lib/botRatings';
 import { LevelBars } from './ui/Meter';
 
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
-export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 3, alphabeta: 4, mcts: 9, guided: 11 } as const;
+export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 3, alphabeta: 4, retro: 5, expectiminimax: 6, mcts: 9, guided: 11 } as const;
 
 /** Sao `points` cánh, một cánh chỉ lên. Bán kính trong đủ rộng cho hai chữ số; càng nhiều cánh thì khía càng nông. */
 function star(points: number) {
@@ -75,7 +75,7 @@ export function BotMarkKey({ locale, children }: { locale: Locale; children?: Re
   return (
     <div className="bot-key">
       <ul>
-        {(['random', 'theory', 'greedy', 'alphabeta', 'mcts', 'guided'] as const).map((a) => (
+        {(['random', 'theory', 'greedy', 'alphabeta', 'retro', 'expectiminimax', 'mcts', 'guided'] as const).map((a) => (
           <li key={a}><AlgorithmShape algorithm={a} major={ALGORITHM_MAJOR[a]} size={24} />{t.algorithms[a]}</li>
         ))}
       </ul>

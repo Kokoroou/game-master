@@ -1,3 +1,4 @@
+import { countsPositions } from '../engine/botRegistry';
 import { Fragment, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { formatMs, THINK_BUDGET_MS } from '../engine/bots';
 import { fmt, type Locale } from '../i18n';
@@ -147,7 +148,7 @@ const webVersions = (config?: GameBotConfig) => new Set(config ? PLAYER.filter((
 /** Thuật toán, kèm ngân sách tìm kiếm mỗi nước trong ngoặc nếu có. */
 function algorithmText(locale: Locale, r: BotRow): string {
   const t = account[locale];
-  const budget = r.iterations ? ` (${fmt(r.algorithm === 'alphabeta' ? t.nPositions : t.nIterations, { n: r.iterations })})` : '';
+  const budget = r.iterations ? ` (${fmt(countsPositions(r.algorithm) ? t.nPositions : t.nIterations, { n: r.iterations })})` : '';
   return `${t.algorithms[r.algorithm]}${budget}`;
 }
 
@@ -219,7 +220,7 @@ function HowTo({ locale }: { locale: Locale }) {
       <summary>{adminBots[locale].howTo}</summary>
       <p className="muted">{t.boardIntro}</p>
       <dl className="admin-facts">
-        {(['random', 'mcts', 'guided', 'theory', 'greedy', 'alphabeta'] as const).map((a) => (
+        {(['random', 'mcts', 'guided', 'theory', 'greedy', 'alphabeta', 'retro', 'expectiminimax'] as const).map((a) => (
           <Fragment key={a}>
             <dt>{`${ALGORITHM_MAJOR[a]}.x · ${t.algorithms[a]}`}</dt>
             <dd>{t.algorithmNotes[a]}</dd>
@@ -560,7 +561,7 @@ export default function AdminBots({ locale, path }: { locale: Locale; path: stri
                           >
                             {versions.map((r) => (
                               <option key={r.version} value={r.version}>
-                                {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(r.algorithm === 'alphabeta' ? t.nPositions : t.nIterations, { n: r.iterations })}` : ''}`}
+                                {`${r.version} · ${t.algorithms[r.algorithm]}${r.iterations ? ` · ${fmt(countsPositions(r.algorithm) ? t.nPositions : t.nIterations, { n: r.iterations })}` : ''}`}
                               </option>
                             ))}
                           </select>
