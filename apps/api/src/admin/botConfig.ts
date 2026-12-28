@@ -101,7 +101,7 @@ function upgradeSaved(raw: unknown): unknown {
     for (const l of CONFIG_LEVELS) {
       const lv = g.levels?.[l];
       if (!lv || lv.version !== undefined) continue;
-      const same = botsOf(gameId).find((b) => Number(b.bot.split(":")[1]) === lv.iterations);
+      const same = botsOf(gameId).find((b) => b.bot === `mcts:${lv.iterations}`);
       lv.version = same?.version ?? defaultVersion(gameId, l);
     }
     if (g.defaultLevel === "random") g.defaultLevel = CONFIG_LEVELS.find((l) => g.levels?.[l]?.enabled) ?? "easy";

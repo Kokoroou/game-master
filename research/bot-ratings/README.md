@@ -8,11 +8,30 @@ Thứ tự đánh giá từ game đơn giản tới phức tạp và tiêu chí 
 ## Tên, phiên bản, tag
 
 [`games/bots.json`](../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
-ví dụ "Chess GM Bot 2.2".
+ví dụ "Chess GM Bot 11.2".
 
-- Số major là thuật toán, giống nhau ở mọi game: `0` ngẫu nhiên, `1` MCTS (`mcts:N`), `2` tìm kiếm có hàm đánh giá
-  (`guided:N`), `3` lý thuyết (`theory`), `4` tham lam (`greedy`), `5` alpha-beta (`alphabeta:N`, N là số thế được xét mỗi
-  nước). Thuật toán mới lấy major kế tiếp.
+- Số major là thuật toán, giống nhau ở mọi game, đánh theo năm ra đời (không phải theo độ mạnh). Số minor là cấu hình.
+
+  | Major | Cấu hình | Thuật toán | Mốc |
+  | --- | --- | --- | --- |
+  | 0 | `random` | Ngẫu nhiên | mốc đối chứng |
+  | 1 | `theory` | Lý thuyết (Bouton) | 1901 |
+  | 2 | `minimax:N` | Minimax | 1928 |
+  | 3 | `greedy` | Tham lam | 1956 |
+  | 4 | `alphabeta:N` | Alpha-beta | 1958 |
+  | 5 | `retro:K` | Phân tích ngược, bảng tàn cuộc | 1965 |
+  | 6 | `expectiminimax:N` | Expectiminimax | 1966 |
+  | 7 | `td:N:model` | Học TD | 1992 |
+  | 8 | `pns:N` | Proof-number search | 1994 |
+  | 9 | `mcts:N` | MCTS | 2006 |
+  | 10 | `cfr:N:model` | CFR | 2007 |
+  | 11 | `guided:N` | MCTS dùng hàm đánh giá | khoảng 2008 |
+  | 12 | `alphazero:N:model` | AlphaZero | 2017 |
+  | 13 | `nnue:N:model` | Alpha-beta với NNUE | 2018 |
+  | 14 | `muzero:N:model` | MuZero | 2019 |
+
+  Đã cài: `random`, `theory`, `greedy`, `alphabeta`, `mcts`, `guided`; các mã khác giữ chỗ cho thuật toán chưa cài. `N` là
+  ngân sách mỗi nước, `K` là số quân tối đa của bảng tàn cuộc, `model` là tên bộ trọng số (đổi trọng số là cấu hình mới).
 
 - Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`, `theory`, `greedy`, `alphabeta:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
 - Trang quản trị chọn phiên bản cho từng mức trên web; muốn có cấu hình khác thì thêm bot vào file này.

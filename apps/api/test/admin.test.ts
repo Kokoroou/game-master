@@ -389,7 +389,7 @@ describe("cấu hình bot", () => {
     const tok = await makeUser("a1", "Sếp", "boss@example.com");
     const next = defaultBotConfig();
     next.games.mnk.levels.hard.enabled = false;
-    next.games.mnk.levels.medium.version = "1.3";
+    next.games.mnk.levels.medium.version = "9.3";
     next.games.ludo.defaultLevel = "easy";
     const put = await fetchApp("/api/admin/bots", { method: "PUT", token: tok, body: JSON.stringify(next) });
     expect(put.status).toBe(200);
@@ -416,7 +416,7 @@ describe("cấu hình bot", () => {
     expect((await put(unknown)).status).toBe(400);
 
     const otherAlgorithm = defaultBotConfig();
-    otherAlgorithm.games.chess.levels.hard.version = "1.3";
+    otherAlgorithm.games.chess.levels.hard.version = "9.3";
     expect((await put(otherAlgorithm)).status).toBe(400);
 
     expect((await put({ games: { mnk: defaultBotConfig().games.mnk } })).status).toBe(400);
@@ -444,7 +444,7 @@ describe("cấu hình bot", () => {
     const { games } = defaultBotConfig();
     games.mnk.defaultLevel = games.ludo.defaultLevel = "easy";
     for (const g of [games.mnk, games.ludo]) {
-      g.levels.easy.version = "1.2";
+      g.levels.easy.version = "9.2";
       g.levels.medium.enabled = false;
     }
     expect(pub.config).toEqual({ games });

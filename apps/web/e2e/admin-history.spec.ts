@@ -35,7 +35,7 @@ const summary = (rec: Saved) => ({
   players: 2,
   seats: [
     { player: true, botLevel: null },
-    { player: false, botLevel: 1, botVersion: '1.1' },
+    { player: false, botLevel: 1, botVersion: '9.1' },
   ],
   finished: true,
   winner: rec.result.winner,
@@ -106,7 +106,7 @@ test('xem lại từng nước ván của người khác và xoá sau khi xác n
 test('admin bots cho biết cấu hình đang hiệu lực và thay đổi chưa lưu', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
   const level = (version: string, enabled = true) => ({ version, enabled });
-  const config = { games: { mnk: { defaultLevel: 'medium', levels: { easy: level('1.1'), medium: level('1.2'), hard: level('1.3', false) } } } };
+  const config = { games: { mnk: { defaultLevel: 'medium', levels: { easy: level('9.1'), medium: level('9.2'), hard: level('9.3', false) } } } };
   await page.route('**/api/admin/me', (r) => r.fulfill({ json: { admin: { email: 'admin@example.com' } } }));
   await page.route(/\/api\/admin\/users(\?|$)/, (r) => r.fulfill({ json: { items: [], page: 1, pageSize: 20, total: 0 } }));
   await page.route('**/api/admin/lots', (r) => r.fulfill({ json: { now: 0, campaigns: [], scales: [], open: [], recent: [] } }));
@@ -117,11 +117,11 @@ test('admin bots cho biết cấu hình đang hiệu lực và thay đổi chưa
   await page.getByRole('tab', { name: 'Bots' }).click();
   await page.getByRole('link', { name: /^Caro \(Gomoku\)/ }).click();
   await page.getByRole('link', { name: /Web settings$/ }).click();
-  await expect(page.getByText('In effect (players get it when they reload /play): Easy 1.1, Medium 1.2, Hard off. Default: Medium.')).toBeVisible();
+  await expect(page.getByText('In effect (players get it when they reload /play): Easy 9.1, Medium 9.2, Hard off. Default: Medium.')).toBeVisible();
   await expect(page.getByText('Unsaved changes, not applied to players yet.')).toHaveCount(0);
   await page.getByLabel(/Easy.*/).first().uncheck();
   await expect(page.getByText('Unsaved changes, not applied to players yet.')).toBeVisible();
   // Dòng hiệu lực vẫn là bản server đang trả.
-  await expect(page.getByText(/In effect .*: Easy 1\.1,/)).toBeVisible();
+  await expect(page.getByText(/In effect .*: Easy 9\.1,/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });

@@ -45,8 +45,9 @@ const MAX_DECISIONS: u32 = 10_000;
 /// Games between searching bots needed before the first move is classified.
 pub const MIN_BALANCE_GAMES: u64 = 40;
 
-/// Bots of every game (`games/bots.json`). The major version names the algorithm; a version always
-/// means the same configuration, and a new configuration takes the next number. Tags say where a bot is used now and may move.
+/// Bots of every game (`games/bots.json`). The major version names the algorithm, numbered by the
+/// year it appeared; a version always means the same configuration, and a new configuration takes the
+/// next number. Tags say where a bot is used now and may move.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BotRegistry {
@@ -1381,9 +1382,9 @@ mod tests {
         assert_eq!(b.tags, [BotTag::Hard, BotTag::Released]);
     }
 
-    /// The major version names the algorithm, the same in every game: `0` random, `1` MCTS, `2`
-    /// heuristic search, `3` theory, `4`
-    /// greedy, `5` alpha-beta.
+    /// The major version names the algorithm, the same in every game, in the order the algorithms
+    /// appeared: `0` random, `1` theory, `3` greedy, `4` alpha-beta, `9` MCTS, `11` heuristic search; the
+    /// numbers in between are kept for algorithms not yet built.
     #[test]
     fn major_version_names_the_algorithm() {
         let reg: BotRegistry =
@@ -1392,11 +1393,11 @@ mod tests {
             for b in &g.bots {
                 let major = match b.bot.split(':').next().unwrap() {
                     "random" => "0",
-                    "mcts" => "1",
-                    "guided" => "2",
-                    "theory" => "3",
-                    "greedy" => "4",
-                    "alphabeta" => "5",
+                    "theory" => "1",
+                    "greedy" => "3",
+                    "alphabeta" => "4",
+                    "mcts" => "9",
+                    "guided" => "11",
                     other => panic!("{}: unknown algorithm {other}", g.id),
                 };
                 assert_eq!(

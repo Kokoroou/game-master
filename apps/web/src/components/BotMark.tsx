@@ -6,9 +6,20 @@ import type { Algorithm, BotRow } from '../lib/botRatings';
 import { LevelBars } from './ui/Meter';
 
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
-export const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2, theory: 3, greedy: 4, alphabeta: 5 } as const;
+export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 3, alphabeta: 4, mcts: 9, guided: 11 } as const;
 
-/** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, rồi đa giác có số cạnh bằng số dòng. `y` là đường chân của số. */
+/** Sao `points` cánh, một cánh chỉ lên. Bán kính trong đủ rộng cho hai chữ số; càng nhiều cánh thì khía càng nông. */
+function star(points: number) {
+  const inner = 11.5 + (points - 7) * 0.35;
+  const at = (i: number) => {
+    const r = i % 2 ? inner : 18;
+    const a = (i * Math.PI) / points;
+    return `${(18 + r * Math.sin(a)).toFixed(1)} ${(18 - r * Math.cos(a)).toFixed(1)}`;
+  };
+  return { d: `M${Array.from({ length: points * 2 }, (_, i) => at(i)).join('L')}z`, y: 23 };
+}
+
+/** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, đa giác 3 đến 6 cạnh, rồi sao từ 7 cánh. `y` là đường chân của số. */
 const SHAPES = [
   { d: 'M2 18a16 16 0 1 0 32 0a16 16 0 1 0-32 0z', y: 23 },
   { d: 'M0 28a18 18 0 0 1 36 0z', y: 25 },
@@ -17,6 +28,8 @@ const SHAPES = [
   { d: 'M4 4h28v28H4z', y: 23 },
   { d: 'M18 1.5l17 12.4L28.5 34h-21L1 13.9z', y: 24 },
   { d: 'M18 2l14 8v16l-14 8-14-8V10z', y: 23 },
+  // Từ 7 trở đi đa giác trông như hình tròn, nên dùng sao: số cánh bằng số dòng.
+  star(7), star(8), star(9), star(10), star(11), star(12), star(13), star(14),
 ] as const;
 
 /** Hình của dòng bot với số thế hệ ở giữa. */
@@ -62,7 +75,7 @@ export function BotMarkKey({ locale, children }: { locale: Locale; children?: Re
   return (
     <div className="bot-key">
       <ul>
-        {(['random', 'mcts', 'guided', 'theory', 'greedy', 'alphabeta'] as const).map((a) => (
+        {(['random', 'theory', 'greedy', 'alphabeta', 'mcts', 'guided'] as const).map((a) => (
           <li key={a}><AlgorithmShape algorithm={a} major={ALGORITHM_MAJOR[a]} size={24} />{t.algorithms[a]}</li>
         ))}
       </ul>
