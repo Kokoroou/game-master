@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
-/** Màu theo nghĩa (thắng/hoà/thua, trạng thái) hoặc theo thứ tự chuỗi 1–3; giá trị nằm ở tokens.css. */
-export type VizColor = 'win' | 'draw' | 'loss' | '1' | '2' | '3' | 'accent' | 'ok' | 'warn' | 'danger';
+/** Màu theo nghĩa (thắng/hoà/thua, trạng thái) hoặc theo thứ tự chuỗi 1–7; giá trị nằm ở tokens.css. */
+export type VizColor = 'win' | 'draw' | 'loss' | '1' | '2' | '3' | '4' | '5' | '6' | '7' | 'accent' | 'ok' | 'warn' | 'danger';
 
 export interface Segment {
   value: number;

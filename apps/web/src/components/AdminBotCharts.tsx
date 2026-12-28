@@ -84,9 +84,9 @@ const CY = 122;
 const R = 88;
 
 /** Mạng nhện: mỗi bot một hình, nét khác nhau để không chỉ dựa vào màu. */
-function AbilityRadar({ locale, table }: { locale: Locale; table: ScaleTable }) {
+function AbilityRadar({ locale, table, web }: { locale: Locale; table: ScaleTable; web: ReadonlySet<string> }) {
   const t = adminCharts[locale];
-  const data = abilities(table.rows);
+  const data = abilities(table.rows, web);
   if (!data) return null;
   const { axes, bots } = data;
   const at = (i: number, v: number) => {
@@ -279,9 +279,9 @@ export default function BotDashboard({ locale, table, web }: { locale: Locale; t
   const entries = leaderboard(table.rows, web);
   return (
     <div className="bot-panels">
-      {(table.balance || abilities(table.rows)) && (
+      {(table.balance || abilities(table.rows, web)) && (
         <div className="bot-column">
-          <AbilityRadar locale={locale} table={table} />
+          <AbilityRadar locale={locale} table={table} web={web} />
           <FirstSeatFan locale={locale} table={table} />
         </div>
       )}
