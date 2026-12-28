@@ -19,7 +19,7 @@ kiếm cây (chỉ ước lượng) vừa tốn vừa có thể sai.
   ít viên nhất để ván dài, đối thủ có nhiều dịp đi sai.
 - Trước khi dùng công thức, bot kiểm rằng các nước hợp lệ đúng là nước Nim. Không đúng (spec đã sửa luật) thì dùng MCTS
   với số mô phỏng của mức Khó.
-- Mức **Khó** của game có `theory.json` là `theory`; Dễ và Trung bình giữ nguyên. Số major của phiên bản là `3`.
+- Mức **Khó** của game có `theory.json` là `theory`; Dễ và Trung bình giữ nguyên. Số major của phiên bản là `1` (đánh theo năm ra đời của thuật toán).
 
 ## Hệ quả
 

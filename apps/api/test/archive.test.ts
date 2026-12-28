@@ -72,7 +72,7 @@ describe("/api/archive", () => {
     expect(exp.status).toBe(200);
     expect(exp.headers.get("Content-Disposition")).toMatch(/attachment; filename="mnk-\d{4}-\d\d-\d\d-[0-9a-f]{8}\.gmn"/);
     const text = await exp.text();
-    expect(text.split("\n")[0]).toContain("N0=Lan%20Anh N1=TicTacToe%20GM%20Bot%201.2%20(Medium) D=");
+    expect(text.split("\n")[0]).toContain("N0=Lan%20Anh N1=TicTacToe%20GM%20Bot%204.2%20(Medium) D=");
     expect(text.split("\n")[1]).toBe("a3 a2 b3 b2 c3");
   });
 
@@ -285,12 +285,12 @@ describe("/api/archive", () => {
   it("ghi mức, phiên bản bot và thời gian nghĩ của từng ghế", async () => {
     const ctx = makeApp();
     const cookie = await login();
-    const seats = [{ userId: "u1", botLevel: null, thinkMs: 5200 }, { userId: null, botLevel: 3, botVersion: "2.0" }];
+    const seats = [{ userId: "u1", botLevel: null, thinkMs: 5200 }, { userId: null, botLevel: 3, botVersion: "5.0" }];
     await save(ctx, { ...tictactoeRecord(), seats }, cookie);
     await save(ctx, tictactoeRecord({ seats: [{ userId: null, botLevel: 1 }, { userId: "u1", botLevel: null }] }), cookie);
     const { games } = (await (await ctx.fetchApp("/api/archive", { headers: cookie })).json()) as { games: { seats: unknown }[] };
     expect(games.map((g) => g.seats)).toEqual(
-      expect.arrayContaining([seats, [{ userId: null, botLevel: 1, botVersion: "1.1" }, { userId: "u1", botLevel: null }]]),
+      expect.arrayContaining([seats, [{ userId: null, botLevel: 1, botVersion: "4.1" }, { userId: "u1", botLevel: null }]]),
     );
   });
 

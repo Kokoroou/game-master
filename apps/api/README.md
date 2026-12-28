@@ -336,7 +336,7 @@ Người đăng nhập dán hoặc tải luật (tối đa 8.000 ký tự). Nộ
 - `id` (UUID do client sinh, tuỳ chọn): gửi lại cùng `id` thì cập nhật bản ghi, miễn là ván đã có thêm nước; bản ít nước
   hơn đến muộn bị bỏ qua. Cập nhật giữ dấu yêu thích và tính lại hạn 7 ngày.
 - `result: null`: ván chưa xong, lưu bằng `M<n>` của GMN1. Phản hồi liệt kê có `finished`.
-- `seats[].botVersion` (thiếu thì suy từ `botLevel`: 0 → 1.0, 1 → 1.1, 2 → 1.2, 3 → 1.3) và `seats[].thinkMs` (tổng thời
+- `seats[].botVersion` (thiếu thì suy từ `botLevel`: 0 → bot ngẫu nhiên 0.1, 1 đến 3 → phiên bản mang tag `easy`, `medium`, `hard` trong `games/bots.json`) và `seats[].thinkMs` (tổng thời
   gian nghĩ, ms) và `seats[].moveCount` (số nước ghế đó tự đi). Các trường này do client tự khai; thời gian và số nước vào sổ
   kết quả của ván chưa xác thực. Khai tổng số nước nhiều hơn ván có thì bỏ `moveCount`. `POST /api/games` nhận cùng hai
   trường `thinkMs`, `moveCount`.

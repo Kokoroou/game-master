@@ -6,7 +6,7 @@ import type { Algorithm, BotRow } from '../lib/botRatings';
 import { LevelBars } from './ui/Meter';
 
 const LEVEL = { easy: 1, medium: 2, hard: 3 } as const;
-export const ALGORITHM_MAJOR = { random: 0, mcts: 1, guided: 2, theory: 3, greedy: 4, alphabeta: 5 } as const;
+export const ALGORITHM_MAJOR = { random: 0, theory: 1, greedy: 2, alphabeta: 3, mcts: 4, guided: 5 } as const;
 
 /** Hình theo số dòng bot: tròn, bán nguyệt, quạt tròn, rồi đa giác có số cạnh bằng số dòng. `y` là đường chân của số. */
 const SHAPES = [
@@ -62,7 +62,7 @@ export function BotMarkKey({ locale, children }: { locale: Locale; children?: Re
   return (
     <div className="bot-key">
       <ul>
-        {(['random', 'mcts', 'guided', 'theory', 'greedy', 'alphabeta'] as const).map((a) => (
+        {(['random', 'theory', 'greedy', 'alphabeta', 'mcts', 'guided'] as const).map((a) => (
           <li key={a}><AlgorithmShape algorithm={a} major={ALGORITHM_MAJOR[a]} size={24} />{t.algorithms[a]}</li>
         ))}
       </ul>

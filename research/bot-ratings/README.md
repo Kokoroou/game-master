@@ -8,11 +8,12 @@ Thứ tự đánh giá từ game đơn giản tới phức tạp và tiêu chí 
 ## Tên, phiên bản, tag
 
 [`games/bots.json`](../../games/bots.json) ghi các bot của từng game. Tên là `<tên game tiếng Anh> GM Bot <phiên bản>`,
-ví dụ "Chess GM Bot 2.2".
+ví dụ "Chess GM Bot 5.2".
 
-- Số major là thuật toán, giống nhau ở mọi game: `0` ngẫu nhiên, `1` MCTS (`mcts:N`), `2` tìm kiếm có hàm đánh giá
-  (`guided:N`), `3` lý thuyết (`theory`), `4` tham lam (`greedy`), `5` alpha-beta (`alphabeta:N`, N là số thế được xét mỗi
-  nước). Thuật toán mới lấy major kế tiếp.
+- Số major là thuật toán, giống nhau ở mọi game, đánh theo thứ tự ra đời (không phải theo độ mạnh): `0` ngẫu nhiên (mốc),
+  `1` lý thuyết (`theory`, định lý Bouton 1901), `2` tham lam (`greedy`, thập niên 1950), `3` alpha-beta (`alphabeta:N`,
+  1958; N là số thế được xét mỗi nước), `4` MCTS (`mcts:N`, 2006), `5` tìm kiếm MCTS có hàm đánh giá (`guided:N`, biến thể
+  sau MCTS). Thuật toán mới lấy major kế tiếp.
 
 - Một phiên bản luôn là một cấu hình (`random`, `mcts:N`, `guided:N`, `theory`, `greedy`, `alphabeta:N`). Cấu hình mới lấy số kế tiếp, không dùng lại số cũ.
 - Trang quản trị chọn phiên bản cho từng mức trên web; muốn có cấu hình khác thì thêm bot vào file này.
