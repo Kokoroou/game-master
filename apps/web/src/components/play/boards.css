@@ -278,3 +278,8 @@
   .nim-stone.is-aimed .nim-body { fill: Highlight; stroke: Highlight; }
   .race-cell, .ur-cell, .race-wall, .race-ladder, .race-snake, .race-icon { stroke: CanvasText; }
 }
+
+/* Mũi tên nước vừa đi */
+.move-arrow { pointer-events: none; opacity: .72; }
+.move-arrow-line { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
+.move-arrow-head { fill: var(--accent); }

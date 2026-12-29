@@ -2,6 +2,7 @@
  * Bàn Cờ Mill: ba hình vuông lồng nhau kẻ mực trên giấy, quân đặt ở giao điểm. Cối vừa xếp được gạch một nét tím nối
  * ba quân. Điểm đặt được, quân đi được và quân bắt được đều lấy từ nước hợp lệ của engine (`morrisTargets`).
  */
+import MoveArrow from './play/MoveArrow';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
 import type { Move } from '../engine/EngineClient';
@@ -107,6 +108,7 @@ export default function MorrisBoard({ snap, lastMove, targets, onMove, locale = 
             );
           })}
         </g>
+        {from !== null && last !== null && <MoveArrow from={xy(from)} to={xy(last)} />}
         {MORRIS_RC.map((_, i) => {
           const p = xy(i);
           const owner = v.owners[i]!;

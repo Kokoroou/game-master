@@ -2,6 +2,7 @@
  * Bàn Cờ đam 8×8: ô tối gạch chéo như tô bút chì trên giấy ô ly, quân đen ở trên. Quân đi được có viền tím; chọn quân
  * thì hiện ô đích và dấu chéo trên quân sẽ bị ăn. Khi phải ăn tiếp, quân đó được chọn sẵn. Mọi nước lấy từ engine.
  */
+import MoveArrow from './play/MoveArrow';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
 import GridMarks from './play/GridMarks';
@@ -125,6 +126,7 @@ export default function DraughtsBoard({ snap, prev, lastMove, targets, onMove, l
             );
           })}
         </g>
+        {last && <MoveArrow from={at(last.from)} to={at(last.to)} />}
         {DARK.map((i) => {
           const p = at(i);
           const piece = v.cells[i];

@@ -2,6 +2,7 @@
  * Bàn của ba game đi quân sang điểm hoặc ô kề bên: Cờ gánh (25 giao điểm kẻ mực), Đột phá (bàn 8×8) và Cáo và chó săn
  * (các ô tối của bàn 8×8). Chọn quân có viền tím rồi chọn đích. Quân và đích lấy từ nước hợp lệ của engine.
  */
+import MoveArrow from './play/MoveArrow';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
 import GridMarks, { columnLetter } from './play/GridMarks';
@@ -148,6 +149,7 @@ export default function StepBoard({ game, snap, prev, lastMove, targets, onMove,
             );
           })}
         </g>
+        {last && <MoveArrow from={at(last.from)} to={at(last.to)} />}
         {cells.map((i) => {
           const p = at(i);
           const owner = v.owners[i]!;
