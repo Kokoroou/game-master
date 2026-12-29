@@ -2,6 +2,7 @@
  * Bàn của Alquerque, Fanorona, Cáo và ngỗng, Cờ hổ và dê (giao điểm kẻ mực) và Tafl (bàn 11×11 ô). Bấm quân có viền tím
  * rồi bấm đích; Cờ hổ và dê đặt dê bằng cách bấm điểm trống. Mọi nước lấy từ nước hợp lệ của engine.
  */
+import MoveArrow from './play/MoveArrow';
 import NearCell from './play/NearCell';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
@@ -162,6 +163,7 @@ export default function HuntBoard({ game, snap, prev, lastMove, targets, onMove,
             );
           })}
         </g>
+        {last && <MoveArrow from={at(last.from)} to={at(last.to)} />}
         {cells.map((i) => {
           const p = at(i);
           const piece = snap.board.cells[i];

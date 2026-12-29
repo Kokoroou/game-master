@@ -2,6 +2,7 @@
  * Bàn Cờ vua, Shatranj, Makruk (8×8 ô) và Cờ tướng (90 giao điểm, có sông và cung). Chọn quân có viền tím rồi chọn đích; tốt tới hàng cuối
  * thì chọn quân phong cấp ở khung ngay dưới ô đến. Quân đi được, đích và vua bị chiếu đều lấy từ engine.
  */
+import MoveArrow from './play/MoveArrow';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Chessman from './play/Chessman';
 import NearCell from './play/NearCell';
@@ -152,6 +153,7 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
             );
           })}
         </g>
+        {last && <MoveArrow from={at(last.from)} to={at(last.to)} />}
         {cells.map((cell, i) => {
           const p = at(i);
           const moves = goals?.get(i);

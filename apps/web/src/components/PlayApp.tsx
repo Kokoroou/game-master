@@ -1067,6 +1067,9 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     'royal-game-of-ur': L.hintUr,
     'game-of-the-goose': L.hintGoose,
   };
+  // Câu tả lượt vừa xong của người khác (bot, hoặc người chơi kia), đặt ngay cạnh bàn.
+  const shownTurn = session.turns.find((t) => t.end === view);
+  const lastTurnText = shownTurn && (session.seats[shownTurn.seat] !== 'human' || humans > 1) ? turnSentence(sg, shownTurn, session.seats, locale) : null;
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : isHuntGame(sg) ? `${L.huntHint[sg]} ${L.huntKeys}` : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
   const prevSnap = frame ? frame.before : view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
@@ -1151,6 +1154,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
           <div className="stage-info">
           <SeatCards gameId={sg} active={activeSeat} seats={shownSeats.map((_, p) => ({ name: seatName(p), score: seatScore(p) }))} />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
+          {lastTurnText && <p className="last-turn hint">{lastTurnText}</p>}
 
           {isStepped(sg) && (playback || latest > 0) && (
             <div className="stage-actions">
