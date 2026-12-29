@@ -1,5 +1,5 @@
 /**
- * Đổi các thế trung gian engine trả về (`WasmEngine.trace`) thành từng bước rải hạt để phát lại. Không có logic luật:
+ * Đổi các thế trung gian engine trả về (`WasmEngine.trace`) thành từng bước rải hạt, từng ô đi của quân, để phát lại. Không có logic luật:
  * chỉ so hai thế liền nhau xem ô nào đổi.
  */
 import type { Snapshot } from './WasmEngine';
@@ -10,18 +10,23 @@ const SOWING: readonly GameId[] = ['kalah', 'oware', 'congkak', 'o-an-quan'];
 const ARRAYS = ['board', 'cells', 'quan'];
 const TAKEN = ['dan', 'quan_won', 'score'];
 
+/** Game đua: quân đi từng ô theo đường. */
+const RACING: readonly GameId[] = ['ludo', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose'];
+/** Tổng xúc xắc lớn nhất; đi xa hơn (thang, ô đặc biệt) thì nhảy thẳng. */
+const MAX_WALK = 12;
+
 /** Game được phát lại nước đi từng bước. */
 export function isStepped(gameId: GameId): boolean {
-  return SOWING.includes(gameId);
+  return SOWING.includes(gameId) || RACING.includes(gameId);
 }
 
 export interface SowStep {
   /** Thế để vẽ ở bước này (giữ lượt của người đang đi). */
   snap: Snapshot;
-  /** Ô vừa đổi. */
+  /** Ô (hố) vừa đổi; -1 với quân đi trên đường. */
   cell: number;
-  /** `pickup`: bốc cả ô lên; `drop`: rải thêm vào ô; `capture`: ăn quân. */
-  kind: 'pickup' | 'drop' | 'capture';
+  /** `pickup`: bốc cả ô lên; `drop`: rải thêm vào ô; `capture`: ăn quân; `hop`: quân sang ô. */
+  kind: 'pickup' | 'drop' | 'capture' | 'hop';
   /** Số hạt còn cầm trên tay sau bước này. */
   hand: number;
 }
@@ -67,4 +72,38 @@ export function sowSteps(before: Snapshot, frames: readonly Snapshot[]): SowStep
     else out.push(step);
   });
   return out;
+}
+
+/**
+ * Quân đi trên đường: nước đi đầu tiên của người đang đi qua lần lượt từng ô; thang, rắn, ô nhảy và quân bị đá về
+ * thì chuyển thẳng.
+ */
+function raceSteps(before: Snapshot, frames: readonly Snapshot[]): SowStep[] {
+  const out: SowStep[] = [];
+  let prev = before;
+  let walked = false;
+  const push = (frame: Snapshot) =>
+    out.push({ snap: { ...frame, current_player: before.current_player, terminal: false, winner: null, returns: null }, cell: -1, kind: 'hop', hand: 0 });
+  for (const frame of frames) {
+    const i = (frame.pieces ?? []).findIndex((p, k) => p.progress !== prev.pieces?.[k]?.progress);
+    if (i >= 0) {
+      const piece = frame.pieces![i]!;
+      const from = prev.pieces![i]!.progress;
+      const distance = piece.progress - from;
+      if (!walked && piece.owner === before.current_player && distance > 0 && distance <= MAX_WALK) {
+        walked = true;
+        for (let at = from + 1; at < piece.progress; at++) {
+          push({ ...frame, pieces: frame.pieces!.map((p, k) => (k === i ? { ...p, progress: at, cell: null, finished: false } : p)) });
+        }
+      }
+      push(frame);
+    }
+    prev = frame;
+  }
+  return out;
+}
+
+/** Các bước phát lại của một nước. */
+export function playSteps(gameId: GameId, before: Snapshot, frames: readonly Snapshot[]): SowStep[] {
+  return RACING.includes(gameId) ? raceSteps(before, frames) : sowSteps(before, frames);
 }
