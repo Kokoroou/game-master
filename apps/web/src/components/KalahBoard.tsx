@@ -28,6 +28,10 @@ interface Props {
   step?: { cell: number } | null;
   /** Không chạy hoạt ảnh rải cả nước (đã phát từng bước). */
   still?: boolean;
+  /** Rê chuột hoặc focus vào một nước (null: rời đi). */
+  onPreview?: (move: Move | null) => void;
+  /** Ô hạt cuối của nước đang xem trước. */
+  previewCell?: number | null;
   /** Tên từng ghế dùng trong nhãn ARIA ("người chơi đỏ"…). */
   owners: readonly string[];
   locale?: Locale;
@@ -39,7 +43,7 @@ const SEED_R = 3.4;
 const LABEL = 22; // dải ghi số hạt phía ngoài mỗi hàng
 const PAD = 6;
 
-export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, step = null, still = false, owners, locale = 'vi' }: Props) {
+export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, step = null, still = false, onPreview, previewCell = null, owners, locale = 'vi' }: Props) {
   const L = play[locale];
   const oware = game === 'oware';
   const mirror = game === 'congkak';
@@ -131,7 +135,7 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
     return (
       <g
         key={`store-${seat}`}
-        className={`sow-store${sown.has(index) ? ' is-sown' : ''}`}
+        className={`sow-store${sown.has(index) ? ' is-sown' : ''}${previewCell === index ? ' is-preview' : ''}`}
         style={{ ['--seat' as string]: `var(--p${seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
         role="img"
         aria-label={(oware ? L.owareStore : L.kalahStore)(owners[seat] ?? '', n)}
@@ -179,7 +183,7 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
             <g
               key={index}
               data-pit={index}
-              className={`sow-pit${move ? ' can-sow' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}${isCaptured ? ' is-captured' : ''}`}
+              className={`sow-pit${move ? ' can-sow' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}${previewCell === index ? ' is-preview' : ''}${isCaptured ? ' is-captured' : ''}`}
               style={{ ['--seat' as string]: `var(--p${o.seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
               role="button"
               tabIndex={index === tabIndexOf ? 0 : -1}
@@ -187,6 +191,10 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
               aria-disabled={move ? undefined : 'true'}
               onClick={() => move && onMove(move)}
               onKeyDown={(e) => onKey(e, index)}
+              onPointerEnter={() => move && onPreview?.(move)}
+              onPointerLeave={() => onPreview?.(null)}
+              onFocus={() => move && onPreview?.(move)}
+              onBlur={() => onPreview?.(null)}
             >
               <circle className="sow-hit" cx={c.x} cy={c.y} r={U / 2 - 1} />
               <circle className="sow-pit-body" cx={c.x} cy={c.y} r={PIT_R} />

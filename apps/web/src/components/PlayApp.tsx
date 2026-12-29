@@ -626,6 +626,24 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
 
   const delays = DELAY[settings.speed];
 
+  /** Game rải hạt: ô hạt cuối sẽ rơi vào nếu đi nước đang rê chuột hoặc focus; engine tính (biến `pos`). */
+  const [preview, setPreview] = useState<number | null>(null);
+  const previewSeq = useRef(0);
+  const previewMove = useCallback(
+    (move: Move | null) => {
+      const seq = ++previewSeq.current;
+      const cur = sessionRef.current;
+      if (!move || !cur) return setPreview(null);
+      engine
+        .apply(cur.states[cur.states.length - 1]!, move)
+        .then((next) => seq === previewSeq.current && setPreview(snapshotOf(next).vars.global['pos'] ?? null))
+        .catch(() => undefined);
+    },
+    [engine],
+  );
+  // Sang thế khác thì bỏ xem trước.
+  useEffect(() => previewMove(null), [session, view, human, previewMove]);
+
   // Vòng lượt: xúc xắc, bot, hoặc chờ người.
   useEffect(() => {
     if (!session || session.terminal || paused || busy.current) return;
@@ -1280,6 +1298,8 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
               still={still}
               targets={boardLegal && activeSeat !== null ? kalahTargets(boardLegal, activeSeat, (sg === 'oware' ? owareView : kalahView)(snap).pits) : null}
               onMove={onHumanMove}
+              onPreview={previewMove}
+              previewCell={boardLegal ? preview : null}
               owners={owners}
               locale={locale}
             />
@@ -1293,6 +1313,8 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
               still={still}
               targets={boardLegal && activeSeat !== null ? oAnQuanTargets(boardLegal, activeSeat) : null}
               onMove={onHumanMove}
+              onPreview={previewMove}
+              previewCell={boardLegal ? preview : null}
               names={shownSeats.map((_, p) => seatName(p))}
               owners={owners}
               locale={locale}

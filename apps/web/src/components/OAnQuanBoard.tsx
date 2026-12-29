@@ -26,6 +26,10 @@ interface Props {
   step?: { cell: number } | null;
   /** Không chạy hoạt ảnh rải cả nước (đã phát từng bước). */
   still?: boolean;
+  /** Rê chuột hoặc focus vào một nước (null: rời đi). */
+  onPreview?: (move: Move | null) => void;
+  /** Ô hạt cuối của nước đang xem trước. */
+  previewCell?: number | null;
   /** Tên hiển thị của từng ghế (bảng quân đã ăn). */
   names: readonly string[];
   /** Tên từng ghế dùng trong nhãn ARIA ("người chơi đỏ"…). */
@@ -44,7 +48,7 @@ function cellPos(index: number): { col: number; row: number } {
   return index < 6 ? { col: index - 1, row: 1 } : { col: 11 - index, row: 0 };
 }
 
-export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, step = null, still = false, names, owners, locale = 'vi' }: Props) {
+export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, step = null, still = false, onPreview, previewCell = null, names, owners, locale = 'vi' }: Props) {
   const L = play[locale];
   const v = oAnQuanView(snap);
   const root = useRef<SVGSVGElement>(null);
@@ -141,7 +145,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
       <g
         key={index}
         data-cell={index}
-        className={`oaq-quan${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}`}
+        className={`oaq-quan${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}${previewCell === index ? ' is-preview' : ''}`}
         style={{ ['--d' as string]: sown.get(index) ?? 0 }}
         role="img"
         aria-label={L.oaqQuanCell(index === 0 ? 'left' : 'right', dan, hasQuan)}
@@ -206,7 +210,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
                 <g
                   key={index}
                   data-cell={index}
-                  className={`oaq-cell${can ? ' can-sow' : ''}${isSel ? ' is-selected' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}`}
+                  className={`oaq-cell${can ? ' can-sow' : ''}${isSel ? ' is-selected' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}${previewCell === index ? ' is-preview' : ''}`}
                   style={{ ['--seat' as string]: `var(--p${o.seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
                   role="button"
                   tabIndex={index === tabCell ? 0 : -1}
@@ -242,7 +246,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
               const ch = choices.find((c) => c.side === side);
               const text = L.oaqDir(side === 'left' ? L.oaqLeft : L.oaqRight);
               return (
-                <button key={side} type="button" className="btn btn-primary near-btn" title={text} disabled={!ch} onClick={() => ch && choose(ch)}>
+                <button key={side} type="button" className="btn btn-primary near-btn" title={text} disabled={!ch} onClick={() => ch && choose(ch)} onPointerEnter={() => ch && onPreview?.(ch.move)} onPointerLeave={() => onPreview?.(null)} onFocus={() => ch && onPreview?.(ch.move)} onBlur={() => onPreview?.(null)}>
                   <StepIcon d={ARROW[side]} />
                   <span className="sr-only">{text}</span>
                 </button>
