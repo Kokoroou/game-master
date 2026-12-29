@@ -65,6 +65,16 @@ impl GameHandle {
         Ok(next.to_json())
     }
 
+    /// Mảng State: các thế trung gian của một nước đi (mỗi hạt rải, mỗi ô đổi), chỉ để vẽ hoạt ảnh.
+    /// Thế sau nước đi lấy bằng [`Self::apply`].
+    pub fn trace(&self, state_json: &str, move_json: &str) -> Result<String, ApiError> {
+        let state = self.state(state_json)?;
+        let mv: Move = serde_json::from_str(move_json).map_err(err("bad move JSON"))?;
+        let (_, frames) = state.apply_traced(&mv).map_err(err("apply"))?;
+        let frames: Vec<String> = frames.iter().map(State::to_json).collect();
+        Ok(format!("[{}]", frames.join(",")))
+    }
+
     /// Mảng `[{"code","move"}]` các nước hợp lệ kèm mã nước GMN1, cùng thứ tự với [`Self::legal_moves`].
     pub fn coded_moves(&self, state_json: &str) -> Result<String, ApiError> {
         let list = notation::coded_moves(&self.state(state_json)?).map_err(err("coded_moves"))?;

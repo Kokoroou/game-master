@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, instantPlay, test } from './fixtures';
 
 /**
  * Các game bàn cờ chơi với bot.
@@ -45,6 +45,7 @@ async function fixSeed(page: Page, seed: number) {
 
 for (const [id, title, first, second] of GAMES) {
   test(`${title}: link vs=bot, bot đi trước rồi tới lượt bạn`, async ({ page }) => {
+    await instantPlay(page);
     await page.goto(`/play?game=${id}&vs=bot&level=easy&side=second`);
     await expect(page.getByRole('button', { name: `Đổi trò chơi (đang chọn: ${title})`, exact: true })).toBeVisible();
     await expect(page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Bot', exact: true })).toBeChecked();
@@ -80,7 +81,7 @@ for (const [id, rule, step] of [
     await seats.nth(0).selectOption({ label: 'Bot Dễ' });
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
     await page.getByRole('button', { name: 'Cài đặt' }).click();
-    await page.getByRole('group', { name: 'Tốc độ bot' }).getByRole('radio', { name: 'Tức thì' }).check();
+    await page.getByRole('group', { name: 'Tốc độ ván đấu' }).getByRole('radio', { name: 'Tức thì' }).check();
     await expect(page.getByRole('button', { name: 'Chơi lại' })).toBeVisible({ timeout: 60_000 });
     await expect(turnText(page)).toHaveText(/^(Bot .+ thắng\.|Hoà)/);
     await expect(turns(page).filter({ hasText: step }).first()).toBeAttached();

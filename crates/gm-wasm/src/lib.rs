@@ -75,6 +75,11 @@ impl WasmGame {
         js(self.inner.legal_moves(state_json))
     }
 
+    /// Mảng JSON các State trung gian của một nước đi, để vẽ hoạt ảnh.
+    pub fn trace(&self, state_json: &str, move_json: &str) -> Result<String, JsError> {
+        js(self.inner.trace(state_json, move_json))
+    }
+
     /// Mảng JSON `[{"code","move"}]`: nước hợp lệ kèm mã nước GMN1 (ADR 0005), cùng thứ tự với `legalMoves`.
     #[wasm_bindgen(js_name = codedMoves)]
     pub fn coded_moves(&self, state_json: &str) -> Result<String, JsError> {

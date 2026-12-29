@@ -47,7 +47,14 @@ pub struct State {
     /// Keys of the positions since the start or the last `clear_history`, oldest first
     /// (empty unless the game uses `repetition`).
     history: Vec<u64>,
+    /// Intermediate positions collected while [`State::apply_traced`] runs (`None` otherwise).
+    /// Boxed so that states cloned by the bots stay one pointer larger, not three.
+    #[allow(clippy::box_collection)]
+    frames: Option<Box<Vec<State>>>,
 }
+
+/// Most positions [`State::apply_traced`] keeps; a longer move stops being recorded.
+pub const MAX_TRACE_FRAMES: usize = 512;
 
 fn eval_err(msg: &str) -> RuleError {
     RuleError::Eval(msg.to_string())
@@ -115,6 +122,7 @@ impl State {
             outcome: None,
             each: None,
             history: Vec::new(),
+            frames: None,
         })
     }
 
@@ -386,6 +394,7 @@ impl State {
             tokens: self.tokens.clone(),
             occ: self.occ.clone(),
             history: Vec::new(),
+            frames: None,
             ..*self
         }
     }
@@ -572,6 +581,28 @@ impl State {
         let mut next = self.clone();
         next.apply_in_place(mv)?;
         Ok(next)
+    }
+
+    /// Like [`Self::apply`], but also returns the positions passed through on the way: one for
+    /// every effect that changed a cell, an array element or a track piece (e.g. each seed of a
+    /// sowing move), at most [`MAX_TRACE_FRAMES`]. For presentation only: the frames are not
+    /// positions of the game, and the returned state equals what `apply` returns.
+    pub fn apply_traced(&self, mv: &Move) -> Result<(State, Vec<State>), RuleError> {
+        let mut next = self.clone();
+        next.frames = Some(Box::default());
+        next.apply_in_place(mv)?;
+        let frames = next.frames.take().map(|f| *f).unwrap_or_default();
+        Ok((next, frames))
+    }
+
+    /// Records the current position if a trace is running.
+    fn record(&mut self) {
+        if let Some(mut frames) = self.frames.take() {
+            if frames.len() < MAX_TRACE_FRAMES {
+                frames.push(self.clone());
+            }
+            self.frames = Some(frames);
+        }
     }
 
     /// Applies a move to `self`. On error `self` may be partially modified only if the error
@@ -829,18 +860,25 @@ impl State {
                     self.board[c] = board_value(*piece, o);
                     self.filled += 1;
                     self.last_cell = Some(c as u32);
+                    self.record();
                 }
                 IEffect::ClearCell(cell) => {
                     let c = self.cell_index(self.eval(cell, args)?)?;
                     if self.board[c] != 0 {
                         self.board[c] = 0;
                         self.filled -= 1;
+                        self.record();
                     }
                 }
                 IEffect::SetVar(v, e) => {
                     let val = self.eval(e, args)?;
                     let i = self.var_index(v, args)?;
-                    self.vars[i] = val;
+                    if self.vars[i] != val {
+                        self.vars[i] = val;
+                        if i >= self.arrays_base() {
+                            self.record();
+                        }
+                    }
                 }
                 IEffect::AddVar(v, e) => {
                     let val = self.eval(e, args)?;
@@ -848,6 +886,9 @@ impl State {
                     self.vars[i] = self.vars[i]
                         .checked_add(val)
                         .ok_or_else(|| eval_err("integer overflow"))?;
+                    if val != 0 && i >= self.arrays_base() {
+                        self.record();
+                    }
                 }
                 IEffect::Chance(ev) => {
                     if self.pending_chance.is_some() {
@@ -866,6 +907,7 @@ impl State {
                         return Err(eval_err("move_piece: progress outside the track"));
                     }
                     self.set_progress(k, seat, slot, to as i32);
+                    self.record();
                 }
                 IEffect::Capture(cell, p) => {
                     let c = self.cell_index(self.eval(cell, args)?)?;
@@ -880,6 +922,7 @@ impl State {
                                     let pr = self.tokens[slot];
                                     if seat != keep && pr >= 0 && path[pr as usize] as usize == c {
                                         self.set_progress(k, seat, slot, -1);
+                                        self.record();
                                     }
                                     slot += 1;
                                 }
@@ -942,6 +985,7 @@ impl State {
                     self.board[t] = self.board[f];
                     self.board[f] = 0;
                     self.last_cell = Some(t as u32);
+                    self.record();
                 }
                 IEffect::SetOwner(cell, p) => {
                     let c = self.cell_index(self.eval(cell, args)?)?;
@@ -950,6 +994,7 @@ impl State {
                         return Err(eval_err("set_owner: no placed piece on the cell"));
                     }
                     self.board[c] = (self.board[c] & 0xff00) | o as u16;
+                    self.record();
                 }
                 IEffect::ClearHistory => self.history.clear(),
             }

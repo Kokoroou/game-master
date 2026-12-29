@@ -165,6 +165,12 @@ export class WasmEngine implements EngineClient {
     return this.state({ gameId, params, seed, players, moves: [...state.moves, move] }, json);
   }
 
+  /** Các thế trung gian của một nước (mỗi hạt rải), để phát lại từng bước; không phải thế cờ thật. */
+  async trace(state: GameState, move: Move): Promise<Snapshot[]> {
+    const out = (await this.transport.request({ op: 'trace', ...this.ref(state), move: JSON.stringify(move) })) as string;
+    return JSON.parse(out) as Snapshot[];
+  }
+
   async isTerminal(state: GameState): Promise<boolean> {
     return snapshotOf(state).terminal;
   }

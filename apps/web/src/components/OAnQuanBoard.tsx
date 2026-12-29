@@ -20,6 +20,10 @@ interface Props {
   /** Ô bấm được → các hướng rải hợp lệ; null khi không tới lượt người chơi trên máy này. */
   targets: ReadonlyMap<number, readonly SowChoice[]> | null;
   onMove: (move: Move) => void;
+  /** Bước rải đang phát: ô vừa đổi. */
+  step?: { cell: number } | null;
+  /** Không chạy hoạt ảnh rải cả nước (đã phát từng bước). */
+  still?: boolean;
   /** Tên hiển thị của từng ghế (bảng quân đã ăn). */
   names: readonly string[];
   /** Tên từng ghế dùng trong nhãn ARIA ("người chơi đỏ"…). */
@@ -38,7 +42,7 @@ function cellPos(index: number): { col: number; row: number } {
   return index < 6 ? { col: index - 1, row: 1 } : { col: 11 - index, row: 0 };
 }
 
-export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, names, owners, locale = 'vi' }: Props) {
+export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, step = null, still = false, names, owners, locale = 'vi' }: Props) {
   const L = play[locale];
   const v = oAnQuanView(snap);
   const root = useRef<SVGSVGElement>(null);
@@ -54,7 +58,11 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, na
   useEffect(() => setSelected(null), [snap, canPlay]);
 
   const origin = lastMove && mover !== null && lastMove.action === 'sow' ? 1 + 6 * mover + Number(lastMove.args['cell']) : -1;
-  const sown = prev ? sownCells(oAnQuanView(prev).cells, v.cells, origin, Number(lastMove?.args['dir'] ?? 1)) : new Map<number, number>();
+  const sown = step
+    ? new Map([[step.cell, 0]])
+    : prev && !still
+      ? sownCells(oAnQuanView(prev).cells, v.cells, origin, Number(lastMove?.args['dir'] ?? 1))
+      : new Map<number, number>();
   const playable = Array.from({ length: CELLS }, (_, i) => i).filter((i) => targets?.has(i));
   const choices = selected !== null ? (targets?.get(selected) ?? []) : [];
 
@@ -131,13 +139,15 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, na
     return (
       <g
         key={index}
-        className={`oaq-quan${sown.has(index) ? ' is-sown' : ''}`}
+        data-cell={index}
+        className={`oaq-quan${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}`}
         style={{ ['--d' as string]: sown.get(index) ?? 0 }}
         role="img"
         aria-label={L.oaqQuanCell(index === 0 ? 'left' : 'right', dan, hasQuan)}
       >
+        <circle className="oaq-quan-bg" cx={c.x} cy={c.y} r={U * 0.45} />
         {hasQuan && <circle className="oaq-quan-disc" cx={discX} cy={discY} r={U * 0.2} />}
-        <g key={`s${snap.move_count}`} className="sow-pop">
+        <g key={`s${snap.move_count}-${dan}`} className="sow-pop">
           <Seeds n={dan} cx={c.x} cy={c.y + U * 0.22} radius={U * 0.3} seedR={SEED_R} />
         </g>
         <text className="sow-count" x={c.x} y={c.y + U * 0.78} textAnchor="middle" aria-hidden="true">
@@ -194,7 +204,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, na
                 <g
                   key={index}
                   data-cell={index}
-                  className={`oaq-cell${can ? ' can-sow' : ''}${isSel ? ' is-selected' : ''}${sown.has(index) ? ' is-sown' : ''}`}
+                  className={`oaq-cell${can ? ' can-sow' : ''}${isSel ? ' is-selected' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}`}
                   style={{ ['--seat' as string]: `var(--p${o.seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
                   role="button"
                   tabIndex={index === tabCell ? 0 : -1}
@@ -205,7 +215,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, na
                   onKeyDown={(e) => onKey(e, index)}
                 >
                   <rect className="oaq-cell-bg" x={x + 2} y={y + 2} width={U - 4} height={U - 4} rx="4" />
-                  <g key={`s${snap.move_count}`} className="sow-pop">
+                  <g key={`s${snap.move_count}-${n}`} className="sow-pop">
                     <Seeds n={n} cx={c.x} cy={c.y - 4} radius={U * 0.32} seedR={SEED_R} />
                   </g>
                   <text className="sow-count" x={x + U - 8} y={row === 1 ? y + U - 8 : y + 17} textAnchor="end" aria-hidden="true">

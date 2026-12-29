@@ -49,7 +49,7 @@ test('cờ cá ngựa với bot Dễ: chơi vài lượt', async ({ page }) => {
 
   // Bot đi tức thì; biên bản hiện sẵn để đếm lượt.
   await page.getByRole('button', { name: 'Cài đặt' }).click();
-  await choose(page, 'Tốc độ bot', 'Tức thì');
+  await choose(page, 'Tốc độ ván đấu', 'Tức thì');
 
   const board = page.getByRole('group', { name: 'Bàn cờ cá ngựa 2 người' });
   const roll = page.getByRole('button', { name: 'Gieo xúc xắc' });

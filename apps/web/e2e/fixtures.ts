@@ -42,3 +42,8 @@ export const test = base.extend<{ guard: void }>({
 });
 
 export { expect };
+
+/** Đặt tốc độ ván "Tức thì": test kiểm luật và lượt, không chờ hoạt ảnh. */
+export async function instantPlay(page: import('@playwright/test').Page) {
+  await page.addInitScript(() => localStorage.setItem('gm.play.v2', JSON.stringify({ speed: 'instant' })));
+}

@@ -11,6 +11,7 @@ interface WasmGameLike {
   newGame(seed: unknown, players: number): string;
   legalMoves(state: string): string;
   apply(state: string, move: string): string;
+  trace(state: string, move: string): string;
   isTerminal(state: string): boolean;
   returns(state: string): string;
   isChanceNode(state: string): boolean;
@@ -30,7 +31,7 @@ export type EngineRequest =
   | { op: 'specHash'; gameId: string; params: GameParams }
   | { op: 'newGame'; gameId: string; params: GameParams; seed: number; players: number }
   | { op: 'legalMoves' | 'isTerminal' | 'returns' | 'isChanceNode' | 'sampleChance'; gameId: string; params: GameParams; state: string }
-  | { op: 'apply'; gameId: string; params: GameParams; state: string; move: string }
+  | { op: 'apply' | 'trace'; gameId: string; params: GameParams; state: string; move: string }
   | { op: 'botMove'; gameId: string; params: GameParams; state: string; level: string; seed: number; seat: number }
   /** Bị chiếu, hết nước (chỉ game trong `ROYAL`); trả JSON `RoyalStatus`. */
   | { op: 'royalStatus'; gameId: string; params: GameParams; state: string }
@@ -109,6 +110,8 @@ export class WasmCore {
         return g.legalMoves(req.state);
       case 'apply':
         return g.apply(req.state, req.move);
+      case 'trace':
+        return g.trace(req.state, req.move);
       case 'isTerminal':
         return g.isTerminal(req.state);
       case 'returns':
