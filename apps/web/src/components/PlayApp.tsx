@@ -28,7 +28,7 @@ import { SpeedIcon } from './play/icons';
 import PlayBar from './play/PlayBar';
 import SeatCards from './play/SeatCards';
 import { useWide } from './play/useWide';
-import { isStepped, sowSteps, type SowStep } from '../engine/playback';
+import { isStepped, playSteps, type SowStep } from '../engine/playback';
 import Icon from './ui/Icon';
 import IconButton from './ui/IconButton';
 import {
@@ -88,10 +88,10 @@ const DELAY: Record<Speed, { bot: number; chance: number; pass: number; step: nu
   instant: { bot: 0, chance: 0, pass: 250, step: 0, move: 0 },
 };
 /** Bước bốc và bước ăn dừng lâu hơn bước rải. */
-const PAUSE: Record<SowStep['kind'], number> = { pickup: 1.4, drop: 1, capture: 2 };
+const PAUSE: Record<SowStep['kind'], number> = { pickup: 1.4, drop: 1, capture: 2, hop: 0.8 };
 
 /** Nước đang được phát lại; `at`: chỉ số thế trước nước đó. */
-type Playback = SowStep & { at: number; before: Snapshot };
+type Playback = SowStep & { at: number; before: Snapshot; move: Move };
 
 interface Session {
   gameId: GameId;
@@ -352,9 +352,9 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       skip.current = stop;
       try {
         const before = snapshotOf(from);
-        for (const step of sowSteps(before, await engine.trace(from, move))) {
+        for (const step of playSteps(gameId, before, await engine.trace(from, move))) {
           if (stopped || my !== token.current) break;
-          setPlayback({ ...step, at, before });
+          setPlayback({ ...step, at, before, move });
           const speed = speedRef.current;
           if (speed === 'instant' && !replay) break;
           await new Promise<void>((resolve) => {
@@ -1001,8 +1001,10 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   const latest = session.states.length - 1;
   const isLatest = view === latest;
   const viewing = session.states[Math.min(view, latest)]!;
-  const frame = playback && (playback.at === view || playback.at === view - 1) ? playback : null;
+  const frame = playback && (playback.at === view || playback.at < view) ? playback : null;
   const snap = frame?.snap ?? snapshotOf(viewing);
+  // Xúc xắc hiện mặt của nước đang phát, không phải của thế đang xem.
+  const diceMoves = frame ? [...session.states[frame.at]!.moves, frame.move] : viewing.moves;
   const activeSeat = !snap.terminal ? snap.current_player : null;
   const humanTurn = isLatest && !session.terminal && !paused && !playback && human !== null;
   const thinkingLong = thinking !== null && now - thinking > 1000;
@@ -1012,7 +1014,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   let turnText = starting ? L.settingUp : '';
   if (frame && activeSeat !== null) {
     const who = capitalize(whoName(sg, activeSeat, session.seats, locale));
-    turnText = frame.hand > 0 ? L.sowingHand(who, frame.hand) : L.sowing(who);
+    turnText = frame.kind === 'hop' ? L.moving(who) : frame.hand > 0 ? L.sowingHand(who, frame.hand) : L.sowing(who);
   } else if (!isLatest) turnText = L.reviewing(view, latest);
   else if (session.terminal) turnText = resultText(sg, session.params, snap, session.seats, locale);
   else if (paused) turnText = L.paused;
@@ -1047,14 +1049,14 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   })();
   const ludoFace = (() => {
     if (sg !== 'ludo') return null;
-    for (let i = viewing.moves.length - 1; i >= 0; i--) {
-      const f = dieFace(viewing.moves[i]!);
+    for (let i = diceMoves.length - 1; i >= 0; i--) {
+      const f = dieFace(diceMoves[i]!);
       if (f !== null) return f;
-      if (viewing.moves[i]!.action === 'roll') return null;
+      if (diceMoves[i]!.action === 'roll') return null;
     }
     return null;
   })();
-  const raceFaces = isRaceGame(sg) ? rollOf(sg, viewing.moves) : null;
+  const raceFaces = isRaceGame(sg) ? rollOf(sg, diceMoves) : null;
   const rolledTotal = raceFaces ? rollTotal(raceFaces) : ludoFace;
   const streak = snap.vars.global['streak'] ?? 0;
   const nimParams = sg === 'nim' ? effectiveParams('nim', session.params) : null;
@@ -1093,8 +1095,18 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   const prevSnap = frame ? frame.before : view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
   // Đã xem từng bước thì không chạy lại hoạt ảnh rải cả nước khi ván cập nhật.
   const still = settings.speed !== 'instant';
-  const canReplay = view > 0 && (!isLatest || humanTurn || paused || session.terminal);
-  const replayMove = () => void animate(session.states[view - 1]!, session.states[view]!.moves[view - 1]!, view - 1, token.current, true).catch((e) => !isAbort(e) && setError((e as Error).message));
+  // Nước gần nhất có hạt hoặc quân đổi chỗ (bỏ qua gieo xúc xắc, bỏ lượt).
+  const replayPly = (() => {
+    if (!isStepped(sg)) return 0;
+    const layout = (i: number) => {
+      const s = snapshotOf(session.states[i]!);
+      return JSON.stringify([s.vars.arrays, s.pieces?.map((p) => p.progress)]);
+    };
+    for (let i = view; i > 0; i--) if (layout(i) !== layout(i - 1)) return i;
+    return 0;
+  })();
+  const canReplay = replayPly > 0 && (!isLatest || humanTurn || paused || session.terminal);
+  const replayMove = () => void animate(session.states[replayPly - 1]!, session.states[replayPly]!.moves[replayPly - 1]!, replayPly - 1, token.current, true).catch((e) => !isAbort(e) && setError((e as Error).message));
   // Khi phát lại nước thứ `view`, vẽ từ thế trước nó.
   const showMove = (i: number) => {
     stopPlayback();
@@ -1269,7 +1281,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
           )}
           {error && <p className="error" role="alert">{error}</p>}
           </div>
-          <div className="stage-board" style={{ ['--move-ms' as string]: `${delays.move}ms` }}>
+          <div className="stage-board" style={{ ['--move-ms' as string]: `${frame ? delays.step : delays.move}ms` }}>
           {mnkView && (
             <Board
               rows={mnkView.rows}

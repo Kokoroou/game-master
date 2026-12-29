@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import * as wasm from '../../../../crates/gm-wasm/pkg/web/gm_wasm.js';
-import { isStepped, sowSteps } from './playback';
+import { isStepped, playSteps, sowSteps } from './playback';
 import { specStrings } from './specs';
 import { WasmCore } from './wasmCore';
 import { DirectTransport, snapshotOf, WasmEngine } from './WasmEngine';
@@ -43,5 +43,22 @@ describe('phát lại từng bước', () => {
       expect(Math.min(...steps.map((x) => x.hand))).toBeGreaterThanOrEqual(0);
       s = next;
     }
+  });
+
+  it.each(['ludo', 'snakes-and-ladders', 'royal-game-of-ur', 'game-of-the-goose'] as const)('%s: quân tới đúng ô sau các bước', async (game) => {
+    expect(isStepped(game)).toBe(true);
+    let s = await engine.newGame(game, {}, 3, 2);
+    let walked = 0;
+    for (let i = 0; i < 300 && !(await engine.isTerminal(s)); i++) {
+      const mv = (await engine.sampleChance(s)) ?? (await engine.botMove(s, 'random'));
+      const steps = playSteps(game, snapshotOf(s), await engine.trace(s, mv));
+      const next = await engine.apply(s, mv);
+      const at = (x: ReturnType<typeof snapshotOf>) => x.pieces?.map((p) => p.progress);
+      if (steps.length > 0) expect(at(steps[steps.length - 1]!.snap)).toEqual(at(snapshotOf(next)));
+      else expect(at(snapshotOf(next))).toEqual(at(snapshotOf(s)));
+      if (steps.length > 1) walked++;
+      s = next;
+    }
+    expect(walked).toBeGreaterThan(0);
   });
 });
