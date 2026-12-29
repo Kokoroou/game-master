@@ -132,3 +132,13 @@ test('Kalah: focus một hố thì đánh dấu ô hạt cuối sẽ rơi vào',
   await board.getByRole('button', { name: /^Hố 3 của người chơi đỏ/ }).focus();
   await expect(board.getByRole('img', { name: /Kho của người chơi đỏ/ })).toHaveClass(/is-preview/);
 });
+
+test('nút tốc độ cạnh bàn đổi lần lượt các mức', async ({ page }) => {
+  await start(page, 'Kalah', 'fast');
+  const speed = page.getByRole('button', { name: /^Tốc độ ván đấu:/ });
+  await expect(speed).toHaveText('Tốc độ ván đấu: Nhanh');
+  await speed.click();
+  await expect(speed).toHaveText('Tốc độ ván đấu: Tức thì');
+  await speed.click();
+  await expect(speed).toHaveText('Tốc độ ván đấu: Chậm');
+});
