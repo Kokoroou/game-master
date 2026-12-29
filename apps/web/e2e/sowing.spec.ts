@@ -124,3 +124,11 @@ test('phả hệ: ba game đã có nút Chơi nên hiện màu, họ mancala v�
   }
   await expect(page.locator('button.lt-node', { hasText: 'Mancala' }).first()).toHaveClass(/is-off/);
 });
+
+test('Kalah: focus một hố thì đánh dấu ô hạt cuối sẽ rơi vào', async ({ page }) => {
+  await start(page, 'Kalah');
+  const board = page.getByRole('group', { name: 'Bàn Kalah, mỗi bên 6 hố' });
+  // Hố 3 có 4 hạt: hạt cuối rơi vào kho của người đi.
+  await board.getByRole('button', { name: /^Hố 3 của người chơi đỏ/ }).focus();
+  await expect(board.getByRole('img', { name: /Kho của người chơi đỏ/ })).toHaveClass(/is-preview/);
+});

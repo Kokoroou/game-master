@@ -283,3 +283,7 @@
 .move-arrow { pointer-events: none; opacity: .72; }
 .move-arrow-line { fill: none; stroke: var(--accent); stroke-width: 5; stroke-linecap: round; }
 .move-arrow-head { fill: var(--accent); }
+
+/* Xem trước: ô hạt cuối sẽ rơi vào */
+.sow-pit.is-preview .sow-pit-body, .sow-store.is-preview .sow-store-body,
+.oaq-cell.is-preview .oaq-cell-bg, .oaq-quan.is-preview .oaq-quan-bg { stroke: var(--ink); stroke-width: 3; stroke-dasharray: 3 3; }
