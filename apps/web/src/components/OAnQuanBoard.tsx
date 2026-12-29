@@ -5,10 +5,8 @@
  * của engine (`oAnQuanTargets`).
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import NearCell from './play/NearCell';
 import Seeds from './play/Seeds';
 import { SeatIcon, StepIcon } from './play/icons';
-import Icon from './ui/Icon';
 import { cellOwner, CELLS, isQuanCell, oAnQuanView, sownCells, type SowChoice } from '../engine/oAnQuan';
 import type { Move } from '../engine/EngineClient';
 import type { Snapshot } from '../engine/WasmEngine';
@@ -48,7 +46,8 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
   const L = play[locale];
   const v = oAnQuanView(snap);
   const root = useRef<SVGSVGElement>(null);
-    const [selected, setSelected] = useState<number | null>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const [selected, setSelected] = useState<number | null>(null);
   const width = 2 * R + 5 * U + PAD * 2;
   const height = 2 * U + PAD * 2;
   const x0 = PAD + R; // mép trái của hàng ô dân
@@ -71,7 +70,7 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
     const list = targets?.get(index);
     if (!list?.length) return;
     setSelected(index);
-    requestAnimationFrame(() => root.current?.parentElement?.parentElement?.querySelector<HTMLButtonElement>('.near-cell button:enabled')?.focus());
+    requestAnimationFrame(() => bar.current?.querySelector<HTMLButtonElement>('button')?.focus());
   }
 
   function choose(c: SowChoice) {
@@ -174,7 +173,6 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
   return (
     <div className="oaq">
       {panel(1)}
-      <div className="near-host">
       <div className="board-wrap sow-wrap">
         <svg
           ref={root}
@@ -227,35 +225,45 @@ export default function OAnQuanBoard({ snap, prev, lastMove, targets, onMove, st
                 </g>
               );
             })}
+          {selected !== null &&
+            choices.map((ch) => {
+              const c = center(selected);
+              const dx = ch.side === 'left' ? -U * 0.5 : U * 0.5;
+              return (
+                <g key={ch.side} className="oaq-arrow" aria-hidden="true" onClick={() => choose(ch)}>
+                  <circle cx={c.x + dx} cy={c.y} r={15} />
+                  <path transform={`translate(${c.x + dx - 10} ${c.y - 10})`} d={ARROW[ch.side]} />
+                </g>
+              );
+            })}
         </svg>
       </div>
+      {panel(0)}
+      <div
+        className="oaq-dirbar"
+        ref={bar}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') cancel();
+        }}
+        role="group" aria-label={selected !== null ? L.oaqChooseDir(cellOwner(selected)!.k + 1) : undefined} hidden={selected === null}>
         {selected !== null && (
-          <NearCell
-            anchor={() => root.current?.querySelector(`[data-cell="${selected}"]`)}
-            role="group"
-            aria-label={L.oaqChooseDir(cellOwner(selected)!.k + 1)}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') cancel();
-            }}
-          >
+          <>
             {(['left', 'right'] as const).map((side) => {
               const ch = choices.find((c) => c.side === side);
-              const text = L.oaqDir(side === 'left' ? L.oaqLeft : L.oaqRight);
               return (
-                <button key={side} type="button" className="btn btn-primary near-btn" title={text} disabled={!ch} onClick={() => ch && choose(ch)}>
-                  <StepIcon d={ARROW[side]} />
-                  <span className="sr-only">{text}</span>
+                <button key={side} type="button" className="btn btn-primary" disabled={!ch} onClick={() => ch && choose(ch)}>
+                  {side === 'left' && <StepIcon d={ARROW.left} />}
+                  {L.oaqDir(side === 'left' ? L.oaqLeft : L.oaqRight)}
+                  {side === 'right' && <StepIcon d={ARROW.right} />}
                 </button>
               );
             })}
-            <button type="button" className="btn near-btn" title={L.oaqCancel} onClick={cancel}>
-              <Icon name="close" size={18} />
-              <span className="sr-only">{L.oaqCancel}</span>
+            <button type="button" className="btn btn-sm" onClick={cancel}>
+              {L.oaqCancel}
             </button>
-          </NearCell>
+          </>
         )}
       </div>
-      {panel(0)}
     </div>
   );
 }

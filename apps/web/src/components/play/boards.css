@@ -12,6 +12,7 @@
 .sow-board g[role='button']:focus, .dots-board g[role='button']:focus { outline: none; }
 /* Chạm trên điện thoại: không chờ double-tap zoom, không chớp nền xám (đã có viền hover/focus riêng) */
 .sow-board, .dots-board { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.oaq-dirbar .btn { touch-action: manipulation; }
 
 /* Thân bàn và hố */
 .sow-body { fill: var(--surface); stroke: var(--ink); stroke-width: 2; }
@@ -47,6 +48,9 @@
 .oaq-cell:focus-visible .oaq-cell-bg { stroke: var(--accent); stroke-width: 3; stroke-dasharray: none; }
 .oaq-quan-disc { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
 .oaq-quan-bg { fill: transparent; }
+.oaq-arrow { cursor: pointer; }
+.oaq-arrow circle { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.oaq-arrow path { fill: none; stroke: var(--on-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .oaq-player {
   display: flex; align-items: center; flex-wrap: wrap; gap: var(--s-1) var(--s-2); margin: 0; width: min(100%, 620px);
   padding: var(--s-1) var(--s-3); border-left: 4px solid var(--seat); font-size: var(--fs-sm); color: var(--muted);
@@ -56,15 +60,9 @@
 .oaq-player-stats { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-3); font-variant-numeric: tabular-nums; }
 .oaq-debt { color: var(--p1); font-weight: var(--w-strong); }
 .oaq-score { color: var(--ink); font-weight: var(--w-strong); }
-/* Khung chọn đặt ngay cạnh ô (phong cấp, hướng rải, dãy quân ăn) */
-.near-host { position: relative; width: 100%; display: flex; flex-direction: column; align-items: center; }
-.near-cell {
-  position: absolute; z-index: 5; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--s-1); width: max-content;
-  max-width: 100%; padding: var(--s-1); background: var(--surface); border: 2px solid var(--accent); border-radius: var(--r-md, 8px);
-  box-shadow: 0 6px 18px rgb(0 0 0 / .22);
-}
-.near-cell .btn { touch-action: manipulation; }
-.near-btn { min-width: 44px; min-height: 44px; padding: var(--s-1); justify-content: center; }
+.oaq-dirbar { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--s-2); min-height: var(--control-h); }
+.oaq-dirbar[hidden] { display: none; }
+.oaq-dirbar .btn svg { flex: none; }
 
 /* Bước rải đang phát: viền đậm ô vừa đổi */
 .sow-pit.is-step .sow-pit-body, .sow-store.is-step .sow-store-body { stroke: var(--accent); stroke-width: 4; }

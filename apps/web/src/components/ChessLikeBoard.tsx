@@ -1,11 +1,9 @@
 /**
  * Bàn Cờ vua, Shatranj, Makruk (8×8 ô) và Cờ tướng (90 giao điểm, có sông và cung). Chọn quân có viền tím rồi chọn đích; tốt tới hàng cuối
- * thì chọn quân phong cấp ở khung ngay dưới ô đến. Quân đi được, đích và vua bị chiếu đều lấy từ engine.
+ * thì chọn quân phong cấp ở hàng nút dưới bàn. Quân đi được, đích và vua bị chiếu đều lấy từ engine.
  */
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Chessman from './play/Chessman';
-import NearCell from './play/NearCell';
-import Icon from './ui/Icon';
 import { CrossBadge } from './play/Disc';
 import GridMarks from './play/GridMarks';
 import { movePath, pieceName, PROMOTE_INTO, squareText, takenPiece, type ChessLikeId, type ChessLikeTargets } from '../engine/chessLike';
@@ -108,8 +106,7 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
   }
 
   return (
-    <div className="near-host">
-      <div className="board-wrap sow-wrap">
+    <div className="board-wrap sow-wrap">
       <svg ref={root} className="board pc-board" viewBox={`0 0 ${width} ${height}`} width={width} role="group" aria-label={L.chessLikeBoard[game]}>
         <g aria-hidden="true">
           <rect className="board-paper" x={PAD} y={PAD} width={cols * S} height={rows * S} />
@@ -186,33 +183,29 @@ export default function ChessLikeBoard({ game, snap, prev, lastMove, targets, on
           );
         })}
       </svg>
-      </div>
       {choices.length > 0 && (
-        <NearCell
-          anchor={() => root.current?.querySelector(`[data-cell="${promoting}"]`)}
+        <div
+          className="promote-bar"
           role="group"
           aria-label={L.promoteTitle}
           onKeyDown={(e) => {
             if (e.key === 'Escape') cancelPromotion();
           }}
         >
+          <p aria-hidden="true">{L.promoteTitle}</p>
           {choices.map((m, k) => {
             const piece = PROMOTE_INTO[Number(m.args['into'])]!;
-            const text = L.promoteTo(pieceName(game, piece, locale));
             return (
-              <button key={piece} ref={k === 0 ? firstChoice : undefined} type="button" className="btn near-btn" title={text} onClick={() => promote(m)}>
-                <svg width="34" height="34" viewBox="-20 -20 40 40" aria-hidden="true" focusable="false">
+              <button key={piece} ref={k === 0 ? firstChoice : undefined} type="button" className="btn" onClick={() => promote(m)}>
+                <svg width="28" height="28" viewBox="-20 -20 40 40" aria-hidden="true" focusable="false">
                   <Chessman game={game} piece={piece} side={side(snap.current_player ?? 0)} cx={0} cy={0} r={20} />
                 </svg>
-                <span className="sr-only">{text}</span>
+                {L.promoteTo(pieceName(game, piece, locale))}
               </button>
             );
           })}
-          <button type="button" className="btn near-btn" title={L.promoteCancel} onClick={cancelPromotion}>
-            <Icon name="close" size={18} />
-            <span className="sr-only">{L.promoteCancel}</span>
-          </button>
-        </NearCell>
+          <button type="button" className="btn btn-sm" onClick={cancelPromotion}>{L.promoteCancel}</button>
+        </div>
       )}
     </div>
   );
