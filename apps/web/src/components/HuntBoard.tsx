@@ -2,6 +2,7 @@
  * Bàn của Alquerque, Fanorona, Cáo và ngỗng, Cờ hổ và dê (giao điểm kẻ mực) và Tafl (bàn 11×11 ô). Bấm quân có viền tím
  * rồi bấm đích; Cờ hổ và dê đặt dê bằng cách bấm điểm trống. Mọi nước lấy từ nước hợp lệ của engine.
  */
+import NearCell from './play/NearCell';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Disc, { CrossBadge } from './play/Disc';
 import GridMarks, { columnLetter } from './play/GridMarks';
@@ -104,7 +105,8 @@ export default function HuntBoard({ game, snap, prev, lastMove, targets, onMove,
   }
 
   return (
-    <div className="board-wrap sow-wrap">
+    <div className="near-host">
+      <div className="board-wrap sow-wrap">
       <svg ref={root} className="board pc-board" viewBox={`0 0 ${width} ${height}`} width={width} role="group" aria-label={L.huntBoard[game]}>
         <g aria-hidden="true">
           <rect className="board-paper" x={PAD} y={PAD} width={cols * S} height={rows * S} />
@@ -194,16 +196,16 @@ export default function HuntBoard({ game, snap, prev, lastMove, targets, onMove,
           );
         })}
       </svg>
+      </div>
       {choices.length > 1 ? (
-        <div className="promote-bar" role="group" aria-label={L.huntChoose} onKeyDown={(e) => e.key === 'Escape' && cancelChoice()}>
-          <p aria-hidden="true">{L.huntChoose}</p>
+        <NearCell anchor={() => root.current?.querySelector(`[data-cell="${choosing}"]`)} role="group" aria-label={L.huntChoose} onKeyDown={(e) => e.key === 'Escape' && cancelChoice()}>
           {choices.map((m, k) => (
             <button key={m.action} ref={k === 0 ? firstChoice : undefined} type="button" className="btn" onClick={() => onMove(m)}>
               {(m.action === 'approach' ? L.huntApproach : L.huntWithdraw)(huntDoomed(game, snap, m).length)}
             </button>
           ))}
           <button type="button" className="btn btn-sm" onClick={cancelChoice}>{L.huntCancel}</button>
-        </div>
+        </NearCell>
       ) : (
         targets?.stop && (
           <div className="promote-bar">

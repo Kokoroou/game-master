@@ -119,7 +119,7 @@ html:has(.new-game .setup-go) { scroll-padding-bottom: 9.5rem; }
 }
 .board-preview { --board-h: min(26rem, calc(100dvh - 15rem)) !important; width: 100%; justify-content: center; }
 .board-preview .board { min-width: 0 !important; }
-.board-preview :is(.dice-row, .oaq-player, .oaq-dirbar) { display: none; }
+.board-preview :is(.dice-row, .oaq-player) { display: none; }
 
 /* ---------- Trực tuyến ---------- */
 .online-lobby { display: grid; gap: var(--s-4); grid-template-columns: minmax(0, 1fr); }
