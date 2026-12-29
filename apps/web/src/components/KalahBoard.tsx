@@ -24,6 +24,10 @@ interface Props {
   /** Hố bấm được → nước đi; null khi không tới lượt người chơi trên máy này. */
   targets: ReadonlyMap<number, Move> | null;
   onMove: (move: Move) => void;
+  /** Bước rải đang phát: ô vừa đổi. */
+  step?: { cell: number } | null;
+  /** Không chạy hoạt ảnh rải cả nước (đã phát từng bước). */
+  still?: boolean;
   /** Tên từng ghế dùng trong nhãn ARIA ("người chơi đỏ"…). */
   owners: readonly string[];
   locale?: Locale;
@@ -35,7 +39,7 @@ const SEED_R = 3.4;
 const LABEL = 22; // dải ghi số hạt phía ngoài mỗi hàng
 const PAD = 6;
 
-export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, owners, locale = 'vi' }: Props) {
+export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targets, onMove, step = null, still = false, owners, locale = 'vi' }: Props) {
   const L = play[locale];
   const oware = game === 'oware';
   const mirror = game === 'congkak';
@@ -51,8 +55,8 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
   const prevBoard = prev ? viewOf(prev).board : null;
   // Hố xuất phát của nước cuối (nước `sow` của người vừa đi).
   const origin = lastMove && mover !== null && lastMove.action === 'sow' ? pitIndex(mover, Number(lastMove.args['pit']), pits) : -1;
-  const sown = prevBoard ? sownOrder(prevBoard, board, origin) : new Map<number, number>();
-  const lastPos = prev && !snap.terminal ? v.last : -1;
+  const sown = step ? new Map([[step.cell, 0]]) : prevBoard && !still ? sownOrder(prevBoard, board, origin) : new Map<number, number>();
+  const lastPos = prev && !step && !snap.terminal ? v.last : -1;
   // Hố vừa bị ăn hết hạt: Oware là các hố đối thủ tính ngược từ hạt cuối; Kalah là hố hạt cuối và hố đối diện.
   const capturedPits = new Set<number>();
   if (lastPos >= 0 && mover !== null) {
@@ -133,7 +137,7 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
         aria-label={(oware ? L.owareStore : L.kalahStore)(owners[seat] ?? '', n)}
       >
         <rect className="sow-store-body" x={c.x - w / 2} y={c.y - h / 2} width={w} height={h} rx={w / 2} />
-        <g key={`s${snap.move_count}`} className="sow-pop">
+        <g key={`s${snap.move_count}-${n}`} className="sow-pop">
           <Seeds n={n} cx={c.x} cy={c.y} radius={w / 2 - 2} seedR={SEED_R * 0.8} className="seed seed-faint" />
         </g>
         <text className="sow-store-count" x={c.x} y={c.y + 4} textAnchor="middle" aria-hidden="true">
@@ -175,7 +179,7 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
             <g
               key={index}
               data-pit={index}
-              className={`sow-pit${move ? ' can-sow' : ''}${sown.has(index) ? ' is-sown' : ''}${isCaptured ? ' is-captured' : ''}`}
+              className={`sow-pit${move ? ' can-sow' : ''}${sown.has(index) ? ' is-sown' : ''}${step?.cell === index ? ' is-step' : ''}${isCaptured ? ' is-captured' : ''}`}
               style={{ ['--seat' as string]: `var(--p${o.seat + 1})`, ['--d' as string]: sown.get(index) ?? 0 }}
               role="button"
               tabIndex={index === tabIndexOf ? 0 : -1}
@@ -186,7 +190,7 @@ export default function KalahBoard({ game = 'kalah', snap, prev, lastMove, targe
             >
               <circle className="sow-hit" cx={c.x} cy={c.y} r={U / 2 - 1} />
               <circle className="sow-pit-body" cx={c.x} cy={c.y} r={PIT_R} />
-              <g key={`s${snap.move_count}`} className="sow-pop">
+              <g key={`s${snap.move_count}-${n}`} className="sow-pop">
                 <Seeds n={n} cx={c.x} cy={c.y} radius={PIT_R - 3} seedR={SEED_R} />
               </g>
               {isLast && <circle className="last-move" cx={c.x + PIT_R * 0.78} cy={c.y - PIT_R * 0.78} r={4} />}

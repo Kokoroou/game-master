@@ -28,6 +28,7 @@ import { SpeedIcon } from './play/icons';
 import PlayBar from './play/PlayBar';
 import SeatCards from './play/SeatCards';
 import { useWide } from './play/useWide';
+import { isStepped, sowSteps, type SowStep } from '../engine/playback';
 import Icon from './ui/Icon';
 import IconButton from './ui/IconButton';
 import {
@@ -43,6 +44,7 @@ import {
   DEFAULT_SETTINGS,
   type Settings,
   type Speed,
+  SPEEDS,
 } from './play/settings';
 import { createEngine, snapshotOf, type GameParams, type GameState, type Move, type Snapshot } from '../engine';
 import { levelLabel, loadBotConfig, type SeatKind } from '../engine/bots';
@@ -75,12 +77,21 @@ import { FEATURES } from '../lib/features';
 import { parseMatchQuery } from '../lib/matches';
 import { online } from '../i18n/online';
 
-/** Độ trễ (ms) trước nước của bot / kết quả xúc xắc, để mắt kịp theo. */
-const DELAY: Record<Speed, { bot: number; chance: number; pass: number }> = {
-  normal: { bot: 350, chance: 450, pass: 1200 },
-  fast: { bot: 60, chance: 80, pass: 600 },
-  instant: { bot: 0, chance: 0, pass: 250 },
+/**
+ * Độ trễ (ms) để mắt kịp theo: trước nước của bot / kết quả xúc xắc / bỏ lượt, mỗi bước rải hạt (`step`) và thời gian
+ * trượt một quân (`move`).
+ */
+const DELAY: Record<Speed, { bot: number; chance: number; pass: number; step: number; move: number }> = {
+  slow: { bot: 1400, chance: 1100, pass: 2200, step: 700, move: 800 },
+  normal: { bot: 700, chance: 700, pass: 1500, step: 360, move: 450 },
+  fast: { bot: 150, chance: 150, pass: 700, step: 130, move: 180 },
+  instant: { bot: 0, chance: 0, pass: 250, step: 0, move: 0 },
 };
+/** Bước bốc và bước ăn dừng lâu hơn bước rải. */
+const PAUSE: Record<SowStep['kind'], number> = { pickup: 1.4, drop: 1, capture: 2 };
+
+/** Nước đang được phát lại; `at`: chỉ số thế trước nước đó. */
+type Playback = SowStep & { at: number; before: Snapshot };
 
 interface Session {
   gameId: GameId;
@@ -312,6 +323,55 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   const humanSince = useRef(0);
   const token = useRef(0);
   const sessionRef = useRef<Session | null>(null);
+  const [playback, setPlayback] = useState<Playback | null>(null);
+  /** Đang phát lại: vòng lượt chờ, không tính nước mới. */
+  const busy = useRef(false);
+  /** Dừng phát lại đang chạy (bỏ qua, hoặc đổi ván). */
+  const skip = useRef<(() => void) | null>(null);
+  const speedRef = useRef<Speed>(DEFAULT_SETTINGS.speed);
+  speedRef.current = settings.speed;
+
+  const stopPlayback = useCallback(() => {
+    skip.current?.();
+    busy.current = false;
+    setPlayback(null);
+  }, []);
+
+  /** Phát từng bước của nước `move` đi từ `from` (thế thứ `at`); đổi tốc độ có tác dụng ngay ở bước sau. */
+  const animate = useCallback(
+    async (from: GameState, move: Move, at: number, my: number, replay = false) => {
+      const gameId = sessionRef.current?.gameId;
+      if (!gameId || !isStepped(gameId) || (!replay && speedRef.current === 'instant')) return;
+      busy.current = true;
+      let stopped = false;
+      let wake = () => {};
+      const stop = () => {
+        stopped = true;
+        wake();
+      };
+      skip.current = stop;
+      try {
+        const before = snapshotOf(from);
+        for (const step of sowSteps(before, await engine.trace(from, move))) {
+          if (stopped || my !== token.current) break;
+          setPlayback({ ...step, at, before });
+          const speed = speedRef.current;
+          if (speed === 'instant' && !replay) break;
+          await new Promise<void>((resolve) => {
+            wake = resolve;
+            setTimeout(resolve, DELAY[speed === 'instant' ? 'fast' : speed].step * PAUSE[step.kind]);
+          });
+        }
+      } finally {
+        if (skip.current === stop) {
+          skip.current = null;
+          busy.current = false;
+          setPlayback(null);
+        }
+      }
+    },
+    [engine],
+  );
   const rollBtn = useRef<HTMLButtonElement>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -449,6 +509,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       token.current += 1;
       const my = token.current;
       engine.cancel();
+      stopPlayback();
       setError(null);
       setHuman(null);
       setThinking(null);
@@ -484,7 +545,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
         if (my === token.current) setStarting(false);
       }
     },
-    [engine, commit, saveCurrent, L, locale],
+    [engine, commit, saveCurrent, stopPlayback, L, locale],
   );
 
   function startFrom(s: Settings) {
@@ -510,6 +571,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     saveCurrent();
     token.current += 1;
     engine.cancel();
+    stopPlayback();
     closeNewGame();
     commit(null);
     setRoom(null);
@@ -530,6 +592,9 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       if (!cur || my !== token.current) return;
       const last = cur.states[cur.states.length - 1]!;
       const next = await engine.apply(last, move);
+      if (my !== token.current || sessionRef.current !== cur) return;
+      setHuman(null);
+      await animate(last, move, cur.states.length - 1, my);
       if (my !== token.current || sessionRef.current !== cur) return;
       const snap = snapshotOf(next);
       const states = [...cur.states, next];
@@ -556,14 +621,14 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       }
       if (terminal) setAlertText(L.gameOver(resultText(cur.gameId, cur.params, snap, cur.seats, locale)));
     },
-    [engine, commit, L, locale],
+    [engine, commit, animate, L, locale],
   );
 
   const delays = DELAY[settings.speed];
 
   // Vòng lượt: xúc xắc, bot, hoặc chờ người.
   useEffect(() => {
-    if (!session || session.terminal || paused) return;
+    if (!session || session.terminal || paused || busy.current) return;
     const st = session.states[session.states.length - 1]!;
     const snap = snapshotOf(st);
     const seat = st.currentPlayer;
@@ -703,7 +768,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   function onHumanMove(move: Move) {
     if (!session || view !== session.states.length - 1) return;
     setHuman(null);
-    void push(move, token.current, performance.now() - humanSince.current).catch((e) => setError((e as Error).message));
+    void push(move, token.current, performance.now() - humanSince.current).catch((e) => !isAbort(e) && setError((e as Error).message));
   }
 
   function togglePause() {
@@ -711,8 +776,11 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
       setPaused(false);
       return;
     }
-    token.current += 1;
-    engine.cancel();
+    // Nước đang rải thì cho rải xong rồi mới dừng.
+    if (!busy.current) {
+      token.current += 1;
+      engine.cancel();
+    }
     setThinking(null);
     setRolling(false);
     setPaused(true);
@@ -724,6 +792,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     if (!session) return;
     token.current += 1;
     engine.cancel();
+    stopPlayback();
     const states = session.states.slice(0, view + 1);
     const snap = snapshotOf(states[states.length - 1]!);
     // Nhánh mới là một ván khác: ván gốc trong lịch sử (nếu đã lưu) giữ nguyên.
@@ -752,6 +821,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
     token.current += 1;
     const my = token.current;
     engine.cancel();
+    stopPlayback();
     setError(null);
     try {
       const rec = parseRecord(text);
@@ -913,15 +983,19 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   const latest = session.states.length - 1;
   const isLatest = view === latest;
   const viewing = session.states[Math.min(view, latest)]!;
-  const snap = snapshotOf(viewing);
+  const frame = playback && (playback.at === view || playback.at === view - 1) ? playback : null;
+  const snap = frame?.snap ?? snapshotOf(viewing);
   const activeSeat = !snap.terminal ? snap.current_player : null;
-  const humanTurn = isLatest && !session.terminal && !paused && human !== null;
+  const humanTurn = isLatest && !session.terminal && !paused && !playback && human !== null;
   const thinkingLong = thinking !== null && now - thinking > 1000;
   const shownSeats = session.seats;
   const humans = shownSeats.filter((x) => x === 'human').length;
 
   let turnText = starting ? L.settingUp : '';
-  if (!isLatest) turnText = L.reviewing(view, latest);
+  if (frame && activeSeat !== null) {
+    const who = capitalize(whoName(sg, activeSeat, session.seats, locale));
+    turnText = frame.hand > 0 ? L.sowingHand(who, frame.hand) : L.sowing(who);
+  } else if (!isLatest) turnText = L.reviewing(view, latest);
   else if (session.terminal) turnText = resultText(sg, session.params, snap, session.seats, locale);
   else if (paused) turnText = L.paused;
   else if (activeSeat !== null) {
@@ -995,7 +1069,16 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
   };
   const boardHint = sg === 'mnk' ? L.hintMnk(mnkView?.k ?? '') : sg === 'mnk-gravity' ? L.hintGravity(mnkView?.k ?? '') : isHuntGame(sg) ? `${L.huntHint[sg]} ${L.huntKeys}` : (BOARD_HINT[sg] ?? '');
   // Game bàn cờ: State trước nước cuối của vị trí đang xem (hoạt ảnh), nước hợp lệ cho bàn.
-  const prevSnap = view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
+  const prevSnap = frame ? frame.before : view > 0 ? snapshotOf(session.states[Math.min(view, latest) - 1]!) : null;
+  // Đã xem từng bước thì không chạy lại hoạt ảnh rải cả nước khi ván cập nhật.
+  const still = settings.speed !== 'instant';
+  const canReplay = view > 0 && (!isLatest || humanTurn || paused || session.terminal);
+  const replayMove = () => void animate(session.states[view - 1]!, session.states[view]!.moves[view - 1]!, view - 1, token.current, true).catch((e) => !isAbort(e) && setError((e as Error).message));
+  // Khi phát lại nước thứ `view`, vẽ từ thế trước nó.
+  const showMove = (i: number) => {
+    stopPlayback();
+    setView(i);
+  };
   const boardLegal = humanTurn && human?.kind === 'board' ? human.legal : null;
   const owners = shownSeats.map((_, p) => whoName(sg, p, session.seats, locale));
   const dotsSize = sg === 'dots-and-boxes' ? effectiveParams('dots-and-boxes', session.params) : null;
@@ -1069,6 +1152,22 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
           <SeatCards gameId={sg} active={activeSeat} seats={shownSeats.map((_, p) => ({ name: seatName(p), score: seatScore(p) }))} />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
 
+          {isStepped(sg) && (playback || latest > 0) && (
+            <div className="stage-actions">
+              {playback ? (
+                <button type="button" className="btn btn-sm" onClick={() => skip.current?.()}>
+                  <Icon name="play" size={18} />
+                  {L.skipMove}
+                </button>
+              ) : (
+                <button type="button" className="btn btn-sm" disabled={!canReplay} onClick={replayMove}>
+                  <Icon name="refresh" size={18} />
+                  {L.replayMove}
+                </button>
+              )}
+            </div>
+          )}
+
           {session.terminal && isLatest && (
             <div className="stage-result">
               <div className="result-actions">
@@ -1136,7 +1235,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
           )}
           {error && <p className="error" role="alert">{error}</p>}
           </div>
-          <div className="stage-board">
+          <div className="stage-board" style={{ ['--move-ms' as string]: `${delays.move}ms` }}>
           {mnkView && (
             <Board
               rows={mnkView.rows}
@@ -1172,7 +1271,9 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
               game={sg}
               snap={snap}
               prev={prevSnap}
-              lastMove={lastMoveOfView}
+              lastMove={frame ? null : lastMoveOfView}
+              step={frame}
+              still={still}
               targets={boardLegal && activeSeat !== null ? kalahTargets(boardLegal, activeSeat, (sg === 'oware' ? owareView : kalahView)(snap).pits) : null}
               onMove={onHumanMove}
               owners={owners}
@@ -1183,7 +1284,9 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
             <OAnQuanBoard
               snap={snap}
               prev={prevSnap}
-              lastMove={lastMoveOfView}
+              lastMove={frame ? null : lastMoveOfView}
+              step={frame}
+              still={still}
               targets={boardLegal && activeSeat !== null ? oAnQuanTargets(boardLegal, activeSeat) : null}
               onMove={onHumanMove}
               names={shownSeats.map((_, p) => seatName(p))}
@@ -1285,15 +1388,13 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
             {showSettings && (
               <section id="play-settings" className="card panel" aria-labelledby="play-settings-title">
                 <h2 id="play-settings-title">{L.settingsTitle}</h2>
-                {hasBot && (
-                  <IconChoice
-                    legend={L.botSpeed}
-                    name="speed"
-                    value={settings.speed}
-                    onChange={(speed) => setSettings((s) => ({ ...s, speed }))}
-                    options={(['normal', 'fast', 'instant'] as const).map((sp, i) => ({ value: sp, label: L.speed[sp], caption: L.speed[sp], icon: <SpeedIcon n={i + 1} /> }))}
-                  />
-                )}
+                <IconChoice
+                  legend={L.gameSpeed}
+                  name="speed"
+                  value={settings.speed}
+                  onChange={(speed) => setSettings((s) => ({ ...s, speed }))}
+                  options={SPEEDS.map((sp, i) => ({ value: sp, label: L.speed[sp], caption: L.speed[sp], icon: <SpeedIcon n={i + 1} /> }))}
+                />
                 {hasBot && !session.terminal && (
                   <button type="button" className="btn btn-sm" onClick={togglePause}>
                     <Icon name={paused ? 'play' : 'pause'} size={18} />
@@ -1313,7 +1414,7 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
                 turns={session.turns}
                 view={view}
                 cols={mnkView?.cols ?? 1}
-                onView={setView}
+                onView={showMove}
                 onContinue={continueFromHere}
                 locale={locale}
               >

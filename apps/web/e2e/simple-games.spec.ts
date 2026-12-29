@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from './fixtures';
+import { expect, instantPlay, test } from './fixtures';
 
 /** Nim, Congkak, Rắn và thang, Trò chơi hoàng gia Ur, Trò con ngỗng: chuột, bàn phím, xúc xắc và số người. */
 
@@ -37,6 +37,7 @@ test('Nim: lấy bằng chuột và bàn phím tới viên cuối', async ({ pag
 });
 
 test('Congkak: kho của mỗi người ở bên trái họ, rải tiếp nhiều chặng', async ({ page }) => {
+  await instantPlay(page);
   await start(page, 'game=congkak&vs=pvp');
   const board = page.getByRole('group', { name: 'Bàn Congkak, mỗi bên 7 hố' });
   const pit = (n: number, who: string) => board.getByRole('button', { name: new RegExp(`^Hố ${n} của người chơi ${who},`) });
@@ -59,6 +60,7 @@ for (const [id, title, board] of [
 ] as const) {
   test(`${title}: chọn 4 người, gieo rồi bot gieo`, async ({ page }) => {
     await fixSeed(page, 5);
+    await instantPlay(page);
     await page.goto(`/play?game=${id}&vs=bot&level=easy&side=first`);
     await page.getByRole('group', { name: 'Số người' }).getByRole('radio', { name: '4 người' }).check();
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
@@ -79,7 +81,7 @@ for (const [id, title, board] of [
     await page.getByRole('group', { name: 'Ghế' }).getByRole('combobox').nth(0).selectOption({ label: 'Bot Dễ' });
     await page.getByRole('button', { name: 'Bắt đầu' }).click();
     await page.getByRole('button', { name: 'Cài đặt' }).click();
-    await page.getByRole('group', { name: 'Tốc độ bot' }).getByRole('radio', { name: 'Tức thì' }).check();
+    await page.getByRole('group', { name: 'Tốc độ ván đấu' }).getByRole('radio', { name: 'Tức thì' }).check();
     await expect(page.getByRole('button', { name: 'Chơi lại' })).toBeVisible({ timeout: 60_000 });
     await expect(turnText(page)).toHaveText(/^Bot .+ thắng\./);
     await expect(page.locator('.error')).toHaveCount(0);

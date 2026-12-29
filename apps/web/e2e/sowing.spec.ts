@@ -6,7 +6,8 @@ import { expect, test } from './fixtures';
  * ván rồi đi vài nước cho cả hai bên, kiểm lượt đổi đúng người và lịch sử ghi lại các lượt.
  */
 
-async function start(page: Page, game: string) {
+async function start(page: Page, game: string, speed = 'instant') {
+  await page.addInitScript((sp) => localStorage.setItem('gm.play.v2', JSON.stringify({ speed: sp })), speed);
   await page.goto('/play');
   await page.getByRole('group', { name: 'Trò chơi' }).getByRole('button', { name: game, exact: true }).click();
   await page.getByRole('group', { name: 'Đối thủ' }).getByRole('radio', { name: 'Người với người' }).check();
@@ -69,6 +70,18 @@ test('Ô ăn quan: chọn ô rồi chọn hướng, hai bên thay lượt', asyn
   await expect.poll(() => turns(page).count()).toBeGreaterThanOrEqual(2);
   await expect(turns(page).first()).toContainText('Người chơi đỏ bốc ô 5 rải sang phải');
   await expect(page.locator('.oaq-player').first()).toContainText(/dân/);
+});
+
+test('Ô ăn quan: rải từng bước, bỏ qua hoạt ảnh và xem lại nước vừa đi', async ({ page }) => {
+  await start(page, 'Ô ăn quan', 'slow');
+  const board = page.getByRole('group', { name: 'Bàn Ô ăn quan: 10 ô dân và 2 ô quan' });
+  await board.getByRole('button', { name: 'Ô dân 5 của người chơi đỏ, 5 dân' }).click();
+  await page.getByRole('button', { name: 'Rải sang phải' }).click();
+  await expect(turnText(page)).toHaveText(/^Người chơi đỏ đang rải, còn cầm \d+$/);
+  await page.getByRole('button', { name: 'Bỏ qua hoạt ảnh' }).click();
+  await expect(turnText(page)).toHaveText('Lượt của người chơi xanh dương: chọn ô dân rồi chọn hướng rải');
+  await page.getByRole('button', { name: 'Xem lại nước vừa đi' }).click();
+  await expect(turnText(page)).toHaveText(/^Người chơi đỏ đang rải/);
 });
 
 test('Nối điểm tạo ô: nối cạnh, khép ô thì đi tiếp', async ({ page }) => {

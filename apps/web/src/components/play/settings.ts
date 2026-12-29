@@ -8,7 +8,8 @@ import { play } from '../../i18n/play';
 import { parsePlayQuery } from '../../lib/playLink';
 
 export type MnkPreset = '3x3' | '15x15' | 'custom';
-export type Speed = 'normal' | 'fast' | 'instant';
+export type Speed = 'slow' | 'normal' | 'fast' | 'instant';
+export const SPEEDS: readonly Speed[] = ['slow', 'normal', 'fast', 'instant'];
 /** Đối thủ: bot (một mức chung), người với người trên cùng thiết bị (`local`), hoặc tuỳ chỉnh từng ghế. */
 export type Opponent = 'bot' | 'local' | 'custom';
 
@@ -173,7 +174,7 @@ export function parseSettings(raw: string | null, legacy: string | null = null):
           return typeof n === 'number' && boardPlayerOptions(g).includes(n) ? [[g, n]] : [];
         }),
       ),
-      speed: r.speed === 'normal' || r.speed === 'fast' || r.speed === 'instant' ? r.speed : DEFAULT_SETTINGS.speed,
+      speed: SPEEDS.find((s) => s === r.speed) ?? DEFAULT_SETTINGS.speed,
       showSettings: r.showSettings === true,
       showMoves: r.showMoves !== false,
     };

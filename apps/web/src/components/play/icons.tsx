@@ -41,12 +41,13 @@ export function GridIcon({ n }: { n: number }) {
   );
 }
 
-/** Một tới ba mũi tên: tốc độ bot. */
+/** Một tới bốn mũi tên: tốc độ ván. */
 export function SpeedIcon({ n }: { n: number }) {
-  const x0 = 12 - (n * 6 + 1) / 2;
+  const gap = n > 3 ? 5 : 6;
+  const x0 = 12 - (n * gap + 1) / 2;
   return (
     <svg className="icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
-      <path d={Array.from({ length: n }, (_, i) => `M${x0 + i * 6} 6l6 6-6 6`).join('')} />
+      <path d={Array.from({ length: n }, (_, i) => `M${x0 + i * gap} 6l${gap} 6-${gap} 6`).join('')} />
     </svg>
   );
 }
