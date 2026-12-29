@@ -1172,6 +1172,18 @@ function PlayGame({ user, guides, locale }: { user: MeUser; guides: GuideLinks; 
           <div className="stage-info">
           <SeatCards gameId={sg} active={activeSeat} seats={shownSeats.map((_, p) => ({ name: seatName(p), score: seatScore(p) }))} />
           <p className={`turn-text ${bannerCls}`}>{turnText}</p>
+          <div className="stage-actions">
+            <button
+              type="button"
+              className="btn btn-sm speed-btn"
+              title={L.gameSpeed}
+              onClick={() => setSettings((s) => ({ ...s, speed: SPEEDS[(SPEEDS.indexOf(s.speed) + 1) % SPEEDS.length]! }))}
+            >
+              <SpeedIcon n={SPEEDS.indexOf(settings.speed) + 1} />
+              <span className="sr-only">{L.gameSpeed}: </span>
+              {L.speed[settings.speed]}
+            </button>
+          </div>
           {lastTurnText && <p className="last-turn hint">{lastTurnText}</p>}
 
           {isStepped(sg) && (playback || latest > 0) && (
