@@ -23,7 +23,7 @@ gm-bot.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true
-rmcp = { version = "=3.16.0", features = ["server", "macros", "schemars", "transport-io"], optional = true }
+rmcp = { version = "=3.17.0", features = ["server", "macros", "schemars", "transport-io"], optional = true }
 tokio = { version = "1", features = ["rt", "macros", "io-std"], optional = true }
 
 
